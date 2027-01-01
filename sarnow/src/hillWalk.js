@@ -70,7 +70,7 @@ export function along(line,d) {
     d-=span;
   }
 }
-export const flights=[[113,23,1],[161,27,-1],[179,17,-1],[226,24,1]].map(([start,n,side])=>{
+export const flights=[[125,23,1],[228,27,-1],[511,17,-1],[792,24,-1]].map(([start,n,side])=>{
   const treads=Array.from({length:n},(_,i)=>along(hillFootpath,start+i*.49));
   const [x,z]=treads[n>>1];
   return {x,z,side,treads};
@@ -119,8 +119,8 @@ for(const [u,v,a,w,h] of [[-6,-5,-.57,1.83,.97],[6.6,-4,.84,1.64,1.06],
   [12,-8,.78,2.4,1.14],[9,-18,.4,2.36,1.4],[-13,-20,-.69,2.8,1.7]]) {
   ledge(x+u*Math.cos(yaw)-v*Math.sin(yaw),z+u*Math.sin(yaw)+v*Math.cos(yaw),yaw+a,w,.49*w,h);
 }
-for(const [line,stations] of [[hillFootpath,[84,119,139,167,184,202,231,261,342,422]],
-  [bridleway,[326,541,683,837,985,1128,1220,1315,1422]]]) {
+for(const [line,stations] of [[hillFootpath,[84,139,167,231,340,408,515,612,696,801]],
+  [bridleway,[326,541,683,837,985,1128,1422,1743,2090]]]) {
   for(const n of stations){
     const [a,b,c,s]=along(line,n),k=(n%3===0?-1:1)*(line===bridleway?6.1:4.9);
     ledge(a-s*k,b+c*k,Math.atan2(s,c),1.4+n%5*.2,.78+n%4*.09,.81+n%6*.16);
@@ -138,7 +138,7 @@ export function indexAscent(blocks,point,names) {
     z0:Math.min(...zs)-pad,z1:Math.max(...zs)+pad});
 }
 export function blockedByRock(x,z,mounted) {
-  if(x<400 || x>985 || z< -370 || z>110) return false;
+  if(x<385 || x>1040 || z< -406 || z>110) return false;
   const margin=mounted?.44:.19;
   for(const site of ascentSites) {
     if(x<site.x0||x>site.x1||z<site.z0||z>site.z1)continue;
@@ -162,7 +162,7 @@ function lookout(u,v,targetX,targetZ,height) {
   return {x:a,z:b,yaw:Math.atan2(targetX-a,b-targetZ),
     pitch:Math.atan2(height-BELWEDER.y-1.73,Math.hypot(targetX-a,targetZ-b))};
 }
-const [stepX,stepZ,stepU,stepV]=along(hillFootpath,114);
+const [stepX,stepZ,stepU,stepV]=along(hillFootpath,126);
 export const hillStops={
   'south-west-spur':lookout(0,6.1,1156,-108,143),
   'hill-steps':{x:stepX,z:stepZ,yaw:Math.atan2(stepU,-stepV)+.43,pitch:.115},

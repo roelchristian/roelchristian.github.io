@@ -132,7 +132,8 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       for(let i=1;i<points.length;i++) metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
     }
     camera.journeyMetres=metres;
-    const text=[route.auto && t('Auto'),target.carriageStop && t('Carriage'),t(target.label),via[route.via] && t(via[route.via]),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
+    const instruction=route.via==='dismount' && target.slug==='swiss-shelter' ? 'Dismount' : via[route.via];
+    const text=[route.auto && t('Auto'),target.carriageStop && t('Carriage'),t(target.label),instruction && t(instruction),Math.ceil(metres)+' m'].filter(Boolean).join(' · ');
     if(status.textContent!==text) status.textContent=text;
   }
   events?.addEventListener?.('sarnowcarriagestop',()=>{

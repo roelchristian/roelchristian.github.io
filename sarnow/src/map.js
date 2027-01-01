@@ -39,7 +39,7 @@ import {t} from './i18n.js';
 import {placeText} from './placeText.js';
 import {court,courtFoot,stepFoot,courtOval,courtFountains,courtGoing,westTop,westFoot} from './palaceThresholds.js';
 import {villageViews} from './villageRoomsPlan.js';
-import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk} from './hillPlan.js';
+import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk,hillPathKind} from './hillPlan.js';
 import {veteranTrees} from './parkSpecimens.js';
 import {specimens,trialBed,woodLots} from './parkCollection.js';
 import {croquet,breakfastLoop} from './playLawn.js';
@@ -51,7 +51,7 @@ import {lowerView} from './lowerPark.js';
 import {throughWalks,pleasureRoads} from './parkroads.js';
 import {parkSurface,parkVehicle} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
-import {ascentSites,hillViews,hillRoads,summitTurn} from './hillWalk.js';
+import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
 import {serviceRoom} from './servicePlan.js';
 import {seeRoom} from './seeAccess.js';
@@ -197,9 +197,10 @@ export function stationPriority(ids,coordinates,anchors){
 }
 const railPriority=stationPriority(railIds,positions,[railIds[0],railIds[4],railIds.at(-1)]);
 const regionalPriority=[...new Set([...settlements,...northStationViews.map(v=>views.indexOf(v)),...railPriority])];
-const hubs=new Set([...roadViews.map(v=>views.indexOf(v)),...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
+const belwederPin=views.indexOf(hillViews[0]);
+const hubs=new Set([belwederPin,...roadViews.map(v=>views.indexOf(v)),...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
 // Keep the gate, chapel, lake house and stables ahead of minor work sites.
-const middlePriority=[0,3,21,...settlements,17,9,5,29,16,14,18,22,24,23,15];
+const middlePriority=[0,3,21,belwederPin,...settlements,17,9,5,29,16,14,18,22,24,23,15];
 const estateIds=[...new Set([...areas.estate.ids,...outer])];
 export function mapDensity(span,scale) {
   if(span>=4200 || scale<.075) return {spacing:45,area:32500,limit:10,pad:12};
@@ -236,6 +237,7 @@ export function visibleViews(centre,width,height) {
 
 const parishLots=villages.find(v=>v.slug==='luzek').lots.filter(l=>l[4]==='church'||l[4]==='school');
 const ridgeNames=[['Nad Kińskim',...czertyzSites.nadKinskim],['Hołoka',...czertyzSites.holoka]];
+const ascentNames=['Hill footpath','Bridleway','Woodland walk'];
 export function areaTitle({x,z},span,index) {
   if(span>=4200) return 'Regional';
   for(const pin of medPins)if((pin.x-x)**2+(pin.z-z)**2<195**2)return pin.label;
@@ -267,6 +269,16 @@ export function areaTitle({x,z},span,index) {
   if(z<-5780 && z>-6950 && span<3800) return 'Lisznia';
   if(z<-4800 && span<3800) return 'Drohobycz road';
   if(z<-3280 && span<3800) return 'Lower valley';
+  // On a long traverse the nearest map pin may be a shelter on the
+  // next bend, scores of metres higher. Use the actual road beneath us.
+  if(span<=850) {
+    const path=hillPathKind(x,z);
+    if(path>=0) {
+      if((x-BELWEDER.x)**2+(z-BELWEDER.z)**2<35**2) return 'Belweder';
+      for(const site of retreatViews) if((x-site.x)**2+(z-site.z)**2<10**2) return site.label;
+      return ascentNames[path];
+    }
+  }
   if(span<=1900 && inWoods(x,z)) return 'Outer woods';
   if(span>1900) return 'Upper valley';
   if(overview(span)) return 'Sarnów estate';
@@ -330,6 +342,7 @@ export function matches(query) {
     }
     const area=region(i);
     const names=[...labels,...(placeText[landmarks[i]]??[]),
+      ...(retreatViews.includes(view)?placeText['Woodland walk']:[]),
       ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
@@ -477,7 +490,10 @@ function reliefLines(x0,x1,z0,z1,grid,step) {
     const first=hill?Math.max(22,2+10*(1+Math.floor((lo[2]-2)/10))):Math.floor(lo[2])+1;
     for(let y=first;y<=hi[2];y+=step) {
       const p=mid[2]<y?mid:lo,q=mid[2]<y?hi:mid;
-      const path=paths[band]??=new Path2D();
+      // A second set of paths carries the 400, 450, 500 and 550 m
+      // index contours. No additional ground samples when zooming out.
+      const index=hill && (y+348)%50===0;
+      const path=paths[band+(index?4:0)]??=new Path2D();
       path.moveTo(-cross(lo,hi,y,1),cross(lo,hi,y,0));
       path.lineTo(-cross(p,q,y,1),cross(p,q,y,0));
     }
@@ -491,7 +507,8 @@ function reliefLines(x0,x1,z0,z1,grid,step) {
       if(i && last) {
         if(hill) {
           // Soften the edge of the local survey where open contours continue.
-          const edge=Math.min(x-250,1850-x+grid,z+900,700-z+grid);
+          const edge=Math.min(x-hillSheet.x,hillSheet.x+hillSheet.size-x+grid,
+            z-hillSheet.z,hillSheet.z+hillSheet.size-z+grid);
           band=Math.min(3,Math.floor(edge/50));
         }
         section(row[i-1],row[i],last[i]);
@@ -502,18 +519,22 @@ function reliefLines(x0,x1,z0,z1,grid,step) {
   }
   return paths;
 }
-// Both maps share at most sixteen 33 × 33 samples of the actual surface.
-// A moving inset only needs the visible tiles, once per session.
+// Extend the survey one tile south and east, sharing each tile between
+// the inset and full map. 25 × 26² samples cost less than the former
+// 16 × 33² even if the entire two-kilometre square is opened at once.
+const hillSheet={x:250,z:-1300,size:2000};
 const hillContours=[],surveyFade=[.10,.36,.72,1];
 function drawHillContours(ctx,centre,scale,w,h,full) {
-  const alpha=full?.69:.52;
-  for(let i=0;i<16;i++) {
-    const x=250+400*(i>>2),z=-900+400*(i%4);
+  const fine=fall(.15,.34,scale);
+  for(let i=0;i<25;i++) {
+    const x=hillSheet.x+400*Math.floor(i/5),z=hillSheet.z+400*(i%5);
     if(Math.abs(centre.x-x-200)>200+h/(2*scale) ||
        Math.abs(centre.z-z-200)>200+w/(2*scale)) continue;
-    const paths=hillContours[i]??=reliefLines(x,x+400,z,z+400,12.5,10);
-    for(let j=0;j<paths.length;j++) if(paths[j]) {
-      ctx.globalAlpha=alpha*surveyFade[j];
+    const paths=hillContours[i]??=reliefLines(x,x+400,z,z+400,16,10);
+    for(let j=fine?0:4;j<paths.length;j++) if(paths[j]) {
+      const index=j>=4;
+      ctx.lineWidth=(index?(full?1.34:1.08):(full?.86:.68))/scale;
+      ctx.globalAlpha=(index?(full?.88:.74):fine*(full?.6:.46))*surveyFade[j%4];
       ctx.stroke(paths[j]);
     }
   }
@@ -806,7 +827,7 @@ function driveGuide(c,full) {
 }
 
 // Use CSS pixels for signs independent of the paper scale or device ratio.
-function wayfinding(ctx,camera,point,w,h,full,building,elevation) {
+function wayfinding(ctx,camera,point,w,h,full,building,elevation,centre) {
   if(building?.preview) return;
   const route=camera.carriage?driveGuide(camera.carriage,full):camera.mapRoute, home=!route && !full && !building && Math.hypot(camera.x,camera.z)>215;
   if(!route && !home) return;
@@ -814,7 +835,27 @@ function wayfinding(ctx,camera,point,w,h,full,building,elevation) {
   ctx.save();
   if(route?.points?.length) {
     ctx.beginPath();
-    for(const p of route.points) ctx.lineTo(...point(p[0],p[1]));
+    if(full || route.points.length<64) {
+      for(const p of route.points) ctx.lineTo(...point(p[0],p[1]));
+    } else {
+      // The long ride can leave the inset several times on its way up.
+      // Cull whole chords outside the rotating crop, lifting the pen
+      // before each return so no shortcut appears across a hollow.
+      const r=(Math.hypot(w,h)/2+4)/centre.scale;
+      const left=centre.x-r,right=centre.x+r,top=centre.z-r,bottom=centre.z+r;
+      let draw=false;
+      for(let i=1;i<route.points.length;i++) {
+        const p=route.points[i-1],q=route.points[i];
+        if((p[0]<left && q[0]<left) || (p[0]>right && q[0]>right) ||
+          (p[1]<top && q[1]<top) || (p[1]>bottom && q[1]>bottom)) {
+          draw=false;
+          continue;
+        }
+        if(!draw) ctx.moveTo(...point(p[0],p[1]));
+        ctx.lineTo(...point(q[0],q[1]));
+        draw=true;
+      }
+    }
     ctx.lineWidth=full?5:3.6;
     ctx.strokeStyle=halo;ctx.stroke();
     ctx.lineWidth=full?3:2;
@@ -832,7 +873,13 @@ function wayfinding(ctx,camera,point,w,h,full,building,elevation) {
     } else if(k>1 && !full) {
       const [u,v]=point(camera.x,camera.z);
       const angle=Math.atan2(b-v,a-u);
-      let x=a/k,y=b/k;
+      // In heading-up mode the rider sits below the centre. Intersect
+      // the bearing from the rider with the frame, including on bends.
+      const dx=a-u,dy=b-v;
+      const inside=Math.abs(u)<w/2-10 && Math.abs(v)<h/2-10;
+      const t=inside?Math.min(dx?((dx>0?1:-1)*(w/2-10)-u)/dx:Infinity,
+        dy?((dy>0?1:-1)*(h/2-10)-v)/dy:Infinity):0;
+      let x=inside?u+dx*t:a/k,y=inside?v+dy*t:b/k;
       // Keep bearings clear of the north indicator and desktop caption.
       if(x>w/2-29 && y<29-h/2) x=w/2-29;
       if(elevation && x<55-w/2 && y<30-h/2) y=30-h/2;
@@ -907,7 +954,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
       ctx.fillStyle=colours().dot;ctx.fill();
     }
   }
-  wayfinding(ctx,camera,point,w,h,full,building,!building && cache?.elevation);
+  wayfinding(ctx,camera,point,w,h,full,building,!building && cache?.elevation,centre);
   if(!full && cache.rotating) {
     ctx.save();ctx.translate(w/2-13,13-h/2);ctx.rotate(turn);
     ctx.fillStyle=colours().halo;
@@ -1254,14 +1301,14 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     ellipse(x,z,radius,radius,wood,wood,.4);
   }
   if(elevation) (full?sheetRelief:paintRelief)(ctx,w,h,centre,dark);
-  const hillInFrame=scale>.15 && Math.abs(centre.x-1050)<800+h/(2*scale) &&
-    Math.abs(centre.z+100)<800+w/(2*scale);
+  const half=hillSheet.size/2;
+  const hillInFrame=scale>.15 && Math.abs(centre.x-hillSheet.x-half)<half+h/(2*scale) &&
+    Math.abs(centre.z-hillSheet.z-half)<half+w/(2*scale);
   if(hillInFrame && !centre.plate) {
     ctx.save();
     ctx.scale(scale,scale);
     ctx.translate(centre.z,-centre.x);
     ctx.strokeStyle=colours().contour;
-    ctx.lineWidth=(full?.96:.78)/scale;
     drawHillContours(ctx,centre,scale,w,h,full);
     ctx.restore();
   }
@@ -1389,6 +1436,16 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     line([[x,z-2.2],[x,z+2.2]],ink,1.3);
     line([[x-2.2,z],[x,z]],ink,1.3);
     ellipse(x,z,.55,.55,paper,ink,.8);
+  }
+  // Mark the actual stair flights. Thin the risers when individual
+  // 49 cm treads would merge into a solid bar across the footpath.
+  if(hillInFrame && scale>1.2 && !centre.plate) for(const {x,z,treads} of hillFlights) {
+    if(!here(x,z,12)) continue;
+    const stride=Math.ceil(2.4/(.49*scale));
+    for(let k=0;k<treads.length;k+=stride) {
+      const [a,b,c,s]=treads[k];
+      line([[a-.77*s,b+.77*c],[a+.77*s,b-.77*c]],wall,.84);
+    }
   }
   if(hillInFrame && scale>.85 && !centre.plate) for(const {rects,point:anchor,names} of ascentSites) {
     if(!anchor || !here(...anchor,18))continue;

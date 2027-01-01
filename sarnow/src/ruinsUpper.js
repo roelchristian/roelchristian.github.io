@@ -1,10 +1,12 @@
-// The rampart occupies the shoulder between ride and woodland walk.
+// The rampart overlooks the upper fork. The detached tower wall
+// lies below the outside of the final turn, clear of the new ascent.
+import {hillDistance} from './hillPlan.js';
 import {terrain,treeWithin,trees} from './estate.js';
 import {estateTree} from './estateTrees.js';
 import {register} from './exteriorDetail.js';
 import {box,quad,tri,randomStream,surface,tint} from './mesh.js';
 
-export const courtSite=[722,-194];
+export const courtSite=[794,-164],towerSite=[854,-248];
 export const upperBlocks=[];
 const stone=0xa89980;
 
@@ -54,7 +56,7 @@ function sill(x,z,yaw,heights,rng) {
 // Both fragments have the same radius. The detached section pitches
 // downhill across its courses, its outer skin still bonded to the core.
 function arc(fallen) {
-  const x=fallen?861.8:855.4,z=-248,y=terrain(x+3.55,z);
+  const x=towerSite[0]-(fallen?2.2:8.6),z=towerSite[1],y=terrain(x+3.55,z);
   const top=fallen?[.2,1.4,2.21,2.5,2.38,2.89,2.24,1.96,1.12]:[.16,.33,.48,.72,.41,.2,.28,.38,.1];
   const p=(t,r,h)=>{
     const a=(t-4)*.223;
@@ -102,29 +104,30 @@ export function buildUpper(){
   upperBlocks.length=0;
   const rng=randomStream(6507);
   surface(0);
-  bank(714,-192,8,.49,.31,rng);
-  bank(715.4,-194.1,7,.49,.17,rng);
-  bank(724,-187.9,7.8,.28,.28,rng);
+  bank(786,-162,8,.49,.31,rng);
+  bank(787.4,-164.1,7,.49,.17,rng);
+  bank(796,-157.9,7.8,.28,.28,rng);
   surface(16);
-  sill(714,-193,.48,[.19,.39,.55,.33,.21],rng);
-  sill(723,-189,.31,[.11,.26,.41,.58,.31,.22,.19,.08],rng);
+  sill(786,-163,.48,[.19,.39,.55,.33,.21],rng);
+  sill(795,-159,.31,[.11,.26,.41,.58,.31,.22,.19,.08],rng);
   // A return, a doorway and a single high corner of the range.
   const angle=.32;
-  sill(721,-197,angle,[.17,.38,.22,.12],rng);
-  sill(725,-195.67,angle,[.49,.72,1.07,1.33],rng);
-  sill(727.14,-194.11,angle+Math.PI/2,[1.12,.74,.44,.23,.11],rng);
-  sill(720.74,-196.2,angle+Math.PI/2,[.26,.13,.14],rng);
-  sill(724.5,-191,angle,[.08,.21,.28],rng);
+  sill(793,-167,angle,[.17,.38,.22,.12],rng);
+  sill(797,-165.67,angle,[.49,.72,1.07,1.33],rng);
+  sill(799.14,-164.11,angle+Math.PI/2,[1.12,.74,.44,.23,.11],rng);
+  sill(792.74,-166.2,angle+Math.PI/2,[.26,.13,.14],rng);
+  sill(796.5,-161,angle,[.08,.21,.28],rng);
   arc(false);
   arc(true);
-  scatter(868,-247,2.41,15,132);
-  scatter(862,-248,2.34,11,453);
-  scatter(725,-193,3,14,63);
-  register([865,terrain(865,-248),-248],8,()=>scatter(866,-248,4.7,42,94));
-  register([722,terrain(722,-194),-194],9,()=>scatter(723,-193,5,35,76));
+  const [a,b]=towerSite;
+  scatter(a+4,b+1,2.41,15,132);
+  scatter(a-2,b,2.34,11,453);
+  scatter(797,-163,3,14,63);
+  register([a+1,terrain(a+1,b),b],8,()=>scatter(a+2,b,4.7,42,94));
+  register([794,terrain(794,-164),-164],9,()=>scatter(795,-163,5,35,76));
   surface(0);
-  for(const [x,z,h,kind] of [[716,-197,5,'apple'],[731,-191,5.7,'pear'],[712,-199,9,'maple']]){
-    if(treeWithin(x,z,3))continue;
+  for(const [x,z,h,kind] of [[788,-167,5,'apple'],[803,-161,5.7,'pear'],[784,-169,9,'maple']]){
+    if(hillDistance(x,z)<3.3||treeWithin(x,z,3))continue;
     estateTree(x,terrain(x,z),z,h,.022*h,kind,false);
     trees.push([x,z,.43]);
   }

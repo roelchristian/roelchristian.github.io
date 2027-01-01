@@ -1,9 +1,10 @@
 import {terrain,treeWithin} from './estate.js';
+import {hillDistance} from './hillPlan.js';
 import {register} from './exteriorDetail.js';
 import {box,quad,tri,tint,surface,randomStream} from './mesh.js';
 
 // Former approach beside the ride and shaded hollow off the woodland walk.
-export const gateSite=[851,-81],springSite=[756,-114.65],middleBlocks=[];
+export const gateSite=[853,-72],springSite=[595.1,-218.02],middleBlocks=[];
 const ashlar=0xb9aa8f,rubble=0x988975,iron=0x453e34;
 
 function frame([x,z],yaw){
@@ -38,7 +39,7 @@ function frame([x,z],yaw){
 }
 
 function gate(tree){
-  const {at,p,b,stop,wedge,level,fern}=frame(gateSite,-1.95);
+  const {at,p,b,stop,wedge,level,fern}=frame(gateSite,-.76);
   const rng=randomStream(1463);
   surface(16);
   const foot=level(1.94,0);
@@ -65,7 +66,7 @@ function gate(tree){
   surface(0);
   for(const [u,v] of [[2.6,-3.1],[4.4,-3.2],[3.9,3.6]]){
     const [x,z]=at(u,v);
-    if(tree&&!treeWithin(x,z,3.3)){tree(x,z,17,false,0x647738,'lime');break;}
+    if(tree&&hillDistance(x,z)>3.3&&!treeWithin(x,z,3.3)){tree(x,z,17,false,0x647738,'lime');break;}
   }
   register(p(2,1,0),6,()=>{
     surface(17);
@@ -89,7 +90,7 @@ function gate(tree){
 }
 
 function spring(){
-  const {p,b,stop,wedge,level,fern}=frame(springSite,.25);
+  const {p,b,stop,wedge,level,fern}=frame(springSite,1.63);
   surface(16);
   stop(0,.29,2.39,2.14);
   b(0,-.37,-.51,2.27,1.58,.47,0x796f59);
@@ -104,7 +105,9 @@ function spring(){
     tri(p(0,1.21,-.29),inside(j*a),inside((j+1)*a),0x716850);
   }
   // Repaired trough, with a paler replacement coping on the outer lip.
-  b(0,-.38,.53,1.51,.75,1.62,0x837a60);
+  // Sink the front below the lower corner of the bank. The coping stays level.
+  const bed=Math.min(-.38,level(-.76,1.35)-.16,level(.76,1.35)-.16);
+  b(0,bed,.53,1.51,.37-bed,1.62,0x837a60);
   b(-.67,.36,.53,.17,.16,1.62,rubble);
   b(.67,.36,.31,.17,.16,1.18,rubble);
   b(.67,.36,1.18,.17,.16,.32,rubble);

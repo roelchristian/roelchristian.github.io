@@ -272,7 +272,7 @@ export function setGrades(survey,margin) {
   const southSurvey=(x,z)=>Math.min(survey(x,z),forkLevel+.09*Math.hypot(x-526,z+449));
   grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>1290))],2.2,.093,southSurvey,margin);
   // Ease the descent from the cultivated knoll before the brook crossing.
-  grade(southRoad.filter(([x,z])=>x>1350 && z> -130 && z<310),2.2,.092,survey,margin);
+  grade(southRoad.filter(([x,z])=>x>1350 && z> -290 && z<310),2.2,.092,survey,margin);
   // Beyond the brook the forest road climbs the valley shoulder.
   grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
   grade(fieldLane,2,.083,survey,margin);

@@ -135,12 +135,34 @@ function fir(x,z,h) {
 
 import {buildLower,lowerBlocks} from './ruinsLower.js';
 import {buildMiddle,middleBlocks,gateSite,springSite} from './ruinsMiddle.js';
-import {buildUpper,upperBlocks,courtSite} from './ruinsUpper.js';
+import {buildUpper,upperBlocks,courtSite,towerSite} from './ruinsUpper.js';
 import {ascentSites,indexAscent} from './hillWalk.js';
 
 function oldGround(x,z) {
-  return Math.abs(x-722)<10 && Math.abs(z+194)<8 || Math.abs(x-864)<7 && Math.abs(z+248)<5 ||
-    Math.abs(x-851)<6 && Math.abs(z+81)<4 || Math.abs(x-756)<4 && Math.abs(z+114.65)<3;
+  return Math.abs(x-courtSite[0])<11 && Math.abs(z-courtSite[1])<10 ||
+    Math.abs(x-towerSite[0])<7 && Math.abs(z-towerSite[1])<5 ||
+    Math.abs(x-gateSite[0])<8 && Math.abs(z-gateSite[1])<8 ||
+    Math.abs(x-springSite[0])<5 && Math.abs(z-springSite[1])<5;
+}
+
+// Space the verge by chainage, independently of the number of survey
+// points. Each pass walks the segments once and keeps a fixed plant budget.
+function roadside(line,count,seed,place){
+  const jitter=randomStream(seed);
+  let length=0;
+  for(let i=1;i<line.length;i++)
+    length+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);
+  const step=(length-27)/count,next=()=>step*(.12+.76*jitter());
+  let pos=0,j=0,d=14+next();
+  for(let i=1;i<line.length && j<count;i++){
+    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz);
+    while(j<count && d<pos+len){
+      const t=(d-pos)/len;
+      place(a+t*dx,b+t*dz,dx/len,dz/len);
+      d=14+(++j)*step+next();
+    }
+    pos+=len;
+  }
 }
 export function buildHill(tree) {
   ascentSites.length=0;
@@ -154,7 +176,7 @@ export function buildHill(tree) {
     if(z< -331 && (x>810 || x<590)) return;
     if(x>837 && z< -337+.92*(x-920)) return;
     const height=Math.min(10+rng()*14,headroom(x,z));
-    if(height<5 || !canStand(x,z) || trees.some(([a,b])=>Math.abs(a-x)<5 && Math.hypot(a-x,b-z)<5)) return;
+    if(height<5 || !canStand(x,z) || treeWithin(x,z,5)) return;
     if(rng()<.14) fir(x,z,height);
     else tree(x,z,height,rng()<.025,tones[Math.floor(rng()*tones.length)]);
   }
@@ -163,18 +185,17 @@ export function buildHill(tree) {
     plant(711+268*r*Math.cos(a),-135+211*r*Math.sin(a));
   }
   for(const line of [bridleway,hillFootpath]) {
-    const length=line.slice(1).reduce((n,[x,z],i)=>n+Math.hypot(x-line[i][0],z-line[i][1]),0);
     const ride=line===bridleway;
-    for(let d=14;d<length-13;d+=3.6+rng()*6) {
-      const [x,z,dx,dz]=along(line,d),sign=rng()<.5?-1:1;
-      const r=sign*(4+rng()*9);
+    roadside(line,ride?228:116,ride?4651:8972,(x,z,dx,dz)=>{
+      const sign=rng()<.5?-1:1,r=sign*(4+rng()*9);
       plant(x-r*dz,z+r*dx);
       if(rng()<.6) {
-        const edge=sign*((ride?2.1:1.35)+rng()*.87);
+        const edge=sign*((ride?2.24:1.35)+rng()*.87);
         const a=x-dz*edge,b=z+dx*edge;
-        for(let i=0;i<3;i++) stone(a+dx*i*.23,b+dz*i*.23,.08+.26*rng(),.04+.16*rng(),rng);
+        if(oldGround(a,b)||hillDistance(a,b)<(ride?2.16:1.25))return;
+        for(let i=0;i<2;i++)stone(a+dx*i*.23,b+dz*i*.23,.08+.26*rng(),.04+.16*rng(),rng);
       }
-    }
+    });
   }
   surface(16);
   for(const {treads} of flights) for(const [x,z,u,v] of treads) {
@@ -188,14 +209,12 @@ export function buildHill(tree) {
   railLines.forEach(handrail);
   surface(0);
   const growth=randomStream(1848);
-  for(const [path,offset] of [[hillFootpath,1.25],[bridleway,2.15]]) {
-    for(let i=7;i<path.length-5;i++) {
-      if(growth()<.38) continue;
-      const [x,z]=path[i],[u,v]=path[i-1],d=Math.hypot(x-u,z-v);
-      const dx=(x-u)/d,dz=(z-v)/d;
+  for(const [path,offset,count] of [[hillFootpath,1.47,108],[bridleway,2.44,128]]) {
+    roadside(path,count,1848+count,(x,z,dx,dz)=>{
       const side=(growth()<.5?-1:1)*(offset+.88*growth());
-      verge(x-dz*side,z+dx*side,growth);
-    }
+      const a=x-dz*side-.3,b=z+dx*side-.3;
+      if(!oldGround(a,b)&&hillDistance(a+.3,b+.3)>=offset-.04)verge(a,b,growth);
+    });
   }
   for(let i=0;i<52;i++) {
     const a=yaw+(growth()-.5)*4.8,r=5+7*growth();
@@ -214,7 +233,7 @@ export function buildHill(tree) {
     for(let j=0;j<18;j++){
       const u=(seed()-.5)*span,v=(seed()-.5)*5+1.8*Math.sin(.4*u);
       const x=X+a+cs*u-sn*v,z=Z+b+sn*u+cs*v;
-      if(castleClearing(x,z)||hillDistance(x,z)<4.2||!canStand(x,z)) continue;
+      if(oldGround(x,z)||castleClearing(x,z)||hillDistance(x,z)<4.2||!canStand(x,z)) continue;
       const h=Math.min(headroom(x,z),(.78+1.72*seed())*(1-.91*Math.abs(u)/span));
       if(h<.72) continue;
       const y=terrain(x,z);
@@ -254,12 +273,12 @@ function promenadePlanting(tree) {
   const hollow=['fir','beech','hornbeam'], ledge=['maple','cherry','hornbeam'];
   const groups=[
     [66,-1,pasture],[117,1,pasture],[188,-1,coppice],
-    [29,1,coppice],[58,-1,hollow],[75,1,hollow],[112,1,coppice],
-    [192,-1,ledge],[228,-1,hollow],[249,1,coppice],[304,1,coppice],
-    [326,-1,ledge],[394,-1,coppice],[514,1,coppice],[561,-1,hollow],
-    [592,-1,hollow],[666,1,coppice],[709,-1,hollow],[752,1,hollow],[767,-1,coppice],[794,1,ledge],
-    [823,-1,coppice],[870,1,coppice],[893,-1,ledge],[1002,1,ledge],
-    [1094,-1,ledge],[1143,1,ledge],[1182,-1,ledge]
+    [31,1,coppice],[68,-1,hollow],[87,1,hollow],[128,1,coppice],
+    [192,-1,ledge],[221,-1,hollow],[274,1,coppice],[361,1,coppice],
+    [410,-1,ledge],[531,-1,coppice],[609,1,coppice],[661,-1,hollow],
+    [728,-1,hollow],[788,1,coppice],[867,-1,hollow],[915,1,hollow],[979,-1,coppice],
+    [1076,1,ledge],[1152,-1,coppice],[1214,1,coppice],[1308,-1,ledge],
+    [1406,1,ledge],[1492,-1,ledge],[1573,1,ledge],[1665,-1,ledge],[1758,1,ledge]
   ];
   for(const [index,[station,side,kinds]] of groups.entries()) {
     const path=index<3?southernPromenade:woodlandWalk;
@@ -267,7 +286,7 @@ function promenadePlanting(tree) {
     const [a,b,u,v]=along(path,station);
     const place=(t,d)=>[a+t*u-side*d*v,b+t*v+side*d*u];
     const dry=kinds===ledge||kinds===pasture;
-    const open=(x,z,r)=>hillDistance(x,z)>r && !castleClearing(x,z) &&
+    const open=(x,z,r)=>!oldGround(x,z) && hillDistance(x,z)>r && !castleClearing(x,z) &&
       Math.hypot(x-X,z-Z)>48 && !retreatCentres.some(([p,q])=>Math.hypot(x-p,z-q)<16);
     // An old standard, one younger tree behind it and an irregular fringe.
     // The fir groups close the hollow. Lighter maples pick out the last

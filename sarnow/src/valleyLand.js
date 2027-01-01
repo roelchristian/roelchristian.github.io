@@ -331,15 +331,18 @@ export function buildValleyLand() {
   // Sample only at build time. A few clusters of mature beech and oak
   // define the second crown. In the dry hollows the smaller trees close
   // up along either bank, leaving breaks near the heads of the gullies.
-  const [crown,west]=ridgeWoods;
-  for(let x=982;x<1250;x+=31) for(let z=-277;z<6;z+=31) {
-    const a=x+30*rng(),b=z+30*rng();
+  const [crown,west,east]=ridgeWoods;
+  for(let x=982;x<1315;x+=36) for(let z=-277;z<6;z+=36) {
+    const a=x+35*rng(),b=z+35*rng();
     if(!inside(crown,a,b) || rng()<.22) continue;
     plant(a,b,15+12*rng(),8);
     if(rng()<.45) plant(a+7,b-5,9+10*rng(),8);
   }
   for(const [wood,line] of [
     [crown,[[1020,-175],[1048,-262],[1085,-311],[1110,-360]]],
+    [east,[[593,-419],[645,-500],[678,-567]]],
+    [east,[[731,-436],[785,-528],[808,-592]]],
+    [east,[[930,-399],[949,-515],[962,-563]]],
     [west,[[1310,110],[1220,180],[1140,245],[1089,244],[1020,275]]]
   ]) for(let i=1;i<line.length;i++) {
     const [x,z]=line[i-1],[a,b]=line[i],length=Math.hypot(a-x,b-z);

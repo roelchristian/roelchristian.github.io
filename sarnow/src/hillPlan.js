@@ -2,14 +2,18 @@
 // above sea level, 232 m above the ordinary surface of the Great Lake.
 export const BELWEDER={x:770,z:-287,y:232,yaw:Math.atan2(-770,-287)};
 
-// Round the survey stations in all three dimensions, leaving both ends
-// fixed. Last coordinate is the formation level, not a height above grass.
+// Round each corner in plan. Interpolate formation levels only on
+// the surveyed approach. The upper traverses take their grades by distance.
 function bends(line) {
   for(let i=0;i<3;i++) {
     const next=[line[0]];
     for(let j=1;j<line.length;j++) {
       const a=line[j-1],b=line[j];
-      for(const t of [.25,.75]) next.push(a.map((v,k)=>v+(b[k]-v)*t));
+      for(const t of [.25,.75]) {
+        const p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+        if(a.length===3 && b.length===3)p.push(a[2]+(b[2]-a[2])*t);
+        next.push(p);
+      }
     }
     next.push(line.at(-1));
     line=next;
@@ -18,33 +22,48 @@ function bends(line) {
 }
 const ride=bends([
   [304.54545,-157.27273,28.6],[357,-121,28],[413,-119,30.8],[478,-49,36],[544,-46,42],
-  [605,19,49],[678,12,54],[759,62,57],[866,40,60],[941,-2,65.3],[939,-64,71.3],[891,-92,77.1],
-  [805,-56,81],[710,-95,85],[667,-104,87],[603,-171,91],[621,-229,96.6],
-  [677,-212,101],[739,-171,104.7],[822,-167,108.8],[885,-224,115.5],[874,-298,123],
-  [818,-305,128],[786,-293,132],[776,-289.25,132]
+  [594.4,32],[615.4,50],[625.1,37.7],[599.8,16.4],[534.7,-94.3],
+  [490.7,-206.3],[511.2,-218.6],[520,-158.5],[565.1,-114.3],[642.7,-61.8],
+  [693.1,2.2],[795.4,22.8],[836.6,45.9],[843.6,26.4],[766,-1.9],
+  [691.1,-86.2],[640.1,-124.7],[589,-187.3],[607.6,-203.8],[621.7,-162.3],
+  [687.2,-117.5],[801,-71.1],[914.6,-61.3],[968.7,-77.8],[1005,-132.3],
+  [987.7,-146.8],[945.8,-96.9],[828.7,-131.4],[767.6,-166.3],[699.6,-223.3],
+  [712.9,-240],[741.2,-202.3],[838,-206.4],[847,-250],[825,-291],
+  [818,-305],[786,-293],[776,-289.25]
 ]);
-// Distribute the additional rise by distance along the rounded ride.
-// Keep the approach and the shared level summit turn at their old stations.
+// Chainages follow the rounded centreline. Ease the first pitch and
+// tighten the grade above the southern fold, clear of the tower court.
 const top=ride.length-9;
-let length=0;
-for(let i=29;i<=top;i++) {
-  const [x,z]=ride[i-1];
-  length+=Math.hypot(ride[i][0]-x,ride[i][1]-z);
-  ride[i][2]=length;
+function setGrade(line,start,end,levels) {
+  let run=0;
+  for(let i=start+1;i<=end;i++) {
+    const [x,z]=line[i-1],p=line[i];
+    run+=Math.hypot(p[0]-x,p[1]-z);
+    p[2]=run;
+  }
+  let j=1;
+  for(let i=start+1;i<=end;i++) {
+    const d=line[i][2]/run*levels.at(-1)[0];
+    while(d>levels[j][0])j++;
+    const [a,y]=levels[j-1],[b,h]=levels[j];
+    line[i][2]=y+(h-y)*(d-a)/(b-a);
+  }
 }
-for(let i=29;i<ride.length;i++) {
-  const t=i>=top?1:ride[i][2]/length;
-  ride[i][2]=ride[28][2]+(BELWEDER.y-ride[28][2])*(t-.022*Math.sin(2*Math.PI*t));
-}
-// Take the old stair path across the face in traverses. Keep clear of
-// the shelter above the woodland fork and come in behind the terrace.
-const walk=incline([394.73684,-251.62679,34.65],[
-  [424,-250],[457,-274],[481,-312],[494,-318],[504,-297],
-  [510,-254],[533,-249],[552,-290],[562,-360],[587,-373],
-  [601,-332],[594,-276],[609,-259],[633,-277],[652,-344],
-  [674,-364],[699,-354],[709,-323],[730,-308],[747,-340],
-  [773,-343],[787,-322],[781,-306]
-],ride[top]);
+setGrade(ride,28,top,[[0,ride[28][2]],[240,48],[445,69],[575,81.5],[865,97],[1190,122],
+  [1610,154],[1890,174],[2100,193],[2381,230.07],[2400,BELWEDER.y]]);
+for(let i=top+1;i<ride.length;i++)ride[i][2]=BELWEDER.y;
+
+// The stair traverses the more sheltered north face, reaching the
+// gravel at the last turning place. Each flight shares the path datum.
+const walk=bends([[394.73684,-251.62679,34.65],
+  [450.7,-264.1],[452.4,-313.1],[465.8,-317.4],[471,-293.3],[486.5,-243.8],
+  [502,-246.5],[513.1,-308.7],[542.4,-367.4],[558,-364.4],[547.2,-340.9],
+  [575.4,-266.9],[591.2,-267.6],[581.7,-305.8],[649.9,-379.5],[665.3,-374.6],
+  [646.9,-342.9],[644.3,-271.2],[660.1,-266.8],[661.3,-301.9],[740,-367.1],
+  [770,-369.4],[736.7,-302.7],[746.3,-291.1],[759.9,-307.6],[766.2,-309.6],
+  [772.9,-308.2],[778,-304.6],ride[top]]);
+setGrade(walk,0,walk.length-1,[[0,walk[0][2]],[100,46],[325,93],
+  [550,136],[820,188],[975,226],[1020,BELWEDER.y]]);
 export const bridleway=ride.map(([x,z])=>[x,z]);
 export const hillFootpath=walk.map(([x,z])=>[x,z]);
 
@@ -52,7 +71,7 @@ export const hillFootpath=walk.map(([x,z])=>[x,z]);
 const cs=51/Math.hypot(51,9),sn=-9/Math.hypot(51,9);
 export const bridgePoint=(t,w=0)=>[332.5+cs*t-sn*w,38.5+sn*t+cs*w];
 export const bridgeFrame=(x,z)=>[(x-332.5)*cs+(z-38.5)*sn,(z-38.5)*cs-(x-332.5)*sn];
-export const retreatCentres=[[376.8,18.4],[708,-40],[667.08,-232.79]];
+export const retreatCentres=[[376.8,18.4],[704.8,-36.6],[695.35,-258.2]];
 
 // The entrance is a surveyed fork on the deer walk. Straight gravel verges
 // hold the path square to the coping on both sides of the iron footbridge.
@@ -63,42 +82,24 @@ const approach=bends([
   [401,-10,28.2],[444,-21,31.8],[468,-29,34],ride[28]
 ]);
 
-// Ease each bend in plan before setting grades so the returning branches
-// of a hairpin cannot become steeper than its two tangent approaches.
-function incline(a,stations,b) {
+// Walkers can change to the ride at each fork. Set the grade from
+// the two shared stones after rounding each traverse in plan.
+const woodland=[ride[28]];
+function traverse(at,stations,profile=[]) {
+  const a=woodland.at(-1),b=ride[at];
   const line=bends([a,...stations,b].map(([x,z])=>[x,z]));
-  let metres=0;
-  for(let i=0;i<line.length;i++) {
-    const [x,z]=line[i];
-    if(i) metres+=Math.hypot(x-line[i-1][0],z-line[i-1][1]);
-    line[i].push(metres);
-  }
-  // Ease onto the first steps and into the level turning place.
-  const stair=b===ride[top];
-  for(const p of line) {
-    const d=p[2];
-    const run=stair?d-10*(1-Math.exp(-d/10))-13*Math.exp((d-metres)/15):d;
-    p[2]=a[2]+(b[2]-a[2])*run/(stair?metres-23:metres);
-  }
-  return line;
+  setGrade(line,0,line.length-1,[[0,a[2]],...profile,[100,b[2]]]);
+  woodland.push(...line.slice(1));
 }
-// Return to the riding road at three intermediate forks. Its final few
-// yards are shared, keeping the terrace and the castle approach intact.
-const lower=incline(ride[28],[
-  [490,-88],[489,-126],[490,-173],[484,-212],[505,-224],
-  [526,-197],[536,-150],[575,-105],[621,-66],[665,-49],
-  [684,-35],[722,-35],[771,-22],[831,-35],[859,-56]
-],ride[96]);
-const middle=incline(ride[96],[
-  [806,-104],[748,-109],[723,-129],[674,-143],
-  [644,-178],[647,-197]
-],ride[132]);
-const upper=incline(ride[132],[
-  [640,-240],[655,-234.26],[677,-225.74],[694,-214],
-  [726,-200],[779,-188],[823,-202],[852,-227],
-  [856,-258],[841,-283],[818,-289]
-],ride[184]);
-const woodland=[...lower,...middle.slice(1),...upper.slice(1)];
+traverse(79,[[486.2,-124.4],[478.6,-186.2],[471.4,-213.3],[484.7,-214.8],[490.9,-171.5]]);
+traverse(109,[[534,-139],[578.8,-84.6]]);
+traverse(158,[[605,-97],[669,-53],[728,-15],[760,-11]]);
+traverse(207,[[705,-58],[635,-121],[588,-161],[594,-265],[608,-263],
+  [614,-178],[683,-129],[719,-115]],[[29,115.5],[47,124],[65,135]]);
+traverse(268,[[803,-88],[877,-78],[938,-79],[913,-97],[863,-99],
+  [804,-132]],[[55,164],[76,170]]);
+traverse(303,[[745,-176],[693,-226],[691,-293],[704,-295],[727,-236],
+  [746,-222],[811,-220]],[[29,188],[57,204]]);
 export const southernPromenade=approach.map(([x,z])=>[x,z]);
 export const woodlandWalk=woodland.map(([x,z])=>[x,z]);
 
@@ -108,7 +109,9 @@ const cells=new Map();
 for(const line of [walk,ride,approach,woodland]) {
   for(let i=1;i<line.length;i++) {
     const [x,z,y]=line[i-1],[a,b,h]=line[i],dx=a-x,dz=b-z;
+    if(dx*dx+dz*dz<1e-8)continue;
     const segment={x,z,y,dx,dz,dy:h-y,k:1/(dx*dx+dz*dz),kind:line===ride?1:line===walk?0:2};
+    segment.mass=Math.min(9,Math.sqrt(dx*dx+dz*dz))*(line===ride?2:line===walk?.55:1.2);
     for(let u=Math.floor(Math.min(x,a)/32)-1;u<=Math.floor(Math.max(x,a)/32)+1;u++)
       for(let v=Math.floor(Math.min(z,b)/32)-1;v<=Math.floor(Math.max(z,b)/32)+1;v++) {
         const id=u*128+v;
@@ -118,7 +121,7 @@ for(const line of [walk,ride,approach,woodland]) {
   }
 }
 function nearby(x,z) {
-  if(x<270 || x>990 || z< -410 || z>105) return;
+  if(x<270 || x>1100 || z< -556 || z>110) return;
   return cells.get(Math.floor(x/32)*128+Math.floor(z/32));
 }
 function nearest(cell,x,z,kind) {
@@ -129,7 +132,11 @@ function nearest(cell,x,z,kind) {
     const r=(u-s.dx*f)**2+(v-s.dz*f)**2;
     if(r<d) { d=r; t=f; segment=s; }
   }
-  return segment && {d:Math.sqrt(d),y:segment.y+segment.dy*t};
+  return segment && {d:Math.sqrt(d),y:segment.y+segment.dy*t,kind:segment.kind};
+}
+export function hillPathKind(x,z) {
+  const cell=nearby(x,z),hit=cell && nearest(cell,x,z);
+  return hit && hit.d<=3?hit.kind:-1;
 }
 // Minimum distance to paths and occupied ground within a 32 m planting buffer.
 export function hillDistance(x,z) {
@@ -146,96 +153,101 @@ export function hillDistance(x,z) {
 function ease(x) {
   return x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
 }
-// A low-resolution surface carries the gradients across the intervening
-// ground. Diffuse the surveyed levels once at load time, leaving only the
-// narrow tread and its camber to be finished at terrain sampling time.
-const originX=288,originZ=-552,step=6,cols=134,rows=123;
-function hillside() {
-  const n=cols*rows,weight=new Float32Array(n),sum=new Float32Array(n);
-  for(const route of [ride,walk,woodland]) {
-    for(let i=1;i<route.length;i++) {
-      const [a,b,h]=route[i-1],[x,z,y]=route[i];
-      const count=Math.ceil(Math.hypot(x-a,z-b)/2);
-      for(let k=0;k<count;k++) {
-        const t=k/count,u=(a+(x-a)*t-originX)/step,v=(b+(z-b)*t-originZ)/step;
-        const centre=Math.round(u)+cols*Math.round(v);
-        for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++) {
-          const j=centre+dz*cols+dx;
-          const w=Math.max(0,1-((Math.round(u)+dx-u)**2+(Math.round(v)+dz-v)**2)/6.25);
-          sum[j]+=w*(h+(y-h)*t);
-          weight[j]+=w;
-        }
-      }
-    }
-  }
-  let field=new Float32Array(n),next=new Float32Array(n);
-  for(let j=0;j<n;j++) {
-    const x=originX+j%cols*step,z=originZ+Math.floor(j/cols)*step;
-    const t=Math.min(1,Math.hypot((x-770)/425,(z+287)/(z< -287?305:470)));
-    field[j]=next[j]=28+204*(1-t)*(1-t*t);
-  }
-  for(let pass=0;pass<320;pass++) {
-    for(let j=cols+1;j<n-cols-1;j++) {
-      if(j%cols===0 || j%cols===cols-1) continue;
-      const mean=(field[j-1]+field[j+1]+field[j-cols]+field[j+cols])*.25;
-      next[j]=(mean*2+sum[j])/(2+weight[j]);
-    }
-    [field,next]=[next,field];
-  }
-  return field;
+// Distance from the keep to the foot of each slope at 22½-degree
+// intervals from north through east. Interpolate around the compass so
+// neither a survey seam nor a straight radial edge survives on the turf.
+const toes=[380,363,365,445,540,575,550,535,618,770,802,614,490,430,394,389];
+function landform(x,z) {
+  const a=x-770,b=z+287,d=Math.sqrt(a*a+b*b);
+  const bearing=8+Math.atan2(b,a)*8/Math.PI;
+  const i=Math.floor(bearing),f=bearing-i;
+  const l=toes[(i-1)&15],m=toes[i&15],n=toes[(i+1)&15],p=toes[(i+2)&15];
+  const r=m+f*.5*(n-l+f*(2*l-5*m+4*n-p+f*(3*(m-n)+p-l)));
+  const crest=32,foot=86;
+  const run=d<crest?d*d/(2*crest):d>r-foot?r-(foot+crest)/2-Math.max(0,r-d)**2/(2*foot):d-crest/2;
+  const t=run/(r-(foot+crest)/2);
+  // Two shallow wooded combes, offset rather than concentric.
+  const fold=(3.3*Math.sin(.027*b+.011*a)+2.1*Math.sin(.042*b-.017*a))
+    *ease((d-55)/120)*ease((r-d)/112)*ease((-a+35)/188);
+  return 232-202*t+fold;
 }
-const grades=hillside();
-function shaped(x,z,h) {
-  const u=(x-originX)/step,v=(z-originZ)/step,i=Math.floor(u),k=Math.floor(v);
-  const w=ease(Math.min((u-17)/13,(cols-u-2)/18,(v-2)/14,(rows-v-2)/13));
-  if(!w)return h;
+// Let the ridge turn towards the wood brook. A low col separates its
+// second crown from the keep. The two eastern ribs run out across the
+// long fields, losing height before the head of the farm road.
+function shoulder(x,z) {
+  const bank=(a,b,r,w,s)=>{
+    const u=(x-a)/r,v=(z-b-(x-a)*s)/w;
+    const q=Math.max(0,1-u*u-v*v);
+    return q*q;
+  };
+  const stream=420-(x-1360)*4/11-z;
+  const south=(76*bank(1182,-76,315,260,.55)+18*bank(1325,66,268,184,.47)
+    +16*bank(1612,12,405,244,-.22)+8*bank(1084,208,328,146,.19))
+    *ease((stream-35)/157)*ease((x-942)/174);
+  const east=24*bank(930,-815,422,525,-.36)+12*bank(743,-973,260,302,.23)
+    +16*bank(1370,-945,407,268,-.34);
+  return south+east;
+}
+
+// Sample the untracked contours once. The table is independent of the
+// number and order of hairpins. Each terrain lookup uses four corners,
+// including on the software renderer and in the map's contour survey.
+const originX=260,originZ=-1360,step=8,cols=223,rows=232;
+const slopes=new Float32Array(cols*rows),upland=new Float32Array(cols*rows);
+for(let j=0;j<slopes.length;j++) {
+  const x=originX+j%cols*step,z=originZ+Math.floor(j/cols)*step;
+  slopes[j]=landform(x,z);
+  upland[j]=shoulder(x,z);
+}
+function untracked(x,z,base) {
+  const u=(x-originX)/step,v=(z-originZ)/step,i=u|0,k=v|0;
   const j=i+cols*k,a=u-i,b=v-k;
-  const y=(1-b)*((1-a)*grades[j]+a*grades[j+1])+b*((1-a)*grades[j+cols]+a*grades[j+cols+1]);
-  // Fade out the path survey diagonally on the untracked eastern face.
-  // The former rectangular boundary left a closed hollow at its corner.
-  const east=ease((x-875)/158)*ease((-z-256)/126);
-  return h+w*(1-east)*(y-h);
+  const sample=g=>(1-b)*((1-a)*g[j]+a*g[j+1])+b*((1-a)*g[j+cols]+a*g[j+cols+1]);
+  const field=base+sample(upland);
+  const hill=sample(slopes);
+  // Blend only the lower contours, preserving both the valley survey
+  // and the broad saddle. Keep the park and stream floodplain unchanged.
+  const delta=hill-field;
+  const raise=delta>8?delta:delta< -8?0:(delta+8)*(delta+8)/32;
+  // Carry a low shoulder into the pasture below the last traverse.
+  const pasture=ease((x-348)/85)*ease((565-x)/98)*ease((z+270)/90)*ease((45-z)/96);
+  return field+raise*ease((hill-30)/9)+5*pasture*ease((48-hill)/15);
 }
 const retreatLevels=[27.11,...retreatCentres.slice(1).map(([x,z])=>nearest(nearby(x,z),x,z,2).y)];
 const forwardX=Math.sin(BELWEDER.yaw),forwardZ=-Math.cos(BELWEDER.yaw);
 export function hillHeight(x,z,base) {
-  if(x<270 || x>1610 || z< -915 || z>442) return base;
-  // A broad saddle runs south to the long fields, branching on either
-  // side of the cart track. Leave the river valley and farmyards alone.
-  const lobe=(a,b,r,w,slant)=>{
-    const u=(x-a)/r,v=(z-b+slant*(x-a))/w;
-    const q=Math.max(0,1-u*u-v*v);
-    return q*q;
-  };
-  const shoulder=35*lobe(982,-241,620,438,-.09)
-    +19*lobe(1080,-555,480,354,.18)+14*lobe(944,34,459,293,-.14);
-  base+=shoulder;
-  if(x>1210 || z< -590 || z>200) return foothills(x,z,spur(x,z,base));
+  if(x<=260 || x>=2036 || z<=-1360 || z>=488) return base;
+  let h=untracked(x,z,base);
+  if(x>1100 || z< -556 || z>110)return h;
   const dx=x-BELWEDER.x,dz=z-BELWEDER.z;
-  const radius=Math.hypot(dx,dz),front=forwardX*dx+forwardZ*dz;
-  const t=Math.hypot(dx/(dx<0?412:433),dz/(dz<0?300:466));
-  let h=base;
-  if(t<1) {
-    h+=(BELWEDER.y-h)*(1-t)*(1-t*t);
-    h+=7*ease(dx/100)*ease((-dz+160)/100)*(1-ease((t-.2)/.4));
-    h+=7*ease((dx+99)/100)*ease(-dz/42)*(1-ease((-dz-44)/52))*(1-ease((dx-60)/139));
-    h+=6*ease((x-490)/115)*(1-ease((x-618)/100))*ease((z+259)/69)*(1-ease((z+137)/90));
-
-  }
-  h=spur(x,z,shaped(x,z,h));
-  h=foothills(x,z,h);
+  const radius=Math.sqrt(dx*dx+dz*dz),front=forwardX*dx+forwardZ*dz;
   const cell=nearby(x,z);
   if(cell) {
-    const path=nearest(cell,x,z,2);
-    const foot=nearest(cell,x,z,0);
-    if(foot) h+=(foot.y-h)*(1-ease((foot.d-1)/7));
-    const horse=nearest(cell,x,z,1);
-    if(horse) h+=(horse.y-h)*(1-ease((horse.d-2)/(13+11*ease((radius-34)/50))));
-    if(path) {
-      // The stone ride keeps its crown. Narrow the blend at a crossing,
-      // rather than pulling the higher footway down the full batter.
-      const weight=horse?ease(horse.d/(.4+4*ease(path.d/2))):1;
-      h+=(path.y-h)*(1-ease((path.d-1.45)/16))*weight;
+    // Adjacent traverses may be only a few metres apart. Give each tread
+    // its surveyed level, then blend all nearby banks continuously. A
+    // nearest-path switch here would cut a cliff between the hairpins.
+    let sum=h,total=1,hard=Infinity,pathD=Infinity,level=h;
+    for(const s of cell) {
+      const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)*s.k));
+      const d2=(u-s.dx*t)**2+(v-s.dz*t)**2;
+      if(d2>=324)continue;
+      const d=Math.sqrt(d2),kind=s.kind;
+      if(kind===2 && d<pathD)pathD=d;
+      const r=kind===1?1.78:kind===2?1.04:.8;
+      const edge=d-r;
+      if(edge<=0) {
+        if(d<hard) { hard=d;level=s.y+s.dy*t; }
+        continue;
+      }
+      if(hard<Infinity)continue;
+      // The cut tapers faster on the narrow stair path. Weight by
+      // segment length so extra survey stations do not widen a bend.
+      const fade=1-d/18,w=fade*fade*s.mass/(edge*edge);
+      sum+=w*(s.y+s.dy*t);
+      total+=w;
+    }
+    h=hard<Infinity?level:sum/total;
+    if(pathD<18) {
       if(x>328 && x<342 && z>34 && z<43) {
         // Shallow gravel ramps meet the slightly raised deck.
         const [t,w]=bridgeFrame(x,z);
@@ -244,9 +256,9 @@ export function hillHeight(x,z,base) {
       }
       for(let i=0;i<retreatCentres.length;i++) {
         const [a,b]=retreatCentres[i];
-        if(Math.abs(x-a)>9 || Math.abs(z-b)>9) continue;
+        if(Math.abs(x-a)>16 || Math.abs(z-b)>16) continue;
         const landing=i===1?3.84:2.2;
-        h+=(retreatLevels[i]-h)*(1-ease((Math.hypot(x-a,z-b)-landing)/4))*ease(path.d/1.38);
+        h+=(retreatLevels[i]-h)*(1-ease((Math.hypot(x-a,z-b)-landing)/10))*ease(pathD/1.38);
       }
     }
   }
@@ -254,89 +266,5 @@ export function hillHeight(x,z,base) {
     const apron=BELWEDER.y-1.2*ease((radius-3)/1.6)*ease((front-.2)/2.8);
     h=apron+(h-apron)*ease((radius-7)/14);
   }
-  return h;
-}
-
-// Raise the lower contours while retaining the levels of the summit,
-// ridge and road junctions. A wider, shallower bank runs out towards
-// the brook. Its upper edge follows the curve of the lowest ride.
-function foothills(x,z,h) {
-  if(x<390 || x>1490) return h;
-  const dome=t=>t*t<1?(1-t*t)**2:0;
-  if(z>0) {
-    const u=(x-803)/435;
-    const rim=56-65*u*u-24*ease((x-835)/115);
-    // A descending profile avoids a second crest below the riding road.
-    const run=z-rim;
-    const toe=398-(x-1360)*4/11;
-    const extent=Math.min(438-rim,toe-rim-20);
-    const target=29+(52+.068*(x-770)-15*ease((770-x)/135))*(1-ease((run+63)/(extent+63)));
-    const lift=target-h;
-    const apron=.5*(lift+Math.sqrt(lift*lift+4))*dome(u)
-      *ease(run/29)*ease((extent-run)/75);
-    const skirt=11*dome((x-1190)/293)*dome((z-188)/230);
-    return h+apron*ease(z/50)+(skirt*ease(z/117)*ease((Math.min(440,toe)-z)/152)*ease((117-h)/52));
-  }
-  if(z< -254) {
-    // The outer cart road now circles beyond the eastern foot. Follow
-    // the brow down to the fields without cutting into the farm lanes.
-    const dx=x-782;
-    const run=z+798-.0027*(x-817)**2;
-    const rim=214-.0022*dx*dx;
-    const length=455-.0027*(x-817)**2;
-    if(run<=0 || length<=0 || rim<=53) return h;
-    const fraction=Math.min(1,run/length);
-    const target=52+(rim-52)*fraction*(.74+.26*fraction);
-    const lift=target-h;
-    return h+.5*(lift+Math.sqrt(lift*lift+9))*ease((x-508)/147)
-      *ease((1070-x)/157)*ease((run-34)/124)*ease((-z-301)/62);
-  }
-  return h;
-}
-
-// The divide runs obliquely across the survey. Let the upper ridge
-// swing towards the fields, then turn back above the brook. Its outer
-// bank falls more sharply than the pasture side of the ridge.
-function spur(x,z,h) {
-  if(x<560 || x>1600 || z< -570 || z>430) return h;
-  const a=x-900,b=z+190;
-  const run=.68*a+.7332*b;
-  const bend=50*ease((run-45)/214)-67*ease((run-238)/202)
-    +9*ease((run-480)/198);
-  const offset=.7332*a-.68*b-bend;
-  const tail=ease((run-433)/365);
-  const width=(offset<0?282:320)-67*ease((run-95)/221)
-    +35*ease((run-320)/106)-201*tail;
-  const side=offset/width;
-  const q=Math.max(0,1-side*side);
-  const height=158-36*ease((run+20)/222)+5*ease((run-200)/73)
-    -27*ease((run-268)/170)-13*ease((run-442)/207)-36*ease((run-660)/156);
-  // Blend the flanks into the existing upland. A shallow col separates
-  // the two brows. The end of the ridge dies out before the stream.
-  // Leave the south brook and its crossing at the original water level.
-  const brook=ease((420-(x-1360)*4/11-z-22)/58);
-  const approachBlend=ease((x-857-.49*(z+193))/86+ease((z-34)/130)*1.8);
-  const edge=brook*approachBlend*ease((x-854)/147)*ease((1600-x)/120)
-    *ease((z+570)/150)*ease((430-z)/75);
-  const rise=height-h;
-  const uplift=.5*(rise+Math.sqrt(rise*rise+36));
-  h+=edge*uplift*q*q*ease((run+116)/150)*(1-ease((run-750)/65));
-
-  // Short secondary ribs lose height into the fields. Between them
-  // the floor of each hollow opens out and flattens downstream.
-  const bank=(d,w)=>{const k=Math.max(0,1-(d/w)**2);return k*k;};
-  const east=bank(x-1017+.42*(z+305)+.0009*(z+305)**2,83);
-  const fields=bank(z+99-.37*(x-1160)+.0008*(x-1160)**2,137);
-  const west=bank(x-963-.36*(z-115)+.0013*(z-115)**2,88);
-  const foot=bank(z-200+.43*(x-1135),115);
-  h+=edge*(10*fields*bank(x-1220,245)-4*east*bank(z+320,213)
-    -4*west*bank(z-122,169)+6*foot*bank(x-1112,204));
-  // Low bank along the inside of the brook, with a gap for drainage.
-  // A wooded rib fans out below the western bend of the ride.
-  const rib=z-73-.60*(x-927)+.0011*(x-927)**2;
-  h+=15*bank(x-954,188)*bank(rib,137)*ease((z-32)/59);
-  const t=(x-884)/324;
-  const bankZ=318+32*t-49*t*t;
-  h+=3*bank(t,1)*bank(z-bankZ,102)*ease((430-z)/65);
   return h;
 }

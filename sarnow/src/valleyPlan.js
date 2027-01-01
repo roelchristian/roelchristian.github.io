@@ -52,10 +52,10 @@ track(4.3,eastFork,[149,-605],[184,-465],[191,-389],[189,-357]);
 // the steep face. Pass outside the level farmyard and approach the brook
 // squarely on the original bridge bearing. The far woodland ride stays put.
 const fieldFork=[1240,-635];
-export const southRoad=track(4.2,[465/1.1,-309/1.1],[455,-326],[481,-399],[526,-449],
+export const southRoad=track(4.2,[465/1.1,-309/1.1],[431,-330],[467,-405],[526,-449],
   [551,-526],[578,-623],[632,-697],[708,-750],[784,-782],
   [852,-789],[918,-778],[976,-756],[1072,-700],[1154,-656],fieldFork,
-  [1335,-578],[1380,-471],[1410,-296],[1397,-117],[1418,88],[1466,259],
+  [1335,-578],[1380,-471],[1410,-296],[1478,-123],[1512,75],[1484,221],[1480,263],
   [1513,333.2],[1550,380],[1630,520],[1750,770],[1797,925],[1910,1040],[2030,1178]);
 // A short cross-field lane meets the eastern cart road at right angles.
 export const fieldLane=track(3.7,fieldFork,[1257,-753],[1291,-906],[1277,-1082],fieldEnd);

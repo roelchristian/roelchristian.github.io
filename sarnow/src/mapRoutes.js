@@ -24,6 +24,7 @@ import {northPaths} from './northWalk.js';
 import {esplanadeWalk} from './garden-detail.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
+import {bridleway,hillFootpath,woodlandWalk,southernPromenade} from './hillPlan.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {atticPlan} from './atticPlan.js';
@@ -294,7 +295,8 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([hillFootpath,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade]);
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();
@@ -318,7 +320,8 @@ function buildRoads() {
   const gardenLines=new Set(garden.map(([line])=>line));
   for(const [points,width] of [...roads,...hillRoads,...garden,...regionRoutes,...districtRoutes,...sideRoads,...townRoads,...stationRoads,...forestTracks]) {
     if(passingBays.has(points)) continue;
-    const walk=gardenLines.has(points)||parkVehicle(points,width)===false;
+    const ascent=ascents.has(points);
+    const walk=(ascent && points!==bridleway)||gardenLines.has(points)||parkVehicle(points,width)===false;
     let last;
     function append(p) {
       const [x,z]=p,node={id:nodes.length,p,width,points,walk,edges:[]};
@@ -334,8 +337,12 @@ function buildRoads() {
       for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) {
         const near=cells.get(cell+i*65536+j);
         if(!near) continue;
-        for(const other of near) if(other.points!==points &&
-          distance(other.p,p)<=Math.min(4.5,Math.max(2.35,(width+other.width)/2))) join(other);
+        for(const other of near) if(other.points!==points) {
+          // The woodland path and ride share exact stones at forks.
+          // Mere proximity on a hairpin can put them metres apart in height.
+          const limit=ascent && ascents.has(other.points) ? .01 : Math.min(4.5,Math.max(2.35,(width+other.width)/2));
+          if(distance(other.p,p)<=limit) join(other);
+        }
       }
       if(!cells.has(cell))cells.set(cell,[]);
       cells.get(cell).push(node);
@@ -560,6 +567,15 @@ function leg(camera,target) {
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
+  if(ride && target.slug==='swiss-shelter') {
+    // The viewpoint is inside the shelter. Leave the horse at the
+    // nearest fork, where the same station starts the last walk.
+    const stones=new Set(woodlandWalk.map(p=>p.join(',')));
+    let fork;
+    for(const p of bridleway) if(stones.has(p.join(',')) &&
+      (!fork || distance(p,b)<distance(fork,b))) fork=p;
+    if(fork) return {via:'dismount',points:byRoad(a,fork,true)};
+  }
   if(ride && woodlandDeck(...b)!==null)
     return {via:'dismount',points:byRoad(a,[woodlandPier.x,633],true)};
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))

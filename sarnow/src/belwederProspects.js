@@ -2,6 +2,7 @@
 // the middle reach of the walk, so leave the canopy intact there.
 import {retreatCentres,southernPromenade,woodlandWalk} from './hillPlan.js';
 import {along} from './hillWalk.js';
+import {rawLift as lift} from './eminence.js';
 import {CASTLE,observingFloor} from './castlePlan.js';
 
 const lantern=[CASTLE.x,CASTLE.z,CASTLE.y+observingFloor+1];
@@ -13,10 +14,10 @@ const village=[-759,-57,33],lake=[-91,436,5];
 const [sx,sz]=retreatCentres[1];
 const openings=[
   ['meadow-tower',southernPromenade,40,lantern,1.1],
-  ['village-bend',woodlandWalk,155,village,2.4],
-  ['shelter-approach',woodlandWalk,455,[sx,sz,69.25],2.5],
-  ['upper-lake',woodlandWalk,925,lake,4.6],
-  ['lantern-bend',woodlandWalk,1050,lantern,2.2]
+  ['village-bend',woodlandWalk,157,village,2.4],
+  ['shelter-approach',woodlandWalk,470,[sx,sz,0],2.5],
+  ['upper-lake',woodlandWalk,911,lake,4.6],
+  ['lantern-bend',woodlandWalk,1586,lantern,2.2]
 ];
 export const towerProspects={},sightTargets={};
 const cuts=[];
@@ -27,12 +28,12 @@ function sight(x,z,target,key,width,limit=Infinity) {
   cuts.push({x,z,height,u:dx/len,v:dz/len,len,reach:Math.min(limit,len-1),width,view});
 }
 for(const [x,z,key] of stations)
-  sight(x,z,key==='deer-tower'?[CASTLE.x,CASTLE.z,CASTLE.y+10]:lantern,key,1.3);
+  sight(x,z,lantern,key,1.3);
 for(const [key,path,metres,target,width] of openings) {
   const [x,z]=along(path,metres);
   sight(x,z,target,key,width);
 }
-const returns=[[0,0,32],lake,village];
+const returns=[[0,0,32+lift(0,0)],lake,village];
 retreatCentres.forEach(([x,z],i)=>sight(x,z,returns[i],null,i===1?5:2,245));
 
 // Most trees are nowhere near a view. Index strips once, including space
@@ -42,10 +43,10 @@ export function surveyProspects(terrain) {
   if(cells.size)return;
   for(const r of cuts) {
     if(r.view===towerProspects['shelter-approach']) {
-      r.height=terrain(sx,sz)+1.79;
+      r.height=terrain(sx,sz)+lift(sx,sz)+1.79;
       sightTargets['shelter-approach'][2]=r.height;
     }
-    r.eye=terrain(r.x,r.z)+1.68;
+    r.eye=terrain(r.x,r.z)+lift(r.x,r.z)+1.68;
     r.slope=(r.height-r.eye)/r.len;
     r.view.pitch=Math.atan(r.slope)-.022;
     const visited=new Set();
@@ -71,7 +72,7 @@ export function crownHeight(x,y,z,h) {
     const side=Math.abs(a*r.v-b*r.u);
     const width=Math.min(r.width,.8+t*.095);
     if(side>h*.52+width)continue;
-    const top=r.eye+t*r.slope-y-1.6;
+    const top=r.eye+t*r.slope-y-lift(x,z)-1.6;
     h=Math.min(h,Math.max(.85,top,(side-width)/.51));
   }
   return h;

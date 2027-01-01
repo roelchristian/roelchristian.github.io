@@ -308,6 +308,7 @@ export const placeText={
   'Sarnowski chapel':['Kaplica Sarnowskich','Grabkapelle der Sarnowski'],
   'Belweder':['Belweder','Belweder'],
   'Bridleway':['Droga konna','Reitweg'],
+  'Woodland walk':['Ścieżka leśna','Waldweg'],
   'Oak seat':['Ławka pod dębami','Eichenbank'],
   'Swiss shelter':['Domek szwajcarski','Schweizerhäuschen'],
   'Rock seat':['Ławka pod skałą','Felsenbank'],
