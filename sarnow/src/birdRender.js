@@ -125,7 +125,7 @@ export function birdRenderer(gl,program,commands,birds) {
     return vbo;
   }
   const wakeVA=gl.createVertexArray(),mesh=setup(meshVA,data,false),ripples=setup(wakeVA,wakes,true);
-  let k=0,w=0,version=-1;
+  let k=0,w=0,version=-1,roads=0;
   function point(x,y,z,c,id=0,uv=0) {
     data[k++]=x;data[k++]=y;data[k++]=z;
     const i=4*k++;
@@ -161,9 +161,11 @@ export function birdRenderer(gl,program,commands,birds) {
     wakes[w++]=Math.min(1,b.speed*(b.kind==='swan'?1.44:2.48));
     wakes[w++]=b.phase;wakes[w++]=b.dip;
   }
-  function draw(set,reflect,seconds) {
-    if(version!==birds.version) {
+  function draw(set,reflect,seconds,patches,patchVersion=0) {
+    if(version!==birds.version || roads!==patchVersion) {
       k=w=0;
+      roads=patchVersion;
+      if(roads) patches.paint(triangle);
       birds.paint(triangle,swimmer);
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
       gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,k);

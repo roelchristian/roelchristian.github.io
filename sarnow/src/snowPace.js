@@ -1,3 +1,4 @@
+import {roadWeather,obstruction} from './roadHazards.js';
 import {snowResistance} from './lakeIce.js';
 import {glassRoom} from './glassPlan.js';
 import {roadAt} from './roadFollow.js';
@@ -6,12 +7,15 @@ import {roadAt} from './roadFollow.js';
 export function snowPace(camera,riding,pace) {
   if(camera.inCastle || camera.service || camera.inSee || camera.inChurch ||
      camera.inPalace || camera.gallery || camera.loft || camera.belfry) return 1;
-  const snow=snowResistance(camera.travelWeather?.());
-  if(!snow || glassRoom(camera.x,camera.z)) return 1;
+  const w=camera.travelWeather?.(),snow=snowResistance(w);
+  const hazard=roadWeather(w);
+  if((!snow && !hazard) || glassRoom(camera.x,camera.z)) return 1;
   // The packed centre of a surveyed road gives way to loose snow at the verge.
+  const drag=1-(riding?.83:.72)*obstruction(camera.x,camera.z,hazard);
+  if(!snow) return drag;
   const road=roadAt(camera.x,camera.z);
   const loose=road ? (road.distance/road.segment.radius)**2 : 1;
   const effort=riding ? horseEffort[pace] : .38+.065*pace;
-  return 1-snow*effort*(.56+.44*loose);
+  return drag*(1-snow*effort*(.56+.44*loose));
 }
 const horseEffort=[.44,.55,.64,.34]; // trot, canter, gallop, walk

@@ -36,6 +36,7 @@ import {windFrame} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
 import {household} from './household.js';
+import {roadPatches} from './roadHazards.js';
 import {createBirds} from './birds.js';
 import {birdRenderer} from './birdRender.js';
 import {wearMask} from './roadWear.js';
@@ -793,6 +794,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const getPalace=preparePalace(gl,upload,commands,!lightweight);
   const drawClock=schoolClock(mesh=>{upload(mesh);return mesh;});
   const staff=household(mesh=>{upload(mesh);return mesh;});
+  const patches=roadPatches(terrain);
   const birds=createBirds();
   let flock;
   let reflectedView,mirrorDue=false,wasRunning=false;
@@ -1079,6 +1081,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       for(let i=0;i<3;i++) litAir[i]=light.ambient[i]+bolt.power*(.53+.09*i);
     }
     const staffDue=staff.update(camera,seconds,minutes,report,still,outdoors);
+    const patchVersion=patches.update(camera,report);
     const birdDue=birds.update(camera,seconds,minutes,report,still,outdoors,now);
     windFrame(report,seconds,!outdoors,breeze);
     travel=drift(seconds,breeze);
@@ -1479,9 +1482,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         }
         gl.uniformMatrix4fv(land.u.model,false,resetModel);
       }
-      if(birds.count) {
+      if(birds.count || patchVersion) {
         flock??=birdRenderer(gl,program,commands,birds);
-        flock.draw(set,reflect,seconds);
+        flock.draw(set,reflect,seconds,patches,patchVersion);
       }
       if(!reflect && lakeVisible) {
         gl.activeTexture(gl.TEXTURE2);
@@ -1596,7 +1599,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(stagZ-z)*forward[2]+7)>Math.abs(x*right[0]+(z-stagZ)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[agl,patchVersion,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

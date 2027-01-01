@@ -1,3 +1,4 @@
+import {roadWeather,obstruction} from './roadHazards.js';
 import {snowResistance} from './lakeIce.js';
 import {westCoach,chaletHalt} from './westRoutes.js';
 import {hallSweep,hallHalt} from './parkroads.js';
@@ -504,11 +505,11 @@ export function roadLoad(s,dir,ground) {
     (x< -510 && z> -350) || (Math.abs(x)<41&&z>=-109&&z<0) || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
-  return {grade,bend,bridge,town,woodland,scenicLimit};
+  return {x,z,grade,bend,bridge,town,woodland,scenicLimit};
 }
 
 const paces=[1.62,3.92,4.85];
-export function roadSpeed(load,pace,weather) {
+export function roadSpeed(load,pace,weather,hazard=roadWeather(weather)) {
   const {grade,bend,bridge,town}=load;
   const wet=weather?.wet??0, snow=snowResistance(weather);
   const grip=(1-.14*wet-(weather?.temp<0 ? .19*wet : 0))*(1-snow*(load.woodland ? .70 : .56));
@@ -521,7 +522,9 @@ export function roadSpeed(load,pace,weather) {
   // Settled wetness already includes rain and snowmelt runoff. Soft ruts
   // on the unmade ridge lane demand an easier pace, especially on grades.
   const drag=load.woodland?wet*(.28+Math.min(.19,Math.abs(grade)*3)):0;
-  return Math.min(paces[pace]*effort,descent,corner,limit,load.scenicLimit??Infinity)*grip*(1-drag);
+  // Fixed coach itineraries cannot steer round the deepest ruts.
+  const patch=hazard && !bridge && load.x!==undefined?obstruction(load.x,load.z,hazard):0;
+  return (1-.91*patch)*Math.min(paces[pace]*effort,descent,corner,limit,load.scenicLimit??Infinity)*grip*(1-drag);
 }
 
 // With a pivoted forecarriage the pole leads the body into a bend.
@@ -584,7 +587,7 @@ function axleHeight(c,s,ground) {
 function advance(c,seconds,ground,weather,throttle=1) {
   // Cache a metre-by-metre braking horizon including the rear axle.
   // On wet descents leave more room for the pair to check the load.
-  const horizon=26;
+  const horizon=26,hazard=roadWeather(weather);
   const survey=()=>{
     const cell=c.dir*Math.floor(c.dir*c.s);
     if(cell!==c.cell) {
@@ -601,6 +604,7 @@ function advance(c,seconds,ground,weather,throttle=1) {
     // discrete restrictions in force until the axle clears the boundary.
     const a=c.section[0],b=c.section[1],f=(c.s-cell)*c.dir;
     const load=c.load??={};
+    load.x=a.x+f*(b.x-a.x);load.z=a.z+f*(b.z-a.z);
     load.grade=a.grade+f*(b.grade-a.grade);
     load.bend=a.bend+f*(b.bend-a.bend);
     load.town=a.town||b.town;
@@ -619,9 +623,9 @@ function advance(c,seconds,ground,weather,throttle=1) {
     // Allow for the half-second response of the team before the halt.
     const lag=brake*.55;
     const halt=Math.max(.035,Math.sqrt(2*brake*left+lag*lag)-lag);
-    let goal=Math.min(roadSpeed(c.load,c.pace,weather),halt);
+    let goal=Math.min(roadSpeed(c.load,c.pace,weather,hazard),halt);
     for(let i=1;i<=horizon && i<left;i++) {
-      const limit=roadSpeed(c.section[i],c.pace,weather);
+      const limit=roadSpeed(c.section[i],c.pace,weather,hazard);
       goal=Math.min(goal,Math.sqrt(limit*limit+2*brake*Math.max(0,i-(c.s-c.cell)*c.dir-1.5)));
     }
     goal*=Math.max(0,throttle);

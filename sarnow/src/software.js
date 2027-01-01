@@ -32,6 +32,7 @@ import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
 import {household} from './household.js';
+import {roadPatches} from './roadHazards.js';
 import {createBirds} from './birds.js';
 import {fireView} from './fireView.js';
 import {plumes,softwareSmoke} from './hearths.js';
@@ -280,6 +281,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const bones=poseBuffer(),moved=new Float64Array(3);
   const drawClock=schoolClock(prepare);
   const staff=household(mesh=>({...prepare(mesh),staff:true}));
+  const patches=roadPatches(terrain);
   const birds=createBirds(undefined,true);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
@@ -455,7 +457,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const agl=surveyHeight(camera);
-    const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
+    const patchVersion=patches.update(camera,weather);
+    const key=[agl,patchVersion,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.cold,weather.cycle[3],weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
@@ -1019,11 +1022,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       drawClock(camera,minutes,terrain,drawMoving);
     }
     const trail=trackSkiff(camera.boat,seconds,still);
-    if(birds.count || trail.active) {
+    if(birds.count || trail.active || patchVersion) {
       function feather(a,b,c,d,e,f,g,i,j,tint) {
         project(0,a,b,c);project(3,d,e,f);project(6,g,i,j);
         buffer.draw(p,rgb((tint>>16)*ambient[0],((tint>>8)&255)*ambient[1],(tint&255)*ambient[2]));
       }
+      if(patchVersion) patches.paint(feather);
       birds.paint(feather,b=>wakeStrips(b,null,seconds,feather));
       if(trail.active) wakeStrips(camera.boat,trail,seconds,feather);
     }

@@ -1,3 +1,4 @@
+import {roadWeather,obstruction} from './roadHazards.js';
 import {westStep,westHeight} from './westHousePlan.js';
 import {fireBlocked} from './firePlan.js';
 import {lift as gradeLift} from './gradeField.js';
@@ -98,6 +99,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     }
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
+    const hazard=roadWeather(camera.travelWeather?.());
     const clear=(x,z)=>{
       if((camera.service || camera.inPalace || camera.inSee || (Math.abs(x+21)<3 && Math.abs(z-318)<3)) && fireBlocked(camera,x,z,terrain)) return false;
       if(!riding && !camera.inPalace && !camera.inChurch && !camera.service) {
@@ -150,6 +152,16 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       if(camera.parish===latin && enterTower(camera,dx,dz)) return;
       if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
       if(!riding && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
+      // Check the entire stride before sliding along walls. Otherwise
+      // a diagonal approach can slip sideways around a blocked centre.
+      // If the weather worsens underfoot, allow movement back out.
+      if(hazard) {
+        const next=obstruction(x,z,hazard);
+        if(next>(riding?.64:.76) && next>obstruction(camera.x,camera.z,hazard)) {
+          motion.speed=0;
+          break;
+        }
+      }
       if(dx && clear(x,camera.z)) camera.x=x;
       if(dz && clear(camera.x,z)) camera.z=z;
       if(riding) {
