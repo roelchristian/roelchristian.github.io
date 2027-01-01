@@ -1,7 +1,7 @@
 import {box,quad,tri,ring,surface,tint} from './mesh.js';
 import {palaceFloor as Y,westTop} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
-import {coping,inner,turn,elbow,high,low} from './esplanadePlan.js';
+import {coping,inner,turn,elbow,high,low,end} from './esplanadePlan.js';
 
 function rail(sign,[x,z],[u,v],bays,urns) {
   const angle=Math.atan2(v-z,(u-x)*sign),span=Math.hypot(v-z,u-x);
@@ -45,7 +45,7 @@ export function buildEsplanade(){
     box(sign*33,20.49,3,66,Y-20.49,6,C.stone);
     box(sign*3.225,20.49,(6+westTop)/2,6.45,Y-20.49,westTop-6,C.stone);
     flags([6.45,6],[turn,6],[6.45,18],[elbow,18],23);
-    flags([turn,6],[89,low],[elbow,18],[89,high],27);
+    flags([turn,6],[end,low],[elbow,18],[end,high],27);
     // Fill the triangular return under the balcony up to the first rail post.
     const a=[sign*turn,Y,6],b=[sign*66,Y,6],c=[sign*66,Y,inner[0][1]];
     surface(14);

@@ -1,3 +1,4 @@
+import {limeWalkZ} from './towerWalkPlan.js';
 import {parkOpening} from './parkPlanting.js';
 import {seeSite,seePoint} from './seeWalk.js';
 import {outerWalks,landingWalk,seeBankWalk,exedraWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
@@ -201,7 +202,7 @@ path(1.85,[beach,[631,541]],false);
 // Deer walk, ice walk, summer-house and the walled kitchen gardens.
 const deerFork=[758,875], south=[731,779];
 path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,...[
-  [305,151],[325,129],[330,85.5]].map(plot)]);
+  [305,151],[325,129],[330,limeWalkZ]].map(plot)]);
 const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
 const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 
@@ -209,7 +210,7 @@ const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
 export const millJunction=site(lane);
 export const lowerWalk=path(2.4,[grove,plot([-191,185]),plot([-202,177]),
-  [774,294],bank,...[[-316,107],[-333,85.5],[-334,62],[-340,28],[-332,-15],
+  [774,294],bank,...[[-316,107],[-330,limeWalkZ],[-334,62],[-340,28],[-332,-15],
     [-315,-47],[-287,-82],[-268,-110],[-275,-150]].map(plot),drive]);
 // Keep the bridge axes. Let the walks contour across the bank on
 // the mill side before turning up to meet the road.

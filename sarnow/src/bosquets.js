@@ -1,4 +1,4 @@
-import {towerWalks} from './towerWalkPlan.js';
+import {towerWalks,entryZ,towerFaceZ} from './towerWalkPlan.js';
 // Both renderers receive the clipped silhouettes, paths, jets, theatre
 // and winter branchwork. Smaller fittings use the estate ornament budget.
 import {box,quad,tri,ring,tint,surface,TAU,treeWind,winterBoughs,randomStream} from './mesh.js';
@@ -174,7 +174,7 @@ function flowerBorder(g,s){
   for(let i=0;i<=rim.length;i++){
     const [u,a]=rim[i%rim.length];
     function p(r,h){
-      const x=s*(u+r*cos(a)),z=106+r*sin(a);
+      const x=s*(u+r*cos(a)),z=120+r*sin(a);
       return [x,g(x,z)+h,z];
     }
     const row=[p(7,-.19),p(6.91,.44),p(6.39,.44),p(6.28,.16),p(4,.16),p(3.98,.29),p(3.64,.29),p(3.61,-.12)];
@@ -209,7 +209,7 @@ export function buildBosquets(g){
 function towerStair({x,level,top,n,going,rise,w}){
   surface(16);
   const section=(a,b,h,landing=false)=>{
-    const foot=landing?level-2.72:h-(top===73.3?2.8:.53);
+    const foot=landing?level-2.72:h-(top===entryZ?2.8:.53);
     const p=(u,z,y)=>[x+u,y-lift(x+u,z),z];
     const l=-w/2,r=w/2;
     for(let j=0;j<3;j++){
@@ -225,7 +225,7 @@ function towerStair({x,level,top,n,going,rise,w}){
       quad(p(u,b,foot),p(v,b,foot),p(v,b,h+.49),p(u,b,h+.49),shade);
     }
   };
-  if(top===73.3)section(71.97,73.3,level+.035,true);
+  if(top===entryZ)section(towerFaceZ-.03,entryZ,level+.035,true);
   for(let i=0;i<n;i++)section(top+i*going,top+(i+1)*going,level-(i+(rise<0?1:0))*rise+.053);
 }
 // At the bend the two edges have different radii. Lay the paving, coping,

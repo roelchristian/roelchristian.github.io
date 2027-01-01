@@ -1,8 +1,8 @@
-import {terraceStep,terraceBlocked} from './terracePlan.js';
+import {terraceStep,terraceBlocked,flights as gardenFlights} from './terracePlan.js';
 import {courtGround,courtWell,courtStairPath,lakeWalk} from './courtPlan.js';
-import {esplanadeFloor,promenade,turn} from './esplanadePlan.js';
+import {esplanadeFloor,promenade,innerEdge} from './esplanadePlan.js';
 import {e2Plan,flight,galleryEnd} from './e2Plan.js';
-import {loggiaHeight,upperLoggia,loggiaBounds,loggiaStair,arcadePoint,arcadeEnd} from './loggiaPlan.js';
+import {loggiaHeight,upperLoggia,loggiaBounds,loggiaStair,arcadePoint,arcadeEnd,arcadeBays,summerTower} from './loggiaPlan.js';
 import {pondPath,keeperWalk} from './valleyPlan.js';
 import {forestTracks} from './medForest.js';
 import {districtRoutes} from './districtPlan.js';
@@ -44,7 +44,7 @@ const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
 const sheets=new Map();
 // Survey metres, with one metre of guard cells around the enlarged wings.
 // Build a floor only on the first route request, never when opening the map.
-const step=.125,halfWidth=arcadeEnd+1,east=50,west=-81,offset=11+east;
+const step=.125,halfWidth=arcadeEnd+1,east=50,west=-(summerTower.z+11+4),offset=11+east;
 const W=2*halfWidth/step,H=(east-west)/step;
 const pixel=(x,z)=>Math.round((x+halfWidth)/step)+W*Math.round((z+offset)/step);
 const world=i=>[(i%W)*step-halfWidth,Math.floor(i/W)*step-offset];
@@ -117,7 +117,7 @@ function floorSheet(level) {
     }
   }
   // Keep at most the adjacent pair during a stair transfer (under
-  // 4.3 MiB for both masks, including the gallery and terrace extensions).
+  // 4.8 MiB for both masks, including the gallery and terrace extensions).
   if(sheets.size===2)sheets.delete(sheets.keys().next().value);
   sheets.set(level,mask);
   return mask;
@@ -260,7 +260,7 @@ const gardenDoors=thresholds.filter(t=>Math.abs(t.x)===gardenAxis).map(point);
 // only public exits are the garden doors in the subsidiary galleries.
 function gardenDoor([x,z]) {
   const a=Math.abs(x);
-  if(a<66 || a>galleryEnd || z< -6.99 || z>=a+6-turn) return;
+  if(a<66 || a>galleryEnd || z< -6.99 || z>=innerEdge(a)) return;
   return gardenDoors.find(([u])=>x*u>0);
 }
 function gardenPath(a,b) {
@@ -362,7 +362,8 @@ function buildRoads() {
   walk([landingWalk.at(-1),point(seePier)]);
   walk(promenade);
   for(const sign of [-1,1]) {
-    walk([[0,20],[sign*19.5,20],[sign*19.5,91],[0,91]]);
+    const cross=gardenFlights[0].top-5;
+    walk([[0,20],[sign*19.5,20],[sign*19.5,cross],[0,cross]]);
     // Approach each court along its vaulted gate, keeping the turn to
     // the roof stair clear of the wall at the far end of the passage.
     const gate=sign*courtWell.gate;
@@ -371,9 +372,9 @@ function buildRoads() {
       [gate,v],[gate,(courtWell.back+courtWell.front)/2]]);
     walk([[gate,v],[sign*u,v]]);
     const axis=sign*loggiaStair.axis,z=(loggiaBounds.back+loggiaBounds.front)/2;
-    const arcade=[[sign*loggiaBounds.inner,z],[axis,z]];
-    for(let i=0;i<12;i++) {
-      const [a,b]=arcadePoint(i/12);
+    const arcade=[[sign*loggiaBounds.inner,z],[axis,z],[sign*arcadePoint(0)[0],z]];
+    for(let i=0;i<arcadeBays;i++) {
+      const [a,b]=arcadePoint(i/arcadeBays);
       arcade.push([sign*a,b]);
     }
     arcades.add(arcade);

@@ -1,4 +1,4 @@
-// Scheme II. All dimensions are in metres on the south side of the garden
+// Scheme D. All dimensions are in metres on the south side of the garden
 // axis. The same section and edges serve the north wing, map and both tiers.
 import {palaceFloor} from './palaceThresholds.js';
 export const loggiaDoors=[[-12,-50.48,'W',1.48],[-12,50.48,'W',1.48]];
@@ -6,44 +6,45 @@ export const loggiaDoors=[[-12,-50.48,'W',1.48],[-12,50.48,'W',1.48]];
 export const balconyDoors=loggiaDoors.map(([,x,...rest])=>[-13,x,...rest]);
 export const balconyBounds={inner:52.5,outer:65.5,back:2,front:6.5,returnEdge:49,returnFront:4.5};
 export const balconyColumns=[53,53.78,57.2,60.8,64.22,65];
-export const loggiaBounds={inner:89,outer:113,back:39,front:59,opening:10};
+export const loggiaBounds={inner:90,outer:112,back:39,front:45,opening:7};
 const {inner,outer,back,front,opening}=loggiaBounds;
-export const loggiaStair={top:front,foot:64,steps:14,lower:20.72,axis:(inner+outer)/2,half:opening/2};
+export const loggiaStair={top:front,foot:50,steps:14,lower:20.72,axis:(inner+outer)/2,half:opening/2};
 const {top,foot,lower,axis,half}=loggiaStair;
-export const arcadeBays=7,arcadeEnd=132;
-// The first span matches the open side of the loggia. The last one meets
-// a flat of the octagon at a right angle. r is -1 and 1 at the two rails.
-export const arcadePoint=(u,r=0)=>[outer+(arcadeEnd-outer)*u,49+15*(2*u-u*u)+r*(6.4-2.4*u)];
+// The first three spans extend the balcony's outer wall. Nine radial
+// spans then sweep through a quadrant, meeting the tower squarely.
+export const arcadeBays=12,arcadeEnd=132;
+export const summerTower={x:140,z:78,apothem:8,eaves:19.4,crown:24.8};
+const straight=3,halfWidth=2.5,centre=outer-halfWidth;
+const radius=arcadeEnd-centre,bend=summerTower.z-radius;
+export function arcadePoint(u,r=0) {
+  const bay=u*arcadeBays,offset=r*halfWidth;
+  if(bay<=straight)return [centre-offset,front+(bend-front)*bay/straight];
+  const angle=(bay-straight)*Math.PI/(2*(arcadeBays-straight));
+  return [arcadeEnd-(radius+offset)*Math.cos(angle),bend+(radius+offset)*Math.sin(angle)];
+}
 const edge=side=>Array.from({length:arcadeBays*3+1},(_,i)=>arcadePoint(i/(3*arcadeBays),side));
 export const arcadeOutline=[...edge(-1),...edge(1).reverse()];
 // Roof heights are measured from the palace floor. Each section gives the
 // distance to a flat, so every hip meets the corresponding clipped corner.
-export const summerTower={x:140,z:64,apothem:8,eaves:19.4,crown:24.8};
 export const summerOctagon=Array.from({length:8},(_,i)=>{
   const {x,z,apothem}=summerTower;
   const a=Math.PI*(.125+.25*i),r=apothem/Math.cos(Math.PI/8);
   return [x+r*Math.cos(a),z+r*Math.sin(a)];
 });
-export const ionicBays=[39.56,44.3,46.8,51.2,53.7,58.44];
-export const outerBays=[39.56,42.6,46.6,51.4,55.4,58.44];
-const left=axis-half,right=axis+half;
-export const returnBays=[[inner+.56,left-.52],[right+.52,outer-.56]];
-export const loggiaPiers=[],loggiaPairs=[];
+export const ionicBays=[back+.56,front-.56],outerBays=[back+.56,front];
+const left=axis-half,right=axis+half,returnEdge=centre-halfWidth;
+export const returnBays=[[inner+.56,left-.52],[right+.52,returnEdge]];
+export const loggiaPiers=[[inner+.56,back+.56],[outer,back+.56],[outer,front]];
+export const loggiaPairs=[[(inner+.56+left-.52)/2,front-.56,false]];
 for(const [a,b] of returnBays) {
-  for(const x of [a,b]) loggiaPiers.push([x,front-.56]);
-  loggiaPairs.push([(a+b)/2,front-.56,false]);
+  loggiaPiers.push([a,front-.56],[b,b===returnEdge?front:front-.56]);
 }
-for(const [x,bays] of [[inner+.56,ionicBays],[outer-.56,outerBays]]){
-  loggiaPiers.push([x,bays[0]]);
-  for(const z of bays.slice(1,-1))loggiaPairs.push([x,z,true]);
-}
-// Leave the through walk and the pavilion doorway clear on both levels.
-for(const x of [left-.52,right+.52])for(const z of [44.3,53.7])loggiaPiers.push([x,z]);
 export function loggiaPlantingClear(x,z,r=0) {
   const a=Math.abs(x);
   const clear=(l,n,h,f)=>Math.hypot(Math.max(l-a,0,a-h),Math.max(n-z,0,z-f))>r+.45;
   return clear(52.5,2,65.5,6.5) && clear(49,2,52.5,4.5) && clear(inner,back,outer,front) &&
-    clear(axis-half,top,axis+half,foot) && clear(outer,42,arcadeEnd,69) && clear(132,56,148,72);
+    clear(axis-half,top,axis+half,foot) && clear(returnEdge,front,arcadeEnd,summerTower.z+halfWidth) &&
+    clear(arcadeEnd,summerTower.z-8,summerTower.x+8,summerTower.z+8);
 }
 export const loggiaWalls=[];
 for(const sign of [-1,1]) {
@@ -56,14 +57,9 @@ for(const sign of [-1,1]) {
     const w=along?.33:.69,d=along?.69:.33;
     block(x-w,x+w,z-d,z+d);
   }
-  for(const [a,b] of [[inner,left],[right,outer]])block(a,b,front-.34,front);
+  for(const [a,b] of [[inner,left],[right,returnEdge]])block(a,b,front-.34,front);
   for(const x of [left,right])block(x-.19,x+.19,top,foot-.22);
-  block(inner,inner+.32,back,40.52);
-  block(inner,inner+.32,57.48,front);
-  block(inner,inner+1,back,back+.4);
-  block(outer-1,outer,back,back+.4);
-  block(outer-.3,outer,back,42.6);
-  block(outer-.3,outer,55.4,front);
+  block(outer-.3,outer,back,front);
   // Shared radial piers. Keep these rects small enough for route sampling.
   for(let j=1;j<=arcadeBays;j++)for(const side of [-1,1]){
     const [x,z]=arcadePoint(j/arcadeBays,side);
@@ -73,19 +69,21 @@ for(const sign of [-1,1]) {
   // than blocking the entire bounding square.
   for(let j=0;j<16;j++){
     const dz=Math.max(Math.abs(j-7.5)-8*(Math.SQRT2-1),0);
-    block(132+dz,148-dz,56+j,57+j);
+    const z=summerTower.z-8+j;
+    block(arcadeEnd+dz,summerTower.x+8-dz,z,z+1);
   }
 }
-function underArcade(a,z,margin=0) {
-  const u=(a-outer)/(arcadeEnd-outer);
-  return a>=outer && a<=arcadeEnd && Math.abs(z-49-15*(2*u-u*u))<=6.4-2.4*u-margin;
+// Signed distance from the centre of the gallery. Both levels follow
+// the same section, including the straight lead out of the balcony.
+function offsetAt(a,z) {
+  return z<=bend ? centre-a : Math.hypot(arcadeEnd-a,z-bend)-radius;
 }
 export function loggiaHeight(x,z) {
   const a=Math.abs(x);
-  if(a<inner || a>arcadeEnd || z<back || z>69)return;
-  if(a>outer)return underArcade(a,z)?palaceFloor:undefined;
-  if(z<=top)return palaceFloor;
+  if(a<inner || a>arcadeEnd || z<back || z>summerTower.z+halfWidth)return;
+  if(z<=top && a<=outer)return palaceFloor;
   if(z<=foot && Math.abs(a-axis)<=half)return palaceFloor+(lower-palaceFloor)*(z-top)/(foot-top);
+  if(z>=front && Math.abs(offsetAt(a,z))<=halfWidth)return palaceFloor;
 }
 
 // Undefined delegates to the house. The two raised walks are reached at
@@ -98,20 +96,16 @@ export function upperLoggia(x,z) {
     if(a>49.61 && a<53.5 && z>3.06 && z<3.91)return true;
     return a>53 && a<65 && z>2.59 && z<5.97;
   }
-  if(a<inner-1 || a>arcadeEnd+1 || z<back-.7 || z>69)return;
+  if(a<inner-1 || a>arcadeEnd+1 || z<back-.7 || z>summerTower.z+halfWidth+1)return;
   if(z<back+.68 && Math.abs(a-axis)<.91)return true;
   if(z<back)return;
-  if(a>=outer)return a<arcadeEnd-.34 && underArcade(a,z,.78);
-  if(a>outer-.61)return Math.abs(z-49)<5.56;
-  return a>inner+.61 && z>back+.62 && z<front-.62;
+  if(z>=front-.62)return a<arcadeEnd-.34 && Math.abs(offsetAt(a,z))<halfWidth-.78;
+  return a>inner+.61 && a<outer-.61 && z>back+.62;
 }
 
-// Each stone rail closes the exposed edge of the raised substructure, from
-// the loggia to the summer house. The clearance follows the local gradient.
+// The ground-floor rails follow the same circular offsets as the masonry.
 export function arcadeBlocked(x,z){
   const a=Math.abs(x);
-  if(a<outer || a>arcadeEnd || z<42 || z>70)return false;
-  const u=(a-outer)/(arcadeEnd-outer),d=z-49-15*(2*u-u*u),sign=Math.sign(d);
-  const slope=(30*(1-u)-2.4*sign)/(arcadeEnd-outer);
-  return Math.abs(Math.abs(d)-(6.4-2.4*u))<.46*Math.hypot(1,slope);
+  if(a<returnEdge-.46 || a>arcadeEnd || z<front || z>summerTower.z+halfWidth+.46)return false;
+  return Math.abs(Math.abs(offsetAt(a,z))-halfWidth)<.46;
 }

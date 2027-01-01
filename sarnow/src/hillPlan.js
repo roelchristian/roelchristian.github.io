@@ -80,7 +80,7 @@ export const retreatCentres=[[376.8,18.4],[689,-42],[810,-181]];
 // The deer walk meets the southern end of the great lime walk. Straight gravel verges
 // hold the path square to the coping on both sides of the iron footbridge.
 const approach=bends([
-  [330,85.5,23.8],[335,70,25.2],[337,54,26.5],
+  [330,99.5,23.8],[335,70,25.2],[337,54,26.5],
   [...bridgePoint(-10),29.24],[...bridgePoint(10),31.0],
   [372,24,32.9],[375,16,34.2],[387,7,37.3],
   [401,-10,41.3],[415,-18,44.1],ride[28]

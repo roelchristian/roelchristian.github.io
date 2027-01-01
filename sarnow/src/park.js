@@ -223,12 +223,12 @@ function* meadow() {
       if(!i || !j) return false;
       const dx=x-coords[i-1],dz=z-coords[j-1];
       const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-      if(Math.abs(u)<145+r&&((v>95-r&&v<113+r)||(v>153-r&&v<175+r))&&
+      if(Math.abs(u)<145+r&&((v>109-r&&v<127+r)||(v>153-r&&v<175+r))&&
         (Math.abs(u)<18+r||Math.abs(Math.abs(u)-58)<5+r||Math.abs(Math.abs(u)-140)<5+r))return 3;
-      if(Math.abs(u)<145+r && ((v>=93-r&&v<=114+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
+      if(Math.abs(u)<145+r && ((v>=107-r&&v<=128+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
       // Closely sample the landing nosings without refining the whole lawn.
-      if(Math.abs(Math.abs(u)-140)<4+r && v>72-r && v<232+r){
-        if(v<82+r||v>118-r&&v<125+r||v>171-r&&v<178+r||v>209-r&&v<216+r)return 3;
+      if(Math.abs(Math.abs(u)-140)<4+r && v>86-r && v<232+r){
+        if(v<96+r||v>126-r&&v<133+r||v>171-r&&v<178+r||v>209-r&&v<216+r)return 3;
         return true;
       }
       if(Math.abs(Math.abs(u)-148)<13+r&&v>230-r&&v<259+r)return true;

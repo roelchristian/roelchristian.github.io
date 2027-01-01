@@ -5,6 +5,9 @@ import {palaceFloor} from './palaceThresholds.js';
 const {abs,min,max}=Math;
 const clip=t=>max(0,min(1,t));
 const fade=d=>{const t=clip(d);return t*t*(3-2*t);};
+// Scheme D retains the walk axes and all stations below the flower garden.
+export const limeWalkZ=99.5, upperStairZ=110, flowerApronZ=128;
+export const towerFaceZ=86, entryZ=towerFaceZ+1.3;
 const sweep=[];
 for(let i=0;i<=18;i++){
   const t=i/18,r=1-t;
@@ -18,28 +21,28 @@ export const towerWalks=[-1,1].map(s=>{
   const terrace=north?7.7:19.6;
   const row=([x,z])=>[x*s,z];
   const bend=sweep.map(pair=>pair.map(row));
-  const line=[...[73.3,81.22,85.5,96,112,114,152,154,174,189,204,207,226.2]
+  const line=[...[entryZ,95.22,limeWalkZ,upperStairZ,upperStairZ+16,flowerApronZ,152,154,174,189,204,207,226.2]
      .map(z=>[140*s,z]),...bend.map(([[x,z],[a,b]])=>[(x+a)/2,(z+b)/2]),[156.5*s,257.4]];
   // The two inner flights belong to the full-width terrace survey.
   // Recover each existing park landing after the end of the lower lawn.
   const flight=(x,top,level,n,going=.4,w=5.5,rise=.15)=>({
     x:x*s,top,level,n,going,w,rise,foot:top+n*going,lower:level-rise*n
   });
-  const entry=palaceFloor+lift(140*s,72);
-  const stair=flight(140,73.3,entry,north?8:16,.4,5.5,(entry-26.3)/(north?8:16));
+  const entry=palaceFloor+lift(140*s,towerFaceZ);
+  const stair=flight(140,entryZ,entry,north?8:16,.4,5.5,(entry-26.3)/(north?8:16));
   const link=flight(140,207,15.5,north?48:26,.4,5.5,(15.5-terrace)/(north?48:26));
   const flights=[stair,link,flight(156.5,254,terrace,8,.425,7)];
-  const profile=[[72,entry],[73.3,entry],[stair.foot,26.3],[85.5,26.3],[96,26.3],
-    [112,21.5],[154,21.5],[174,15.5],[207,15.5],[link.foot,terrace],
+  const profile=[[towerFaceZ,entry],[entryZ,entry],[stair.foot,26.3],[limeWalkZ,26.3],[upperStairZ,26.3],
+    [upperStairZ+16,21.5],[154,21.5],[174,15.5],[207,15.5],[link.foot,terrace],
     [232,terrace],[254,terrace],[257.4,terrace-1.2]];
-  const outerTrees=[102,110,124,134,143,166,175,184,196,205,214,223].map(z=>[148*s,z]);
+  const outerTrees=[116,124,134,143,166,175,184,196,205,214,223].map(z=>[148*s,z]);
   return {s,bend,line,terrace,flights,profile,outerTrees};
 });
 export function towerStep(x,z){
   const a=abs(x);
-  if(a<137||a>160||z<72||z>257.4)return;
+  if(a<137||a>160||z<towerFaceZ||z>257.4)return;
   const {flights}=towerWalks[x<0?0:1];
-  if(z<73.3&&abs(a-140)<2.75)return flights[0].level-lift(x,z);
+  if(z<entryZ&&abs(a-140)<2.75)return flights[0].level-lift(x,z);
   for(const f of flights)if(z>=f.top&&z<=f.foot&&abs(x-f.x)<f.w/2)
     return f.level-(z-f.top)*f.rise/f.going-lift(x,z);
 }
@@ -47,13 +50,13 @@ export function towerStep(x,z){
 // leaving the chapel, the transverse lime walk and both drives undisturbed.
 export function towerGrade(x,z,h){
   const a=abs(x);
-  if(a<121||a>168||z<73.3||z>=266)return h;
+  if(a<121||a>168||z<entryZ||z>=266)return h;
   const {profile}=towerWalks[x<0?0:1];
   const k=fade((z-219)/20),left=136.4+15*fade((z-246)/8),right=143.6+17*k;
   const d=max(0,left-a,a-right);
-  if(d>=10||(z>=85&&z<=204))return h;
+  if(d>=10||(z>=limeWalkZ-.5&&z<=204))return h;
   const width=a>160?10-5.2*k:10;
-  const weight=(1-fade(d/width))*fade((z-73.3)/2.8)*(1-fade((z-257.4)/8.6));
+  const weight=(1-fade(d/width))*fade((z-entryZ)/2.8)*(1-fade((z-257.4)/8.6));
   let level=profile.at(-1)[1];
   for(let i=1;i<profile.length;i++){
     const [b,v]=profile[i];
@@ -66,11 +69,11 @@ export function towerGrade(x,z,h){
   return h+(level-dy-h)*weight;
 }
 export function towerBlocked(x,z,mounted){
-  if(z<72||z>258||abs(x)<136||abs(x)>161)return false;
+  if(z<towerFaceZ||z>258||abs(x)<136||abs(x)>161)return false;
   for(const f of towerWalks[x<0?0:1].flights){
     if(z<f.top-.26||z>f.foot+.26)continue;
     const d=abs(x-f.x)-f.w/2;
     if(d<.48&&(d>-.48||mounted))return true;
   }
-  return z<73.4&&abs(abs(x)-140)<3.2&&(mounted||abs(abs(x)-140)>2.27);
+  return z<entryZ+.1&&abs(abs(x)-140)<3.2&&(mounted||abs(abs(x)-140)>2.27);
 }

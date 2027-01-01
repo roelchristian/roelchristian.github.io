@@ -1,4 +1,4 @@
-import {towerStep,towerGrade,towerBlocked} from './towerWalkPlan.js';
+import {towerStep,towerGrade,towerBlocked,upperStairZ,limeWalkZ,flowerApronZ} from './towerWalkPlan.js';
 // Heights above the water. Subtract the displacement field once, even
 // where a horizontal tread crosses from one survey cell to another.
 import {lift} from './gradeField.js';
@@ -6,7 +6,7 @@ const {abs,min,max,hypot,PI,cos,sin}=Math;
 const clip=t=>min(1,max(0,t));
 function ease(t){t=clip(t);return t*t*(3-2*t);}
 export const flights=[
-  {top:96,foot:112,level:26.3,steps:32,intervals:[[0,16],[9.6,16]],runs:[[-143,-137],[-61,-55],[-16,16],[55,61],[137,143]]},
+  {top:upperStairZ,foot:upperStairZ+16,level:26.3,steps:32,intervals:[[0,16],[9.6,16]],runs:[[-143,-137],[-61,-55],[-16,16],[55,61],[137,143]]},
   {top:154,foot:174,level:21.5,steps:40,intervals:[[0,14],[7.6,12],[14.4,14]],runs:[[-143,-137],[-61,-55],[-17,-7],[7,17],[55,61],[137,143]]}
 ];
 export function tread(f,z){
@@ -15,7 +15,7 @@ export function tread(f,z){
   return f.level-.15*k;
 }
 export function terraceStep(x,z){
-  if(z<96||z>174||abs(x)>143)return towerStep(x,z);
+  if(z<upperStairZ||z>174||abs(x)>143)return towerStep(x,z);
   for(const f of flights)if(z>=f.top&&z<=f.foot)
     for(const [l,r] of f.runs)if(x>l&&x<r)return tread(f,z)+.065-lift(x,z);
 }
@@ -36,7 +36,7 @@ function padWeight(x,z){
 export function formalGrade(x,z,h){
   let y=gardenPlanes(x,z,h);
 
-  return z>73&&abs(x)>121&&abs(x)<169?towerGrade(x,z,y):y;
+  return z>=86&&abs(x)>121&&abs(x)<169?towerGrade(x,z,y):y;
 }
 function gardenPlanes(x,z,h){
   // Carry the axial walk down to the carriage crossing, with the
@@ -58,20 +58,24 @@ function gardenPlanes(x,z,h){
   }
   // Keep the outer compartments on the hillside, with one level fountain base.
   const off=lift(x,z);
-  if(a>143&&z<132){
+  if(a>143&&z<146){
     const east=ease((z-12)/7)*max(ease((a-148)/6),clip((z-73)/12));
-    const west=1-ease((z-96)/(a>=154?15:36));
+    const shoulder=ease((a-143)/11);
+    const west=1-ease((z-upperStairZ+6*shoulder)/(36-21*shoulder));
     let target=x>0?26.3:northernGrade(a);
     if(x<0)target+=(20-target)*(1-ease((hypot(x+197,z-49.5)-10)/16));
     h+=(target-off-h)*east*west*(1-ease((a-330)/8))*(1-padWeight(x,z));
   }
   if(a>=163)return h;
-  const start=a<89?max(19.25,a-31.5):a<113?64:73;
-  let fade=ease((z-start)/(a>=89?11:a>49?4:1.25));
+  // Follow the curved gallery from the stair foot to the outer tower.
+  // Blend both banks gradually where the promenade meets the balcony.
+  const join=ease((a-89)/8);
+  const start=max(19.25,min(a,89)-31.5)-7.5*join+36*ease((a-105)/27);
+  let fade=ease((z-start)/(a>49?4+7*join:1.25));
   if(z<23.5&&a<10)fade*=ease((z-19.25)/4.25)+(1-ease((z-19.25)/4.25))*ease((a-6.45)/3.55);
   fade*=1-ease((a-143)/20);
   if(!fade)return h;
-  let y=26.3-.3*clip((z-96)/16)*16-.3*clip((z-154)/20)*20;
+  let y=26.3-.3*clip((z-upperStairZ)/16)*16-.3*clip((z-154)/20)*20;
   if(z>204){
     y-=.15*(z-204);
     fade*=1-ease((z-204)/10);
@@ -93,19 +97,19 @@ for(const sign of [-1,1]){
   const bed=(coords,k)=>panel(coords.map(([x,z])=>p(x,z)),k);
   bed([[50,26],[80,56],[80,80],[50,80]],'turf');
   bed([[23,22],[45,22],[45,86],[23,86]],'scroll');
-  for(const z of [117,144])bed([[12,z],[60,z],[60,z+5],[12,z+5]],'turf');
+  for(const z of [131,146])bed([[12,z],[60,z],[60,z+3],[12,z+3]],'turf');
   for(const x of [19,36,53]){
-    const cut=x===36?4:2;
-    bed([[x-7+cut,126],[x+7-cut,126],[x+7,126+cut],[x+7,140-cut],
-         [x+7-cut,140],[x-7+cut,140],[x-7,140-cut],[x-7,126+cut]],'rose');
+    const cut=x===36?2.5:1.5;
+    bed([[x-7+cut,135.5],[x+7-cut,135.5],[x+7,135.5+cut],[x+7,144.5-cut],
+         [x+7-cut,144.5],[x-7+cut,144.5],[x-7,144.5-cut],[x-7,135.5+cut]],'rose');
   }
   bed([[7,183],[11,179],[47,179],[52,182],[54,186],[54,192],[52,196],[47,199],[11,199],[7,195]],'lawn');
-  for(const x of [19.5,47.5])walk(x===19.5?7:4,p(x,20),p(x,91));
+  for(const x of [19.5,47.5])walk(x===19.5?7:4,p(x,20),p(x,105));
   walk(4,p(0,20),p(19.5,20),p(47.5,20));
-  walk(6,p(0,91),p(19.5,91),p(47.5,91),p(58,91),p(84,91),p(84,85.5));
-  walk(5,p(58,91),p(58,114));
-  for(const z of [114,152])walk(4,...[0,12,58,65,84,140].map(x=>p(x,z)));
-  walk(4,p(65,114),p(65,152));
+  walk(6,p(0,105),p(19.5,105),p(47.5,105),p(58,105),p(84,105),p(84,limeWalkZ));
+  walk(5,p(58,105),p(58,flowerApronZ));
+  for(const z of [flowerApronZ,152])walk(4,...[0,12,58,65,84,140].map(x=>p(x,z)));
+  walk(4,p(65,flowerApronZ),p(65,152));
   walk(4,p(58,152),p(58,176),p(58,189),p(58,202));
   walk(6,p(12,152),p(12,176));
   walk(4,p(0,176),p(12,176),p(58,176));
@@ -113,7 +117,7 @@ for(const sign of [-1,1]){
   walk(4,p(0,202),p(58,202));
 
 }
-walk(5,[0,88],[0,96],[0,114],[0,152]);
+walk(5,[0,88],[0,105],[0,upperStairZ],[0,flowerApronZ],[0,152]);
 walk(5,[0,176],[0,189],[0,202],[0,204]);
 function inside(p,x,z){
   let hit=false;
@@ -137,8 +141,8 @@ export function terraceBlocked(x,z,mounted=false){
   return a<82&&beds.some(({p,kind})=>kind!=='green'&&inside(p,x,z));
 }
 export const terraceViews=[
-  {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:94,yaw:PI,pitch:-.25},
-  {label:'Flower parterre',slug:'water-parterre',x:0,z:119,yaw:PI,pitch:-.2},
+  {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:108,yaw:PI,pitch:-.25},
+  {label:'Flower parterre',slug:'water-parterre',x:0,z:131,yaw:PI,pitch:-.2},
   {label:'Garden cascade',slug:'garden-cascade',x:0,z:182,yaw:0,pitch:.24}
 ];
 export const terraceNames={
@@ -152,7 +156,7 @@ for(const sign of [-1,1]){
   const north=sign<0,side=north?'North':'South',slug=side.toLowerCase()+'-tower-';
   const walk=side+' tower walk',end=side+' tower terrace';
   terraceViews.push(
-    {label:walk,slug:slug+'walk',x:140*sign,z:90,yaw:PI,pitch:-.1,aliases:'avenue promenade octagon'},
+    {label:walk,slug:slug+'walk',x:140*sign,z:104,yaw:PI,pitch:-.1,aliases:'avenue promenade octagon'},
     {label:end,slug:slug+'terrace',x:156.5*sign,z:251,yaw:PI+sign*.5,pitch:-.115,aliases:'lake outlook stone seats'});
   terraceNames[walk]=north?['Aleja północnej wieży','Nördliche Turmallee']:['Aleja południowej wieży','Südliche Turmallee'];
   terraceNames[end]=north?['Taras północnej wieży','Nördliche Turmterrasse']:['Taras południowej wieży','Südliche Turmterrasse'];

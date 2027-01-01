@@ -14,7 +14,7 @@ const [ax,az]=arcadePoint(.62);
 const arcadeLabels=[[-11-az,-ax,'A1','North arcade terrace'],[-11-az,ax,'A2','South arcade terrace']];
 export const deckLabels=[...terraceLabels,...balconyLabels,...arcadeLabels];
 export function deckLabel(x,z) {
-  const labels=Math.abs(x)<inner?balconyLabels:Math.abs(x)>outer?arcadeLabels:terraceLabels;
+  const labels=Math.abs(x)<inner?balconyLabels:z>front?arcadeLabels:terraceLabels;
   return labels[Number(x>0)];
 }
 const wings=[-1,1].map(sign=>{
@@ -22,7 +22,10 @@ const wings=[-1,1].map(sign=>{
   const b=balconyBounds;
   const balcony=reflect([[b.returnEdge,b.back],[b.outer,b.back],[b.outer,b.front],
     [b.inner,b.front],[b.inner,b.returnFront],[b.returnEdge,b.returnFront]]);
-  return {sign,balcony,arcade:reflect(arcadeOutline),octagon:reflect(summerOctagon)};
+  // The arcade now leaves the lake front. Draw its continuous edge on
+  // both maps, without a transverse line across the open return.
+  const arcade=reflect([[inner,back],[outer,back],...arcadeOutline,[inner,front],[inner,back]]);
+  return {sign,balcony,arcade,octagon:reflect(summerOctagon)};
 });
 const frontWall=court.z+2.5;
 const house=[[-66,-77],[-52,-77],[-52,frontWall],[-13,frontWall],[-13,court.z],[13,court.z],
@@ -57,7 +60,6 @@ export function gardenWings(rect,line,c,scale,above=false) {
       span(well.gate-well.half,well.gate+well.half,frontWall,well.back-frontWall,gravel,gravel);
       line(balcony,ink,.7,deck);
     }
-    span(inner,outer,back,front-back,stone,ink);
     line(arcade,ink,.64,stone);
     line(octagon,ink,.72,wall);
     flight(sign*stair.axis,stair.half,stair.top,stair.foot,stair.steps);
@@ -99,8 +101,6 @@ export function indoorWings(ctx,c,upper,scale) {
       ctx.closePath();ctx.fillStyle=colour;ctx.fill();
       ctx.strokeStyle=c.wall;ctx.lineWidth=.7/scale;ctx.stroke();
     };
-    ctx.fillStyle=c.halo;
-    ctx.fillRect(-11-front,sign*inner,front-back,sign*(outer-inner));
     outline(arcade,c.halo);
     outline(octagon,c.stone);
     if(upper) {
@@ -109,10 +109,9 @@ export function indoorWings(ctx,c,upper,scale) {
       ctx.fillStyle=c.wall;
       ctx.fillRect(-11-b.returnFront,sign*b.returnEdge,.25,sign*(b.inner-b.returnEdge));
       ctx.fillRect(-11-b.front,sign*b.inner,.25,sign*(b.outer-b.inner));
-      ctx.fillRect(-11-front,sign*inner,.3,sign*(outer-inner));
+      ctx.fillRect(-11-front,sign*inner,.3,sign*(arcadePoint(0,1)[0]-inner));
       ctx.fillRect(-11-front,sign*inner,front-back,sign*.3);
-      for(const [l,r] of [[back,entry-6.4],[entry+6.4,front]])
-        ctx.fillRect(-11-r,sign*(outer-.3),r-l,sign*.3);
+      ctx.fillRect(-11-front,sign*(outer-.3),front-back,sign*.3);
     } else {
       ctx.fillStyle=c.route;
       for(let j=0;j<stair.steps;j++)ctx.fillRect(-11-stair.top-j*(stair.foot-stair.top)/stair.steps,sign*stair.axis-stair.half,.15,2*stair.half);
