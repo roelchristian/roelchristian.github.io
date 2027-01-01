@@ -6,7 +6,7 @@ import {medRoads} from './medPlan.js';
 import {courtGateZ,courtOval,pavilionAxis} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
-import {allParkSeats as parkSeats} from './parkSeats.js';
+import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {keeper,skiff} from './longPond.js';
 import {valleyRoads} from './valleyPlan.js';
@@ -241,7 +241,7 @@ export const rectoryHedges=[
   [113.6,146,120.75,146],[123.25,146,130.4,146]
 ];
 import {breakfastLoop} from './playLawn.js';
-import {southDrive} from './parkroads.js';
+import {southDrive,southFork} from './parkroads.js';
 // Use actual carriage nodes so the last few metres can be walked from the step.
 function haltAt(x,z) {
   const gap=([a,b])=>(a-x)**2+(b-z)**2;
@@ -260,7 +260,7 @@ walk(2,[[roseAxis,148.6],[roseAxis,156]]);
 // Turn just inside the lime and the veteran oak. Leave the opening in
 // the chapel parapet clear, then sweep below the summer-house.
 export const chapelWalk=walk(2.35,[[roseAxis,156],[79,157],[71,154.4],[65,154.3],[61,162],
-  [68,169],[91,171],[103,176],[99,184],[84,189],[62,183],[48,189]],true);
+  [68,169],[91,171],[103,176],[99,184],[84,189],[62,183],southFork],true);
 gradePromenade(chapelWalk,26.74,16.59,10);
 walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
 walk(1.8,[rosePoint(15),[90,10],[108,12],[118,16],[118,23],[118,32]],true);
@@ -352,8 +352,10 @@ for(const line of [lowerCrossWalk,limeWalk,beechWalk,chapelWalk]){
   privateWalks.add(line);
   throughWalks.add(line);
 }
-gradePromenade(walk(2.1,[[39.5,144.5],[44,166],[48,189]],true),22.99,16.59,10);
-gradePromenade(walk(2.1,[[48,189],[44,203],[35,216],[32.73,216.36]],true),16.59,12.64,10);
+// One continuation of the chapel and south lawn paths beyond their shared fork.
+const southLawn=walk(2.1,[[39.5,144.5],[44,166],southFork],true);
+throughWalks.add(southLawn);
+gradePromenade(southLawn,22.99,16.59,10);
 gradePromenade(walk(2.05,[[-39.5,144.5],[-46,166],[-47,190],grottoWalk[0]],true),22.99,14.69,9);
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
   valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
@@ -617,7 +619,8 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   ctx.fillStyle='#000';
   // Shallow gravel bays, with a softer worn edge under each bench.
   // Paint on the existing slope so no paving can float above the turf.
-  for(const {x,z,c,s,angle} of parkSeats) {
+  for(const {x,z,c,s,angle,hasBay} of parkSeats) {
+    if(hasBay)continue;
     ctx.globalAlpha=.64;
     ctx.beginPath();
     ctx.ellipse(x-.42*s,z+.42*c,1.52,1.03,angle,0,2*Math.PI);
@@ -628,6 +631,8 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
     ctx.fill();
   }
   ctx.globalAlpha=1;
+  ctx.fillStyle='rgb(34,0,0)';
+  for(const outline of benchBays) fill(outline);
   // Keep the turf flush with the surrounding gravel on the sloping ground.
   function fill(points) {
     ctx.beginPath();

@@ -163,6 +163,21 @@ export function gardenGrade(x,z,base){
       ease((Math.abs(z-road)-2.3)/2.7);
     h=mix(h,axis(Math.min(286,z)),w);
   }
+  // Carry the existing lawn into the hollow inside the long southern
+  // turn. The old survey crest left between the graded walks stood
+  // seven metres above the avenue, hiding the drive from the seat.
+  // Feather the low grassy shoulder into the uphill turn and its return.
+  if(x>5 && x<49 && z>176 && z<216){
+    const uphill=174+.19*x+.0015*x*x;
+    const downhill=218-.93*Math.max(0,x-36);
+    const weight=ease((x-5)/10)*ease((49-x)/7)*
+      ease((z-uphill-2)/7)*ease((downhill-z-2)/6);
+    const crown=Math.max(0,1-((x-26)/21)**2-((z-198)/17)**2);
+    // The drive dips at its southern crossing. Draw that fall up
+    // through the grass to avoid a shelf immediately above the wheels.
+    const dip=.99*ease((x-4)/19)*ease((41-x)/12)*ease((z-203)/13);
+    h=mix(h,axis(z)+1.05*crown*crown-dip,weight);
+  }
   if(z>290 && z<312.5 && a<13){
     const w=bank(a,4.6,11)*ease((z-290)/1.5);
     h=mix(h,3.61-.098*(z-290)+.076*ease((z-310)/2),w*ease((312.5-z)/.5));

@@ -10,15 +10,22 @@ export const parkSeats=[
 
 // Backs are on the outside of the walks. The two wing seats face west,
 // the rest look across the path towards a break in the lakeside trees.
+// Rest on the uphill side, between the two mature trees on the bend.
+export const grottoSeat=[-84.05,239.18,-1.18];
+const upperSeat=[-57.42,208.27,-.35],southSeat=[53.44,199.25,1.25];
+const recessed=[upperSeat,southSeat,grottoSeat];
 const circuitSeats=[
   [...seePoint(29.25,7.2),seeSite.angle+.208],[...seePoint(-31.4,10.3),seeSite.angle],
-  [-31.35,107.51,.23],[-57.42,208.27,-.35],[53.44,199.25,1.25],
+  [-31.35,107.51,.23],upperSeat,southSeat,
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
-  [119.3,666.4,2.32],
+  [119.3,666.4,2.32],grottoSeat,
   // Cross the walk below the old mill inlet, then return above the bay.
   // Measured from the landing fork, at 1,659 m and 1,981 m.
   [311,475.1,1.112],[107.2,252.7,.701]
-].map(([x,z,angle],i)=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0}));
+].map((seat,i)=>{
+  const [x,z,angle]=seat;
+  return {x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0,hasBay:recessed.includes(seat)};
+});
 export const allParkSeats=[...parkSeats,...circuitSeats];
 
 export function parkSeatBlocked(x,z) {
@@ -183,3 +190,24 @@ export function buildCircuitSeats(terrain) {
   }
   surface(0);
 }
+// The gravel follows the slope and joins the nearest path on its centreline.
+// A rounded back behind the slats and a splayed throat replace the detached
+// discs. Draw these very same outlines in the map and both ground masks.
+export const gardenBenches=[[-68,149.8],[70.4,135.5],[-12,286.5],[6.1,269]];
+function bay([x,z],X,Z){
+  const a=X-x,b=Z-z,d=Math.hypot(a,b),c=a/d,s=b/d;
+  const p=(u,v)=>[x+u*c-v*s,z+u*s+v*c];
+  const outline=[p(d,-2.24),p(.74*d,-1.76),p(.42*d,-1.54)];
+  for(let i=0;i<=10;i++){
+    const t=Math.PI*i/10;
+    outline.push(p(-1.14*Math.sin(t),-1.51*Math.cos(t)));
+  }
+  outline.push(p(.42*d,1.59),p(.72*d,1.81),p(d,2.24));
+  return outline;
+}
+export const benchBays=[
+  bay(gardenBenches[0],-67.72,152.73),bay(gardenBenches[1],73.52,135.81),
+  bay(gardenBenches[2],-12.04,289.28),bay(gardenBenches[3],9.62,269.89),
+  bay(upperSeat,-56.68,211.41),bay(southSeat,50.35,200.26),
+  bay([6,294],1.5,294),bay(grottoSeat,-80.6,239.18)
+];

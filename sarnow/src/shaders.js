@@ -1353,7 +1353,8 @@ void main(){
         base=mix(base,vec3(.60,.53,.355),sand);
       }
       // Continuous gravel route from the parterre, straight to the pier.
-      float path=abs(pos.x)-2.4-.21*blade;
+      float taper=1.-smoothstep(146.5,169.,pos.z);
+      float path=abs(pos.x)-2.4-1.6*taper-.115*blade;
       float walk=(1.-smoothstep(-.18,.27,path))*step(104.,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
@@ -1493,6 +1494,12 @@ void main(){
         pathCover=clamp(pathCover+.21*mud+.085*shoulder*blade,0.,1.);
       }
       gravel=parkPaving(gravel,surface,edge,pos.xz,d);
+      // Continuous buff gravel over the darker carriage course. Share the
+      // existing grain and coverage, without another texture or draw pass.
+      if(walk>0.) {
+        vec3 rolled=mix(vec3(.757,.663,.503),vec3(.851,.773,.635),taper);
+        gravel=mix(gravel,rolled+.042*swath,walk);
+      }
       gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
       float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
       base=turfDetail(base,pos.xz,d,turf);
@@ -1501,7 +1508,7 @@ void main(){
       // The gravel and turf share a thin worn margin, darkest where
       // the wheel track drains. Retain both crowns and path widths.
       float seam=4.*pathCover*(1.-pathCover)*(1.-smoothstep(18.,76.,d));
-      float disturbed=seam*clamp(.53+.57*blade+.6*tex+.33*wetness,0.,1.);
+      float disturbed=seam*(1.-.62*walk)*clamp(.53+.57*blade+.6*tex+.33*wetness,0.,1.);
       base=mix(base,vec3(.391,.311,.189)+.118*swath-.088*wetness,.54*disturbed);
       gravel-=disturbed*vec3(.091,.11,.12);
       base=mix(base,gravel+.112*tex+.068*blade+nearHouse*(.17*grass-.27*drive*(1.-drive)),pathCover);

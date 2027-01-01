@@ -1,7 +1,7 @@
 // Finished sections are in metres above the lake. The terrace lift is
 // already in the renderer and carriage camera, so take it out exactly once.
 import {lift} from './gradeField.js';
-import {limeDrive,inlandArc,northDrive,southDrive,millRoad,millLink,erlenSweep,prospectSweep} from './parkroads.js';
+import {limeDrive,inlandArc,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,erlenSweep,prospectSweep} from './parkroads.js';
 import {eastDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
 import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
@@ -86,6 +86,9 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
     const da=(p.s-a.s)*grade,db=(b.s-p.s)*grade;
     p.h=Math.max(a.y-da,b.y-db,Math.min(a.y+da,b.y+db,(p.lo+p.hi)/2));
   }
+  // Let walkers reach level gravel before turning along the lake.
+  if(line===grottoWalk)for(const p of points)
+    p.h=Math.min(p.h,b.y+.094*Math.max(0,b.s-p.s-2));
   // Fit the axial and oblique seats to a gently graded shoulder. The
   // path runs behind the two benches, three metres uphill of the seats.
   if(line===highWalk){
@@ -107,6 +110,15 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       const p=points[i],q=points[i+1],d=p.s-points[i-1].s;
       const next=(p.h+prev+(q.h-prev)*d/(q.s-points[i-1].s))/2;
       prev=p.h;p.h=next;
+    }
+  }
+  // A single tangent joins the downhill edge of the carriageway to
+  // the shore path. Keep the turn out of the formal avenue level.
+  if(line===southWalk){
+    const crossing=points.find(p=>Math.hypot(p.x-southCrossing[0],p.z-southCrossing[1])<.01);
+    for(const p of points)if(p.s>crossing.s){
+      const fraction=(p.s-crossing.s)/(b.s-crossing.s);
+      p.h=b.y+(crossing.y+.09-b.y)*(1-fraction);
     }
   }
   const radius=width/2,r=radius+bank;
@@ -138,6 +150,10 @@ export function setParkGrades(base){
   form(southDrive,3.8,12,.076,at);
   form(northDrive,3.8,12,.076,at);
   form(millRoad,4.4,10,.077,at,0,294,10);
+  // Take the steepest pitches out of the long return, grading in
+  // finished metres before tying the mill path to the common bend.
+  form(grottoWalk,2,6,.088,at,0,Infinity,6,.014);
+  form(southWalk,2.1,5,.122,at,0,Infinity,4,.014);
   form(millLink,1.8,4,.075,at,0,Infinity,.5);
   form(highWalk,1.85,21,.077,at,0,Infinity,.5);
   form(woodReturn,1.6,13,.087,at,0,Infinity,3,.009);
@@ -166,10 +182,15 @@ export function parkGrade(x,z,h){
     }
     // Let the existing bank promenade retain its own camber below the fork.
     if(line===highWalk && z<644)weight*=ease((z-641)/3);
+    if(line===southWalk)weight*=ease((Math.abs(z-southCrossing[1])-1.9)/1.7)*ease((x-3)/7);
     if(!weight)continue;
     const d=Math.sqrt(nearest);
     const cross=crown*Math.min(d,radius);
-    h+=(y-liftY-cross-h)*weight*ease((radius+bank-d)/bank);
+    // The two lawns already ease into the oblique carriage crossing.
+    // Keep the full road camber, without stretching its near-level
+    // section over the two slopes and forcing a steeper ramp beyond.
+    const verge=line===inlandArc && z<243 ? bank-13*ease((15-Math.abs(x))/10) : bank;
+    h+=(y-liftY-cross-h)*weight*ease((radius+verge-d)/verge);
   }
   return summerSlope(x,z,h);
 }

@@ -19,13 +19,14 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:60,z
 // The two carriage transfers are on the outer drive. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
-  'south-garden':'South garden halt','south-chapel':'Chapel halt',
+  'south-garden':'South garden halt','south-chapel':'Chapel halt','lake-halt':'Lake walk halt',
   'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
   'workers-halt':'Farm labourers’ houses'
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
   switch(target.label){
+    case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
     case 'Estate administration': return 'office-halt';
     case 'Farm labourers’ houses': case 'Hryniuks’ former cottage': return 'workers-halt';
@@ -35,6 +36,7 @@ export function gardenTransfer(target){
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
+  'Lake walk halt':['Przystanek przy promenadzie nad jeziorem','Halt an der Seepromenade'],
   'High walk':['Górna promenada','Höhenweg'],
   'Woodland prospect':['Widok z buczyny','Buchenblick'],
   'Beech shelter':['Altana bukowa','Buchenlaube'],

@@ -19,7 +19,7 @@ import {boathouseHome,woodlandPier,woodlandDeck} from './landing.js';
 import {boatClear} from './rowing.js';
 import {roads} from './grounds.js';
 import {parkVehicle} from './parkSurface.js';
-import {passingBays} from './parkroads.js';
+import {passingBays,lakeAxis} from './parkroads.js';
 import {northPaths} from './northWalk.js';
 import {esplanadeWalk} from './garden-detail.js';
 import {palm,glassRoom} from './glassPlan.js';
@@ -300,13 +300,9 @@ const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();
-  const avenue=Array.from({length:48},(_,i)=>{
-    const z=105+i*4.45;
-    return [0,z];
-  });
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...avenue,[0,342]],1.6]];
+  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...lakeAxis,[0,342]],1.6]];
   garden.push([palmPassage,2],[galleryAisle,1.8]);
   for(const sign of [-1,1]) {
     const x=sign*6.4;

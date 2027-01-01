@@ -1,3 +1,5 @@
+import {lakeHalfWidth} from './parkSurface.js';
+import {benchBays} from './parkSeats.js';
 import {pondMargin} from './ponds.js';
 import {parkAmenityBlocked} from './parkAmenities.js';
 import {grassPaths} from './parkWalks.js';
@@ -25,6 +27,27 @@ export function inside(poly,x,z) {
   return yes;
 }
 
+// Include the apron and the swept ground behind each seat. A coarse
+// bound avoids searching seat pockets for the outlying woods and fields.
+const pockets=benchBays.map(p=>{
+  const x=p.map(v=>v[0]),z=p.map(v=>v[1]);
+  return [Math.min(...x)-.46,Math.max(...x)+.46,Math.min(...z)-.46,Math.max(...z)+.46];
+});
+export function sweptGarden(x,z){
+  if(z<100 || z>316 || x< -90 || x>80)return false;
+  if(z>301 && (x/5.26)**2+((z-308)/4.35)**2<1)return true;
+  if(z>311 && Math.abs(x)<3.6)return true;
+  for(const [l,r,t,b] of pockets)
+    if(x>=l && x<=r && z>=t && z<=b)return true;
+  return false;
+}
+
+// The cut strip narrows with the walk, then gradually gives way to the
+// rougher banks of the shore. Keep the last few metres swept to the pier.
+export function cutEdge(z){
+  return lakeHalfWidth(z)+1.92-.46*Math.min(1,Math.max(0,(z-191)/85));
+}
+
 // Look up only the tracks near a colony, including their full gravel width.
 export function pathIndex() {
   const rows=new Map(),empty=[];
@@ -38,6 +61,7 @@ export function pathIndex() {
     }
   }
   return (x,z)=>{
+    if(sweptGarden(x,z) || (z>=102 && z<=312 && Math.abs(x)<cutEdge(z)))return true;
     for(const s of rows.get(Math.floor(z/32))||empty) {
       if(x<s.left || x>s.right) continue;
       const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)/s.len));
@@ -259,18 +283,17 @@ export function buildGroundcover(ground) {
       }
     }
   }
-  // The straight walk down to the landing is painted directly by the
-  // terrain shader.
-  for(const side of [-1,1]) for(let z=98;z<311;z+=1.5+rand()*3.1) {
-    const kind=Math.floor(rand()*3),cut=z<139,drift=rand();
-    for(let i=0;i<11;i++) {
-      const v=z+rand()*3.7;
-      const x=side*(2.83+rand()**2*1.86);
-      if(onPath(x,v) || pondMargin(x,v)<1 || bank(x,v)<2 || shore(x,v)<3) continue;
+  // A few low drifts beyond each cut verge. Break them across the
+  // carriage crossing and keep the standing ground by the jetty bare.
+  for(const side of [-1,1]) for(let z=149;z<286;z+=3.4+rand()*5.1) {
+    const kind=Math.floor(rand()*3),drift=rand(),edge=.38+rand()*2.35;
+    for(let i=0;i<7;i++) {
+      const v=z+rand()*4.2;
+      const x=side*(cutEdge(v)+edge+rand()**2*1.42);
+      if(onPath(x,v) || Math.abs(v-214.53-x*.24)<4 || v>284)continue;
       const y=ground(x,v);
-      sward(x,y,v,cut?.084:.15+.26*rand());
-      if(!cut && drift<.47 && i%3===0) flowers(x,y,v,.74+.32*rand(),kind);
-      if(!cut && drift>.87 && i===0) bush(x,y,v,.9+.38*rand());
+      sward(x,y,v,.13+.16*rand());
+      if(drift<.34 && i%3===0) flowers(x,y,v,.6+.24*rand(),kind);
     }
   }
   hayMeadows(ground,onPath);

@@ -5,11 +5,12 @@ import {register} from './exteriorDetail.js';
 import {trees,terrain} from './estate.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {lift} from './gradeField.js';
+import {gardenBenches} from './parkSeats.js';
 import {lantern} from './illumination.js';
 
 export const gardenFittings={
   exedrae:[[-45,144.5],[45,144.5]],trellis:[88,175.5],cross:[69,142],beech:[-78,130],
-  seats:[[-68,149.8],[70.4,135.5],[-12,286.5],[6.1,269]],forecourt:[0,308],
+  seats:gardenBenches,forecourt:[0,308],
   lamps:[[-3.12,309.4],[3.12,309.4],[82.33,153.8],[85.67,153.8]]
 };
 const {sin,cos}=Math;
@@ -312,7 +313,7 @@ export function buildGardenFittings(g=terrain) {
   beechSeat(g,...beech);
   trellis(g,...arbour);
   for(const [i,[x,z]] of seats.entries()){
-    gravel(g,x,z,2.13,1.94);
+    // Ground and map share a flared gravel bay at each seat.
     bench(g,x,z,[-.09,-Math.PI/2,-.22,-.55][i],i>1);
   }
   const [x,z]=cross,y=g(x,z);

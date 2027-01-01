@@ -57,10 +57,10 @@ import {groveGroups} from './parkGroves.js';
 import {northReady,northTrees} from './northPlanting.js';
 import {brookGaps} from './parkPlanting.js';
 import {inside} from './groundcover.js';
-import {allParkSeats as parkSeats} from './parkSeats.js';
+import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {lowerView} from './lowerPark.js';
-import {throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane} from './parkroads.js';
-import {parkSurface,parkVehicle} from './parkSurface.js';
+import {lakeHalt,lakeAxis,throughWalks,pleasureRoads,parkRoads,passingBays,millRoad,timberApproach,orchardRoad,orchardLink,farmLane} from './parkroads.js';
+import {parkSurface,parkVehicle,lakeHalfWidth} from './parkSurface.js';
 import {retreatSites} from './hillRetreats.js';
 import {ascentSites,hillViews,hillRoads,summitTurn,flights as hillFlights} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
@@ -385,10 +385,14 @@ export function matches(query) {
 const croftSymbols=new Map(crofts.map(c=>[c.lot,c]));
 const plotLines=[...edgeFences,...outFences];
 const fruitSymbols=[...fruitTrees,...orchardTrees];
-const walk=Array.from({length:48},(_,i)=>{
-  const z=85+i*4.9;
-  return [0,z];
+const walk=[[0,85],...lakeAxis];
+// Mirror the easing of the eight-metre upper walk into the lake gravel.
+const flare=Array.from({length:10},(_,i)=>{
+  const t=i/9;
+  const z=146.5+22.5*t;
+  return [lakeHalfWidth(z),z];
 });
+const lakeFlare=[...flare,...flare.slice().reverse().map(([x,z])=>[-x,z])];
 
 // Keep the actual openings between runs. Draw beneath the roads so even a
 // path wider on paper than on the ground has an unbroken crossing.
@@ -488,7 +492,7 @@ function makeRoadPaths() {
   // Batch each class separately, even where an entrance is just as wide
   // as a connecting road. Cull whole batches before either stroke pass.
   const groups=new Map();
-  for(const routes of [[[walk,5]],surfacedRoads,hillRoads,regionRoutes,districtRoutes,sideRoads,
+  for(const routes of [[[walk,4.8]],surfacedRoads,hillRoads,regionRoutes,districtRoutes,sideRoads,
     townRoads,stationRoads,churchWalks,forestTracks,skidTrails.map(p=>[p,1.25])]) {
     for(const route of routes) {
       const [points,width]=route;
@@ -1993,6 +1997,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   // furniture. Keep the steps and principal pauses visible on the inset.
   if(walking && here(0,200,131)){
     const {exedrae,forecourt,beech,trellis,cross,lamps,seats}=gardenFittings;
+    if(here(0,158,14))line(lakeFlare,gravel,.5,gravel);
+    for(const bay of benchBays)if(here(...bay[0],10))line(bay,gravel,.5,gravel);
     if(here(-105,104,14)){
       line([stairPoint(0,-1.8),stairPoint(stairRun,-1.8),stairPoint(stairRun,1.8),
         stairPoint(0,1.8),stairPoint(0,-1.8)],stone,.78,colours().deck);
@@ -2017,7 +2023,6 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ellipse(...beech,.71,.71,hedge);
       rect(trellis[0]-2,trellis[1]-1.2,4,2.4,hedge,ink);
       for(const [x,z] of seats)if(here(x,z,3)){
-        ellipse(x,z,2.13,1.94,gravel,stone);
         if(scale>1.2)ellipse(x,z,.48,.48,ink);
       }
       if(scale>1.2){
@@ -2047,7 +2052,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
     const [x,z,a,b]=trialBed;
     if(here(x,z,a+b))rect(x-a/2,z-b/2,a,b,gravel,hedge);
-    for(const [u,v] of [gardenHalt,chapelHalt]) if(here(u,v,3))
+    for(const [u,v] of [gardenHalt,chapelHalt,lakeHalt]) if(here(u,v,3))
       ellipse(u,v,1.6,1.6,paper,ink,1.1);
     if(here(croquet[0],croquet[1],20)){
       const [u,v,w,d]=croquet;

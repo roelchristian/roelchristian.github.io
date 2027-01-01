@@ -1,3 +1,4 @@
+import {gravelCourses} from './parkSurface.js';
 import {buildParkAmenities} from './parkAmenities.js';
 import {buildGardenStair} from './gardenStair.js';
 import {buildGardenFittings} from './gardenFittings.js';
@@ -719,10 +720,20 @@ function garden() {
   // Small courses at the ends follow the level recesses. Carrying a
   // single quad across both raised banks would lift its centre off the lawn.
   for(let x=-45;x<45;x+=2)walk(x,x+2,142.5,146.5);
-  walk(-4,4,108,142.5);
+  // Follow the grade field through the upper lawn. Shared internal edges
+  // need no skirts, only the two outside cheeks of the bed do.
+  gravelCourses((a,b)=>{
+    const corner=(x,z)=>[x,terrain(x,z)+finish,z];
+    quad(corner(-4,a),corner(4,a),corner(4,b),corner(-4,b),gravel);
+    for(const x of [-4,4]){
+      const p=corner(x,a),q=corner(x,b);
+      quad(p,q,[x,q[1]-.09,b],[x,p[1]-.09,a],gravel);
+    }
+  });
   for(const side of [-1,1]) {
     for(let x=0;x<43;x++)walk(side<0?-x-1:x,side<0?-x:x+1,105,108);
-    for(const z of [108,114,120])walk(side<0?-43:39,side<0?-39:43,z,z===120?142.5:z+6);
+    for(let z=108;z<142.5;z+=4)
+      walk(side<0?-43:39,side<0?-39:43,z,Math.min(z+4,142.5));
   }
   surface(0);
   buildParterre(y,trees,terrain,finish);

@@ -47,6 +47,7 @@ import {randomStream,treeWind,leafTile,sceneSteps,finishSteps,loadSteps,localMes
 import {windowLights,palacePane} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
+import {lakeHalfWidth,lakeStone} from './parkSurface.js';
 import {terrain} from './estate.js';
 import {bindings} from './library.js';
 import {farmyards,roadMask,finish,wicketLeaves,house,fromHill,seeSheltered} from './grounds.js';
@@ -72,6 +73,10 @@ import {upperHouse,northCellar} from './seeLevels.js';
 import {skiffParts,skiffPose,skiffHome,boathouseHome} from './landing.js';
 import {model as horseModel} from './horse.js';
 import {COATS} from './coats.js';
+
+// Pixel tags 243–254 belong to water, the distant ridges and snow.
+// Keep the raised garden gravel below that range in both passes.
+const gravelTag=242;
 
 // Compact the procedural meshes once. Small contiguous runs retain their
 // world bounds, so most rooms and distant ornament never reach projection.
@@ -165,7 +170,7 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
   }
   if(z>85 && z<314) {
     const distance=Math.abs(x);
-    alpha=Math.max(alpha,smooth((2.67-distance)/.45));
+    alpha=Math.max(alpha,smooth((lakeHalfWidth(z)+.24-distance)/.45));
   }
   if(Math.max(Math.abs(x-inset.x),Math.abs(z-inset.z))<inset.span/2-1) {
     const n=1024*inset.side,k=n/inset.span;
@@ -763,6 +768,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(marks && !inside && (kind===38 || (roadSnow && (kind===5 || kind===14 || kind===35))) &&
               Math.abs(ny)>.75 && Math.min(p[2],p[5],p[8])<20)
             colour=(colour&0xffffff)|(kind===38?0xfb000000:0xfd000000);
+          // Keep the raised beds as finely grained as the park gravel.
+          // The snow imprint code takes precedence on a covered walk.
+          if(!inside && kind===5 && !roadSnow && Math.abs(ny)>.75 &&
+             xyz[i*5+2]>=102 && xyz[i*5+2]<313 && Math.abs(xyz[i*5])<=50 &&
+             Math.min(p[2],p[5],p[8])<16) colour=(colour&0xffffff)|(gravelTag<<24);
           // Preserve the survey sill height for splash staining, reserving
           // zero for roads and the high alpha codes for water and ridges.
           if(!inside && kind===50 && tag>=0 && Math.min(p[2],p[5],p[8])<32)
@@ -1133,7 +1143,11 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
         const finishTag=pixels[i]>>>24;
         if(finishTag) {
-          if(finishTag===251 || finishTag===253) {
+          if(finishTag===gravelTag) {
+            const face=pixels[i];
+            const k=inv>.07?1+shingle(x+(sy*d+cy*u)/inv,z+(-cy*d+sy*u)/inv)*smooth((inv-.07)*19)/270:1;
+            pixels[i]=rgb((face&255)*k,((face>>8)&255)*k,((face>>16)&255)*k);
+          } else if(finishTag===251 || finishTag===253) {
             const face=pixels[i]|0xff000000;
             const print=marks && inv>1/20?marks.sample(x+(sy*d+cy*u)/inv,z+(-cy*d+sy*u)/inv):0;
             const amount=finishTag===251?snow:roadSnow;
@@ -1229,9 +1243,20 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const at=Math.floor((wx+990)*.9)+1440*Math.floor((wz+628)*.9);
           if(roads[at]) code=materials[at];
         }
-        const formal=wz>85 && wz<314 && Math.abs(wx)<2.7;
+        const formal=wz>85 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
         let road=formal?sand:code===34?buff:code===65?flags:code===86?brick:
           code===133?stone:code===202?setts:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
+        if(wz>102 && wz<314 && Math.abs(wx)<106) {
+          if(formal){
+            const t=smooth((169-wz)/22.5);
+            road=tintRoad(193+24*t,169+28*t,128+34*t);
+          } else if(wz>146 && (code<60 || code===110 || code===133 || (wz>190 && code<134))){
+            const a=719.5+(wx+190)*.9,b=719.5+(wz-172)*.9;
+            const t=lakeStone(roads,materials,(a|0)+1440*(b|0),a%1,b%1,1440);
+            road=tintRoad(193-38*t,169-28*t,128-8*t);
+            code=t>.5?133:34;
+          }
+        }
         let q=1;
         if(inv>1/116) {
           const fade=smooth((116-1/inv)/67),edge=4*cover*(1-cover);

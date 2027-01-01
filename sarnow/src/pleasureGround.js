@@ -1,5 +1,6 @@
 // Three connected lawns between the glass range and the spring. Short
 // groups mask the junctions while keeping the long windows on water open.
+import {sweptGarden,cutEdge} from './groundcover.js';
 import {terrain,trees,fall} from './estate.js';
 import {register} from './exteriorDetail.js';
 import {fern} from './parkFlora.js';
@@ -221,7 +222,7 @@ export function buildPleasureGround(g=terrain) {
       }
     }
   }
-  meadowFlowers(clear);
+  meadowFlowers((x,z)=>Math.abs(x)>cutEdge(z)+.75 && !sweptGarden(x,z) && clear(x,z));
   surface(0);
 }
 
@@ -267,7 +268,7 @@ const hayBanks=[
 ].map(([x,z,a,b,angle])=>({x,z,a,b,c:Math.cos(angle),s:Math.sin(angle)}));
 
 export function hayDepth(x,z) {
-  if(z<146 || z>286 || x< -162 || x>142)return 0;
+  if(z<146 || z>286 || x< -162 || x>142 || Math.abs(x)<cutEdge(z)+.75 || sweptGarden(x,z))return 0;
   let depth=0;
   for(const p of hayBanks) {
     const dx=x-p.x,dz=z-p.z;

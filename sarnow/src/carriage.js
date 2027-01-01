@@ -9,7 +9,7 @@ import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
-import {erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
+import {inlandArc,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -167,12 +167,13 @@ const gardenBase=2**29;
 let gardenTrip;
 function gardenSpan(kind){
   if(!gardenTrip){
+    const join=southDrive.at(-1);
     const road=[drive.at(-1),...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
-      ...southDrive.slice(0,junction(southDrive,chapelHalt)+1)];
-    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt],
-      [cartRoad[0],southDrive[0]]);
+      ...southDrive.slice(0,-1),...inlandArc.slice(junction(inlandArc,join),inlandArc.indexOf(lakeHalt)+1)];
+    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt,lakeHalt],
+      [cartRoad[0],southDrive[0],road[junction(road,join)]]);
   }
-  return [gardenBase,gardenTrip.halts[kind==='south-garden'?1:2].s];
+  return [gardenBase,gardenTrip.halts[kind==='south-garden'?1:kind==='south-chapel'?2:3].s];
 }
 // Reserve separate intervals for the eastern circuit and the three
 // agricultural transfers. Map previews never displace a parked coach.
@@ -356,7 +357,12 @@ export function roadLoad(s,dir,ground) {
     ((x-erlenHalt[0])**2+(z-erlenHalt[1])**2<13**2 ||
      (x-prospectHalt[0])**2+(z-prospectHalt[1])**2<16**2));
   // A collected trot through the bays, then a walk across the arch.
-  const scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
+  let scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
+  // Ease down before the pair reach either promenade in both directions.
+  if(s>=gardenBase && s<eastBase && z>190 && x<80){
+    const gap=Math.min(Math.hypot(x,z-lakeCrossing[1]),Math.hypot(x-southCrossing[0],z-southCrossing[1]));
+    scenicLimit=1.62+Math.max(0,gap-10)*.12;
+  }
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
   // The wooded pass and the post road share the same plank crossings
@@ -567,7 +573,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const eastButtons=['east','grand','farm-halt','office-halt','workers-halt'].map(kind=>{
+  const parkButtons=['lake-halt','east','grand','farm-halt','office-halt','workers-halt'].map(kind=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(0,automatic,true,kind);
     return {b,kind};
@@ -634,7 +640,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     last=key;
     const w=local(),p=copy();
     panel.className='context-action '+(c?'driving':'choosing');
-    for(const {b,kind} of eastButtons){
+    for(const {b,kind} of parkButtons){
       b.hidden=!!c || stop!==0;
       b.textContent=lakeName(kind);
     }
@@ -705,9 +711,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const c=camera.carriage;
     if(!c) return;
     const {s,index,auto,dir,heading}=c;
-    // On the farm road the coach waits at the halt for the return
+    // On the farm and lake roads the coach waits at the halt for the return
     // journey. Use the same road in reverse, even after a walk.
-    const returnTrip=retain && arrived && dir>0 && branches.includes(c.lake) && gardenTransfers[c.lake];
+    const returnTrip=retain && arrived && dir>0 && (branches.includes(c.lake)||c.lake==='lake-halt') && gardenTransfers[c.lake];
     parking=returnTrip?{s,terminus:lakeSpan(c.lake)[0],lake:c.lake,index,auto,dir:-1,heading:heading+Math.PI,x:camera.x,z:camera.z}:
       arrived||!retain?null:{s,terminus:c.terminus,lake:c.lake,index,auto,dir,heading,x:camera.x,z:camera.z};
     camera.carriage=null;

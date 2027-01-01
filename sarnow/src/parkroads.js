@@ -77,6 +77,14 @@ export const inlandArc=path(3.8,[
     [-42,202],[-68,206],[-91,224],[-121,255]].map(plot),
   northJoin,plot([-173,295]),plot([-183,305]),west
 ],true,false);
+// Keep the exact chord of the drive while sharing a survey station with
+// the allée. The carriage waits beyond the crossing, facing the grotto.
+const crossingIndex=inlandArc.findIndex(([x])=>x<0);
+const [sx,sz]=inlandArc[crossingIndex-1],[nx,nz]=inlandArc[crossingIndex];
+export const lakeCrossing=[0,sz+(nz-sz)*sx/(sx-nx)];
+inlandArc.splice(crossingIndex,0,lakeCrossing);
+export const lakeHalt=inlandArc.find(([x])=>x< -13);
+export const southCrossing=inlandArc.find(([x])=>Math.abs(x-36)<.01);
 export const pleasureCircuit=[...lakeCircuit.slice(a,b),...inlandArc];
 parkRoads.push([pleasureCircuit,3.8]);
 
@@ -129,7 +137,12 @@ path(2,[prospectHalt,[-7,750],[-7,725],[-7,722]].map(plot),false);
 
 // Short grass-side passing places on the open reaches. The overlap is
 // confined to the same surface. No new centreline enters route finding.
-export const passingBays=new Set();
+// A short widening lets the family alight away from the crossing without
+// adding another routable road on top of the existing surveyed drive.
+const haltIndex=inlandArc.indexOf(lakeHalt);
+const lakeBay=inlandArc.slice(haltIndex-1,haltIndex+2);
+export const passingBays=new Set([lakeBay]);
+parkRoads.push([lakeBay,5.6]);
 for(const point of [[487,196],plot([-162,627]),plot([121,689]),[418,916]]) {
   const i=indexAt(point);
   const bay=lakeCircuit.slice(i-3,i+4);
@@ -155,8 +168,10 @@ for(const centre of [[563,200],[153,441],[364,1012]]) {
 const turn=[705,473], grove=plot([-185,192]), bend=[683,312];
 // Leave the formal walk below the Seehaus junction. Gain distance on
 // the southern shoulder before turning back to the fork on the circuit.
-export const southWalk=path(2.1,[[761.6,565],[756,589],[743,614],
-  [729,620],[710,601],[689,584],fork]);
+export const southFork=[48,189];
+export const southWalk=path(2.1,[[761.6,565],[756,589],plot([36,182]),plot(southFork),
+  [729,620],plot(southCrossing),[689,584],fork]);
+export const lakeAxis=[[0,105],[0,106.5],[0,144.5],southWalk[0],lakeCrossing,landingJunction,[0,303],[0,312]];
 export const grottoWalk=path(2,[[731.76,518.96],[722,507],[718,491],[715,480],turn,
   [688,477],[671,485],[647,504],[634,501]]);
 path(2.15,[north,[677,444],[691,453],turn]);
@@ -235,7 +250,7 @@ export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(
 const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
 
 // Keep links across water and between walks at intermediate map scales.
-export const throughWalks=new Set([highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
 
 // Smaller walks on the lake side of the drive. Anchor both ends to
 // the surveyed circuit so that walkers can rejoin it at each fork.
