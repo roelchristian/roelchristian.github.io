@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {localMesh} from '../src/mesh.js';
-import {portals as thresholds,palaceFloor} from '../src/palaceThresholds.js';
+import {portals as thresholds,palaceFloor,gardenAxis} from '../src/palaceThresholds.js';
 import {buildLoggias} from '../src/palaceLoggias.js';
 import {storey} from '../src/palaceStairs.js';
 import {loggiaDoors} from '../src/loggiaPlan.js';
@@ -43,7 +43,8 @@ const doors=palacePortals(({data:{bytes,count}})=>{
   assert.equal(matrix[13],Math.fround(palaceFloor));
   poses.push([...matrix]);
 });
-for(const {x,z,dx,dz,terrace} of thresholds) for(const sign of [-1,1]) {
+assert.deepEqual(thresholds.filter(p=>p.garden).map(p=>p.x).sort((a,b)=>a-b),[-gardenAxis,gardenAxis]);
+for(const {x,z,dx,dz,terrace,garden} of thresholds) for(const sign of [-1,1]) {
   function leaves(distance,still=false) {
     poses=[];
     const args=[x+distance*dx,z+distance*dz,still,0,
@@ -53,7 +54,8 @@ for(const {x,z,dx,dz,terrace} of thresholds) for(const sign of [-1,1]) {
     const frame=poses;
     poses=[];
     doors.glass(...args);
-    assert.deepEqual(poses,terrace?frame:[]);
+    // Glazing follows both leaves at the terrace and the two garden exits.
+    assert.deepEqual(poses,(terrace || garden)?frame:[]);
     return frame.map(m=>-(m[0]*dx+m[2]*dz));
   }
   let last=0;
@@ -67,4 +69,4 @@ for(const {x,z,dx,dz,terrace} of thresholds) for(const sign of [-1,1]) {
   for(const d of [-.45,.6,.25,1.52,.65,0]) assert.deepEqual(leaves(sign*d),[1,1]);
   for(const d of [8,4,3,1,.4,0,-.8,-1,-3,-1,2]) assert.deepEqual(leaves(sign*d,true),[1,1]);
 }
-console.log('Eight palace portals clear in both directions, paired leaves and terrace glazing aligned.');
+console.log(thresholds.length,'palace portals clear in both directions, paired leaves and garden and terrace glazing aligned.');

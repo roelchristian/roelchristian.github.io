@@ -1,4 +1,4 @@
-import {palaceFloor,courtGrade,stepFoot,courtGoing,courtRiser} from '../src/palaceThresholds.js';
+import {serviceAxis,palaceFloor,courtGrade,stepFoot,courtGoing,courtRiser} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {buildCourts} from '../src/buildings.js';
 import {canStand,ground} from '../src/estate.js';
@@ -10,7 +10,7 @@ import {travel,eyeHeight} from '../src/travel.js';
 // The covered way adds its posts to the collision index during construction.
 buildCourts(()=>{});
 // Both edges of the two-metre pantry walk pass between the posts.
-for(const x of [88.4,89.4,90.4]) for(let z=-40;z<=-35;z+=.1)
+for(const x of [serviceAxis-1,serviceAxis,serviceAxis+1]) for(let z=-40;z<=-35;z+=.1)
   assert(canStand(x,z),'Covered passage post blocks the pantry walk at '+[x,z]);
 
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' differs from '+b);
@@ -106,7 +106,7 @@ for(const sign of [-1,1]) {
   assert(!canStand(6.45*sign,11.2));
   assert(canStand(6.45*sign,15.95));
 }
-console.log('Six continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
+console.log('Continuous palace entrances, two court steps, jambs, garden stair and resumed visits passed.');
 close(palaceFloor-courtGrade,.28);
 close(courtGoing,.43);
 const foot=court.z-stepFoot;
@@ -127,7 +127,7 @@ for(const x of [-2.9,0,2.9]) {
   const {terrain:level}=await import('../src/estate.js');
   for(let i=0;i<=80;i++) {
     const z=s.top+(s.foot-s.top)*i/80;
-    for(const x of [-64.8,-62.9])
+    for(const x of [s.x-1.1,s.x+.8])
       assert(Math.abs(level(x,z)-level(s.x,z))<.001);
     if(i) assert(level(s.x,z)<level(s.x,z-.01));
   }
@@ -136,4 +136,4 @@ for(const x of [-2.9,0,2.9]) {
 // The lower walk remains level beyond the loggia. The former end
 // of the open bank is now a continuous full-height masonry terrace.
 for(const x of [-61,-60,-59,-58,-57]) close(ground(x,10.35),palaceFloor);
-for(const x of [-66,-67,-68]) close(ground(x,12),20.72);
+for(const x of [-70,-71,-72]) close(ground(x,12),20.72);

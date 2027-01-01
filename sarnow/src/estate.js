@@ -1,6 +1,6 @@
 import {setParkGrades,parkGrade} from './parkGrade.js';
 import {gardenGrade,stairBlocked,stairFloor} from './gardenGrade.js';
-import {loggiaHeight,loggiaWalls} from './loggiaPlan.js';
+import {loggiaHeight,loggiaWalls,loggiaBounds,loggiaStair} from './loggiaPlan.js';
 import {e2Plan} from './e2Plan.js';
 import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
@@ -44,7 +44,7 @@ import {villageViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
-import {court,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
+import {court,gardenAxis,openingAt,apronDepth,courtOval,courtFoot,courtGoing,courtRiser,courtLanding,stepFoot,palaceFloor,riser,westTop,westFoot,westGoing} from './palaceThresholds.js';
 import {belwederFloor,belwederBlocked} from './belweder.js';
 import {loggiaBlocked,loggiaFloor,loggiaView} from './erlenLoggia.js';
 import {haltBlocked} from './erlenGrove.js';
@@ -240,7 +240,19 @@ function baseTerrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  let land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  // The gallery landings are level with the indoor flags. Fade out
+  // at the two walks so their lateral falls remain undisturbed.
+  const sideDistance=Math.abs(Math.abs(x)-gardenAxis);
+  if(sideDistance<9 && z> -15 && z<4) {
+    const ease=(1-fall(1.65,9,sideDistance))*fall(-15,-10.5,z)*(1-fall(2,4,z));
+    const profile=x<0?palaceFloor:palaceFloor-.26*fall(-7.7,3.8,z);
+    land+=(profile-land)*ease;
+  }
+  if(x< -76 && x> -89 && z> -9.1 && z<3.8){
+    const radius=Math.hypot(x+gardenAxis+6.4,z+2.65);
+    land+=(22.44-land)*(1-fall(3.5,6.4,radius));
+  }
   // Keep road grading out of the lodge foundations and their doorsteps.
   if(x>gateX-8 && x<gateX+22 && Math.abs(z-gateZ)<33){
     const edge=Math.max(Math.abs(x-gateX-8)-5.6,Math.abs(Math.abs(z-gateZ)-18.5)-7);
@@ -248,8 +260,8 @@ function baseTerrain(x,z) {
   }
   // Carry the parterre datum to the feet of both loggia stairs. The
   // bank regains the higher rose enclosure by the base of its wall.
-  if(z>16 && z<27 && Math.abs(x)>49 && Math.abs(x)<59) {
-    const weight=fall(16,20.5,z)*(1-fall(25.25,27,z))*(1-fall(56,59,Math.abs(x)));
+  if(z>16 && z<27 && Math.abs(x)>49 && Math.abs(x)<63) {
+    const weight=fall(16,20.5,z)*(1-fall(25.25,27,z))*(1-fall(60,63,Math.abs(x)));
     return land+(20.30-land)*weight;
   }
   // The upper gravel is level. Six risers lead to the sloping lawns.
@@ -346,7 +358,7 @@ function parkHeight(x,z) {
     const yard=Math.max(-93.35-x,x+66,2.4-z,z-18.8);
     park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
   }
-  if(x<0 && x> -103 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
+  if(x<0 && x> -125 && z> -68 && z<24) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=bankDistance(x,z,lakeEdges),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -575,8 +587,8 @@ export function wadeDepth(x,z) {
 
 export function canStand(x,z,mounted=false) {
   if(x< -95 && x> -114 && z>93 && z<114 && stairBlocked(x,z,mounted))return false;
-  if(Math.abs(x)>43 && Math.abs(x)<63 && z>1 && z<25) {
-    if(mounted && loggiaHeight(x,z)!==undefined && !(Math.abs(x)>=60.5 && Math.abs(z-4.8)<1.05)) return false;
+  if(Math.abs(x)>loggiaBounds.inner-1 && Math.abs(x)<loggiaBounds.outer+1 && z>1 && z<loggiaStair.foot+1) {
+    if(mounted && loggiaHeight(x,z)!==undefined && !(Math.abs(x)>=loggiaBounds.outer-1.5 && Math.abs(z-4.8)<1.05)) return false;
     for(const [l,r,n,f] of loggiaWalls)
       if(x>l-.27 && x<r+.27 && z>n-.27 && z<f+.27) return false;
   }

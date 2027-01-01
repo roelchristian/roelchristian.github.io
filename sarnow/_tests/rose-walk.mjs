@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {roads,roses,wickets} from '../src/grounds.js';
-import {rosePoint,approachLength,roseAxis,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
+import {rosePoint,approachLength,roseAxis,readingFork,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
 import {canStand,ground,terrain} from '../src/estate.js';
 import {buildRoseGarden,rosePlantings} from '../src/rose-detail.js';
 import {localMesh} from '../src/mesh.js';
 import {travel,eyeHeight} from '../src/travel.js';
-import {loggiaStair} from '../src/loggiaPlan.js';
+import {loggiaStair,loggiaBounds} from '../src/loggiaPlan.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 
 // Building the beds registers their real collisions, including the two
@@ -47,7 +47,7 @@ for(const side of [-1,1]) {
     assert(canStand(x,z),'Loggia approach '+[x,z]);
   }
 }
-const [line,width]=roads.find(([p])=>p[0][0]===62 && p[0][1]===4.8);
+const [line,width]=roads.find(([p])=>p[0][0]===loggiaBounds.outer && p[0][1]===4.8);
 assert.equal(width,roseWidth);
 assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[84,57,24,46]);
 assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[72,57],[96,57],[84,34],[84,80]]);
@@ -74,7 +74,7 @@ for(const sign of [-1,0,1]) {
 }
 // Check the reading walk at the fork, where the curved approach
 // meets the higher lawn at an oblique angle.
-const [forkX,forkZ]=rosePoint(15);
+const [forkX,forkZ]=rosePoint(readingFork);
 const [branch]=roads.find(([[[x,z]]])=>x===forkX && z===forkZ);
 let steepest=0;
 for(let i=1;i<branch.length && branch[i][0]<=108;i++){

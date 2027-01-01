@@ -3,7 +3,7 @@
 import {box,ring,tri,quad,randomStream,tint,surface,TAU,unit,cross} from './mesh.js';
 import {buildRoseMargins} from './parkFlora.js';
 import {roses} from './grounds.js';
-import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
+import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength,readingFork,roseOrigin} from './roseWalk.js';
 import {trees,terrain} from './estate.js';
 
 const iron=0x30453f;
@@ -423,7 +423,7 @@ function walks() {
   const half=roseWidth/2;
   surface(16);
   // Flush sill over the join between terrace flags and rolled gravel.
-  for(let i=-1;i<=1;i++) box(62,terrain(62,4.8)-.052,4.8+i*.738,.38,.06,.732,0xd8c9ae);
+  for(let i=-1;i<=1;i++) box(roseOrigin-2,terrain(roseOrigin-2,4.8)-.052,4.8+i*.738,.38,.06,.732,0xd8c9ae);
   for(const [origin,...arc] of roseCorners) {
     const top=([x,z])=>[x,ground+.03,z];
     for(let j=1;j<arc.length;j++) {
@@ -461,9 +461,8 @@ function walks() {
       margins(rosePoint,approachLength-2.75,approachLength-.28,side);
     }
     else {
-      margins(rosePoint,-1,13.1,side);
-      margins(rosePoint,16.9,approachLength-6,side);
-      margins(rosePoint,approachLength-4.3,approachLength-.28,side);
+      margins(rosePoint,-1,readingFork-1.1,side);
+      margins(rosePoint,readingFork+1.1,approachLength-.28,side);
     }
   }
   surface(0);

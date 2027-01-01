@@ -62,17 +62,17 @@ function plot(x,z,w,d,kind,rng) {
 }
 
 function screens() {
-  // Shade the boiler room from the north stair without crossing either
-  // the firing door's return or the barrow way along the gallery walk.
+  // Screen the boiler house at its present position on the nursery
+  // bench, leaving the firing door and the barrow way unobstructed.
   const rng=randomStream(18562);
-  for(const [x,z,h] of [[-55.1,-4.4,7.8],[-56.6,-1.5,6.7],[-54.8,1.3,5.8],
-    [-56.3,5.1,6.9],[-55.8,7.9,4.7],[-52.7,6.3,3.8]]) {
+  for(const [x,z,h] of [[-199.1,-4.4,7.8],[-200.6,-1.5,6.7],[-198.8,1.3,5.8],
+    [-200.3,5.1,6.9],[-199.8,7.9,4.7],[-196.7,6.3,3.8]]) {
     if(trees.some(([a,b])=>Math.hypot(x-a,z-b)<1.6)) continue;
     estateTree(x,terrain(x,z),z,h,h*.022,'fir');
     trees.push([x,z,h*.022+.37]);
   }
   for(let i=0;i<13;i++) {
-    const x=-53.1+sin(i*.67),z=-5.1+i*1.17;
+    const x=-197.1+sin(i*.67),z=-5.1+i*1.17;
     estateTree(x,terrain(x,z),z,1.11+rng()*1.24,.038,i%2?'hazel':'elder');
   }
 }

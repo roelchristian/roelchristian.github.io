@@ -69,11 +69,13 @@ export function nurseryGrade(x,z,h) {
     h+=(grade-h)*(1-fade(0,5,d));
   }
   // Barrows cross the Seehaus drive on grade. Ease the two terrace
-  // edges into a continuous incline instead of dropping off each bench.
+  // edges into a continuous incline, reaching the upper bench at the
+  // new outer turn of the music pavilion rather than at the glasshouse.
   if(x>=-204 && x<=-95 && z>0 && z<36) {
     const centre=x< -173 ? 12+(x+204)*6/31 :
-      x< -140 ? 18-(x+173)*4/33 : x< -120 ? 14+(x+140)*.13 : 16.6+(x+120)*7.4/21.7;
-    const grade=x< -173 ? 11.19+(x+204)*3.58/31 : 14.77+Math.min(x+173,74.7)*5.95/74.7;
+      x< -148 ? 18-(x+173)*5/25 : x< -122 ? 13+(x+148)*5/26 : 18+Math.min(11,x+122)*6/11;
+    const grade=x< -173 ? 11.19+(x+204)*3.58/31 : x< -155 ?
+      14.77+(x+173)*.08 : 16.21+Math.min(x+155,33)*4.51/33;
     h+=(grade-h)*(1-fade(2.1,9,Math.abs(z-centre)))*fade(-95,-98.3,x);
   }
   return h;

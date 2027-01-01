@@ -63,7 +63,7 @@ import {regionSteps} from './region.js';
 import {monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 import {buildLowerValley} from './lowerValley.js';
-import {westFoot} from './palaceThresholds.js';
+import {westFoot,galleryEnd,pavilionEnd,pavilionWest,pavilionEast,galleryEast,galleryWest} from './palaceThresholds.js';
 import {boxSprig} from './botany.js';
 import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
@@ -123,9 +123,12 @@ const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 // The lawn and the principal floor both meet the court datum. Cut the
 // lawn inside the masonry instead of relying on depth order. Only split
 // cells at the plinth, leaving the survey grid and planting seed intact.
+const gardenFront=-11-pavilionWest,serviceFront=-11-pavilionEast;
+const innerEdge=galleryEnd+.2,outerEdge=pavilionEnd-.2;
+const galleryFront=-11-galleryEast+.2,galleryGarden=-11-galleryWest-.2;
 function besidePalace(a,b,c,d,grass) {
-  const xs=[a[0],...[-87.8,-76.2,-61.8,-48.2,-12.8,12.8,48.2,61.8,76.2,87.8].filter(x=>x>a[0] && x<c[0]),c[0]];
-  const zs=[a[2],...[-59.8,-23.8,-20.8,-16.8,-16.09,-11.49,-2.2,.8].filter(z=>z>a[2] && z<c[2]),c[2]];
+  const xs=[a[0],...[-outerEdge,-innerEdge,-61.8,-48.2,-12.8,12.8,48.2,61.8,innerEdge,outerEdge].filter(x=>x>a[0] && x<c[0]),c[0]];
+  const zs=[a[2],...[-59.8,-23.8,-20.8,galleryFront,serviceFront+.2,galleryGarden,-2.2,.8,gardenFront-.2].filter(z=>z>a[2] && z<c[2]),c[2]];
   function point(x,z) {
     const u=(x-a[0])/(c[0]-a[0]),v=(z-a[2])/(c[2]-a[2]);
     return [x,(a[1]*(1-u)+b[1]*u)*(1-v)+(d[1]*(1-u)+c[1]*u)*v,z];
@@ -135,7 +138,8 @@ function besidePalace(a,b,c,d,grass) {
     if(x<61.8 && (x<12.8?z> -23.8 && z<.8:x>48.2?z> -59.8 && z<.8:z> -20.8 && z< -2.2)) continue;
     // Take the lawn out of the enclosed galleries and their end rooms.
     // Keep a 20 cm overlap under the wall. No seam crosses a doorway.
-    if(x>=61.8 && x<87.8 && (x<76.2?z> -16.09 && z< -11.49:z> -16.8 && z<.8))continue;
+    if(x>=61.8 && x<outerEdge && (x<innerEdge?z>galleryFront && z<galleryGarden:
+        z>serviceFront+.2 && z<gardenFront-.2))continue;
     quad(point(l,n),point(r,n),point(r,f),point(l,f),grass);
   }
 }
@@ -221,7 +225,7 @@ function* meadow() {
       // Preserve the fine terrace grid across the entrance and the vaulted ramp.
       if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
       if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
-      if((u> -71 && u< -56 && v> -5 && v<18) ||
+      if((u> -86 && u< -66 && v> -5 && v<20) ||
          (u> -69 && u< -10 && v> -67 && v< -61) ||
          (u> -90 && u< -49 && v>7 && v<16)) return 3;
       // Resolve the service yard and the path to the gardener’s house.
@@ -275,7 +279,10 @@ function* meadow() {
       const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
       const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
       if(z<=-2244) continue;
-      if(coords[j-1]<1 && (x> -62 && coords[i-1]<62 && z> -60 || x> -88 && coords[i-1]<88 && z> -17)) {
+      if((coords[j-1]<1 && x> -62 && coords[i-1]<62 && z> -60) ||
+         (coords[j-1]<galleryGarden && x> -galleryEnd && coords[i-1]<galleryEnd && z>galleryFront) ||
+         (coords[j-1]<gardenFront && z>serviceFront && ((x> -pavilionEnd && coords[i-1]< -galleryEnd) ||
+             (x>galleryEnd && coords[i-1]<pavilionEnd)))) {
         besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
         continue;
       }
@@ -311,7 +318,7 @@ function* meadow() {
           const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
             +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
           // Keep the turf just beneath the terrace flags at the flush exit.
-          const under=garden && X<62.1 && Z<6.9;
+          const under=garden && Math.abs(X)<68.1 && Z<6.9;
           if(bed) bed[v*(nx+1)+u]=y;
           let turf=blendTurf(left,right,u/nx);
           if(X>2200 && X<2660 && Z> -660 && Z< -300)
@@ -641,10 +648,10 @@ function chapelGrounds() {
   box(seat,level+.46,151,.677,.059,end-start,limestone);
   // The porch now opens on a balustraded terrace by the lake lawn.
   surface(0);
-  for(const [x,z] of [[94,155],[98,139],[68.8,1],[70,-21],[70,-30],[71,-44],[73,-59]])
+  for(const [x,z] of [[94,155],[98,139],[79,-33],[73,-23],[70,-30],[71,-44],[73,-59]])
     tree(x,z,10+rng()*4,true);
-  for(const [x,z] of [[71,0],[71,-5],
-      [66.8,-6.8],[103,-21],[106,-26]]) tree(x,z,6.5,true,0x637b39);
+  for(const [x,z] of [[78,-43],[77,-56],
+      [69,-52],[80,-25],[82,-38]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.
   surface(34);
@@ -800,7 +807,7 @@ export function* parkSteps() {
   buildParkFlora();
   addInnYard(); addDomesticLife(); buildPrivies(terrain);
   yield 66;
-  buildFormalGardens(); buildPrivateGarden();
+  buildFormalGardens(renderedGround); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens(); buildFruitWall();
   buildResidence(renderedGround);
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);

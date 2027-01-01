@@ -129,7 +129,7 @@ export function buildPalaceRooms(plan=groundPlan) {
   const cuts=[...plan.windows,...plan.outerDoors].map(([e,s,side,w])=>{
     const axis=Number(side==='W'||side==='E'), sign='WN'.includes(side)?1:-1;
     const u=axis?s:e, edge=(axis?e:s)+sign*plan.thickness;
-    const door=!upper && plan.outerDoors.some(([x,y])=>x===e && y===s);
+    const door=plan.outerDoors.some(([x,y])=>x===e && y===s);
     const {sill,head:high,loggia}=door?{sill:0,head:s===0?4.32:3.44}:sash([e,s,side,w],upper);
     return {axis,edge,l:u-w/2,r:u+w/2,low:loggia?0:sill,high};
   });

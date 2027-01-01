@@ -1,4 +1,5 @@
 import {box,ring,quad,tri,tint,TAU,randomStream,surface} from './mesh.js';
+import {buildCabinetGardens} from './cabinetGardens.js';
 import {terrain,trees} from './estate.js';
 import {palaceFloor as floor} from './palaceThresholds.js';
 import {estateTree} from './estateTrees.js';
@@ -41,9 +42,9 @@ function teaTable(x,z){
 
 // Deep green cones retired from the garden walk, clipped with a slight
 // shoulder at the base. The dense evergreen stays in place over winter.
-export function cone(x,z,h,r) {
+export function cone(x,z,h,r,g=terrain) {
   if(!loggiaPlantingClear(x,z,r*1.15))return;
-  const y=terrain(x,z),rnd=randomStream(Math.round(x*296+z*78));
+  const y=g(x,z),rnd=randomStream(Math.round(x*296+z*78));
   surface(36);
   ring(x,y-.19,z,r,.23,r,0x4d3d2c,12);
   surface(39);
@@ -106,7 +107,7 @@ function bay(x,z){
   trees.push([x,z,.65,true]);
 }
 
-export function buildFormalGardens() {
+export function buildFormalGardens(g=terrain) {
   for(const side of [-1,1]) {
     // Keep the full cross-walk through both balustrade returns open.
     const x=side*35.65;
@@ -121,9 +122,6 @@ export function buildFormalGardens() {
       [24.1,-28.6,.95],[27.2,-32.3,.89],[23,-29.1,.67]])
       estateTree(side*u,terrain(side*u,z),z,h,.031,h>1.6?'elder':'spindle');
   }
-  // These former terrace positions now lie beneath the new arcades.
-  cone(-67.8,12.5,2.27,.8);
-  cone(-67.8,16.8,1.76,.71);
-  cone(-67.8,21.3,1.29,.61);
+  buildCabinetGardens(g,trees,cone);
   surface(0);
 }

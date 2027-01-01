@@ -25,6 +25,9 @@ eastWest(7.93, 9.65, 11.605, [], 0.17);
 eastWest(-20.8, 1.33, 10);
 eastWest(-48, -9, 10, [[0, 1.99], [5.97, 1.15]], 0.55);
 // Open the former linen store to the head of the passage, retaining the guest WC.
+// A screen continues the passage past the anteroom. The opening
+// between the existing cupboards leaves the old saloon approach clear.
+northSouth(1.33, -54.04, -49.99, [[-51.95,1.42]], .16);
 northSouth(1.33, -49.99, -48, []);
 northSouth(1.33, -28, -20.8, [[-24.15, 1.34]]);
 northSouth(-1.25, -54.04, -48, [[-50.93, 1.84]]);

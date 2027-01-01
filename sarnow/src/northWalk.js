@@ -1,27 +1,30 @@
 // The court wicket falls between the first and second clipped limes.
 // A short private stair takes up the bank behind the north wing.
 import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
-import {palaceFloor,courtOval,pavilionEnd} from './palaceThresholds.js';
+import {palaceFloor,courtOval,pavilionEnd,pavilionWest,galleryEnd,gardenAxis} from './palaceThresholds.js';
 
-export const northStair={x:-63.7,top:6.32,foot:11,width:1.8,steps:14};
+export const northStair={x:-69.7,top:6.32,foot:11,width:1.8,steps:14};
 export const northWicket={x:-56,z:-64.8,gap:3.2};
 const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
 const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
-// Wrap the private path around the two-storey music pavilion. Keep
-// both the covered service door and the old garden stair on its axis.
-const outside=-pavilionEnd-3, returnZ=-22.3, landing=4.8;
+// Follow the music pavilion around three sides before turning back
+// into the small court. The north door remains under the gallery bridge.
+const outside=-pavilionEnd-3, returnZ=-22.3, landing=4.8,court=-63.7;
+const garden=-11-pavilionWest+2.5,inner=-galleryEnd+4;
 export const northPaths=[
-  [[[courtX,gate],[northWicket.x,gate],[x,gate],[x,returnZ],[outside,returnZ],[outside,landing],[x,landing],[x,top],[x,foot],[x,12]],width],
-  [[[x,-22.3],[-62.45,-22.3]],1.6],
-  [[[x,4.8],[-62,4.8]],width],
+  [[[courtX,gate],[northWicket.x,gate],[court,gate],[court,returnZ],[outside,returnZ],
+    [outside,garden],[-98.3,garden],[inner,garden],[inner,landing],[-gardenAxis,landing],[x,landing],[x,top],[x,foot],[x,12]],width],
+  [[[-98.3,garden],[-98.3,24]],width],
+  [[[court,returnZ],[-62.45,returnZ]],1.6],
+  [[[x,landing],[-68,landing]],width],
   [[[-40.4,12],[-35,12]],1.6]
 ];
 
 export function northWalkHeight(u,v) {
   // The upper cross-path is paved level with the landing above the cut.
-  if(u>=x+half && u<=-62 && Math.abs(v-4.8)<=half) return palaceFloor;
+  if(u>=x+half && u<=-68 && Math.abs(v-4.8)<=half) return palaceFloor;
   if(Math.abs(u-x)>half || v<3 || v>12) return;
   if(v<top) return palaceFloor;
   if(v>=foot) return lower-.055*(v-foot);
@@ -31,26 +34,30 @@ export function northWalkHeight(u,v) {
 // Set the bank just beneath the nosings, with level landings where the
 // flags turn into the open terrace and at the foot of the stair.
 export function northWalkTerrain(u,v,base) {
-  // Both arms fall together to a level turn. Carry the bank beneath
-  // the music room so its plinth meets the ground across the north face.
   const blend=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-  if(u<x+.5 && u>outside-10 && v>returnZ-9 && v<11) {
-    const end=outside+1.5;
-    const ramp=20.72+(palaceFloor-.045-20.72)*blend((u-end)/(x-1.3-end));
-    const weight=blend((u-outside+10)/8.5)*blend((x+.5-u)/1.7)*
-      blend((v-returnZ+9)/7.5)*blend((11-v)/5);
+  // Fall from the north door to the level outer turn, then regain the
+  // landing in two easy stages along the inner wall and across the court.
+  if(u< -62 && u>outside-10 && v>returnZ-9 && v<garden+2.5) {
+    const low=20.72,high=palaceFloor-.055;
+    const east=low+(high-low)*blend((u-outside-2)/(court-1.3-outside-2));
+    const across=blend((u-inner-.75)/(-gardenAxis-inner-1));
+    const west=low+blend((u-inner+6)/4)*(1.32*blend((garden-1-v)/(garden-landing-2))+
+      (high-low-1.32)*across*blend((12-v)/(12-landing-1)));
+    const ramp=east+(west-east)*blend((v+14)/17);
+    const weight=blend((u-outside+10)/8.5)*blend((-62-u)/1.7)*
+      blend((v-returnZ+9)/7.5)*blend((garden+2.5-v)/1.45);
     base+=(ramp-base)*weight;
   }
   // Continue the same earthwork under the balustrade return. The former
   // half-metre blend back to terrace height left a ridge beside the stair.
-  if(v< -1 || v>=13 || u<x-2.8 || u>=-55) return base;
-  const fade=blend((u-x+2.3)/1.15)*blend((-58-u)/4)*blend((v+1)/4);
+  if(v< -1 || v>=24 || u<x-5 || u>=-61) return base;
+  const fade=blend((u-x+5)/2.5)*blend((-64-u)/4)*blend((v+1)/4)*blend((24-v)/3);
   const cut=v<top?palaceFloor-.035-.185*blend(v-top+1):
     palaceFloor-.22-(palaceFloor-.22-20.72)*(v-top)/(foot-top);
-  const grade=v>=foot?base:base+fade*(cut-base);
+  const grade=base+fade*((v>=foot?20.72:cut)-base);
   // The terrace plinth retains the bank. Keep the strip of lawn in
   // front of its stonework flush with the lower walk.
-  const apron=blend((u+62.85)/.85)*blend((-55-u)/2)*blend((v-8.3)/1.65)*blend((13-v)/2);
+  const apron=blend((u+68.85)/.85)*blend((-61-u)/2)*blend((v-8.3)/1.65)*blend((13-v)/2);
   return grade+apron*(20.72-grade);
 }
 
@@ -78,15 +85,17 @@ export function buildNorthWalk(terrain) {
   }
   const level=(u,v)=>terrain(u,v)+.055;
   const upper=(u,v)=>v>=3?palaceFloor:level(u,v)+(palaceFloor-level(u,v))*(v+1)/4;
-  band(x-half,courtX-2.37,gate-half,gate+half,true,level);
-  band(x-half,x+half,gate+half,returnZ+half,false,level);
-  band(outside-half,x-half,returnZ-half,returnZ+half,true,level);
-  band(outside-half,outside+half,returnZ+half,landing-half,false,level);
-  band(outside-half,x-half,landing-half,landing+half,true,(u,v)=>
-    Math.min(palaceFloor,level(u,v)));
+  band(court-half,courtX-2.37,gate-half,gate+half,true,level);
+  band(court-half,court+half,gate+half,returnZ+half,false,level);
+  band(outside-half,court-half,returnZ-half,returnZ+half,true,level);
+  band(outside-half,outside+half,returnZ+half,garden-half,false,level);
+  band(outside-half,inner+half,garden-half,garden+half,true,level);
+  band(inner-half,inner+half,landing+half,garden-half,false,level);
+  band(-98.3-half,-98.3+half,garden+half,23,false,level);
+  band(inner-half,x-half,landing-half,landing+half,true,level);
   band(x-half,x+half,landing-half,top,false,upper);
-  band(x+half,-62,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-62-u)/.7));
-  band(x+half,-62,4.8-half,4.8+half,true,()=>palaceFloor);
+  band(court+half,-62,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-62-u)/.7));
+  band(x+half,-68,4.8-half,4.8+half,true,()=>palaceFloor);
   band(-39.4,-35,11.2,12.8,true,level);
 
   // Return the drip edge around both cheeks. The top flag itself

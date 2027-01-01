@@ -21,7 +21,7 @@ import {glassRoom} from './glassPlan.js';
 import {landMask} from './landPlan.js';
 import {mountainWeather,mountainDrift,softwareRidges} from './carpathians.js';
 import {mountainWeight} from './outerHills.js';
-import {palaceFloor,pavilionEnd} from './palaceThresholds.js';
+import {palaceFloor,pavilionEnd,pavilionWest} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
@@ -571,7 +571,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const k=i*5, h=xyz[k+1];
             // The E2 exterior pane gives way to a clear view from the rooms.
             if(kind===15 && bytes[a+15]===3 && Math.abs(xyz[k])>=62 && Math.abs(xyz[k])<pavilionEnd+.1 &&
-               xyz[k+2]>-17.1 && xyz[k+2]<1.1 && h>palaceFloor+.65 && h<palaceFloor+10.2)continue;
+               xyz[k+2]>-24.2 && xyz[k+2]<-11-pavilionWest+.1 && h>palaceFloor+.65 && h<palaceFloor+10.2)continue;
             if(Math.abs(xyz[k])<63.1 && xyz[k+2]>-62 && xyz[k+2]<3.6 &&
               ((kind===15 && bytes[a+15]!==121 && h>palaceFloor+.65 && h<palaceFloor+10.2) || (y>palaceFloor+11.12 && h>palaceFloor+11.04))) continue;
           }
