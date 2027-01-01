@@ -147,6 +147,7 @@ in float mountainShare;
 out vec4 color;
 void main(){
   float fall=face.x,layer=face.z;
+  float footprint=(length(fwidth(site.xz))+6.*fwidth(face.x))*.009;
   // Keep scud on the mountain front. Over open country the sky already
   // supplies the clouds, so no translucent wall should rise from a field.
   if(fall<0. && (mountainShare<=0. || mountain.z+mountain.w<=.045)) discard;
@@ -158,26 +159,26 @@ void main(){
   bool wooded=layer<0.;
   float depth=wooded?layer+3.:layer+.5;
   vec2 p=site.xz+side*fall*(fold*.65-.34);
-  vec2 slopeUV=vec2(dot(site.xz,vec2(.54,.84)),site.y);
-  vec2 valley=vec2(dot(p,vec2(.54,.84)),site.y*.62);
-  // Sample the canopy in plan, running down each spur and across its
-  // flanks. A projected horizontal axis alone stretches the trees into
-  // vertical stripes when a ridge turns parallel to that axis.
-  if(wooded) {
-    valley=p-radial*fall*1.45;
-    slopeUV=site.xz-radial*fall*.86;
-  }
-  float rock=noise(valley*.003)-.5;
-  float gully=noise(valley*.012+rock*.88)-.5;
-  float wood=(noise(slopeUV*.085)-.5)*(1.-.22*depth);
+  // Lay the texture over a receding flank. The old projection onto
+  // one fixed axis collapsed the grain at two bearings. Keep the long
+  // gullies running downhill, with shorter stands across their sides.
+  vec2 flank=site.xz+side*fall*(.22*fold-.12)-radial*fall*(wooded?1.65:1.38);
+  float rock=noise(flank*.003)-.5;
+  vec2 drainage=flank+side*(rock*81.)+radial*fall*.38;
+  float gully=noise(drainage*.012)-.5;
+  float wood=(noise((flank+side*gully*15.)*.085)-.5)*(1.-.22*depth);
+  // Break up long slopes with shelves that follow the local contours.
+  float shelf=noise(flank*.006+radial*site.y*.021+.62*gully)-.5;
+  float ravine=smoothstep(.18,.44,-gully-.32*rock-.31*shelf);
+  float aspect=fold+.76*gully+.34*rock+.44*shelf;
   float basin=smoothstep(0.,90.+depth*70.,fall);
-  vec3 N=normalize(vec3(-radial.x+side.x*fold,.53+rock*.29,-radial.y+side.y*fold));
+  vec3 N=normalize(vec3(-radial.x+side.x*aspect,.53+rock*.29,-radial.y+side.y*aspect));
   float day=smoothstep(-.14,.14,solar.y);
   float light=max(0.,dot(N,sun));
   vec3 trees=mix(vec3(.145,.237,.19),vec3(.205,.284,.346),clamp((depth-.5)*.55,0.,1.));
   trees+=vec3(.081,.023,-.031)*cycle.z*(1.-depth*.24);
   float altitude=site.y+dot(site.xz,site.xz)/12742000.;
-  float bank=altitude-mountain.x+155.*rock+94.*gully+74.*wood+58.*(1.-light)-35.;
+  float bank=altitude-mountain.x+155.*rock+45.*gully+88.*ravine+74.*wood+58.*(1.-light)-35.;
   float snow=smoothstep(-135.,115.,bank)*mix(.46,1.,smoothstep(130.,675.,altitude));
   if(wooded) {
     // Gaps amongst the firs and deciduous stands follow the valley's
@@ -187,9 +188,18 @@ void main(){
     trees+=vec3(.09,.028,.015)*(1.-cycle.x)*grove;
     snow=cycle.w*(.18+.37*grove);
   }
+  // Hay clearings stop short of the skyline and the shaded stream
+  // beds. Their warm cut grass shows between darker evergreen tongues.
+  float clearing=smoothstep(.24,.41,rock+.31*gully+.14*wood+.35*shelf)
+    *smoothstep(9.,36.,fall)*(1.-smoothstep(170.,350.,altitude));
+  float hay=smoothstep(160.,211.,ordinal);
+  vec3 meadow=mix(vec3(.34,.31,.21),vec3(.38,.49,.22)+hay*vec3(.14,-.035,.012),cycle.x);
+  trees=mix(trees,meadow,.78*clearing);
+  snow=mix(snow,cycle.w*.93,clearing);
   trees=mix(trees,vec3(.91,.946,.97),snow*.96);
   vec3 ridge=trees*(ambientTint*(.85+.26*rock+.12*wood)+beam*light*.56);
-  ridge+=ambientTint*(.13*rock+.092*gully+.063*wood)*(1.-depth*.16);
+  ridge+=ambientTint*(.15*rock+.12*gully+.086*wood+.115*shelf)*(1.-depth*.16);
+  ridge*=1.-.22*ravine*(1.-snow);
   if(mountainShare<1.) {
     // Broad arable strips on a shallow slope. The same winding drainage
     // trace carries alders and occasional clusters of orchard roofs.
@@ -197,7 +207,13 @@ void main(){
     vec2 field=vec2(dot(plain,vec2(.86,.51)),dot(plain,vec2(-.51,.86)));
     float course=noise(plain*.0013)-.5+.21*rock;
     vec2 parcel=field*vec2(.009,.0025)+vec2(.68*course,.23*rock);
-    float plot=noise(parcel-.10*sin(6.283185*parcel));
+    // The noise texels are centred on half-integers. Flatten each
+    // holding towards its centre and leave a narrow grassy baulk on
+    // occasional long boundaries. Average these away in the wide view.
+    float resolved=1.-smoothstep(.045,.24,footprint);
+    float edge=abs(fract(parcel.x+.5)-.5);
+    float baulk=(1.-smoothstep(.012,.043+footprint,edge))*resolved;
+    float plot=noise(parcel+(.10+.052*resolved)*sin(6.283185*parcel));
     float cereal=smoothstep(.39,.65,plot);
     float ripe=smoothstep(155.,194.,ordinal-17.*plot);
     float ploughed=smoothstep(263.,287.,ordinal-17.*plot);
@@ -209,6 +225,7 @@ void main(){
     float stand=max(belt,smoothstep(.092,.32,rock+.33*gully+.12*wood));
     vec3 leaves=vec3(.156,.255,.19)+cycle.z*vec3(.157,.051,-.033)
       +(1.-cycle.x)*vec3(.09,-.013,-.002)+.08*wood;
+    farm=mix(farm,leaves,baulk*smoothstep(-.23,.16,gully)*.46);
     farm=mix(farm,leaves,stand);
     float roofs=smoothstep(.17,.39,gully)*smoothstep(.12,.29,wood)
       *(1.-smoothstep(.026,.095,abs(course-.11)));

@@ -1138,11 +1138,22 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(layer>=-3 && layer<=3) {
           const face=pixels[i],a=x+(sy*d+cy*u)/inv,b=z+(-cy*d+sy*u)/inv;
           const height=waterEye+dy/inv+(a*a+b*b)/12742000;
-          const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
+          // Sample oblique stands in world space, including the fall of
+          // the ground, so the eyepiece does not magnify a repeated stripe.
+          const standNoise=skyTexture(.004*a+.003*height,.004*b-.005*height);
+          const fold=2.8*standNoise+.48*Math.sin(b*.043-height*.014+a*.022);
           // The same strip may cross the edge of the Beskids. Classify
           // the actual point on the strip, independent of camera heading.
           const mountain=mountainWeight(layer,Math.atan2(a,-b));
           let red=face&255,green=(face>>8)&255,blue=(face>>16)&255;
+          if(mountain>0) {
+            const meadow=smooth((standNoise-.13)*6)*(1-smooth((height-170)/180));
+            const shade=1-.16*mountain*ridgeContrast[layer+3]*smooth((-fold-.42)*1.6)*(1-snow);
+            const part=mountain*ridgeContrast[layer+3]*meadow;
+            red=red*shade+part*(49+27*grain+36*snow)*ambient[0];
+            green=green*shade+part*(21+35*leaf+48*snow)*ambient[1];
+            blue=blue*shade+part*(52*snow-8*leaf)*ambient[2];
+          }
           if(mountain<1) {
             // Stretch the fields down the apparent slope. Use the existing
             // filtered noise table for the watercourses and field boundaries.
