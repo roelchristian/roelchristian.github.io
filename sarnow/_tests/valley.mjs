@@ -32,7 +32,10 @@ for(const [x,z,w,d,k] of ranges) {
     assert.ok(!canStand(...at(11*s,0))); // masonry stove
   }
 }
-for(const [x,z] of outCentres) for(const a of [-52,52]) for(const b of [-74,74])
+// The north-west farm has a graded yard with a fall towards the east.
+const [fx,fz]=outCentres[0];
+assert(terrain(fx,fz-11)<terrain(fx,fz+11));
+for(const [x,z] of outCentres.slice(1)) for(const a of [-52,52]) for(const b of [-74,74])
   assert.equal(terrain(x,z),terrain(x+a,z+b));
 for(const [points] of [...valleyRoads,...landRoads,...outRoads]) {
   for(let j=1;j<points.length;j++) {
