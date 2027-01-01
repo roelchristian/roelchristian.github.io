@@ -4,14 +4,14 @@ import {glass,glaze,wallSilk} from './jozefLight.js';
 
 export const libraryFunctions=`
 float westBay(float x,bool maps) {
-  if(maps) return x< -24.7?-26.4:-23.;
+  if(maps) return x< -62.5?-64.25:-60.75;
   float pitch=27.2/7.;
   return -15.97+pitch*clamp(floor((x+15.97)/pitch+.5),-3.,3.);
 }
 float libraryPane(vec2 hit,vec2 slope,bool maps,float penumbra) {
   float centre=westBay(hit.x,maps);
   bool high=!maps && hit.y>5.;
-  float sill=high?6.49:1.21,head=high?10.14:4.05;
+  float sill=high?6.49:1.11,head=high?10.14:4.76;
   float dx=abs(hit.x-centre);
   float outer=max(abs(hit.x+.71*slope.x-centre)-.74,hit.y+.71*slope.y-head);
   float rim=max(outer,max(dx-.68,max(sill-hit.y,hit.y-head)));
@@ -27,8 +27,7 @@ float libraryPane(vec2 hit,vec2 slope,bool maps,float penumbra) {
 float librarySun(vec3 p,bool maps) {
   if(solar.z<.10 || solar.y<.012) return 0.;
   vec2 slope=solar.xy/solar.z;
-  float reach=-2.76-p.z;
-  if(p.x+slope.x*reach> -13.) reach+=3.;
+  float reach=(maps?1.91:-2.76)-p.z;
   vec2 hit=p.xy+slope*reach;
   float pass=libraryPane(hit,slope,maps,.017+.018*reach);
   // Moving from the gallery side towards an upper light, rays which
@@ -58,21 +57,21 @@ float planShade(vec2 q) {
 `;
 
 export const libraryLighting=`
-  if(upper && !attic && ((pos.x< -20.8 && pos.x> -48.) || (pos.x< -59. && pos.x> -66.)) && pos.z> -11.5 && pos.z< 0.) {
+  if(upper && !attic && ((pos.x< -20.8 && pos.x> -48.) || (pos.x< -59. && pos.x> -66.)) && pos.z> -11.5 && pos.z< (pos.x< -59.?2.:0.)) {
     bool maps=pos.x< -59.;
-    vec3 p=vec3(pos.x+(maps?38.12:18.43),pos.y-27.38,pos.z-(maps?0.:1.18));
+    vec3 p=vec3(maps?pos.x:pos.x+18.43,pos.y-27.38,pos.z-(maps?0.:1.18));
     vec3 V=normalize(view),ray=reflect(-V,N);
     float side=westBay(p.x,maps);
-    vec3 window=vec3(side,p.y>5.1?8.26:2.66,maps?-2.65:-1.27);
+    vec3 window=vec3(side,p.y>5.1?8.26:2.66,maps?1.91:-1.27);
     if(maps) window.y=2.66;
     vec3 lightDir=normalize(window-p);
-    vec3 lamp=maps?vec3(-27.32,1.585,-7.76):vec3(-16.09,1.315,-6.93);
+    vec3 lamp=maps?vec3(-65.58,1.585,-7.76):vec3(-16.09,1.315,-6.93);
     vec3 low=lamp-p;
     vec3 other=vec3(-17.83,1.204,-3.84)-p;
     if(!maps && dot(other,other)<dot(low,low)) low=other;
     float d2=dot(low,low);
     vec3 lampDir=low*inversesqrt(max(.0001,d2));
-    vec3 pendant=(maps?vec3(-24.62,3.07,-7.48):vec3(-15.97,3.36,-6.93))-p;
+    vec3 pendant=(maps?vec3(-62.5,3.07,-5.88):vec3(-15.97,3.36,-6.93))-p;
     float pool=(.58+.42*max(0.,dot(N,normalize(pendant))))/(1.+.25*dot(pendant,pendant));
     float nearLamp=(.53+.47*max(0.,dot(N,lampDir)))/(1.+2.94*d2);
     float daylight=1.-dusk, grazing=1.-clamp(dot(V,N),0.,1.);
@@ -113,7 +112,7 @@ export const libraryLighting=`
       lit+=raised*(.045*ambientTint*resin+warm*.11*dusk*pool);
       lit*=.74+.26*smoothstep(0.,.13,1.-pictureUV.y);
     } else if(type==109.) {
-      vec2 q=vec2(-11.-p.z,p.x)-(maps?vec2(-3.52,-24.62):vec2(-4.07,-15.97));
+      vec2 q=vec2(-11.-p.z,p.x)-(maps?vec2(-5.12,-62.5):vec2(-4.07,-15.97));
       vec2 rim=(maps?vec2(.58,1.05):vec2(.61,1.54))-abs(q);
       lit*=.82+.18*smoothstep(0.,.035,min(rim.x,rim.y));
       lit*=1.-.39*(maps?planShade(q):readingShade(q));
@@ -125,8 +124,8 @@ export const libraryLighting=`
       float age=1.-smoothstep(0.,.042,min(border.x,border.y));
       lit*=1.-.11*age-(type==102.?.075*sep:0.);
       if(type==102.) {
-        vec2 q=abs(vec2(-7.48-p.z,p.x+24.62));
-        vec2 local=vec2(-7.48-p.z,p.x+24.62);
+        vec2 q=abs(vec2(-5.88-p.z,p.x+62.5));
+        vec2 local=vec2(-5.88-p.z,p.x+62.5);
         float boxDist=length(local-vec2(-.292,-.251));
         lit*=.59+.41*smoothstep(.087,.108,boxDist);
         float leg=abs(q.x-.32*(local.y-.079));
@@ -144,7 +143,7 @@ export const libraryLighting=`
       }
     } else if(type==103.) {
       // Printed globe gores under a thin, slightly glossy varnish.
-      vec3 gn=normalize(p-vec3(-23.73,.96,-3.74));
+      vec3 gn=normalize(p-vec3(-61.1,.96,-3.45));
       float seam=abs(fract(pictureUV.x*12.+.5)-.5);
       float join=1.-smoothstep(.002,.019,seam);
       float sideRing=abs(dot(gn.xz,vec2(-.586,.81)));

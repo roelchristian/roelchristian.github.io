@@ -385,8 +385,8 @@ function openBook(e,s) {
 }
 
 // A brass meridian, a graduated horizon and hand-coloured gores.
-function globeStand() {
-  const {turn:T,p}=frame(...globe);
+function globeStand(site=globe) {
+  const {turn:T,p}=frame(...site);
   material(61);
   lathe(p,0,0,0,[[0,.365],[.013,.378,dark],[.028,.379,edge],[.04,.37,oak],
     [.046,.372,brass],[.05,.372,inset],[.066,.362,oak]],48);
@@ -531,7 +531,7 @@ function elevationPrint(e,s) {
 
 function maps(surveyed=false) {
   // Plate II hung on the north wall. Plate III lies open on the baize.
-  const {p,block:B}=frame(-3.33,-27.68);
+  const {p,block:B}=surveyed?frame(northFile[0],-65.864):frame(-3.33,-27.68);
   material(61);
   B(0,0,1.25,2.73,.096,2.73,dark);
   B(0,.056,1.29,2.65,.038,2.65,brass);
@@ -540,17 +540,17 @@ function maps(surveyed=false) {
   rect(p(-1.19,.119,3.805),p(1.19,.119,3.805),p(1.19,.119,1.425),p(-1.19,.119,1.425),68);
   mapFrame({p},1.258,1.258,2.615,.12);
   // The park and the west elevation, taken from plates XVI and XIX.
-  const east=frame(-1.50,-24.94,'W');
-  east.block(0,0,1.59,2.09,.071,1.99,dark);
-  east.block(0,.036,1.623,2.025,.036,1.924,edge);
-  east.block(0,.058,1.657,1.959,.021,1.856,brass);
-  print(east.p(-.961,.071,3.49),east.p(.961,.071,3.49),
-    east.p(.961,.071,1.68),east.p(-.961,.071,1.68),104);
-  mapFrame(east,.967,.91,2.585,.072);
+  const park=surveyed?frame(southFile[0],-59.124,'N'):frame(-1.50,-24.94,'W');
+  park.block(0,0,1.59,2.09,.071,1.99,dark);
+  park.block(0,.036,1.623,2.025,.036,1.924,edge);
+  park.block(0,.058,1.657,1.959,.021,1.856,brass);
+  print(park.p(-.961,.071,3.49),park.p(.961,.071,3.49),
+    park.p(.961,.071,1.68),park.p(-.961,.071,1.68),104);
+  mapFrame(park,.967,.91,2.585,.072);
   if(!surveyed) elevationPrint(-6.129,-20.545);
   // A folded survey, with a slight cockle in the two unweighted margins.
   // Preserve the same UV rectangle and keep the four weights in contact.
-  const table=frame(-3.52,-24.62);
+  const table=surveyed?frame(planTable[0],planTable[1]):frame(-3.52,-24.62);
   material(0);
   table.block(0,0,.854,1.16,1.09,.006,paper);
   const sheet=(u,v)=>{
@@ -745,8 +745,9 @@ function writingSet() {
   material(61);
 }
 
-function portfolios() {
-  const rack=frame(rollRack[0],rollRack[1]);
+function portfolios(surveyed=false) {
+  const site=surveyed?surveyRack:rollRack;
+  const rack=frame(site[0],site[1]);
   const B=rack.block,T=rack.turn;
   material(61);
   B(0,0,0,1.08,.489,.142,dark);
@@ -767,7 +768,7 @@ function portfolios() {
       T(x,z,.825,r+.002,.029,r+.002,i%2?baize:hide);
     }
   }
-  const {block:D}=frame(-1.79,-24.99,'W');
+  const {block:D}=surveyed?frame(southFile[0]-.32,southFile[1],'N'):frame(-1.79,-24.99,'W');
   for(let j=0;j<3;j++) {
     const x=.027*j,y=1.04+j*.057;
     D(x,0,y,.713,.451,.057,j%2?hide:baize);
@@ -775,8 +776,8 @@ function portfolios() {
     for(const a of sides) D(x+.232*a,.006,y+.001,.023,.468,.057,0xb9874e);
   }
   // An open case of drawing instruments, on the narrow chest.
-  instrumentTray(frame(-1.803,-24.05,'W'));
-  dispatch(frame(-2.46,-27.285));
+  instrumentTray(surveyed?frame(southFile[0]+.74,southFile[1],'N'):frame(-1.803,-24.05,'W'));
+  dispatch(surveyed?frame(northFile[0]+.82,northFile[1]):frame(-2.46,-27.285));
 }
 
 function pendant(e,s,h,rise=0) {
@@ -906,10 +907,11 @@ function readingObjects(random) {
 }
 
 function mapObjects(random,surveyed=false) {
-  light(-3.24,-27.32,1.04);
-  for(let k=0;k<3;k++) volume(-3.87,-27.29,1.04+k*.078,[hide,baize,dark][k],random()*.37);
+  const [e,s]=surveyed?northFile:mapCases[3];
+  light(e+.15,s-.03,1.04);
+  for(let k=0;k<3;k++) volume(e-.48,s,1.04+k*.078,[hide,baize,dark][k],random()*.37);
   maps(surveyed);
-  globeStand();
+  globeStand(surveyed?surveyGlobe:globe);
 }
 
 // The long room uses the residence survey directly. Only the loose groups
@@ -920,14 +922,21 @@ const presses=[
   [.18,-38.66,4.94,5,'W']
 ];
 const ladderSite=[-.68,-39.5,1.04,.56], stoveSite=[-10.43,-32.457,.92,.94];
-const readingOffset=[-1.18,-18.43], mapOffset=[0,-38.12];
+const readingOffset=[-1.18,-18.43];
+// The map room has four windows and a central east door. The low files
+// face one another, with the two framed plates fixed to plaster above them.
+const northFile=[-3.39,-65.55,2.46,2,'S','plans'];
+const southFile=[-5.94,-59.45,2.86,3,'N','plans'];
+const surveyCases=[northFile,southFile,...[-64.62,-60.38].map(s=>[.18,s,2.28,2,'W','folios'])];
+const surveyRack=[-8.5,-65.65,1.09,.5], surveyGlobe=[-7.55,-61.1];
+const planTable=[-5.12,-62.5,...tables[1].slice(2)];
 const bounds=([e,s,w,d],[de,ds]=[0,0])=>[e+de-w/2,s+ds-d/2,e+de+w/2,s+ds+d/2];
 export const longFurniture=[
   ...presses.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.58])])),
   bounds(ladderSite),bounds(stoveSite),
   ...[tables[0],...chairSizes,[...stand,.56,.56]].map(item=>bounds(item,readingOffset)),
-  ...[tables[1],rollRack,[...globe,.88,.88]].map(item=>bounds(item,mapOffset)),
-  ...fixtures.slice(mainCases.length).map(item=>bounds(item,mapOffset))
+  ...[planTable,surveyRack,[...surveyGlobe,.88,.88]].map(item=>bounds(item)),
+  ...surveyCases.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.83])]))
 ];
 export function buildLongRoom(relocate) {
   const random=randomStream(1895);
@@ -944,13 +953,11 @@ export function buildLongRoom(relocate) {
     writingSet();
     readingObjects(random);
   });
-  group(mapOffset,()=>{
-    for(const item of mapCases) cabinet(item,random);
-    table(tables[1]);
-    portfolios();
-    pendant(-3.52,-24.62,2.84,.652);
-    mapObjects(random,true);
-  });
+  for(const item of surveyCases) cabinet(item,random);
+  table(planTable);
+  portfolios(true);
+  pendant(planTable[0],planTable[1],2.84,.652);
+  mapObjects(random,true);
   material(0);
 }
 
@@ -1027,12 +1034,9 @@ export const libraryGLSL=`
     return;
   } else if(type==109.) {
     base+=.068*(noise(pos.xz*235.)-.5);
-    // Contact under the reading lamp and the rolled plans.
-    if(pos.x> -20.) base*=1.-.46*exp(-37.*dot(pos.xz-vec2(-16.09,-6.93),pos.xz-vec2(-16.09,-6.93)));
-    else if(abs(pos.z+7.48)<.52) {
-      float d=min(abs(pos.x+23.874),min(abs(pos.x+25.413),abs(pos.x+25.30)));
-      base*=1.-.45*exp(-d*24.);
-    }
+    // The plan table receives the three roll shadows from planShade.
+    vec2 lampOffset=pos.xz-vec2(-34.52,-5.75);
+    base*=1.-.46*exp(-37.*dot(lampOffset,lampOffset));
   } else if(type==107.) {
     // Grained leather, with a restrained sheen at grazing angles.
     float tooth=noise((pos.xz+pos.y*vec2(.59,.81))*330.);

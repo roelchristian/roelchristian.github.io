@@ -66,40 +66,47 @@ function readingRooms({place,detail,rug,lamp},name) {
   }
   switch(name) {
     case 'Little room':
-      window(-10.85,-18.9,blue);
-      rug(-8.27,-18.9,3.96,2.95,blue);
+      window(-10.91,-18.9,blue);
+      rug(-8.34,-18.9,3.52,3.26,blue);
       place(-8.34,-18.9,'S',1.58,.89,J.table);
       detail(-8.34,-18.9,'S',periodicals);
-      readingChair(-8.54,-17.79,'N',blue);
-      readingChair(-8.16,-20.01,'S',blue);
-      place(-6.82,-17.53,'N',1.43,.56,'books');
-      place(-2.14,-20.27,'S',3.62,.54,'books');
+      readingChair(-8.34,-17.79,'N',blue);
+      readingChair(-8.34,-20.01,'S',blue);
+      place(-6.89,-17.37,'N',1.32,.56,bookcase,0x754830);
+      place(-2.11,-20.44,'S',3.62,.54,bookcase,0x754830);
       place(-2.11,-17.61,'N',2.12,.84,'sofa',blue);
       return true;
     case 'Old study':
-      for(const s of [-57.25,-53.75])window(-12.85,s,wine);
+      for(const s of [-57.25,-53.75])window(-12.91,s,wine);
       rug(-8.45,-55.5,6.9,4.71,wine,true);
       place(-7.42,-55.5,'W',1.96,.91,J.table,true);
       detail(-7.42,-55.5,'W',correspondence);
-      detail(-7.23,-56.19,'W',J.oilLamp);
+      detail(-7.21,-56.19,'W',J.oilLamp);
       readingChair(-8.52,-55.5,'E',wine);
       place(-6.42,-55.09,'W',.6,.61,'chair',green);
-      place(-10.5,-58.48,'S',3.15,.55,'books');
-      place(-5.33,-58.48,'S',5.92,.55,'books');
-      place(-1.31,-58.45,'S',1.68,.57,J.commode);
-      place(-11.18,-52.62,'N',1.08,.62,J.table);
-      detail(-11.18,-52.62,'N',J.reading);
+      place(-10.16,-58.635,'S',3.76,.55,bookcase,0x63402a);
+      for(const e of [-6.75,-3.82])place(e,-58.635,'S',2.83,.55,bookcase,0x63402a);
+      place(-1.31,-58.61,'S',1.68,.57,J.commode);
+      lampTable(-11.18,-52.62,'N');
       readingChair(-11.18,-53.71,'S',green);
-      place(-4.25,-52.55,'N',2.8,.56,'books');
-      place(-1.33,-52.64,'N',1.55,.67,display,'archive');
+      place(-5.68,-52.37,'N',3.48,.56,bookcase,0x63402a);
+      place(-.93,-52.47,'N',1.55,.67,(f,w,d)=>{
+        f.B(0,0,0,w-.04,d-.04,.04,0x42291b);
+        display(f,w,d,'archive');
+      });
       return true;
     case 'Map room':
-      for(const s of [-64.25,-60.75])window(-12.85,s,blue);
-      rug(-10.31,-62.43,3.54,4.46,blue);
-      place(-10.29,-62.42,'E',2.24,1.17,writingDesk,green);
-      detail(-10.29,-62.42,'E',collation);
-      place(-9.24,-62.42,'W',.6,.61,'chair',green);
-      place(-10.34,-59.53,'N',3.52,.54,'chest');
+      for(const s of [-64.25,-60.75])window(-12.91,s,blue);
+      for(const e of [-10.75,-6.25])detail(e,-65.91,'S',f=>J.curtains(f,1.52,0,blue));
+      rug(-10.29,-62.5,3.54,4.46,blue);
+      place(-10.29,-62.5,'E',2.24,1.17,writingDesk,green);
+      detail(-10.29,-62.5,'E',collation);
+      place(-9.24,-62.5,'W',.6,.61,'chair',green);
+      place(-10.29,-59.38,'N',3.52,.54,J.commode);
+      detail(-10.29,-59.38,'N',f=>{
+        for(let j=0;j<3;j++)J.bound(f,-.8+j*.018,0,.8+j*.061,.53,.37,.061,[wine,green,blue][j]);
+      });
+      lamp(-10.29,-62.5);
       return true;
     case 'Library':
       for(let i=0;i<7;i++)window(-10.91,-48+(i+.5)*27.2/7,green);
@@ -141,6 +148,56 @@ function readingRooms({place,detail,rug,lamp},name) {
       return true;
     default:return false;
   }
+}
+
+// The gallery is only three metres across. Two consultation tables stand
+// on the solid deck inside the rail, opposite the runs of panelled presses.
+function upperReadingRooms({place,detail,rug},name) {
+  const oak=0x71442b, green=0x36584c, wine=0x733d32;
+  function press(e,s,face,w) {
+    place(e,s,face,w,.45,bookcase,oak);
+    detail(e,s,face,({B,use})=>{
+      B(0,0,0,w-.1,.418,.072,0x43291e);
+      for(const side of [-1,1]) {
+        B(side*w/6,.206,.154,.052,.048,1.83,oak);
+        B(side*w/6,.234,.196,.021,.01,1.744,0x976137);
+      }
+      use(69);
+      B(0,.243,1.987,.205,.022,.06,0xc09b59);
+      use(61);
+      B(0,.255,1.995,.171,.004,.044,0x473022);
+    });
+  }
+  if(name==='Library gallery') {
+    const centres=[-44,-40.9,-37.8,-31,-27.9,-24.8];
+    for(const s of centres)press(.185,s,'W',3);
+    for(const s of [-40.9,-27.9]) {
+      place(-2.035,s,'E',1.16,.62,J.table);
+      detail(-2.035,s,'E',J.reading);
+      detail(-2.035,s-.34,'E',f=>J.bound(f,0,0,.8,.224,.319,.052,wine));
+    }
+    rug(-.91,-34.4,1.17,21.72,wine);
+    return true;
+  }
+  if(name==='Theology') {
+    for(const e of [-8.37,-2.13])press(e,-20.485,'S',3.7);
+    place(-8.47,-18.61,'W',1.65,.84,writingDesk,green);
+    detail(-8.47,-18.61,'W',ledger);
+    place(-9.42,-18.61,'E',.58,.57,'chair',wine);
+    return true;
+  }
+  if(name!=='Law'&&name!=='History')return false;
+  const law=name==='Law',s=law?-62.5:-55.5;
+  // In Law the two north lights leave a pier between the windows.
+  if(law)press(-8.5,-65.685,'S',2.53);
+  else for(const e of [-10.18,-6.27])press(e,-58.685,'S',3.78);
+  press(-2.06,s-3.185,'S',3.66);
+  for(const e of [-10.18,-6.27,-2.36])press(e,s+3.185,'N',3.78);
+  rug(-7.5,s,4.86,3.7,law?wine:green);
+  place(-7.05,s,'E',1.86,.84,writingDesk,green);
+  detail(-7.05,s,'E',law?ledger:correspondence);
+  place(-6.11,s,'W',.58,.57,'chair',green);
+  return true;
 }
 
 // A folded broadsheet in a wooden newspaper holder. Use flat ink marks
@@ -312,10 +369,7 @@ export function furnish(rooms,level) {
       continue;
     }
 
-    if(name==='Library gallery') {
-      for(const x of [-44,-40.9,-37.8,-31,-27.9,-24.8])place(.18,x,'W',2.9,.45,bookcase,0x71442b);
-      continue;
-    }
+    if(level===2&&upperReadingRooms(kit,name))continue;
     if(Math.min(w,d)>4&&k!=='W'&&k!=='R')rug(e,s,d*.55,w*.65,colour,w>7);
     if(/bedroom|Cousin |Guest |Visitors|^Cousins$|Companion|Valet|maid|Footmen|Maids|Attendant|Spare beds|Tutor/.test(name)) {
       const bedWidth=w<4.5?1:1.51;
