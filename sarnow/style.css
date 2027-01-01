@@ -243,21 +243,40 @@ dd { margin:0; font-weight:600; text-align:right }
 .map-tools button:disabled { opacity:.32; cursor:default }
 #locate { color:var(--accent) }
 #destinations { display:flex; flex-direction:column; min-height:0; border-left:1px solid var(--line) }
-#map-floors { flex:none; margin:14px 12px 0 }
-.floor-key { display:flex; justify-content:space-between; align-items:center; padding:0 4px 6px; color:var(--text2); font-size:12px }
-.floor-key span:last-child::before,#floor-options [aria-current=true]::before {
-  content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:4px; vertical-align:1px }
-#floor-options { display:flex; padding:3px; gap:2px; background:var(--subtle); border-radius:12px }
-#floor-options button { flex:1 0 auto; min-height:36px; border-radius:9px; font-size:13px; color:var(--text2) }
-#floor-options.tower-levels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
-#floor-options.tower-levels button { white-space:normal; overflow-wrap:anywhere; line-height:1.15; padding:3px }
-#floor-options button:hover { color:var(--ink); background:var(--over) }
-#floor-options button[aria-pressed=true] { background:var(--surface); color:var(--teal); box-shadow:0 1px 4px #1c403524; font-weight:600 }
-@media (max-height:540px) {
-  #map-floors { margin:6px 7px 0 }
-  #floor-options button { font-size:12px; min-height:32px }
-  #map-floors:not([hidden]) + .search { margin:6px 8px; height:36px }
-  #destinations:has(#map-floors:not([hidden])) #map-note { display:none }
+/* The sheet reserves only the floor button when positioning map labels. */
+#plan #map-floors { top:10px; bottom:auto; z-index:3; padding:0 }
+#plan #floor-toggle {
+  display:flex; align-items:center; justify-content:center; gap:5px; width:56px; height:44px; -webkit-tap-highlight-color:transparent;
+  color:var(--teal); font-size:16px; font-weight:600; border-radius:inherit
+}
+#floor-toggle svg { width:17px; height:17px; stroke-width:2 }
+#plan #floor-toggle:active,#plan #floor-toggle[aria-expanded=true] { background:var(--teal); color:var(--on-accent) }
+#floor-options {
+  position:absolute; top:0; right:calc(100% + 7px); width:190px; max-width:calc(100cqw - 88px);
+  max-height:calc(100vh - 150px); max-height:calc(100cqh - 20px); overflow:auto;
+  touch-action:pan-y; overscroll-behavior:contain; padding:4px; scroll-padding:4px;
+  background:var(--surface); border-radius:15px; box-shadow:0 3px 14px #13282238
+}
+#plan #floor-options button {
+  display:grid; grid-template-columns:30px 1fr 16px; gap:6px; align-items:center; justify-items:start;
+  width:100%; height:auto; min-height:44px; padding:5px 7px; text-align:left; line-height:1.2;
+  font-size:14px; overflow-wrap:anywhere; color:var(--ink); outline-offset:-2px
+}
+#floor-options button::before { content:attr(data-code); justify-self:center; color:var(--text2); font-weight:600 }
+#floor-options small { display:block; font-size:12px; margin-top:2px; font-weight:400; color:var(--text2) }
+#floor-options small::before {
+  content:''; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px;
+  vertical-align:1px; background:var(--accent)
+}
+#plan #floor-options [aria-pressed=true] { background:var(--mint); color:var(--teal); font-weight:600 }
+#floor-options [aria-pressed=true]::after {
+  content:''; width:5px; height:10px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg)
+}
+@media (orientation:landscape) and (max-height:530px) and (max-width:1050px) {
+  #plan:not(.directory-open) #floor-options { max-height:calc(100cqh - 82px) }
+}
+@container (max-height:205px) {
+  #plan #map-floors { right:64px }
 }
 .search { display:flex; gap:9px; align-items:center; margin:16px 16px 10px; padding:0 12px; height:42px; flex:none; border-radius:11px; background:var(--subtle); color:var(--text2) }
 .search:focus-within { box-shadow:0 0 0 2px var(--teal) }

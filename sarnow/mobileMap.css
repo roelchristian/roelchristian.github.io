@@ -92,7 +92,7 @@
   #plan.chosen[data-sheet=journey] #guidance-hint { display:none }
   #plan.chosen #destination-card .plan-modes button::before { display:none }
   #plan:not(.directory-open):not(.chosen) #destinations { gap:6px }
-  #plan:not(.directory-open):not(.chosen) #destinations:has(#map-floors[hidden]) .search { display:flex; width:clamp(220px,38vw,330px) }
+  #plan:not(.directory-open):not(.chosen) #destinations .search { display:flex; width:clamp(220px,38vw,330px) }
 }
 @container (max-height:170px) {
   #plan .sheet .map-tools:has(#locate) { display:flex; bottom:5px; right:5px }
@@ -128,14 +128,12 @@
   #plan:not(.chosen) #destinations,#plan:not(.directory-open):not(.chosen) #destinations {
     padding:6px 9px max(6px,env(safe-area-inset-bottom)); gap:0 6px
   }
-  #plan:not(.chosen) #map-floors:not([hidden]) { margin:0 0 6px }
   #plan #destinations #drawer-toggle { padding:0 3px }
 }
 @media (orientation:landscape) and (max-height:530px) and (max-width:1050px) {
   #plan[open].directory-open:not(.chosen) { grid-template-columns:minmax(0,1fr) clamp(228px,34vw,320px) }
   #plan.directory-open:not(.chosen) #destinations { padding:5px 7px; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr) auto; align-items:center; column-gap:4px }
-  #plan.directory-open #destinations :is(#map-floors,#result-title,#places,#browse-journal) { grid-column:1/-1 }
-  #plan.directory-open #map-floors { grid-row:1 }
+  #plan.directory-open #destinations :is(#result-title,#places,#browse-journal) { grid-column:1/-1 }
   #plan.directory-open #result-title { grid-row:3 }
   #plan.directory-open #drawer-toggle { grid-row:2; min-width:44px; padding:0 4px; gap:5px }
   #plan.directory-open #drawer-toggle::after { transform:rotate(45deg) }

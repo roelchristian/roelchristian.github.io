@@ -11,7 +11,7 @@ import {roundViews,houses as leisureHouses,tennis} from './gardenRounds.js';
 import {schoolFittings} from './ridingHallPlan.js';
 import {fieldFurniture,schoolTroughs,ridingRails,arena,paddockBounds,coveredRide} from './ridingGroundsPlan.js';
 import {rideSections} from './ridingRoutes.js';
-import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
+import {mapSurface,previewLine,routeFrame,floorPicker,floorInView,planMargin} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
 import {outerVisits,parkVisits} from './parkWalks.js';
 import {parkFixtures} from './parkAmenities.js';
@@ -2995,35 +2995,16 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(consumed && e.detail) {e.preventDefault();e.stopImmediatePropagation();}
   },true);
 
-  const floorPanel=$('#map-floors'),options=$('#floor-options');
+  const picker=floorPicker(plan,selectFloor);
   let floors,preview;
-  function labelFloor(button,label) {
-    const compact={Cellars:'Cellars (short)',Ground:'Ground (short)',First:'First (short)',Second:'Second (short)'};
-    button.textContent=document.documentElement.lang==='de' && compact[label]?t(compact[label]):t(label);
-    button.title=button.ariaLabel=t(label);
-  }
   function setupFloors() {
     floors=mapFloors(camera,lastSurvey);
     preview=null;
-    floorPanel.hidden=!floors;
-    options.replaceChildren();
-    options.classList.toggle("tower-levels",!!camera.inCastle);
-    floors?.levels.forEach(({label},i)=>{
-      const button=document.createElement('button');
-      labelFloor(button,label);
-      button.setAttribute('aria-current',i===floors.current);
-      button.setAttribute('aria-pressed',i===floors.current);
-      button.onclick=()=>selectFloor(i);
-      options.append(button);
-    });
+    picker.render(floors);
   }
   const interior=()=>preview??indoorBounds(camera,lastSurvey);
-  function localPlan(building,w,h) {
-    if(!building || Math.min(w,h)/viewport.scale>=180) return false;
-    return Math.abs(building.x-viewport.x)<(h/viewport.scale+building.height)/2 &&
-      Math.abs(building.z-viewport.z)<(w/viewport.scale+building.width)/2;
-  }
-  function selectFloor(i) {
+  const localPlan=(building,w,h)=>floorInView(building,viewport,w,h);
+  function selectFloor(i,restoring=false) {
     clearChoice();
     const old=interior();
     preview=null;
@@ -3033,7 +3014,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       preview={...indoorBounds(view,lastSurvey),preview:view};
       if(level.title) preview.title=level.title;
     }
-    Array.from(options.children).forEach((button,index)=>button.setAttribute('aria-pressed',index===i));
+    picker.mark(i);
+    if(restoring)return;
     const building=interior();
     // Keep matching rooms aligned when comparing two storeys. Refit a
     // different footprint, such as the bell tower or Seehaus cellar.
@@ -3492,7 +3474,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const building=interior();
     levels.hidden=!!building;
     if(building) {
-      fit({...building,width:building.width+24,height:building.height+24});
+      fit({...building,width:building.width+2*planMargin,height:building.height+2*planMargin});
     } else {
       // The expanded local map is independent of riding speed and inset zoom.
       const span=lastSurvey?travelSpan(camera,true):220;
@@ -3632,9 +3614,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     viewport.scale=Math.max(minimum(),viewport.scale);
     const scale=viewport.scale;
     directory(w,h,building);
-    const shown=preview && !localPlan(building,w,h)?indoorBounds(camera,lastSurvey):building;
-    viewport.elevation=cache.elevation && !localPlan(building,w,h);
-    relief.hidden=localPlan(building,w,h);
+    const local=localPlan(building,w,h);
+    picker.visible(local);
+    const shown=preview && !local?indoorBounds(camera,lastSurvey):building;
+    viewport.elevation=cache.elevation && !local;
+    relief.hidden=local;
     reading.hidden=!viewport.elevation;
     const {x:cx,z:cz}=viewport;
     targetRing.hidden=!viewport.elevation || Math.hypot(cx-camera.x,cz-camera.z)*scale<16;
@@ -3643,7 +3627,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       if(reading.textContent!==metres) reading.textContent=metres;
     }
     ui.elevation(viewport.elevation?reading.textContent:'');
-    namesButton.hidden=localPlan(building,w,h) || selected>=0;
+    namesButton.hidden=local || selected>=0;
     viewport.hideNames=!showNames;
     labels.classList.toggle('dark-paper',colours()===palettes.dark);
     // The canvas and label layer share a centre. Only the canvas extends
@@ -4138,11 +4122,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   plan.addEventListener('keydown',e=>{
     if(e.key!=='Escape' || e.defaultPrevented || e.isComposing) return;
-    if(ui.hideMenu()) e.preventDefault();
+    if(picker.hideMenu() || ui.hideMenu()) e.preventDefault();
     else foldPlaces(e);
   });
   plan.oncancel=e=>{
-    if(ui.hideMenu()){e.preventDefault();return;}
+    if(picker.hideMenu() || ui.hideMenu()){e.preventDefault();return;}
     if(selected>=0) {e.preventDefault();clearChoice();paint();}
     else if(!foldPlaces(e) && mapOnly) e.preventDefault();
   };
@@ -4184,7 +4168,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     rangeFormat=null;
     if(search.value) results=suggestPlaces(search.value);
     if(plan.open) {
-      floors?.levels.forEach(({label},i)=>labelFloor(options.children[i],label));
+      picker.localise();
       const note=$('#map-note');
       if(mapOnly && !note.querySelector('a')) note.textContent=t(mapOnlyNote);
       paint();
@@ -4293,7 +4277,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     return {view:spanOf(viewport),prior:spanOf(savedView),origin:spanOf(prior?.viewport),
       building:indoorTitle(camera,lastSurvey),survey:lastSurvey,query:search.value,
       index:selected,label:target?.label,x:target?.x,z:target?.z,fit:fitPreview,
-      level:options.querySelector('[aria-pressed=true]')?.textContent,
+      level:picker.label(),
       expanded:plan.classList.contains('directory-open'),scroll:prior?.scroll??list.scrollTop,
       sheet:plan.dataset.sheet,mode:routePreview?.mode};
   }
@@ -4302,9 +4286,11 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     if(!valid(state?.view))return false;
     if(state.survey!=null && (state.survey!==lastSurvey||state.building!==indoorTitle(camera,lastSurvey)))return false;
     setupFloors();
-    if(state.level){
-      const i=Array.from(options.children).findIndex(b=>b.textContent===state.level);
-      if(i>=0 && i!==floors.current)selectFloor(i);
+    if(state.level && floors){
+      // Older sessions saved the displayed name, including German abbreviations.
+      const i=floors.levels.findIndex(({label})=>label===state.level || t(label)===state.level ||
+        t(label+' (short)')===state.level);
+      if(i>=0 && i!==floors.current)selectFloor(i,true);
     }
     search.value=typeof state.query==='string'?state.query:'';
     results=suggestPlaces(search.value);

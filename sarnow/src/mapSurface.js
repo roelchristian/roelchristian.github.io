@@ -1,3 +1,5 @@
+import {t} from './i18n.js';
+
 // Screen x is westward -z, screen y is +x. Bound every real bend and
 // leave room for the locator, scale and endpoint halo on a narrow screen.
 export function routeFrame(paths,origin,target,w,h){
@@ -42,6 +44,103 @@ function button(id){
   b.type='button';
   b.id=id;
   return b;
+}
+
+// A centred plan includes a margin of 12 m on each side. The enlarged
+// palace can exceed the usual 180 m threshold on either screen orientation.
+export const planMargin=12;
+export function floorInView(building,{x,z,scale},w,h){
+  if(!building)return false;
+  const limit=Math.max(180,Math.max(building.width,building.height)+2*planMargin);
+  return Math.min(w,h)<=limit*scale+.5 &&
+    Math.abs(building.x-x)<(h/scale+building.height)/2 &&
+    Math.abs(building.z-z)<(w/scale+building.width)/2;
+}
+
+// Plans run from the lowest storey upwards. Keep the original indices
+// for previews, but place the highest storey first in the menu.
+export function floorRows({levels,current},lang) {
+  const below=['Cellar','Cellars','Crypt','Vault'].includes(levels[0].label);
+  const ground=lang==='pl'?'P':lang==='de'?'EG':'G';
+  return levels.map(({label},i)=>{
+    const n=i-Number(below);
+    return {i,label,here:i===current,code:n<0?'−1':n===0?ground:String(n)};
+  }).reverse();
+}
+
+export function floorPicker(plan,select){
+  const panel=plan.querySelector('#map-floors'),toggle=panel.querySelector('#floor-toggle');
+  const menu=panel.querySelector('#floor-options'),badge=toggle.querySelector('span');
+  let model,view;
+  function close(refocus=false){
+    if(menu.hidden)return false;
+    menu.hidden=true;
+    toggle.setAttribute('aria-expanded','false');
+    if(refocus)toggle.focus({preventScroll:true});
+    return true;
+  }
+  function focusRow(row){
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:'nearest'});
+  }
+  toggle.onclick=()=>{
+    if(close(true))return;
+    menu.hidden=false;
+    toggle.setAttribute('aria-expanded','true');
+    focusRow(menu.querySelector('[aria-pressed=true]'));
+  };
+  menu.onkeydown=e=>{
+    const b=e.target;
+    const next={ArrowUp:b.previousElementSibling,ArrowDown:b.nextElementSibling,
+      Home:menu.firstElementChild,End:menu.lastElementChild}[e.key];
+    if(next){e.preventDefault();focusRow(next);}
+  };
+  const outside=e=>{if(!menu.hidden && !panel.contains(e.target))close();};
+  plan.addEventListener('pointerdown',outside,true);
+  plan.addEventListener('focusin',outside);
+  plan.addEventListener('close',()=>close());
+  function mark(i){
+    view=i;
+    for(const row of menu.children){
+      const active=Number(row.dataset.index)===i;
+      row.setAttribute('aria-pressed',String(active));
+      if(active){
+        badge.textContent=row.dataset.code;
+        toggle.title=toggle.ariaLabel=t('View floor plan')+' · '+t(model.levels[i].label);
+      }
+    }
+  }
+  function render(floors,selected=floors?.current){
+    close();
+    model=floors;
+    panel.hidden=!floors;
+    menu.replaceChildren();
+    if(!floors)return;
+    for(const {i,label,code,here} of floorRows(floors,document.documentElement.lang)){
+      const row=document.createElement('button'),name=document.createElement('span');
+      row.type='button';
+      row.dataset.index=i;
+      row.dataset.code=code;
+      name.textContent=t(label);
+      if(here){
+        row.setAttribute('aria-current','true');
+        const location=document.createElement('small');
+        location.textContent=t('You are here');
+        name.append(location);
+      }
+      row.append(name);
+      row.onclick=()=>{close(true);select(i);};
+      menu.append(row);
+    }
+    mark(selected);
+  }
+  return {render,mark,localise:()=>render(model,view),hideMenu:()=>close(true),
+    visible(local){
+      const hidden=!model || !local;
+      if(hidden)close();
+      if(panel.hidden!==hidden)panel.hidden=hidden;
+    },
+    label:()=>model?.levels[view]?.label};
 }
 
 export function mapSurface(plan,{levels,names,relief,card,locate,fit}){
