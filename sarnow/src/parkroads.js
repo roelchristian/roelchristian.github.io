@@ -40,16 +40,16 @@ function crossing(u,v,dx,dz,run=10) {
 const plot=([x,z])=>[953-z*1.1,565+x*1.1];
 const fork=[670,579], landing=[635,565], beach=[635,532], north=[652,446];
 export const landingJunction=site(landing);
-const outlet=crossing(563,200,-.4,.9165);
+// Centre stations shared by the circuit, pull-ins and footpaths.
+const dam=plot([-435,303]),inletBridge=plot([531,595]);
+const outlet=crossing(...dam,-1,0,17);
 const deer=[489,872], ice=[592,708], west=[613,355];
 export const lakeCircuit=path(2.45,[
   fork,[643,572],landing,beach,[634,501],north,[649,425],[628,391],west,
-  [614,276],[611,238],[606,216],[598,207],...outlet,
-  // Slip between the mill race and the northern backwater. The bend
-  // above the point is wide enough for a pair to turn without backing.
-  ...[[-343,374],[-353,377],[-369,378],[-391,386],[-410,403],[-432,411],
-    [-452,431],[-457,451],[-448,475],[-423,488],[-398,485],
-    [-375,466],[-350,459],[-319,444],[-293,452],[-280,472]].map(plot),
+  // Cross the new embankment straight, then round its northern shoulder.
+  ...[[-261,307],[-299,301],[-341,307],[-376,312],[-396,306],[-406,303]].map(plot),
+  ...outlet,...[[-465,303],[-476,312],[-480,332],[-469,357],
+    [-447,382],[-418,402],[-386,420],[-350,435],[-319,444],[-293,452],[-280,472]].map(plot),
   ...[[-274,506],[-243,534],[-213,561],[-186,599],[-162,627],[-152,652]].map(plot),
   [205,397],[183,395],[165,400],[156,412],...crossing(153,441,.998,.063),
 
@@ -57,14 +57,14 @@ export const lakeCircuit=path(2.45,[
   // back behind the wooded point and descend along the willow cove.
   ...[[-87,727],[-75,728],[-68,731],[-57,734],[-44,735],[-31,739],[-22,746],[-7,750],[12,748],
     [39,735],[68,730],[96,718],[121,689],[139,653],[155,641],
-    [181,644],[207,638],[231,624],[260,599],[285,580]].map(plot),[326,894],[322,948],[329,973],
-  ...crossing(364,1012,.67,-.7424),
-  // After the timber bridge the brook and the new shore diverge.
-  // Climb into the wood, returning below the old deer fence.
-  ...[[426,516],[449,500],[480,492],[517,469],[546,455],
-    [563,435],[562,411],[548,390],[525,384],[485,389],
-    [442,395],[405,408],[378,431],[347,449],[319,458],
-    [302,450],[288,437]].map(plot),
+    [181,644],[207,638],[231,624],[260,599],[285,580],
+    [311,572],[340,569],[379,577],[410,569],[443,580],[475,596],
+    [492,610],[503,619],[511,617]].map(plot),
+  ...crossing(...inletBridge,.6727,-.73994,17),
+  // Round the wooded headland east of the fork and follow the high bank.
+  ...[[552,572],[559,550],[554,524],[540,500],[523,476],[502,462],
+    [474,456],[445,450],[410,429],[378,431],[347,449],[319,435],
+    [302,423],[288,422]].map(plot),
   deer,[514,841],[530,801],[541,763],[561,731],ice,[665,686],
   [682,665],[688,634],[682,602],fork
 ],true,false);
@@ -172,7 +172,7 @@ const haltIndex=inlandArc.indexOf(lakeHalt);
 const lakeBay=inlandArc.slice(haltIndex-1,haltIndex+2);
 export const passingBays=new Set([lakeBay]);
 parkRoads.push([lakeBay,5.6]);
-for(const point of [plot([-423,488]),plot([-162,627]),plot([121,689]),plot([525,384])]) {
+for(const point of [plot([-418,402]),plot([-162,627]),plot([121,689]),plot([502,462])]) {
   const i=indexAt(point);
   const bay=lakeCircuit.slice(i-3,i+4);
   passingBays.add(bay);
@@ -181,7 +181,7 @@ for(const point of [plot([-423,488]),plot([-162,627]),plot([121,689]),plot([525,
 
 // Overlapping strips widen the rolled stone gently before each bridge.
 // Keep the graph on the through line, even where the pair can draw aside.
-for(const centre of [[563,200],[153,441],[364,1012]]) {
+for(const centre of [dam,[153,441],inletBridge]) {
   const i=indexAt(centre);
   for(const side of [-1,1]) {
     const arm=Array.from({length:16},(_,k)=>lakeCircuit[i+side*k]);
@@ -216,18 +216,20 @@ path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,...[
 const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
 const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
 
-// Lower park and mill walks. The three short crossings follow the mill leat.
+// Lower park and mill walks.
+// Keep a gravel approach to the lodge and its lake-facing rose gate.
+path(1.8,[[-299,301],[-301,311],[-299,327],[-300,337],[-304,341],[-312,341],[-312,335]].map(plot));
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
 export const millJunction=site(lane);
 export const lowerWalk=path(2.4,[grove,plot([-191,185]),plot([-202,177]),
   [774,294],bank,...[[-316,107],[-330,limeWalkZ],[-334,62],[-340,28],[-332,-15],
     [-315,-47],[-287,-82],[-268,-110],[-275,-150]].map(plot),drive]);
-// Keep the bridge axes. Let the walks contour across the bank on
-// the mill side before turning up to meet the road.
-export const leatWalk=path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),
-  [632,159],[655,160],[676,167],lane,[742,197],bank]);
-export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
-  [696,135],[712,141],[724,155]]);
+// Each bank has a dry descent from the dam. Cross the tail channel on
+// the mill cart bridge instead of retaining bridges over the former bed.
+export const leatWalk=path(2,[outlet[0],...[
+  [-400,283],[-391,264],[-372,244]].map(plot),lane,[742,197],bank]);
+export const millWalk=path(2,[outlet.at(-1),...[
+  [-458,290],[-452,283]].map(plot),mill]);
 // Mill carts join the north drive before the tower walk. Passengers
 // use the inland arc and the footpath above the grotto instead.
 const millTurn=northDrive.find(([x])=>Math.abs(x+191)<.01);
@@ -239,7 +241,8 @@ export const millRoad=path(4.4,[plot(millTurn),plot([-203.8,236.3]),bend,[672,26
 // station is common to the timber road on II.
 export const timberApproach=path(5.4,[[76,225],[154,205],[239,193],
   ...[[-364,602],[-405,563],[-457,537],[-488,500],[-495,450],
-    [-480,401],[-450,370],[-435,337],[-423,312],[-423,302]].map(plot),[632,92],mill,[645,22]]);
+    [-482,405],[-496,369],[-499,339],[-490,317],[-476,312],
+    [-465,300],[-455,283]].map(plot),mill,[645,22]]);
 path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819,99]],false);
 // Meet the mill lane on XI at (-491, 20.5), between the two bends.
 path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
@@ -309,10 +312,10 @@ export const woodlandPromenades=[
     [26,697],[43,688],[63,690],[85,691],[105,679],[121,660]], [139,653],1.6),
   bankWalk([155,641],[[167,634],[178,633],[190,633],[203,629],[219,619],
     [239,605],[256,576],[270,564],[291,559]],[311,572],1.45),
-  bankWalk([-448,475],[[-429,478],[-400,474],[-378,455],[-356,448],
-    [-335,436],[-310,431],[-300,440]],[-293,452],1.55),
-  bankWalk([449,500],[[465,477],[490,467],[509,458],[520,447],
-    [542,444],[553,429],[549,410],[531,399]],[485,389],1.65)
+  bankWalk([-469,357],[[-444,368],[-423,382],[-400,400],[-379,412],
+    [-350,422],[-319,431],[-300,440]],[-293,452],1.55),
+  bankWalk([559,550],[[537,542],[517,517],[491,501],[484,486],[472,474],
+    [441,462],[420,448],[395,443]], [378,431],1.65)
 ];
 for(const walk of woodlandPromenades.slice(3))throughWalks.add(walk);
 path(1.55,[[190,633],[190,627.75]].map(plot),false);
@@ -323,7 +326,9 @@ export function clearVista(x,z) {
   if(parkOpening(x,z))return true;
   // The woodland bridge seat has its own narrow gravel spur outside
   // the road register. Leave the bend and the last two metres clear.
-  if(z>533 && z<561 && Math.abs(x-381-Math.max(0,551-z)*.43)<2.65)return true;
+  if(x>=508 && x<=538 && Math.abs(z-595)<2+.36*(x-508))return true;
+  if(z>592 && z<621 && Math.abs(x-508+.21*(z-595))<3.2)return true;
+  if(z>286 && z<305 && Math.abs(x+448)<4)return true;
   if(z>645 && z<930 && x> -265 && x< -40) {
     if(z<742 && x> -104 && x< -64) return true;
     for(const line of brookWalks)for(const [a,b] of line)

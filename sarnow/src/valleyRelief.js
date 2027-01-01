@@ -35,7 +35,7 @@ function fade(d) {
 export function valleyHeight(x,z,inner) {
   // Carry the park survey round the long southern arm and out past its
   // head. Return to the valley heights across the two flanking ridges.
-  const arm=x>419 && z>260 && z<590 ? fade((z-260)/118)*fade((590-z)/112) : 0;
+  const arm=x>419 && z>320 && z<719 ? fade((z-320)/125)*fade((719-z)/113) : 0;
   const t=fade(Math.max((-x-800)/180,(x-419-145*arm)/195,(-z-354)/240,(z-763)/150,
     Math.min((-x-565)/110,(z-128)/123)));
   let h=t===0?inner(x,z):t===1?surveyHeight(x,z):inner(x,z)*(1-t)+surveyHeight(x,z)*t;
@@ -68,7 +68,7 @@ export function valleyHeight(x,z,inner) {
     const {edge,level}=stream;
     const bed=level+stream.bed;
     // The three original inlets overlap the new reach for a few metres.
-    const overlap=stream.med?1:Math.max(fade((-z-354)/14),Math.min(1,(x-490)/30),
+    const overlap=stream.med?1:Math.max(fade((-z-354)/14),fade((x+z-1106)/17),
       Math.min(1,(z-823)/22));
     // Narrow shelves of flood grass vary in width round the Medweżanka
     // bends. Retain the raw saddle between neighbouring headwaters.
@@ -79,7 +79,7 @@ export function valleyHeight(x,z,inner) {
     }else h+=(bed-h)*(1-fade((edge-8)/86))*overlap;
   }
   // Bed the final plank at each end on the same level as the cross-sill.
-  for(let i=8;i<bridges.length;i++) {
+  for(let i=6;i<bridges.length;i++) {
     const [a,b,u,v,w,water]=bridges[i];
     const longApron=a===691 && b===552 || a===-1352 && b===-885,reach=longApron?20:17;
     if(Math.abs(x-a)>reach || Math.abs(z-b)>reach) continue;

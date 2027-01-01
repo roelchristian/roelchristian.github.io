@@ -7,10 +7,10 @@ import {channels,channelAt} from '../src/waterways.js';
 
 test('survey spans and both ends of the minimap',()=>{
   const span=axis=>Math.max(...lake.map(p=>p[axis]))-Math.min(...lake.map(p=>p[axis]));
-  assert.equal(span(0),980);
+  assert.equal(span(0),960);
   assert.ok(Math.abs(span(1)-375)<1e-6);
   const ring=shoreline();
-  assert.ok(ring!==lake && ring.some(([x])=>x<-430) && ring.some(([x])=>x>535));
+  assert.ok(ring!==lake && ring.some(([x])=>x<-430) && ring.some(([x])=>x>518));
 });
 
 test('cell index agrees with a full bank scan across cell seams',()=>{
@@ -29,7 +29,7 @@ test('cell index agrees with a full bank scan across cell seams',()=>{
 
 test('skiff reaches open water in both arms and the three channels meet the lake',()=>{
   const boat=createBoat();
-  for(const [x,z] of [[-420,445],[510,425]])assert.ok(boatClear(boat,x,z));
+  for(const [x,z] of [[-399,358],[479,536]])assert.ok(boatClear(boat,x,z));
   for(const [line] of channels.slice(0,3)){
     const [x,z]=line[0];
     assert.ok(shore(x,z)<0 && terrain(x,z)<channelAt(x,z).level);

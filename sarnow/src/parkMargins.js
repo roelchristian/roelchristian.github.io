@@ -95,8 +95,8 @@ function screens(){
       }
     }
   }
-  // An open spillway, a shaded footbridge, then the alder walk.
-  for(const [id,side,kind] of [[0,1,'dogwood'],[4,-1,'hazel'],[5,1,'elder']]){
+  // An open spillway, a shaded inlet, then the alder walk.
+  for(const [id,side,kind] of [[0,1,'dogwood'],[2,-1,'hazel'],[1,1,'elder']]){
     const [x,z,u,v]=bridges[id],rand=randomStream(185009+id);
     for(const end of [-1,1]){
       for(let i=0;i<18;i++){

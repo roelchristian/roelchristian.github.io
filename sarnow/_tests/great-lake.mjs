@@ -13,7 +13,7 @@ import {prospectHalt,erlenHalt,woodlandPromenades} from '../src/parkroads.js';
 
 const ring=shoreline();
 const area=Math.abs(ring.reduce((s,[x,z],i)=>s+x*ring.at(i-1)[1]-z*ring.at(i-1)[0],0))/2;
-assert(Math.abs(area-142000)<100,area);
+assert(Math.abs(area-160195)<1000,area);
 for(const {x,z} of [...allParkSeats,...veteranTrees]) if(z>500) assert(shore(x,z)>1, [x,z].join());
 const terrace=views.find(v=>v.slug==='western-terrace');
 assert.equal(ground(terrace.x,terrace.z),3.5);

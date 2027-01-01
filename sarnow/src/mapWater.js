@@ -87,7 +87,10 @@ function sheet(detail) {
   const isle=path(island,detail===2?2:7,true);
   const surface=new Path2D(rim);
   surface.addPath(isle);
-  return {rim,isle,surface};
+  // One cached ribbon per scale, clipped to the live shoreline. The
+  // submerged channel remains dark between the two sediment shelves.
+  const inlet=detail && path([[395,497],[438,512],[467,529],[488,554],[523,586]],8,false);
+  return {rim,isle,surface,inlet};
 }
 
 // Trace each wet margin once, in map coordinates. Regional cross-sections
@@ -226,12 +229,18 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
     }
   }
   if(nearLake) {
-    const {rim,isle,surface}=sheets[detail]??=sheet(detail);
+    const {rim,isle,surface,inlet}=sheets[detail]??=sheet(detail);
     ctx.fillStyle=frozen?ice:water;ctx.fill(rim);
     ctx.fillStyle=lawn;ctx.fill(isle);
     if(detail && !frozen) {
       ctx.save();
       ctx.clip(surface,'evenodd');
+      if(x+h/(2*scale)>360 && z+w/(2*scale)>440 && z-w/(2*scale)<600) {
+        ctx.globalAlpha=.32;
+        stroke(inlet,shallows,83*scale);
+        ctx.globalAlpha=.85;
+        stroke(inlet,water,16*scale);
+      }
       const band=Math.min(13,2+9*scale);
       ctx.globalAlpha=.27;
       stroke(surface,shallows,band*2);
@@ -257,11 +266,23 @@ export function drawBridges(ctx,centre,palette,w,h) {
     const [x,z,u,v,width,,halfSpan=9]=crossing;
     const a=(centre.z-z)*scale,b=(x-centre.x)*scale;
     const half=(x===-442.73?4.5:halfSpan)*scale;
-    if(Math.abs(a)>w/2+half+5 || Math.abs(b)>h/2+half+5) continue;
+    const extent=crossing===bridges[0]?24*scale:half;
+    if(Math.abs(a)>w/2+extent+5 || Math.abs(b)>h/2+extent+5) continue;
     const r=Math.max(1.45,width*scale/2),length=Math.max(2.1,half);
     ctx.save();
     ctx.translate(a,b);
     ctx.rotate(Math.atan2(u,-v));
+    // Earthwork batters flank the masonry throat on the dam road.
+    if(crossing===bridges[0] && scale>=.35) {
+      ctx.fillStyle=palette.hedge;
+      for(const side of [-1,1]) {
+        const start=side<0?-24:9;
+        ctx.fillRect(start*scale,-7*scale,15*scale,14*scale);
+        ctx.fillStyle=palette.deck;
+        ctx.fillRect(start*scale,-r,15*scale,r*2);
+        ctx.fillStyle=palette.hedge;
+      }
+    }
     ctx.fillStyle=palette.deck;
     ctx.fillRect(-length,-r,2*length,2*r);
     ctx.strokeStyle=palette.bridge;

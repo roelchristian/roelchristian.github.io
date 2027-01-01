@@ -9,20 +9,20 @@ import {sedgeWind} from './herbs.js';
 import {gardenSurface} from './gardenYear.js';
 
 export const gardenWalks=[
-  [[-326,335],[-329,336],[-331,338],[-332,340.5],[-334,342],[-336,342]],
-  [[382,559],[381,555],[381,551],[382.5,546],[385,542],[386,538],[386.5,535.5],[389,535]],
+  [[-456,303],[-455,298],[-453,295],[-450,294],[-448,291]],
+  [[503,619],[503,613],[505,607],[505,602],[505,597],[506,595],[508,595]],
   [[-94,728],[-96,725],[-97,722],[-99,721.5],[-101.8,721],[-102,719]]
 ];
 
 export function gardenSeatBlocked(x,z){
-  if(z<323||z>721)return false;
+  if(z<285||z>721)return false;
   if(x< -300){
-    const r=Math.hypot(x+336,z-343);
-    if(r>2.36&&r<3.65&&z<341&&Math.abs(x+336)<2.35)return true;
+    const r=Math.hypot(x+448,z-292);
+    if(r>2.36&&r<3.65&&z<290&&Math.abs(x+448)<2.35)return true;
     return Math.abs(x+312)<8.7 && (Math.abs(z-337.75)<.35&&Math.abs(x+312)>1.05||
       Math.abs(Math.abs(x+312)-8.35)<.35&&z>334.9&&z<337.75);
   }
-  return Math.abs(x-389)<1.45&&Math.abs(z-536.4)<.65 ||
+  return Math.abs(x-508)<1.45&&Math.abs(z-596.4)<.65 ||
     Math.abs(x+100.6)<.65&&Math.abs(z-719)<1.45;
 }
 
@@ -52,7 +52,7 @@ function gravel(line,i){
     if(i===0&&j>=12){
       surface(51);
       const a=(j+.5)*TAU/24;
-      box(x+r*Math.cos(a),.50,z+r*Math.sin(a),.94,.23,.16,0xac9e86,a+Math.PI/2);
+      box(x+r*Math.cos(a),centre[1]-.027,z+r*Math.sin(a),.94,.23,.16,0xac9e86,a+Math.PI/2);
       surface(0);
     }
   }
@@ -60,10 +60,11 @@ function gravel(line,i){
 
 // Concave seat in seven slabs on stone stools. Open towards the apron.
 function exedra(){
+  const level=terrain(-448,291)-.47;
   surface(51);
   for(let j=-3;j<=3;j++){
     const a=j*.19,s=Math.sin(a),c=Math.cos(a);
-    const slab=(r,y,w,h,d,col)=>box(-336+r*s,y,343-r*c,w,h,d,col,a);
+    const slab=(r,y,w,h,d,col)=>box(-448+r*s,y+level,292-r*c,w,h,d,col,a);
     slab(3,.47,.23,.5,.39,0x958773);
     slab(3,.96,.571,.15,.59,0xd0bea1);
     slab(3.23,1.11,.61,.39,.12,0xbbaa8e);
@@ -120,8 +121,8 @@ function roseGarden(){
 
 function underplant(){
   const random=randomStream(188504);
-  for(const [x,z] of [[-345,343],[-338,347],[-341,336],[-331,373],[398,535],
-    [386,531],[379,545],[411,547],[-119,717],[-106,716],[-122,737]]){
+  for(const [x,z] of [[-453,289],[-446,286],[-442,291],[-446,299],[514,591],
+    [504,591],[501,603],[515,601],[-119,717],[-106,716],[-122,737]]){
     for(let j=0;j<11;j++){
       const a=x+random()*3-1.5,b=z+random()*2-1,y=terrain(a,b);
       if(y<.17)continue;
@@ -172,15 +173,15 @@ export function crossingGardens(){
   surface(0);
   gardenWalks.forEach(gravel);
   exedra();
-  oakSeat(389,536.4,Math.PI);
+  oakSeat(508,596.4,Math.PI);
   oakSeat(-100.6,719,Math.PI/2);
   roseGarden();
   underplant();
   // Keep the view up the inlet open between the beech and the low alder.
   for(const [x,z,h,kind] of [
-    [-341,339,20,'lime'],[-332,336,18,'lime'],[-319,345,12,'willow'],[-349,358,10,'willow'],
-    [-337,325,3,'elder'],[-351,372,2,'dogwood'],[379,539,13,'birch'],[392,543,11,'birch'],[376,548,23,'beech'],[393,558,21,'beech'],
-    [394,539.5,11,'alder'],[382,534,10,'willow'],[414,546,12,'alder'],[412,522,15,'beech'],
+    [-454,295,20,'lime'],[-447,285,18,'lime'],[-319,345,12,'willow'],[-406,319,10,'willow'],
+    [-457,286,3,'elder'],[-442,294,2,'dogwood'],[501,596,13,'birch'],[513,601,11,'birch'],[495,597,23,'beech'],[498,605,21,'beech'],
+    [514,588,11,'alder'],[505,590,10,'willow'],[503,586,12,'alder'],[544,544,15,'beech'],
     [-120,719,13,'alder'],[-121,734,8,'pollard'],[-105,713,10,'alder'],[-96,736,13,'alder'],
     [-86,719,3,'hazel'],[-119,713,2,'dogwood']
   ]){

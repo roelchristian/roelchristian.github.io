@@ -21,7 +21,7 @@ const stone=0x998774, plaster=0xe7d4ae, tile=0x914f3c;
 const bridgeX=-442.72727,bridgeZ=232.58;
 const wellX=-468.61,wellZ=202.98;
 export const millRace=[
-  [-424,252],[-427,247],[-430.5,242.5],[-434.88,238.27],[-438.5,235.2],
+  [-424,255],[-427,247],[-430.5,242.5],[-434.88,238.27],[-438.5,235.2],
   [bridgeX,bridgeZ],[-447,231],[-450,230.33],[-460,230.33],
   [-464,232.2],[-468.5,235.7],[-472.5,240.1],[-476,244.4],[-479,249]
 ];
@@ -34,7 +34,7 @@ const raceSegments=millRace.slice(1).map(([u,v],i)=>{
   return {x,z,dx,dz,k:1/(dx*dx+dz*dz)};
 });
 export function raceBed(x,z,h) {
-  if(x< -482 || x> -421 || z<227.4 || z>255) return h;
+  if(x< -482 || x> -421 || z<227.4 || z>257.5) return h;
   let q=6.25;
   for(const a of raceSegments) {
     const m=x-a.x,n=z-a.z;
@@ -106,7 +106,7 @@ function buildRace(terrain) {
   // Timber sill beneath the overfall and an iron trash rack at the
   // upper entrance. The headworks mask the joint with the pond plane.
   quad(outlet(-2,tail),outlet(2,tail),outlet(2,-.96),outlet(-2,-.96),dark);
-  const head=banks[0],yaw=Math.atan2(-3,5);
+  const head=banks[0],yaw=Math.atan2(-3,8);
   box(...head(0,-.93),4.18,.43,.31,dark,yaw);
   for(const side of [-1,1]) box(...head(2.04*side,-.64),.34,2.19,.41,oak,yaw);
   for(let j=-8;j<=8;j++) box(...head(j*.217,-.5),.052,1.59,.09,iron,yaw);

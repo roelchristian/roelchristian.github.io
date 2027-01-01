@@ -128,7 +128,7 @@ function growSpecimen(kind,x,z,h) {
 // Their map marks share the positions of the root ridges and trunks.
 export const veteranTrees=[
   ['lime',-319,-135],['oak',123,195],['copper',...copperAtTurn],
-  ['willow',-288,417],['beech',-324,139],['pollard',-480,240],
+  ['willow',-288,435],['beech',-324,139],['pollard',-480,240],
   ['pear',-178,148],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));
 

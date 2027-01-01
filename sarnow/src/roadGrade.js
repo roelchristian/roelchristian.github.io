@@ -369,9 +369,9 @@ export function setGrades(survey,margin) {
   for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])
     gradeWalk(section,0,section.length-1,survey,0);
   const lane=leatWalk.findIndex(([x,z])=>x===millJunction[0] && z===millJunction[1]);
-  gradeWalk(leatWalk,leatWalk.findIndex(([,z])=>z<307),lane,survey);
+  gradeWalk(leatWalk,0,lane,survey);
   gradeWalk(leatWalk,lane,leatWalk.findIndex(([,z])=>z<162),survey);
-  gradeWalk(millWalk,millWalk.findIndex(([,z])=>z<246),millWalk.length-1,survey);
+  gradeWalk(millWalk,0,millWalk.length-1,survey);
 }
 
 function roadGap(strip,x,z) {

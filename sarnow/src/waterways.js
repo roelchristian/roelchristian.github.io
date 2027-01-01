@@ -27,56 +27,40 @@ function ramp(v){
   return t*t*(3-2*t);
 }
 export function streamLevel(z,x=-493) {
-  if(z>223) return -.48*ramp((-439.58-x)/3.1)-.33*ramp((-442-x)/51);
+  // The lake sill supplies a short lower pound. Below the bywash
+  // gate the diverted mill water rejoins the stream at the old bend.
+  if(z>223) return -.18*ramp((300.2-z)/3.8)
+    -ramp((286-z)/20)*(.30*ramp((-439.58-x)/3.1)+.33*ramp((-442-x)/51));
   return -.81-10.51*ramp((223-z)/290)-.33*ramp((30-z)/166);
 }
 const local=[
-  // The mill draws from the side of the north arm. A gravel tongue
-  // separates the backwater from the headrace above the masonry arch.
-  [[[-308,366],[-317,362],[-324,358],[-331.81818,354.54545],[-339.15,351.34545],[-348,349],[-361,342],
-    [-378.18182,326.36364],[-385,310],[-392,279],[-397,266],[-403.63636,258.18182],
-    [-414,255],[-419,254.9],[-439.58,254.54545],[-440.35,254.54545],[-441.15,254.54545],
+  // Keep the sill normal to the embankment. The forebay turns south
+  // beneath the willow bank to feed the mill intake at (-424,255).
+  [[[-433,316],[-435,309],[-435,303],[-435,300.2],[-435,298.9],
+    [-435,297.6],[-435,296.4],[-435,286],[-430,278],[-423,272],
+    [-420,265],[-420,260],[-424,255],[-431,254.8],
+    [-439.58,254.54545],[-440.35,254.54545],[-441.15,254.54545],
     [-441.90,254.54545],[-442.72727,254.54545],[-475,254.54545],[-484,247],...reach],7],
   [[[-95,638],[-100,672],[-108,704],[-112.72727,727.27273],[-123,756],[-131,786],[-137,845]],4],
-  // The upper brooks enter the shoulder of the new arm. Keep the
-  // diagonal under the bridge normal to the deck at the rock sill.
-  [[[340,522],[350,527],[361,529],[376,524],[390,525],[400,530],
-    [406.36364,535.45455],[410.82,538.13],
-    [424,546],[455,547],[479,561],[520,585]],6]
+  // Join the existing shared reach below the upper fork. Only the
+  // submerged mouth is local, the rising reach carries the timber bridge.
+  [[[510,575],[516,581],[520,585]],5]
 ].map(([line,w],i)=>sections(line,w,i));
 for(const p of local[0][0])p[2]=streamLevel(p[1],p[0]);
-// Fan out into the lake, pinching back to the working widths at the
-// gates. These sections also drive terrain, wading, currents and the map.
-for(const [id,span,flare] of [[0,19,5.8],[2,39,7.4]]) {
-  const [line,,widths,depths,shifts]=local[id];
-  for(let i=0;i<line.length;i++){
-    const d=Math.abs(line[i][0]-line[0][0]);
-    if(d>=span)break;
-    const f=ramp(1-d/span);
-    widths[i]+=flare*f;
-    depths[i]+=.64*f;
-    shifts[i]*=1-f;
-  }
-}
-// Surveyed sections through the stop boards and the split rock sill.
-// Pin the wetted edge to the cheeks rather than allowing a seeded bar
-// to divert water round either end. Leave the shallows beyond them.
-for(const [id,centre,throat,apron] of [[0,-331.81818,7,6.8],[2,406.36364,6,6.4]]){
-  const [line,,widths,depths,shifts]=local[id];
-  const j=line.findIndex(([x])=>x===centre);
-  widths[j]=throat;
-  widths[j+1]=apron;
-  shifts[j]=shifts[j+1]=0;
-  depths[j+1]=id===0?.79:.58;
+// Fixed sections through the ashlar cheeks, then a grassed tail pool.
+// The inlet's last row already matches the valley survey.
+for(const [id,rows] of [[0,[[10,.99],[7.4,.96],[7,.87],[6.45,.83],[6.3,.77],
+                            [6.3,.79],[6.4,.81]]],[2,[[10,.63],[7,.74]]]]) {
+  const [,,widths,depths,shifts]=local[id];
+  rows.forEach(([w,d],j)=>{widths[j]=w;depths[j]=d;shifts[j]=0;});
 }
 widenBrook(local[1]);
 export const channels=[...local,...valleyChannels];
 const localCourse=channelIndex(local);
 // Deck centre, direction and clear width. The wider cart bridge serves the mill.
 export const bridges=[
-  [-331.81818,354.54545,-.4,.9165,4.15],[-112.72727,727.27273,.998,.063,4.15],
-  [406.36364,535.45455,.67,-.7424,4.15],[-442.72727,254.54545,0,-1,5.3],
-  [-403.63636,258.18182,.54,-.84,3.1],[-378.18182,326.36364,.6,-.8,3.1],
+  [-435,303,-1,0,4.15],[-112.72727,727.27273,.998,.063,4.15],
+  [531,595,.67267279,-.73994007,4.15,.51],[-442.72727,254.54545,0,-1,5.3],
   parkBridge,
   highBridge,
   [-601.129,-410,-1,0,5.1,-11.65],
@@ -138,7 +122,7 @@ export function deck(x,z) {
     if(along<7.6 && across>=w/2-.3 && across<w/2+.27) return false;
     if(rampedBridges.has(bridge) && along<=10 && across<w/2) {
       if(bridge===bridges[0]) return westGrade(along);
-      if(bridge===bridges[2]) return woodGrade(along,true);
+      if(bridge===bridges[2]) return level+woodGrade(along,true);
       return level+apron(along);
     }
     if(along<9.45 && across<w/2) return level+(along<9?.85:.725);
@@ -203,11 +187,11 @@ export function buildBridges() {
   // Join short cross-sections, sampling the same level as the banks.
   const [line,width,widths,depths]=local[0];
   const flow=ribbon(false,width);
-  const start=line.findIndex(([x])=>x===-419);
+  const start=0;
   for(let j=start+1;j<line.length;j++) {
     const [a,b]=line[j-1],[c,d]=line[j],n=Math.ceil(Math.hypot(c-a,d-b)/3);
     const normal=k=>{
-      const p=line[k-1],q=line[k+1]||line[k],len=Math.hypot(q[0]-p[0],q[1]-p[1]);
+      const p=line[k-1]||line[k],q=line[k+1]||line[k],len=Math.hypot(q[0]-p[0],q[1]-p[1]);
       return [(p[1]-q[1])/len,(q[0]-p[0])/len];
     };
     const [u,v]=normal(j-1),[U,V]=normal(j);
@@ -236,7 +220,7 @@ export function buildBridges() {
       continue;
     }
     if(i<3) {
-      const point=(s,t,y)=>[a+s*u-t*v,y,b+s*v+t*u];
+      const point=(s,t,y)=>[a+s*u-t*v,y+level,b+s*v+t*u];
       if(i===0) westWeir(beam,point);
       else if(i===1) erlenBridge(beam,point);
       else woodCrossing(beam,point,true);
@@ -276,7 +260,7 @@ export function buildBridges() {
     }
     if(i===3) {
       // Spill crest, stop logs and the two iron spindles of the sluice.
-      beam(0,3.15,-1.4,11,1.3,1.36,0x94856c);
+      beam(0,3.15,-1.4,11,1.3,1.18,0x94856c);
       for(const s of [-3.9,3.9]) {
         beam(s,3.15,-1,.63,.63,2.72,0x4f4131);
         ring(a+s*u-3.15*v,1.72,b+s*v+3.15*u,.09,.62,.09,0x343b39,6);

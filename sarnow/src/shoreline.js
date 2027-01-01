@@ -23,7 +23,7 @@ function reach(x,z){
   if(z<354 && x> -61 && x<55)return banks.landing;
   if(z<365 && x> -181 && x<=-61)return banks.private;
   if(x<=-197 && z<458)return banks.weir;
-  if(z>570 && x> -154 && x<55)return banks.brook;
+  if((z>570 && x> -154 && x<55) || (x>350 && z>510))return banks.brook;
   return x<78?banks.wood:banks.south;
 }
 function sheltered(x,z) {
@@ -31,7 +31,7 @@ function sheltered(x,z) {
   if(z>651 && z<680 && Math.abs(x+46)<4)return true;
   return (z<352 && (Math.abs(x+31)<7 || Math.abs(x)<2.4 ||
     Math.abs(x+3)<1.7 || (x>9 && x<19))) ||
-    (Math.abs(x+99)<5 && z<410 && z>384) || (x< -315 && z<364);
+    (Math.abs(x+99)<5 && z<410 && z>384) || (x< -409 && z<326) || (x>500 && z>564);
 }
 
 // Asymmetric shoulders, a worn crown and a buried skirt. Darkening the
@@ -112,8 +112,9 @@ export function buildShore(ground) {
   for(const p of [[-6,322.4,-.51],[-.46,320,.06],[-16,314.3,.9],[-21,309.6,-.27],
     [7,323.5,.38],[24,321.5,-.24],[-44,311,-.43],[-93,405,1.1]]) group(...p,19,1.04);
   for(const [x,z] of [[-15,319],[-22,312],[7,326],[21,325],[-43,314],[-82,336],
-    [-125,310],[-82,418],[-119,409],[-118,451],[100,418],[95,420],[119,400],[-65,586]]) {
-    for(let j=0;j<45;j++) {
+    [-125,310],[-82,418],[-119,409],[-118,451],[100,418],[95,420],[119,400],[-65,586],
+    [384,537],[404,536],[442,548],[462,551],[479,559]]) {
+    for(let j=0;j<(x>350?12:45);j++) {
       const a=x+(rng()-.5)*4.3,b=z+(rng()-.5)*2.95;
       if(sheltered(a,b)) continue;
       const y=ground(a,b);

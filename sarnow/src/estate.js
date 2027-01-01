@@ -107,23 +107,20 @@ const surveyLake=trace([[487,152],[503,178],[497,249],[505,284],[526,301],
   [456,540],[443,580],[403,639],[378,649],[342,728],[332,646],[306,621],
   [318,565],[369,517],[328,524],[292,499],[313,475],[296,440],[266,424],
   [271,378],[222,340],[271,344],[287,316],[346,262],[386,208],[410,213],[469,148]]);
-// 980 × 375 m between survey extremes. The old hydraulic works remain
-// in side bays. Gravel spurs split the bends from short, blind backwaters.
+// The Upper and Wood brooks enter the drowned valley below their fork.
+// The other end bends east through the embankment to the Lower Mill.
 export const lake=[...surveyLake.slice(0,16),
-  [287,487],[303,495],[325,493],[340,478],[362,471],[371,457],
-  [394,449],[412,431],[430,428],[437,419],[461,422],[486,410],
-  [513,415],[526,411],[542,424],[537,435],[514,438],[505,450],
-  [484,455],[458,446],[445,454],[426,457],[411,478],[398,483],
-  [380,506],[362,513],[350,527],[332,539],[299,536],[279,547],
+  [302,464],[346,469],[371,455],[401,456],[426,474],[471,489],
+  [489,516],[498,548],[519,571],[523,585],[515,590],[501,579],
+  [482,566],[459,554],[440,552],[414,539],[380,544],[332,539],[299,536],[279,547],
   [260,550],[230,601],[209,613],[190,625],[164,622],[133,587],[107,550],
   [115,610],[101,652],[80,668],[58,660],[37,662],[24,674],[7,671],
   [-13,678.12],[-38,676],[-46,671],[-57,654],[-83,633],[-101.48,668.92],
   [-96.76,611.1],[-130,609],[-164,591],[-194,558],[-226,512],
   [-257,490],surveyLake[32],
-  [-272,429],[-290,431],[-309,417],[-337,422],[-355,437],
-  [-379,440],[-401,462],[-417,456],[-431,465],[-438,451],
-  [-426,440],[-422,427],[-403,423],[-387,404],[-365,400],
-  [-350,388],[-335,386],surveyLake[33]];
+  [-272,429],[-290,431],[-309,417],[-347,410],[-373,399],[-388,378],
+  [-408,371],[-424,344],[-437,319],[-434,308],[-422,321],[-404,338],
+  [-378,346],[-355,360],[-326,365]];
 export const island=[
   // The wooded ridge runs down to a broad toe. Two small inlets
   // interrupt the exposed flank, leaving a shoulder under the pavilion.
@@ -232,6 +229,28 @@ function survey(x,z){
   if(x< -390 || x>40 || z> -407 || z< -770)return h;
   return eastVillageGrade(x,z,eastFarmGrade(x,z,h));
 }
+// The old bed passes west of the island. Sample its centre at one-metre
+// intervals once, rather than searching every bend on each terrain query.
+const oldBed=new Float32Array(961);
+{
+  const line=[[-437,316],[-415,345],[-380,370],[-312,384],[-235,420],
+    [-157,485],[-96,532],[-34,545],[60,488],[178,471],[267,509],
+    [362,495],[401,500],[467,529],[488,554],[523,586]];
+  for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],[c,d]=line[i];
+    for(let j=a;j<=c;j++)oldBed[j+437]=b+(d-b)*(j-a)/(c-a);
+  }
+}
+function lakeBed(x,z,bank){
+  const u=clamp(x+437,0,959.999),j=u|0;
+  const offset=Math.abs(z-oldBed[j]-(u-j)*(oldBed[j+1]-oldBed[j]));
+  const delta=fall(320,518,x),lower=fall(-242,-385,x);
+  const channel=1-fall(2,38-19*delta-17*lower,offset);
+  // Fine sediment fans out below the fork. The cut deepens towards
+  // the weir, narrowing between gravel shoulders at the two sluices.
+  const deep=3.18+1.32*lower-2.65*delta+channel*(1.54-.98*delta);
+  return Math.max(-deep,bank*(1+.48*lower-.47*delta));
+}
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
 export function terrain(x,z) {
@@ -263,7 +282,43 @@ export function terrain(x,z) {
     if(h>palaceFloor-.06)bench(palaceFloor-.06,Math.max(90-x,x-112,-4-z,z-39),4);
     if(x< -110 && z<30)h=glassWalkTerrain(x,z,h);
   }
-  if(x< -400)return raceBed(x,z,h);
+  // Form the grassed earth shoulders after road grading. The central
+  // sluice and the planked span retain their own channel section.
+  if(x< -395 && x> -475 && z>291 && z<315){
+    const along=Math.abs(x+435),side=Math.abs(z-303);
+    const weight=fall(5.3,8.8,along)*(1-fall(24,39,along))*(1-fall(2.85,10,side));
+    const crest=.62+.23*fall(10,21,along)+.057*Math.max(0,x+414)-.015*Math.max(0,side-2.55);
+    h+=(crest-h)*weight;
+  }
+  // At the timber road fork both carriage alignments share one bench,
+  // including the inside of the turn travelled by the rear wheels.
+  if(x> -490 && x< -462 && z>298 && z<326){
+    const r=Math.hypot(x+476,z-312);
+    h+=(.89+.022*(z-312)-h)*(1-fall(5,14,r));
+  }
+  // The mill paths descend along the outer toes of the earthwork.
+  if(x> -470 && x< -441 && z>268 && z<303){
+    const apron=fall(-470,-462,x)*(1-fall(-449,-441,x))*fall(268,282,z)*(1-fall(296,303,z));
+    h+=(.62+.23*fall(291,303,z)-h)*apron;
+  }
+  if(x> -421 && x< -392 && z>276 && z<303){
+    const edge=Math.abs(x+414+.7*(z-303));
+    const apron=(1-fall(2,7,edge))*fall(276,289,z)*(1-fall(297,303,z));
+    h+=(.85+.071*(303-z)-h)*apron;
+  }
+  if(x< -400){
+    if(x> -456 && x< -440 && z>283 && z<299)
+      h+=(.62-h)*(1-fall(3.6,7.8,Math.hypot(x+448,z-291)));
+    return raceBed(x,z,h);
+  }
+  if(x>502 && x<514 && z>589 && z<601)
+    h+=(.69-h)*(1-fall(2.1,5.5,Math.hypot(x-508,z-595)));
+  // Gravel abutments set into the slope at the timber crossing.
+  if(x>507 && x<555 && z>571 && z<619){
+    const a=x-531,b=z-595,run=Math.abs(.6727*a-.73994*b);
+    const cross=Math.abs(.73994*a+.6727*b);
+    h+=(1.13-h)*fall(6,9.8,run)*(1-fall(15,22,run))*(1-fall(2.25,6,cross));
+  }
   // Work the natural crossfall into a broad ramp between the two stable
   // ranges. Ease the shoulders beyond the thresholds, after road grading.
   if(x>136 && x<321 && z< -126 && z> -370) {
@@ -443,15 +498,15 @@ function parkHeight(x,z) {
   const shelf=Math.abs(d)<25?wild*(.045-.023*Math.sin(.031*x+.052*z)):0;
   if(d<0) {
     const bed=d*(.25-(.11*wild+shelf)*(1-fall(0,4,-d)));
-    // Beyond 12.5 m the island slope is below the lake bed.
-    if(x< -160 || x>18 || z<388 || z>515) return Math.max(-3,bed);
+    const floor=lakeBed(x,z,bed);
+    if(x< -171 || x>29 || z<378 || z>526) return floor;
     const inland=-bankDistance(x,z,islandEdges);
     // Flatten the silty margins in the lee. Blend back into the old
     // hillside above the wash and below the shoal, keeping the zero contour.
     const wash=(1-fall(1,7,Math.abs(inland)))*(1-fall(-72,-58,x))*
       fall(5,12,Math.hypot(x+99,z-404));
     const grade=.24+wash*(.048*Math.sin(.18*x-.103*z)+.031*Math.cos(.27*z+.09*x)-.022);
-    return Math.max(-3,bed,Math.min(4.6,inland*grade));
+    return Math.max(floor,Math.min(4.6,inland*grade));
   }
   // The small scallops in the waterline die out before the upper bank.
   // Round the shoulder where the rising bank meets the higher meadow.
@@ -789,12 +844,12 @@ export const views=[
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
   {label:'South lawn',x:180,z:-71,yaw:-1.05,pitch:.02,aliases:'south lawn chapel south wing south garden'},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
-  {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
+  {label:'First weir',aliases:'dam grobla jaz spillway',x:-443.5,z:303,yaw:1.52,pitch:-.055},
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
   {label:'Home farm',x:-190,z:-590,yaw:1.29,pitch:.095},
   {label:'Main park gate',x:-495,z:-38.25,yaw:1.669,pitch:.084},
-  {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
+  {label:'Upper mill site',x:539.07,z:586.12,yaw:-2.404,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
   bridgeView,
   {label:'Well',x:-676.62,z:-114.11,yaw:-2.08,pitch:.12},
@@ -838,8 +893,8 @@ views.push(...gardenPlaces);
 
 // Preserve saved view indices. Each arrival stands on the gravel, clear of the seat.
 views.push(
-  {label:'Mill cascade',slug:'mill-cascade',aliases:'weir falls water garden',x:-336,z:342,yaw:3.14,pitch:-.14},
-  {label:'Woodland bridge',slug:'woodland-bridge',aliases:'upper mill weir oak cascade',x:389,z:535,yaw:1.54,pitch:-.085},
+  {label:'Mill cascade',slug:'mill-cascade',aliases:'weir falls millrace',x:-448,z:291,yaw:2.25,pitch:-.14},
+  {label:'Woodland bridge',slug:'woodland-bridge',aliases:'upper brook inlet oak crossing',x:508,z:595,yaw:1.57,pitch:-.085},
   {label:'Alder bridge',slug:'alder-bridge',aliases:'northern feeder brook rustic crossing',x:-102,z:719,yaw:-2.2,pitch:-.105}
 );
 views.push(

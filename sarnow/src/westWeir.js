@@ -96,6 +96,19 @@ export function westWeir(beam,p) {
     }
   }
 
+  // Revet the water face of each shoulder. Two staggered courses of
+  // pitching break the earthen bank at ordinary water level.
+  for(const side of [-1,1]) {
+    for(let i=0;i<10;i++) {
+      const s=side*(4.99+i*.96);
+      for(let k=0;k<2;k++){
+        const t=-2.39-.61*k-.12*rand();
+        beam(s+.19*k*side,t,-.58,.94,.81,1.11-.28*k+.09*rand(),
+          tint(0xa59e88,.8+.24*rand()));
+      }
+    }
+  }
+
   // The stop boards sit in slots below the parapet. Keep the winding
   // screws low and accessible from the two stone cheeks.
   for(const sign of [-1,1]) {
@@ -110,20 +123,20 @@ export function westWeir(beam,p) {
     beam(s+.23*sign,3.15,1.506,.053,.053,.113,0x776144);
   }
   surface(52);
-  beam(0,3.15,-.4,5.53,.19,.75,0x554533);
+  beam(0,3.15,-.72,5.53,.19,.65,0x554533);
 
   // Three shallow lips below the vault. Reuse the stream's animated
   // current and let the final sheet disappear into the pond's foam field.
   const flow=ribbon(false,5.4);
-  flow(p(2.7,1.8,.445),p(-2.7,1.8,.445),.22,5.4);
+  flow(p(2.7,1.8,.019),p(-2.7,1.8,.019),.22,5.4);
   for(let k=0;k<3;k++) {
-    const lip=3.38+k*1.23,y=.425-k*.14;
+    const lip=3.38+k*1.23,y=.029-k*.058;
     const row=(t,h)=>flow(p(2.7,t,h),p(-2.7,t,h),.17,5.4);
     row(lip,y);
-    row(lip+.12,y-.026);
-    row(lip+.29,y-.135);
+    row(lip+.12,y-.014);
+    row(lip+.29,y-.065);
     surface(16);
-    beam(0,lip-.4,-.42,5.67,.8,y+.37,0x756d57);
+    beam(0,lip-.4,-.72,5.67,.8,y+.69,0x756d57);
     for(const side of [-1,1]) {
       const s=side*(3.12+.075*rand());
       beam(s,lip+.72,-.51,.96,1.31,y+.68,0x817e65);
@@ -131,12 +144,12 @@ export function westWeir(beam,p) {
     }
     surface(0);
     for(let j=0;j<31;j++) {
-      const s=(j+rand())*.17-2.64,t=lip+.3+.29*rand(),h=y-.126;
+      const s=(j+rand())*.17-2.64,t=lip+.3+.29*rand(),h=y-.056;
       tri(p(s,t,h),p(s+.04+.12*rand(),t,h),p(s+.024,t+.18*rand(),h+.022*rand()),0xc9d8cc);
       const v=.02+.076*rand();
       tri(p(s,t,h+v),p(s+.016,t,h+v),p(s,t+.009,h+v+.033),0xe0ece5);
     }
   }
-  flow(p(2.7,6.9,-.02),p(-2.7,6.9,-.02),.25,5.4);
+  flow(p(2.7,6.9,-.168),p(-2.7,6.9,-.168),.25,5.4);
   surface(0);
 }
