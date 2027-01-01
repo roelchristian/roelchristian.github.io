@@ -1,3 +1,5 @@
+import {workerRoads,workerViews} from './villageWorkersPlan.js';
+import {fieldGardens,fieldRoads} from './villageFieldsPlan.js';
 import {schoolFittings} from './ridingHallPlan.js';
 import {ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
 import {rideSections} from './ridingRoutes.js';
@@ -17,7 +19,7 @@ import {loggiaHeight} from './loggiaPlan.js';
 import {stryjPlaces,stryjWoods,railwayLines,railwayViews,railwayStops,dniester} from './lembergLine.js';
 import {stationFootprint} from './lembergStations.js';
 import {skiff} from './longPond.js';
-import {growthViews,growthRoads} from './villageGrowthPlan.js';
+import {settlementViews,growthViews,growthRoads} from './villageGrowthPlan.js';
 import {worksViews} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {cropStrips,furrowRuns} from './landPlan.js';
@@ -181,8 +183,9 @@ export const areas={
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:0,z:-40,width:810,height:790,ids:[11,...courtPins,gardenPin('household-court'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane'].map(gardenPin),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
-  village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
+  village:{x:-660,z:-92,width:3370,height:2110,ids:[...[...settlementViews,...workerViews,...growthViews].map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
+const villageDistricts=[...settlementViews,...workerViews];
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
@@ -222,7 +225,7 @@ const regionalPriority=[...new Set([...settlements,...northStationViews.map(v=>v
 const belwederPin=views.indexOf(hillViews[0]);
 const hubs=new Set([belwederPin,...roadViews.map(v=>views.indexOf(v)),...areas.estate.ids.filter(i=>i!==4),...regionalPriority]);
 // Keep the gate, chapel, lake house and stables ahead of minor work sites.
-const middlePriority=[0,3,21,belwederPin,...settlements,17,9,5,29,16,14,18,22,24,23,15];
+const middlePriority=[0,3,21,...villageDistricts.map(v=>views.indexOf(v)),belwederPin,...settlements,17,9,5,29,16,14,18,22,24,23,15];
 const estateIds=[...new Set([...areas.estate.ids,...outer])];
 export function mapDensity(span,scale) {
   if(span>=4200 || scale<.075) return {spacing:45,area:32500,limit:10,pad:12};
@@ -262,6 +265,7 @@ const ridgeNames=[['Nad Kińskim',...czertyzSites.nadKinskim],['Hołoka',...czer
 const ascentNames=['Hill footpath','Bridleway','Woodland walk'];
 export function areaTitle({x,z},span,index) {
   if(span>=4200) return 'Regional';
+  if(span<850) for(const v of villageDistricts) if((x-v.x)**2+(z-v.z)**2<(settlementViews.includes(v)?100:48)**2) return v.label;
   for(const pin of medPins)if((pin.x-x)**2+(pin.z-z)**2<195**2)return pin.label;
   for(const v of fieldViews)if(Math.hypot(v.x-x,v.z-z)<190)return v.label;
   for(const village of [...parishes,...northStationViews,...railwayViews])
@@ -551,7 +555,9 @@ function makeRoadPaths() {
     country,lane,street,secondary,drive,street][i]??lane);
   assign(villageRoads,i=>i===0?highway:i===14?country:[1,4,8].includes(i)?street:secondary);
   assign(medRoads,i=>i<2?street:secondary);
-  assign(growthRoads,i=>i===0?lane:i<4?secondary:i<6?lane:door);
+  assign(growthRoads,i=>i===0?lane:i<4?secondary:i<6?lane:growthRoads[i][1]>=2.5?secondary:door);
+  assign(workerRoads,i=>workerRoads[i][1]>=4?street:workerRoads[i][1]>=2.5?secondary:drive);
+  assign(fieldRoads,lane);
   assign(edgeRoads,drive);
   assign(sideRoads,i=>{
     if(i>=barLaneStart) return i<barLaneStart+2?street:lane;
@@ -2029,6 +2035,23 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(close) {
     for(const [x,z,a,b] of detail?fences:plotLines)
       if(here((x+a)/2,(z+b)/2,Math.abs(x-a)+Math.abs(z-b))) line([[x,z],[a,b]],fence,full?.8:.48);
+  }
+  // On a phone the whole parish fits at about 0.11 px/m. Draw the
+  // inhabited ribbon with one ink pass until actual outlines take over.
+  if(estate && !houses && here(-740,-100,1900)){
+    ctx.beginPath();
+    for(const [x,z,a,b] of villageLots){
+      if(Math.min(a,b)<4 || !here(x,z,14))continue;
+      const u=(centre.z-z)*scale,v=(x-centre.x)*scale;
+      ctx.rect(u-.82,v-.64,1.64,1.28);
+    }
+    ctx.fillStyle=ink;ctx.fill();
+  }
+  if(walking) for(const {lot:[x,z,w,d,a]} of fieldGardens){
+    if(!here(x,z,8))continue;
+    const c=Math.cos(a),s=Math.sin(a);
+    for(const u of [-.29*w,0,.29*w])
+      line([[x+c*u+s*d*.4,z+s*u-c*d*.4],[x+c*u-s*d*.4,z+s*u+c*d*.4]],hedge,Math.min(3,scale*.85));
   }
   if(street) for(const lot of houses?villageLots:churchLots) {
     const [x,z,a,b,angle=0]=lot;

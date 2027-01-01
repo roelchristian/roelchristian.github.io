@@ -1,3 +1,4 @@
+import {workerNames} from './villageWorkersPlan.js';
 import {loggiaStair} from './loggiaPlan.js';
 import {flowerApronZ} from './towerWalkPlan.js';
 // Appended after the existing viewpoints so saved route indices stay stable.
@@ -21,6 +22,8 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 // The garden transfers are on the outer drives. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
+  'upper-halt':'Upper Sarnów','lower-halt':'Lower Sarnów','millers-halt':'Mill hamlet',
+  'grooms-halt':'Grooms’ cottages','cottages-halt':'Farm cottages',
   'north-terrace':'North terrace halt','south-terrace':'South terrace halt',
   'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'South lawn halt','lake-halt':'Lake walk halt',
   'stable-halt':'Stable yard','household-halt':'Household court','lawn-halt':'South lawn',
@@ -42,6 +45,11 @@ export function gardenTransfer(target){
     case 'lower-lawns': case 'garden-cascade': return 'lake-halt';
   }
   switch(target.label){
+    case 'Upper Sarnów': return 'upper-halt';
+    case 'Lower Sarnów': return 'lower-halt';
+    case 'Mill hamlet': return 'millers-halt';
+    case 'Grooms’ cottages': return 'grooms-halt';
+    case 'Farm cottages': return 'cottages-halt';
     case 'Garden pump': case 'Orangery': case 'Palm house': case 'Winter galleries': case 'Peach house':
     case 'Tree nursery trials': case 'Gardener’s house': case 'Stokehouse': case 'Coal store': return 'glasshouse-halt';
     case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': case 'Marian grotto': return 'lake-halt';
@@ -59,6 +67,11 @@ export function gardenTransfer(target){
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
+  ...workerNames,
+  'Upper Sarnów':['Sarnów Górny','Ober-Sarnów'],
+  'Lower Sarnów':['Sarnów Dolny','Unter-Sarnów'],
+  'School gardens':['Ogrody szkolne','Schulgärten'],
+  'Carriers’ yard':['Podwórze furmanów','Fuhrmannshof'],
   'North terrace halt':['Przystanek przy tarasie północnym','Halt an der Nordterrasse'],
   'South terrace halt':['Przystanek przy tarasie południowym','Halt an der Südterrasse'],
   'Lake walk halt':['Przystanek przy promenadzie nad jeziorem','Halt an der Seepromenade'],

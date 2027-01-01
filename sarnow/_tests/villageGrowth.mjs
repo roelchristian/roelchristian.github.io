@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {growthHomes,growthLots,growthRoads,growthViews} from '../src/villageGrowthPlan.js';
+import {growthHomes,growthLots,growthRoads,growthViews,settlementViews} from '../src/villageGrowthPlan.js';
 import {buildVillageGrowth} from '../src/villageGrowth.js';
 import {views,canStand,wadeDepth} from '../src/estate.js';
 import {villageLots,roads} from '../src/grounds.js';
@@ -10,9 +10,10 @@ import {setMarketDay,marketMask} from '../src/market.js';
 import {civilDate} from '../src/seasons.js';
 
 test('village infill uses dry accessible frontages, indexed lots and mapped paths',()=>{
-  assert.equal(growthHomes.length,115);
+  assert.equal(growthHomes.length,210);
   assert.equal(growthViews.length,6);
-  for(const view of growthViews)assert(views.includes(view)&&canStand(view.x,view.z,true),view.label);
+  assert.equal(settlementViews.length,4);
+  for(const view of [...growthViews,...settlementViews])assert(views.includes(view)&&canStand(view.x,view.z,true),view.label);
   for(const lot of growthLots) assert(villageLots.includes(lot)&&!canStand(lot[0],lot[1]),lot.join());
   const failures=[];
   for(const route of growthRoads){

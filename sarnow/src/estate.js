@@ -1,3 +1,4 @@
+import {workerViews} from './villageWorkersPlan.js';
 import {lift} from './gradeField.js';
 import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
@@ -10,7 +11,7 @@ import {e2Plan} from './e2Plan.js';
 import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
 import {groundworks,onStage,stageY} from './longPond.js';
-import {growthViews} from './villageGrowthPlan.js';
+import {settlementViews,growthViews} from './villageGrowthPlan.js';
 import {porters} from './lodgePlan.js';
 import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
@@ -1057,3 +1058,9 @@ views.push(
   {label:'Open manège',slug:'open-manege',x:120,z:-355,yaw:-Math.PI/2,pitch:.06,aliases:'outdoor arena manege plac do jazdy Reitplatz'},
   {label:'North paddock',slug:'north-paddock',x:60,z:-355,yaw:-Math.PI/2,pitch:.05,aliases:'exercise paddocks grazing padok północny Nordkoppel'}
 );
+
+// Append destinations so saved journeys retain all older view indices.
+for(const v of [...settlementViews,...workerViews]){
+  v.slug??=v.label.normalize('NFD').replace(/[̀-ͯ’]/g,'').toLowerCase().replaceAll(' ','-');
+  views.push(v);
+}

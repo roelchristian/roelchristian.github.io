@@ -1,3 +1,5 @@
+import {settlementViews} from './villageGrowthPlan.js';
+import {millersHalt,millersLane,groomsHalt,groomsLane} from './villageWorkersPlan.js';
 import {lift} from './gradeField.js';
 import {courtOval} from './palaceThresholds.js';
 import {placeText} from './placeText.js';
@@ -12,13 +14,13 @@ import {millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,south
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
-import {coachTurn} from './approach.js';
+import {coachTurn,outerCart} from './approach.js';
 import {roadRoutes} from './roadRoutes.js';
-import {highRoad} from './villagePlan.js';
+import {highRoad,villageRoads} from './villagePlan.js';
 import {eastDrive,eastHalt,northEastDrive,northEastHalt,northWoodDrive,northWoodHalt} from './eastPark.js';
 import {officeLane,quartersLane} from './economyWorksPlan.js';
-import {valleyRoads} from './valleyPlan.js';
-import {farmExit} from './farmPlan.js';
+import {upperRoad,valleyRoads} from './valleyPlan.js';
+import {farmExit,farmRoads} from './farmPlan.js';
 import {lowerRoad,southRoad,pondDrive,pondLink} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
@@ -180,7 +182,20 @@ function gardenSpan(kind){
 // Reserve separate intervals for the eastern circuit and the three
 // agricultural transfers. Map previews never displace a parked coach.
 const eastBase=2**30,spacing=65536,localTrips=[];
-const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt','mill-halt','farm-court-halt'];
+// These destinations use the existing one-way palace transfer and return.
+const parishRides=['upper-halt','lower-halt','millers-halt','grooms-halt','cottages-halt'];
+// The two village stops sit on long survey chords, between road vertices.
+function toFrontage(line,label){
+  const {x,z}=settlementViews.find(v=>v.label===label);
+  const end=line.findIndex(([a,b],i)=>{
+    if(!i)return false;
+    const [u,v]=line[i-1];
+    return Math.hypot(x-u,z-v)+Math.hypot(a-x,b-z)-Math.hypot(a-u,b-v)<.001;
+  });
+  if(end<0)throw Error('Missing frontage for '+label);
+  return [...line.slice(0,end),[x,z]];
+}
+const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt','mill-halt','farm-court-halt',...parishRides];
 const grandBase=lakeBase+65536;
 let grandTrip;
 // Take the longer drives only on the grand circuit. The short outings
@@ -204,6 +219,31 @@ function easternSpan(kind){
       road=[...drive.slice(junction(drive,start)+1).reverse(),...meadowReturn()];
       forks=[start,eastDrive.at(-1)];
       halts=[eastHalt];
+    }else if(kind==='upper-halt'||kind==='millers-halt'){
+      // Leave the park over its own bridge. The mill carts turn off
+      // west of the forge, well before the road climbs into the orchards.
+      road=[...drive].reverse();
+      forks=[];
+      if(kind==='upper-halt'){
+        road.push(...highRoad.slice(1,9).reverse(),...toFrontage(upperRoad,'Upper Sarnów'));
+      }else{
+        const lane=villageRoads[14][0];
+        road.push(...highRoad.slice(1,9).reverse(),...lane.slice(0,junction(lane,millersLane[0])),
+          ...millersLane.slice(0,junction(millersLane,millersHalt)+1));
+        forks.push(lane[0],millersLane[0]);
+      }
+    }else if(kind==='lower-halt'){
+      road=[...drive.slice(17).reverse(),...coachTurn,...highRoad.slice(10,-1),...toFrontage(lowerRoad,'Lower Sarnów')];
+      forks=[];
+    }else if(kind==='grooms-halt'){
+      road=[...sweep,...farmRoute.slice(0,junction(farmRoute,groomsLane[0])),...groomsLane.slice(0,junction(groomsLane,groomsHalt)+1)];
+      forks=[orchardLink[0],cartRoad.at(-1),farmLane.at(-1),groomsLane[0]];
+    }else if(kind==='cottages-halt'){
+      const [lane]=farmRoads.find(([p])=>p[0][0]===-355 && p[0][1]===-420);
+      const gate=outerCart[junction(outerCart,[-190,-486])];
+      road=[...sweep,...farmRoute.slice(0,junction(farmRoute,gate)),...outerCart.slice(junction(outerCart,lane[0])+1,junction(outerCart,gate)+1).reverse(),
+        ...lane.slice(0,junction(lane,[-344,-558])+1)];
+      forks=[orchardLink[0],cartRoad.at(-1),farmLane.at(-1),lane[0]];
     }else if(kind==='mill-halt'){
       // Approach from the north drive. The public mill lane remains open
       // to the village without carrying grain carts through the park.
@@ -402,8 +442,9 @@ export function roadLoad(s,dir,ground) {
   // as walkers. Slow the lead pair before the first axle meets a deck.
   const brookDeck=x> -460 && x<3250 && z> -2350 && z<1460 &&
     hillBridges.some(([a,b])=>(x-a)**2+(z-b)**2<19**2);
-  const bridge=brookDeck||(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
-  const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||nahujStreet(x,z)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
+  const parishRide=s>=eastBase+branches.indexOf('upper-halt')*spacing-16;
+  const bridge=(parishRide&&(Math.hypot(x+638,z+156)<20 || Math.hypot(x+611,z+222)<20))||brookDeck||(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
+  const town=parishRide || (z< -350 && z> -1710 && x> -550 && x<85 && s<32000) || (x< -1350&&x> -1850&&z< -145&&z> -2130)||nahujStreet(x,z)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || (Math.abs(x)<41&&z>=-109&&z<0) || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
@@ -606,7 +647,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const parkButtons=['lake-halt','east','grand','stable-halt','household-halt','farm-court-halt','farm-halt','office-halt','workers-halt','mill-halt'].map(kind=>{
+  const parkButtons=['lake-halt','east','grand','stable-halt','household-halt','farm-court-halt','farm-halt','office-halt','workers-halt','mill-halt',...parishRides].map(kind=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(0,automatic,true,kind);
     return {b,kind};

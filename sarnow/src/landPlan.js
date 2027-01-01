@@ -38,7 +38,15 @@ export const ridgeWoods=[
    [953,-438],[981,-395],[976,-341],[938,-373],[895,-358],[857,-427],
    [804,-459],[766,-414],[708,-423],[680,-402],[651,-434],[597,-371]]
 ];
-export const woods=[...valleyWoods,...ridgeWoods];
+// The upper hamlet reclaimed a tongue of the old western forest. Retain
+// valleyWoods for the original sowing sequence and cut only this tongue.
+export const upperClearing=[[-1510,940],[-1592,1120],[-1714,1416],
+  [-1657,1538],[-1493,1562],[-1265,1392],[-1050,1336],[-889,1320],
+  [-1030,910],[-1210,815]];
+export const woods=[[
+  ...valleyWoods[0].slice(0,2),...upperClearing.slice(0,8),
+  ...valleyWoods[0].slice(6)
+],...valleyWoods.slice(1),...ridgeWoods];
 
 // Gradient of the long strips within each arable parcel.
 const slopes=[0.31,-0.37,-0.5,0.12,-0.31,0.32,-0.24,-0.52,0.35,-0.25,0.28,-0.36,-0.33,-0.51,0.21];
@@ -67,7 +75,18 @@ export const ridgeFields=[
   [[1312,192],[1356,163],[1388,89],[1403,106],[1431,210],[1403,224],[1363,213],[1310,204]],
   [[689,278],[757,267],[826,283],[901,298],[953,315],[946,362],[847,344],[807,350],[742,365]]
 ];
-export const fields=valleyFields;
+// Headlands on the upper clearing, above the school and beside the
+// lower bank. Leave the eroded gullies and their hay meadows intact.
+// Append independently of valleyFields so planting beside the other
+// parcels and the distant silhouette retain their old random stream.
+export const fields=[...valleyFields,
+  [[-1252,981],[-1476,968],[-1584,1149],[-1682,1408],[-1578,1397],[-1446,1246],[-1289,1082]],
+  [[-1062,997],[-1110,1070],[-1216,1186],[-1310,1319],[-1144,1242]],
+  [[-1260,844],[-1306,692],[-1203,370],[-1207,635],[-1174,800]],
+  [[-1125,-272],[-1214,-278],[-1121,-448],[-1014,-551],[-896,-519],[-812,-395],[-949,-419]],
+  [[-173,-1195],[-113,-1124],[-154,-982],[-220,-864],[-265,-899],[-217,-1061]]
+];
+slopes.push(.35,-.28,-.44,.24,-.49);
 
 export const hayParcels=[
   '-2150,1050 -1480,629 -966,529 -715,561 -1176,779 -1490,1040 -2120,1552',
@@ -145,7 +164,7 @@ export function cropStrips(rng=randomStream(189501)) {
   const plots=[];
   // Village families cultivate several scattered holdings. Subdivide the
   // old allotments with an independent seed so the estate harvest stays put.
-  const village=new Set([1,2,3,4,5,11]);
+  const village=new Set([1,2,3,4,5,11,15,16,17,18,19]);
   const small=[['rye','#bcac65'],['oats','#b1a258'],['barley','#b49d55'],
     ['potatoes','#798845'],['flax','#84985b'],['clover','#738d50'],
     ['cabbages','#748b62'],['buckwheat','#a68a55'],['beans','#809755']];
@@ -161,8 +180,9 @@ export function cropStrips(rng=randomStream(189501)) {
     const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
     const strips=[],split=randomStream(188503+i),tenure=village.has(i)?'village':'estate';
     for(let a=Math.min(...xx);a<x1;) {
-      const w=32+Math.floor(40*rng());
-      const colour=crops[Math.floor(rng()*crops.length)];
+      const rotation=i<valleyFields.length?rng:split;
+      const w=32+Math.floor(40*rotation());
+      const colour=crops[Math.floor(rotation()*crops.length)];
       if(tenure==='estate') strips.push({a,w,colour,baulk:2.4,
         crop:['oats','clover','rye','potatoes','wheat','barley','fodder'][crops.indexOf(colour)]});
       else {

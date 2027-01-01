@@ -8,7 +8,8 @@ import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
 
 const walnut=0x694637,oak=0xa47447,iron=0x443e38,linen=0xf0dfba;
-const signs={grain:'SKŁAD ZIARNA',cloth:'PŁÓTNO',tailor:'KRAWIEC',cobbler:'SZEWC',
+const signs={carrier:'FURMANKI',fodder:'PASZA',smithy:'KUŹNIA',tavern:'WYSZYNK',
+  linen:'PŁÓTNO',wright:'KOŁODZIEJ',oats:'OWIES',grain:'SKŁAD ZIARNA',cloth:'PŁÓTNO',tailor:'KRAWIEC',cobbler:'SZEWC',
   baker:'PIEKARNIA',saddler:'RYMARZ',butcher:'JATKA',stoves:'ZDUN',poorhouse:'PRZYTUŁEK',
   cooper:'BEDNARZ',carpenter:'STOLARZ',wheelwright:'KOŁODZIEJ'};
 
@@ -18,7 +19,7 @@ function wares({p,block},v,use) {
   surface(52);
   for(const s of [-1,1]) block(3+s*.92,-1.6,v,.11,2.27,.79,walnut);
   block(3,.66,v,2.18,.09,.94,oak);
-  if(use==='cloth'||use==='weaver'||use==='tailor'){
+  if(use==='cloth'||use==='linen'||use==='weaver'||use==='tailor'){
     for(const [i,col] of [0x7e4442,linen,0x4c596d,0xb79964].entries()){
       const u=2.28+i*.48;
       block(u,.75,v,.44,.11,.87,col);
@@ -26,13 +27,18 @@ function wares({p,block},v,use) {
     }
   } else if(use==='carpenter'||use==='stoves') {
     for(let i=0;i<4;i++) block(3,.75+.108*i,v,use==='stoves'?.8:2.2,.095,.54,use==='stoves'?0x51704e:0xba8e59);
-  } else if(use==='wheelwright'||use==='saddler') {
+  } else if(use==='wright'||use==='carrier'||use==='wheelwright'||use==='saddler') {
     const at=(theta,r)=>p(3+r*Math.cos(theta),1.46+r*Math.sin(theta),v);
     for(let j=0;j<16;j++){
       const a=j*Math.PI/8,b=a+Math.PI/8;
       quad(at(a,.71),at(b,.71),at(b,.60),at(a,.60),use==='wheelwright'?oak:walnut);
-      if(use==='wheelwright'&&j%2===0)quad(at(a,.03),at(a+.46,.075),at(a+.04,.61),at(a-.04,.61),walnut);
+      if(use!=='saddler'&&j%2===0)quad(at(a,.03),at(a+.46,.075),at(a+.04,.61),at(a-.04,.61),walnut);
     }
+  } else if(use==='smithy'){
+    block(3,.75,v,.5,.46,.26,iron);
+    block(3,1.21,v,1.02,.13,.31,iron);
+    block(2.31,.87,v,.09,.68,.09,oak);
+    block(2.31,1.48,v,.32,.13,.13,iron);
   } else if(use==='butcher') {
     ring(...p(3,.75,v),.39,.2,.38,oak,9);
     block(3,.95,v,.44,.17,.048,iron);
@@ -50,9 +56,9 @@ function wares({p,block},v,use) {
   surface(0);
 }
 
-function house({lot:[x,z,w,d,a],use},i) {
+export function house({lot:[x,z,w,d,a],use,lowerValley},i) {
   const random=randomStream(88539+i*91);
-  const shop=!!use&&!['prayer','poorhouse','parish','cantor','midwife'].includes(use);
+  const shop=!!use&&!['prayer','poorhouse','parish','cantor','midwife','teacher','orchardist'].includes(use);
   const two=use==='prayer'||use==='grain',poor=!use&&w<9.4,clap=poor||(!use&&random()<.17);
   const h=two?5.45:use==='poorhouse'?3.24:shop?3.02:poor?2.26:2.48+random()*.36;
   const r=d/2,m=frame(x,0,z,a);
@@ -82,8 +88,7 @@ function house({lot:[x,z,w,d,a],use},i) {
       surface(56,roomAt(p(u,b,side*r),use==='prayer'?.23:.39));
       flat(u,b+.09,.99,1.13,0x435354,.065,side);
       surface(52);
-      flat(u,b+.09,.057,1.13,walnut,.078,side);
-      flat(u,b+.78,.99,.055,walnut,.079,side);
+      if(b>3||Math.abs(u)===2.1){flat(u,b+.09,.057,1.13,walnut,.078,side);flat(u,b+.78,.99,.055,walnut,.079,side);}
     };
     window(s*w*.29,.73,1);
     window(s*w*.19,.74,-1);
@@ -95,9 +100,10 @@ function house({lot:[x,z,w,d,a],use},i) {
     if(w>14)window(s*2.1,.73,1);
   }
   if(two) block(0,2.78,0,w+.3,.16,d+.32,linen);
-  const thatch=!shop&&!two&&use!=='poorhouse'&&i%4!==2;
+  const tiled=lowerValley&&(i%4===1||shop);
+  const thatch=!tiled&&!shop&&!two&&use!=='poorhouse'&&i%4!==2;
   const pitch=thatch?d*.398:d*.32;
-  const colour=tint(thatch?0x99805b:two?0x914d3b:i%7===2?0x656968:0x685347,.82+.23*random());
+  const colour=tint(thatch?0x99805b:two||tiled?0x914d3b:i%7===2?0x656968:0x685347,.82+.23*random());
   roof(0,h,0,w+1.12,d+1.31,pitch,w-(thatch?d*.67:1.7),.23,colour,false,thatch?54:42);
   const chimney=(i%2?1:-1)*w*.164;
   surface(51);
@@ -133,6 +139,11 @@ function house({lot:[x,z,w,d,a],use},i) {
     flat(.39,.9,.074,.26,iron,.098);
     if(clap)for(let j=.18;j<h-.3;j+=.22)for(const s of [-1,1])flat(0,j,w,.024,walnut,.015,s);
     for(const s of [-1,1]){
+      for(const side of [-1,1]){
+        const u=s*w*(side===1?.29:.19),b=side===1?.73:.74;
+        flat(u,b+.09,.057,1.13,walnut,.078,side);
+        flat(u,b+.78,.99,.055,walnut,.079,side);
+      }
       block(s*w*.29,.66,r+.09,1.34,.095,.32,walnut);
       if(!poor)for(const j of [-1,1])for(const b of [.89,1.84])flat(s*w*.29+j*.84,b,.47,.07,walnut,.059);
       if(!clap)flat(s*w*.25,.005,w*.5,.12+.04*(i%4),tint(walls,.8),.019);
@@ -162,6 +173,16 @@ function house({lot:[x,z,w,d,a],use},i) {
     if(use==='prayer'||use==='grain'||use==='cloth'){
       // A narrow case on the right jamb, entirely domestic in scale.
       flat(.596,1.54,.054,.22,0xc6ac73,.098);
+    }
+    // Rows of peas on the teacher’s demonstration plot, with split hazel stakes.
+    if(use==='teacher'){
+      const u=w*.3;
+      for(let j=0;j<5;j++){
+        const v=r+.66+j*.39,ht=ground(left*u,v)-y;
+        block(left*u,ht,v,.045,1.04,.045,oak);
+        for(let k=1;k<=3;k++)quad(bed(u,v,.2*k),bed(u+.16,v,.2*k+.08),
+          bed(u+.06,v+.05,.2*k+.21),bed(u,v+.05,.2*k+.12),0x617936);
+      }
     }
     if(use==='midwife'||use==='cantor'||use==='parish'){
       for(let j=0;j<4;j++)ring(...p(-w*.29-.42+j*.27,.76,r+.13),.092,.17,.126,0xa96542,7);

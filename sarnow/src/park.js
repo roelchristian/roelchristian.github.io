@@ -1,3 +1,6 @@
+import {workerLots} from './villageWorkersPlan.js';
+import {buildVillageWorkers} from './villageWorkers.js';
+import {buildVillageFields} from './villageFields.js';
 import {breakfast} from './playLawn.js';
 import {buildTerraces} from './terraceGarden.js';
 import {buildBosquets,buildTowerWalks} from './bosquets.js';
@@ -526,7 +529,7 @@ function woodland() {
       }
     }
   }
-  for(const [x,z,w,d] of [...growthLots,...worksLots]) {
+  for(const [x,z,w,d] of [...growthLots,...workerLots,...worksLots]) {
     const r=Math.ceil(Math.hypot(w,d)/2+2);
     for(let i=-r;i<=r;i++) for(let j=-r;j<=r;j++)
       if(i*i+j*j<=r*r) occupied.add(key(x+i,z+j));
@@ -786,9 +789,9 @@ export function* parkSteps() {
   buildHouses(villageTree,terrain); buildCivic(villageTree,terrain,frame);
   buildIsland(terrain);
   yield 57;
-  buildVillageGrowth(); buildEconomyWorks();
+  buildVillageGrowth(); buildVillageWorkers(); buildEconomyWorks();
   yield 58;
-  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); yield 59;
+  buildVillageEdges(villageTree); buildOutfarms(villageTree); buildValleyLand(); buildVillageFields(); yield 59;
   buildLowerValley(); yield 60;
   buildLisznia(); yield 61;
   buildTown(); yield 63;
