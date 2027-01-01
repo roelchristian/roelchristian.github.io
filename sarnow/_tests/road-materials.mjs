@@ -47,7 +47,8 @@ import {privateWalks,coalLane,seeBranch,stableApproach} from '../src/grounds.js'
 import {pleasureRoads,passingBays} from '../src/parkroads.js';
 import {parkSurface,parkVehicle,parkCode} from '../src/parkSurface.js';
 assert.ok(seeBranch.includes(coalLane[0]));
-assert.ok(roads[0][0].includes(stableApproach[0]));
+import {eastDrive} from '../src/eastPark.js';
+assert.ok(eastDrive.includes(stableApproach[0]));
 assert.ok(Math.hypot(...stableApproach[0].map((a,i)=>a-limeDrive.at(-1)[i]))>25);
 for(const line of [...privateWalks,lakePromenade,...passingBays]) assert.equal(parkVehicle(line),false);
 for(const line of [...pleasureRoads,stableApproach,limeDrive,coalLane]) assert.equal(parkVehicle(line),true);

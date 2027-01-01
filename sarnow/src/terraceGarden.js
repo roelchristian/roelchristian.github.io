@@ -14,10 +14,10 @@ function urn(x,z,h){
   const y=h-lift(x,z);
   surface(16);
   box(x,y-.32,z,.76,1.31,.76,stone);box(x,y+.99,z,.92,.13,.92,cream);
-  ring(x,y+1.12,z,.27,.26,.17,shade,8);
-  ring(x,y+1.38,z,.21,.46,.49,cream,10);
-  ring(x,y+1.84,z,.52,.08,.52,shade,10);
-  ring(x,y+1.92,z,.46,.15,.21,bronze,10);
+  ring(x,y+1.12,z,.27,.26,.17,shade,6,1,false);
+  ring(x,y+1.38,z,.21,.46,.49,cream,7,1,false);
+  ring(x,y+1.84,z,.52,.08,.52,shade,7,1,false);
+  ring(x,y+1.92,z,.46,.15,.21,bronze,7);
   register([x,y+1.6,z],1.15,()=>{
     surface(16);
     for(const s of [-1,1])ring(x+s*.47,y+1.63,z,.086,.34,.07,bronze,6);
@@ -37,7 +37,9 @@ function ledge(l,r,z,h){
     }
     for(let j=0;j<4;j++){
       const x=a+(b-a)*(j+.5)/4;
-      ring(x,h+.16-lift(x,z),z,.115,.68,.091,stone,5,1,false);
+      const y=h+.16-lift(x,z);
+      for(const [u,v] of [[.115,0],[0,.115]])
+        quad([x-u,y,z-v],[x+u,y,z+v],[x+.8*u,y+.68,z+.8*v],[x-.8*u,y+.68,z-.8*v],stone);
     }
     if(i%6===0)urn(a,z,h);
   }
@@ -52,16 +54,36 @@ function stair(f,l,r){
       quad(p(x,a),p(u,a),p(u,b),p(x,b),i%2?cream:0xdecfb2);
       if(step)quad(p(x,b),p(u,b),p(u,b,-.17),p(x,b,-.17),shade);
     }
+  }
+  // The cheek walls and coping follow each uninterrupted pitch. Sample
+  // the terrain regularly without burying two closed solids per tread.
+  function cheek(a,b,h,k){
+    const spans=Math.ceil((b-a)/2);
     for(const x of [l,r]){
-      const y=h-lift(x,(a+b)/2);
-      box(x,y-.4,(a+b)/2,.54,.92,b-a+.01,stone);
-      box(x,y+.52,(a+b)/2,.65,.095,b-a+.015,cream);
+      const p=(i,d,y)=>point(x+d,a+(b-a)*i/spans,h+(k-h)*i/spans+y);
+      for(let i=0;i<spans;i++){
+        for(const s of [-1,1]){
+          const w=.27*s,v=.325*s;
+          quad(p(i,w,-.4),p(i+1,w,-.4),p(i+1,w,.52),p(i,w,.52),stone);
+          quad(p(i,v,.52),p(i+1,v,.52),p(i+1,v,.615),p(i,v,.615),cream);
+        }
+        quad(p(i,-.325,.615),p(i,.325,.615),p(i+1,.325,.615),p(i+1,-.325,.615),cream);
+      }
+      for(const i of [0,spans])if(i===0?a===f.top:Math.abs(b-f.foot)<.001){
+        quad(p(i,-.27,-.4),p(i,.27,-.4),p(i,.27,.52),p(i,-.27,.52),stone);
+        quad(p(i,-.325,.52),p(i,.325,.52),p(i,.325,.615),p(i,-.325,.615),cream);
+      }
     }
   }
   surface(16);
   let z=f.top,k=0;
   for(const [offset,n] of f.intervals){
-    if(z<f.top+offset-.01)course(z,f.top+offset,f.level-.15*k,false);
+    const h=f.level-.15*k;
+    if(z<f.top+offset-.01){
+      course(z,f.top+offset,h,false);
+      cheek(z,f.top+offset,h,h);
+    }
+    cheek(f.top+offset,f.top+offset+.4*n,h,h-.15*n);
     z=f.top+offset;
     for(let i=0;i<n;i++,k++,z+=.4)course(z,z+.4,f.level-.15*k,true);
   }
@@ -115,7 +137,7 @@ function sideBasin({x,z,level}){
     ()=>jet(x,z,level+.064));
 }
 function jet(x,z,y){
-  const n=48,r=sideRadius;
+  const n=36,r=sideRadius;
   const at=(i,d,h)=>[x+d*cos(i*TAU/n),y+h,z+d*sin(i*TAU/n)];
   const profile=[[sideApron,.009],[r-.04,.024,stone],[r-.04,.09,shade],
     [r-.13,.13,stone],[r-.13,.32,stone],[r,.36,shade],[r,.43,stone],
@@ -124,7 +146,7 @@ function jet(x,z,y){
   for(let i=0;i<n;i++){
     for(let j=1;j<profile.length;j++){
       const [a,h]=profile[j-1],[b,k,c]=profile[j];
-      const joint=i%2===0?.032:0;
+      const joint=i%2===0&&(j===1||j===8)?.024:0;
       const tone=.97+.035*sin(Math.floor(i/2)*17);
       if(joint)quad(at(i,a,h),at(i+joint,a,h),at(i+joint,b,k),at(i,b,k),0x948775);
       quad(at(i+joint,a,h),at(i+1,a,h),at(i+1,b,k),at(i+joint,b,k),tint(c,tone));
@@ -139,7 +161,7 @@ function jet(x,z,y){
   ring(x,y+1.72,z,.034,.18,.079,0xd4ece6,10);
   // Break up the crown into thin falling strands and a ring of foam.
   for(let i=0;i<12;i++){
-    const a=i*4,reach=.38+.16*sin(i*13),width=.14+.045*cos(i*7);
+    const a=i*n/12,reach=.38+.16*sin(i*13),width=.14+.045*cos(i*7);
     const edge=(t,s)=>at(a+s*width, .055+reach*t,1.897-1.60*t*t);
     for(let j=0;j<6;j++){
       const t=j/6,u=(j+1)/6;
@@ -163,8 +185,12 @@ function ribbon(x,z,h){
       return point(u+11*(t-.5),z+.68*k*Math.sin(t*Math.PI),h+y);
     };
     for(let i=0;i<16;i++){
-      const band=(a,b,y,v,c)=>quad(section(i,a,y),section(i+1,a,y),
-        section(i+1,b,v),section(i,b,v),c);
+      const band=(a,b,y,v,c)=>{
+        // The flat strips taper to a single vertex at either tip.
+        const p=section(i,a,y),q=section(i+1,a,y),r=section(i+1,b,v),s=section(i,b,v);
+        if(y!==v||i!==15)tri(p,q,r,c);
+        if(y!==v||i!==0)tri(p,r,s,c);
+      };
       surface(5);
       band(-1.09,1.09,.145,.145,0xdfcdaa);
       surface(36);

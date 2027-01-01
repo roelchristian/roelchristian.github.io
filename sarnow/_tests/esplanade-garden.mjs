@@ -8,7 +8,7 @@ import {matches} from '../src/map.js';
 import {planRoute} from '../src/mapRoutes.js';
 
 const near=(a,b)=>assert(Math.abs(a-b)<1e-5,a+' vs '+b);
-for(const [top,end,level] of [[24,96,26.3],[112,154,21.5],[174,204,15.5]]){
+for(const [top,end,level] of [[24,110,26.3],[126,154,21.5],[174,204,15.5]]){
   for(let z=top;z<=end;z+=2)for(let x=-40;x<=40;x+=4)
     near(terrain(x,z)+lift(x,z),level);
 }
@@ -25,16 +25,16 @@ for(const f of flights){
     }
   }
 }
-for(let i=0;i<=136;i++){
-  const x=67+i*.1;
-  near(ground(x,125)+lift(x,125),21.565+5.26*i/136);
-  assert(canStand(x,125)&&!canStand(x,125,true));
+for(const [flight,start] of [146,156.8,166,175.5].entries())for(let i=0;i<=50;i++){
+  const x=-start-i*.1;
+  near(ground(x,99.5)+lift(x,99.5),26.39-1.5795*(flight+i/50));
+  assert(canStand(x,99.5)&&!canStand(x,99.5,true));
 }
-for(const p of [[0,133],[0,166],[30,102],[30,166],[62,72],[-62,72]])assert(!canStand(...p));
-for(const {p} of beds){
+for(const p of [[0,54],[0,166],[30,118],[30,166],[34,140],[-34,140]])assert(!canStand(...p));
+for(const {p,kind} of beds){
   assert.deepEqual(p[0],p.at(-1));
   const [x,z]=p.reduce(([a,b],[u,v])=>[a+u/p.length,b+v/p.length],[0,0]);
-  assert(terraceBlocked(x,z)&&terraceBlocked(-x,z));
+  for(const side of [-1,1])assert.equal(terraceBlocked(side*x,z),kind!=='green');
 }
 for(const [line] of terracePaths)for(let i=1;i<line.length;i++){
   const [x,z]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(x-u,z-v)*2);
@@ -50,6 +50,6 @@ assert(data.count>0&&data.count/3<50000);
 for(let i=0;i<data.count;i++){
   const k=i*20;
   assert(Number.isFinite(data.xyz[i*5]+data.xyz[i*5+1]+data.xyz[i*5+2]));
-  assert(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14]);
+  assert(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14],String(data.xyz.slice(i*5,i*5+3)));
 }
-console.log('Three terraces, seven main flights, chapel stair, pool, cascade and garden walks passed.',data.count/3,'triangles');
+console.log('Three terraces, eleven main flights, lime walk, pools, grass steps and garden walks passed.',data.count/3,'triangles');

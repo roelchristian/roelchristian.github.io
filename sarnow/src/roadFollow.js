@@ -74,7 +74,7 @@ function bendSpeed({route,segment,position,dir}) {
     if(paceAtJoin) limit=Math.min(limit,Math.sqrt(paceAtJoin**2+9.6*Math.max(0,distance-3.5)));
     if(cosine<.88) {
       const radius=Math.min(3.6,route.radius*1.5)*Math.sqrt((1+cosine)/(1-cosine));
-      const pace=Math.max(2.4,Math.sqrt(lateralLimit*Math.max(0,radius)));
+      const pace=Math.max(2.4,Math.sqrt(4.4*Math.max(0,radius)));
       limit=Math.min(limit,Math.sqrt(pace*pace+9.6*Math.max(0,distance-3.5)));
     }
     segment=next;
