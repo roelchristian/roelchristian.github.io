@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {ground,canStand} from '../src/estate.js';
 import {palaceStep} from '../src/palaceAccess.js';
-import {palaceFloor} from '../src/palaceThresholds.js';
+import {palaceFloor,pavilionEnd} from '../src/palaceThresholds.js';
 import {storey} from '../src/palaceStairs.js';
 import {loggiaStair,upperLoggia,ionicBays} from '../src/loggiaPlan.js';
 import {buildLoggias} from '../src/palaceLoggias.js';
@@ -39,11 +39,19 @@ for(const sign of [-1,1]){
     assert(dir*(c.z-z)>14.45,'Blocked on flight '+[sign,dir,c.x,c.z]);
   }
 }
+const outerTurn=Math.min(...northPaths[0][0].map(([x])=>x));
+assert.equal(outerTurn,-pavilionEnd-3);
+for(let z=-17;z<=1;z+=.25){
+  assert(ground(-pavilionEnd,z)>palaceFloor-3,'Exposed music room foundations');
+  assert.equal(ground(outerTurn,z),20.72);
+}
 for(const [line] of northPaths)for(let i=1;i<line.length;i++){
   const [a,b]=line[i-1],[c,d]=line[i],n=Math.ceil(10*Math.hypot(c-a,d-b));
   for(let j=0;j<=n;j++){
     const x=a+(c-a)*j/n,z=b+(d-b)*j/n;
     assert(canStand(x,z),'Blocked private walk '+[x,z]);
+    if(j && Math.min(a,c)===outerTurn)
+      assert(Math.abs(ground(x,z)-ground(x-(c-a)/n,z-(d-b)/n))<.013,'Uneven pavilion walk '+[x,z]);
   }
 }
 let count;

@@ -1,3 +1,4 @@
+import {roseAxis} from './roseWalk.js';
 // The screen follows the chancel and the chaplain's path. Keep the west
 // door and belfry open from the south wicket, and the lime seat in sun.
 import {terrain,trees} from './estate.js';
@@ -16,7 +17,7 @@ export const chapelGrove=[
   [113,103,6,'pear'],[119,105,7,'apple'],[124,102,6,'apple'],[131,105,8,'pear'],
   [112,112,7,'apple'],[118,111,6,'pear'],[125,111,7,'apple'],[132,113,6,'apple'],
   [114,119,7,'pear'],[120,118,6,'apple'],[124.5,119,7,'pear'],[132,120,6,'apple'],
-  [99,131,10,'hornbeam'],[98,144,9,'hornbeam'],[93,140,9,'hornbeam'],
+  [99,131,10,'hornbeam'],[98,144,9,'hornbeam'],[95,140,9,'hornbeam'],
   [74,159,11,'lime']
 ];
 
@@ -26,7 +27,7 @@ function chapelMargins(){
   const {cos,sin}=Math,rand=randomStream(187718);
   // Cool leaf mould beneath the limes. Let the outer clay meet the grass
   // irregularly, with a low colony of lily of the valley at each edge.
-  for(const [x,z] of [[97,130],[98,144],[93,144],[95,157]]){
+  for(const [x,z] of [[97,130],[98,144],[95,144],[95,157]]){
     const y=terrain(x,z);
     surface(36);
     const edge=i=>{
@@ -55,7 +56,7 @@ function chapelMargins(){
   // turns off for the sacristy. End before the threshold.
   surface(36);
   for(let j=0;j<25;j++){
-    const z=131.1+rand()*3.2,x=76.25+.28*(rand()-.5);
+    const z=131.1+rand()*3.2,x=roseAxis-5.75+.28*(rand()-.5);
     const p=(u,v)=>[x+u,terrain(x+u,z+v)+.021,z+v];
     tri(p(-.047,0),p(.069,.005),p(.036,.133),0xa28e75,0xb8a387,0xb09d80);
   }
@@ -76,8 +77,8 @@ export function buildPrivateGarden(){
   }
   for(const [x,z,u,v,n] of [
     [88,17,90,19,3],[98,15,106,17,5],
-    [96,126,97,138,6],[96,31,96,43,5],
-    [96,61,97,76,6],[110,100,110,113,4],
+    [96,126,97,138,6],[98,31,98,43,5],
+    [98,61,99,76,6],[110,100,110,113,4],
     [94,142,94,146,3],[126,122,130,123,3]
   ]) {
     for(let i=0;i<n;i++) {
@@ -102,10 +103,10 @@ export function buildPrivateGarden(){
 
 // A break in the low parapet leaves the western path and the prospect open.
 function chapelTerrace(){
-  const stone=0xd8c7aa, cap=0xe5d7bc, y=terrain(82,150);
+  const stone=0xd8c7aa, cap=0xe5d7bc, y=terrain(roseAxis,150);
   surface(16);
   for(const side of [-1,1]){
-    const x=82+side*3.86;
+    const x=roseAxis+side*3.86;
     for(const z of [148.75,150.25,151.75,153.25])
       box(x,y-.085,z,4.64,.112,1.49,stone);
     box(x,y-.06,153.8,4.63,.61,.32,stone);
@@ -119,9 +120,9 @@ function chapelTerrace(){
     }
   }
   // Second bench opposite the old lime seat, both clear of the door.
-  box(87,y+.416,151,.64,.10,2.8,cap);
-  for(const z of [150,152])box(87,y-.06,z,.43,.48,.42,stone);
-  for(const z of [150,151,152])trees.push([87,z,.48,'fixture']);
+  box(roseAxis+5,y+.416,151,.64,.10,2.8,cap);
+  for(const z of [150,152])box(roseAxis+5,y-.06,z,.43,.48,.42,stone);
+  for(const z of [150,151,152])trees.push([roseAxis+5,z,.48,'fixture']);
   surface(0);
 }
 
@@ -130,7 +131,7 @@ function chapelTerrace(){
 function outerRosary(){
   const rand=randomStream(170688);
   const point=(t,r,h)=>{
-    const x=82+8*r*Math.cos(t),z=104+15*r*Math.sin(t);
+    const x=roseAxis+8*r*Math.cos(t),z=104+15*r*Math.sin(t);
     return [x,terrain(x,z)+h,z];
   };
   for(const s of [0,Math.PI])for(let j=0;j<26;j++){

@@ -10,7 +10,7 @@ import {buildPalaceLandscape} from '../src/palace-landscape.js';
 import {canStand,ground} from '../src/estate.js';
 import {frame,finial} from '../src/buildings.js';
 import {buildRoseWall,wicketAngles,firstLeaf} from '../src/roseWall.js';
-import {roseSeats} from '../src/roseWalk.js';
+import {roseSeats,roseAxis,roseLeft,roseRight,roseGate,roseEnd} from '../src/roseWalk.js';
 import {roses,wickets,wicketLeaves} from '../src/grounds.js';
 import {eyeHeight,travel} from '../src/travel.js';
 import {batches,TAU,localMesh,randomStream} from '../src/mesh.js';
@@ -133,13 +133,13 @@ for(const [i,{x,z,u,v}] of wickets.entries()) {
 for(const {x,z,dx,dz,swing,span} of wicketLeaves) {
   const u=x-dz*swing*span*.77,v=z+dx*swing*span*.77;
   assert.ok(!canStand(u,v),'Open leaf must be solid');
-  assert.ok(u>70 && u<94 && v>34 && v<80,'Gate should open inwards');
+  assert.ok(u>roseLeft && u<roseRight && v>roseGate && v<roseEnd,'Gate should open inwards');
 }
 
 for(const [x,z] of roses) assert.ok(!canStand(x,z));
 for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
-  assert.ok(canStand(82,z) && canStand(82,z,true));
+  assert.ok(canStand(roseAxis,z) && canStand(roseAxis,z,true));
 }
 for(const s of [-1,1]) for(const z of [-33,-41,-49,-57,-69,-77,-85]) assert.ok(!canStand(s*45,z));
 assert(canStand(0,-60) && canStand(0,-60,true));

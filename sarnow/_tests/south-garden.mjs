@@ -15,12 +15,14 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
   console.log('Chapel grove and south gardens',data.count/3,'triangles');
   localMesh(buildRoseGarden);
   assert.equal(family.x,roseAxis);
+  assert.equal(chapelDoors[0].x,roseAxis);
+  for(const label of ['Rose garden','Chapel'])assert.equal(views.find(v=>v.label===label).x,roseAxis);
   for(const [x,z] of [...chapel,...porch,...sacristy])assert.equal(terrain(x,z),21.8);
   for(const [x,z] of rectory)assert.equal(terrain(x,z),20.62);
   for(let z=24;z<131;z+=.2)assert(canStand(roseAxis,z),'Rose axis '+z);
   for(const {x,z,sign} of chapelDoors)assert(canStand(x,z+sign*1.6));
-  for(const [x,z] of [[82,140],[122,136],[77,151],[87,151],[110,24.3]])assert(!canStand(x,z));
-  for(const [x,z] of [[82,125],[82,148.6],[76.25,134.5],[122,143.5],[122,128.5],[82,80],[49,83],[53,25],[105,83],[116,152]]){
+  for(const [x,z] of [[84,140],[122,136],[79,151],[89,151],[110,24.3]])assert(!canStand(x,z));
+  for(const [x,z] of [[84,125],[84,148.6],[78.25,134.5],[122,143.5],[122,128.5],[84,80],[49,83],[53,25],[105,83],[116,152]]){
     const [line]=roads.find(([[[u,v]]])=>u===x&&v===z);
     for(let i=1;i<line.length;i++){
       const [a,b]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-a,v-b)*3);

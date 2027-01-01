@@ -73,7 +73,7 @@ import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as 
 import {churchLots,churchRoads,funeralView,funeralLot} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
-import {roseCorners,roseSeats} from './roseWalk.js';
+import {roseAxis,roseLeft,roseRight,roseGate,roseEnd,roseCross,roseCorners,roseSeats} from './roseWalk.js';
 import {parterreOutline,parterreScroll,urnCentres,frontageBeds} from './garden-detail.js';
 import {gardenBeds} from './esplanadeGarden.js';
 import {fountainRadius,apronRadius} from './fountain.js';
@@ -157,7 +157,7 @@ const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
 // Cache their cut edges instead of generating fresh arcs while panning.
 const outerRosary=[-1,1].map(side=>[1,.84].flatMap(r=>Array.from({length:21},(_,i)=>{
   const t=(r===1?i-10:10-i)*.127;
-  return [82+side*8*r*Math.cos(t),104+15*r*Math.sin(t)];
+  return [roseAxis+side*8*r*Math.cos(t),104+15*r*Math.sin(t)];
 })));
 const promenadeBeds=[54,65].flatMap(x=>[36,62].map(start=>
   [-1,1].flatMap(side=>Array.from({length:9},(_,i)=>{
@@ -167,7 +167,7 @@ const promenadeBeds=[54,65].flatMap(x=>[36,62].map(start=>
   }))));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
 const sites={'Dniester fountain':[-19,-60],'Stryj fountain':[19,-60],'Breakfast garden':breakfast.slice(0,2),'Carpet bed':carpet.slice(0,2),'Garden pump':[-237.74,19.11],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
-  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[82,148],Rectory:[122,136],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[114,23],'Rose garden':[82,57],Granary:[16,-278]};
+  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[roseAxis,148],Rectory:[122,136],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[114,23],'Rose garden':[roseAxis,roseCross],Granary:[16,-278]};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
 const positions=views.map(v=>sites[v.label]||v.lot?.slice(0,2)||[v.x,v.z]);
@@ -289,8 +289,8 @@ export function areaTitle({x,z},span,index) {
   if(span<=360) {
     if(Math.hypot(x+139,z-176)<48) return 'Lake house';
     if(Math.hypot(x-153,z+115)<60) return 'Stable yard';
-    if(Math.hypot(x-82,z-148)<21) return 'Chapel';
-    if(x>=70 && x<=94 && z>=34 && z<=80) return 'Rose garden';
+    if(Math.hypot(x-roseAxis,z-148)<21) return 'Chapel';
+    if(x>=roseLeft && x<=roseRight && z>=roseGate && z<=roseEnd) return 'Rose garden';
     if(x>=113.6 && x<=130.4 && z>=126 && z<=146) return 'Rectory';
   }
   if(x> -380 && x< -196 && z> -250 && z<185) return lowerView.label;
@@ -1648,15 +1648,15 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       const [u,v,w,d]=croquet;
       rect(u-w/2,v-d/2,w,d,lawn,hedge);
     }
-    if(here(82,104,17)) for(const bed of outerRosary) line(bed,hedge,.6,rose);
+    if(here(roseAxis,104,17)) for(const bed of outerRosary) line(bed,hedge,.6,rose);
     if(here(59,57,26)) for(const bed of promenadeBeds) line(bed,hedge,.6,rose);
     if(here(114,23,12)){
       rect(103,21,22,4,hedge,ink);
       line([[103,23],[125,23]],gravel,Math.max(1,1.6*scale));
     }
-    if(here(82,150,8)){
-      rect(76,148,12,6,gravel,stone);
-      rect(80.35,148.61,3.3,2.69,colours().park.flags,stone);
+    if(here(roseAxis,150,8)){
+      rect(roseAxis-6,148,12,6,gravel,stone);
+      rect(roseAxis-1.65,148.61,3.3,2.69,colours().park.flags,stone);
       for(const [u,v] of chapelBeds)ellipse(u,v,.68,.45,gravel,hedge,.7);
     }
     if(scale>1.2 && here(0,-25,10) && tubsOutside(camera))

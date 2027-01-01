@@ -1,4 +1,4 @@
-import {e2Height,e2Stair,flight} from './e2Plan.js';
+import {e2Height,e2Stair,flight,pavilionEnd,galleryEnd} from './e2Plan.js';
 import {upperLoggia} from './loggiaPlan.js';
 import {pondPath,keeperWalk} from './valleyPlan.js';
 import {forestTracks} from './medForest.js';
@@ -39,7 +39,7 @@ const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
 const sheets=new Map();
 // Survey metres, with one metre of guard cells around the enlarged wings.
 // Build a floor only on the first route request, never when opening the map.
-const step=.125,halfWidth=89,east=50,west=-32,offset=11+east;
+const step=.125,halfWidth=pavilionEnd+1,east=50,west=-32,offset=11+east;
 const W=2*halfWidth/step,H=(east-west)/step;
 const pixel=(x,z)=>Math.round((x+halfWidth)/step)+W*Math.round((z+offset)/step);
 const world=i=>[(i%W)*step-halfWidth,Math.floor(i/W)*step-offset];
@@ -80,7 +80,7 @@ function floorSheet(level) {
     const z=i*step-offset,e=-11-z;
     for(let j=0;j<W;j++) {
       const x=j*step-halfWidth,s=Math.abs(x);
-      if((s>62 && (level<0 || level>1 || s>88 || e< -12 || e>6)) ||
+      if((s>62 && (level<0 || level>1 || s>pavilionEnd || e< -12 || e>6)) ||
           (e< -12 && !(level===1 && s>=43 && s<=63))) {
         mask[i*W+j]=1;
         continue;
@@ -195,7 +195,7 @@ function indoors(a,b,level,goal) {
   }
   // Each upper pavilion has a private stair. There is no connection
   // across the roof of a single-storey gallery.
-  const pavilion=p=>Math.abs(p[0])>=76?Math.sign(p[0]):0;
+  const pavilion=p=>Math.abs(p[0])>=galleryEnd?Math.sign(p[0]):0;
   const from=level===1?pavilion(a):0, to=goal===1?pavilion(b):0;
   if(from!==to && (from || (to && level===0))) {
     const x=(from||to)*(flight.inner+flight.outer)/2;

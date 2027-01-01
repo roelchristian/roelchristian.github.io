@@ -1,3 +1,4 @@
+import {roseAxis} from './roseWalk.js';
 // Survey coordinates in metres south and west. Ornament recipes retain
 // only a local frame, never the full ground mesh.
 import {terrain,trees} from './estate.js';
@@ -11,7 +12,7 @@ import {foldedLeaf,sward} from './botany.js';
 import {register} from './exteriorDetail.js';
 
 export const courtBays=[[-5.56,-25.21],[5.56,-25.21]];
-export const chapelBeds=[[79,152.78],[85,152.78]];
+export const chapelBeds=[[roseAxis-3,152.78],[roseAxis+3,152.78]];
 const oak=0x62402c,iron=0x313932,gilt=0xb39054,flags=0xcfbfa4;
 
 // The two porters' doors already carry lanterns. The western lodge
@@ -126,13 +127,13 @@ function standard(x,z){
 }
 
 function chapel(){
-  const y=terrain(82,150);
+  const y=terrain(roseAxis,150);
   // Four courses fan from the existing lower step into the gravel.
   surface(16);
   for(let j=0;j<4;j++){
     const n=j%2?5:4,w=3.3/n;
     for(let i=0;i<n;i++){
-      const u=80.35+w*i,v=148.603+.673*j;
+      const u=roseAxis-1.65+w*i,v=148.603+.673*j;
       const p=(x,z)=>[u+x,y+.028-.004*j-z*.005,v+z];
       quad(p(.005,0),p(w-.005,0),p(w-.005,.664),p(.005,.664),tint(flags,.953+.046*Math.cos(i+j*4)));
     }

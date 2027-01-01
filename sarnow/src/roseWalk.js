@@ -1,8 +1,8 @@
 // The walk turns from the south loggia into the long axis of the enclosure.
-import {palaceFloor} from './palaceThresholds.js';
+import {palaceFloor,pavilionAxis} from './palaceThresholds.js';
 
-export const roseLevel=20.72,roseAxis=82,roseWidth=2.1;
-export const roseGate=34,roseEnd=80,roseCross=57,roseLeft=70,roseRight=94;
+export const roseLevel=20.72,roseAxis=pavilionAxis,roseWidth=2.1;
+export const roseGate=34,roseEnd=80,roseCross=57,roseLeft=roseAxis-12,roseRight=roseAxis+12;
 export const roseSeats=[45,69].map(z=>({x:roseAxis-2.05,z}));
 // A small splay at each corner gives room to turn towards the chapel
 // without cutting across the turf. The plan uses the same kerb lines.
@@ -18,7 +18,8 @@ for(const sx of [-1,1]) for(const sz of [-1,1]) {
 }
 // A single broad sweep crosses the loggia lawn. The private walk branches
 // at 15 m and the promenade joins the tangent 4 m before the first wicket.
-const cx=64,r=roseAxis-cx,cz=4.8+r,arc=r*Math.PI/2;
+export const roseRadius=roseAxis-64,roseTangent=4.8+roseRadius;
+const cx=64,r=roseRadius,cz=roseTangent,arc=r*Math.PI/2;
 export const approachLength=arc+roseGate-cz;
 export function rosePoint(s,offset=0) {
   if(s<=0) return [cx+s,4.8-offset];
@@ -40,7 +41,11 @@ function fade(a,b,x) {
   return t*t*(3-2*t);
 }
 export function roseGrade(h,x,z) {
-  if(z<=0 || z>=roseGate || x<=52 || x>=roseAxis+4.1) return h;
+  if(z<=0 || z>=roseGate || x<=52 || x>=roseAxis+14) return h;
+  // At the fork, let the outside bank regain the lawn over the
+  // length of the reading walk, keeping the flags level across.
+  const outer=4.1+9.9*fade(3,9,z)*fade(18,12,z);
+  if(x>=roseAxis+outer)return h;
   let s,d;
   if(x<=cx) {
     s=x-cx;
@@ -52,8 +57,8 @@ export function roseGrade(h,x,z) {
     s=arc+z-cz;
     d=x-roseAxis;
   }
-  if(Math.abs(d)>=4.1)return h;
+  if(d<=-4.1 || d>=outer)return h;
   const grade=palaceFloor-(palaceFloor-roseLevel)*ramp(s,approachLength-.45,2.35);
-  const weight=fade(4.1,1.42,Math.abs(d))*fade(52,55,x)*fade(roseGate,roseGate-.45,z);
+  const weight=fade(d<0?4.1:outer,1.42,Math.abs(d))*fade(52,55,x)*fade(roseGate,roseGate-.45,z);
   return h+(grade-h)*weight;
 }

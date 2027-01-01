@@ -1,3 +1,4 @@
+import {roseAxis,roseRight,roseTangent,roseRadius} from './roseWalk.js';
 // The four entrances stay on the cardinal points of the breakfast walk.
 // Ease the bays between them to follow the lilacs and the old limes.
 export const breakfast=[118,46,13,14],croquet=[113.5,72,23,10];
@@ -13,7 +14,7 @@ const blend=t=>t<=0?1:t>=1?0:1-t*t*(3-2*t);
 export function lawnGrade(x,z,h){
   if(x<30 || x>162 || z<4 || z>206)return h;
   // Fixed masonry datums at the chapel and the chaplain’s house.
-  if(z>=128 && z<=155 && x>=71 && x<=93)return 21.8;
+  if(z>=128 && z<=155 && x>=roseAxis-11 && x<=roseAxis+11)return 21.8;
   if(z>=126 && z<=146 && x>=113 && x<=131)return 20.62;
   if(x>47 && z<192)h=terraces(x,z,h);
   if(z>148 && x<96){
@@ -41,23 +42,23 @@ function terraces(x,z,h){
     entrance+=south*(blend((27-z)/12)-entrance);
     level+=.48*south*blend((z-24)/10);
   }
-  if(x>84){
+  if(x>roseRight-10){
     // The reading walk meets the lawn from the side, with a small
     // drop to the turf and a 1:500 crossfall towards the court drain.
     const porch=blend((z-26)/4);
     let family=21.11+.34*porch-.49*chapel;
     if(z>62 && z<82)family-=.002*(z-72)*blend(Math.max(66-z,z-78)/4);
-    const start=94-10*porch;
+    const start=roseRight-10*porch;
     const arrival=1-blend((x-start)/(8+10*chapel+10*porch));
     level+=arrival*(family-level);
     const bank=blend((20-z)/16);
     entrance+=arrival*(bank-entrance);
   }
   // The lawn meets the two edges of the curved flags at the same
-  // station on the 18 m arc. A blend by z alone tilts the path.
-  if(z<28 && x>64 && x<87){
-    const offset=Math.abs(Math.hypot(x-64,Math.max(0,22.8-z))-18);
-    entrance*=1-blend((offset-1.2)/3.5)*blend((z-22.8)/5.2);
+  // station on the approach arc. A blend by z alone tilts the path.
+  if(z<28 && x>64 && x<roseAxis+5){
+    const offset=Math.abs(Math.hypot(x-64,Math.max(0,roseTangent-z))-roseRadius);
+    entrance*=1-blend((offset-1.2)/3.5)*blend((z-roseTangent)/(28-roseTangent));
   }
   // Taper into the carriage road without altering its camber. Let
   // the west terrace fall away to the lawn beneath the two limes.

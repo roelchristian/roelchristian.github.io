@@ -79,7 +79,7 @@ import {rise,nurseryGrade} from './relief.js';
 import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {millBuildings,millRace} from './mill.js';
-import {roseSeats} from './roseWalk.js';
+import {roseSeats,roseAxis,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
 import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
@@ -310,12 +310,12 @@ function parkHeight(x,z) {
   park=nurseryGrade(x,z,park);
   // Cut the foot of the palace bank back to the common level of the
   // east gallery and stokehouse. Feather it into the nursery lawn.
-  if(x< -36.5 && x> -96 && z> -2 && z<21) {
-    const edge=Math.max(-91.35-x,x+39.25,10.85-z,z-13.15);
-    const yard=Math.max(-91.35-x,x+66,2.4-z,z-18.8);
+  if(x< -36.5 && x> -97 && z> -2 && z<21) {
+    const edge=Math.max(-93.35-x,x+39.25,10.85-z,z-13.15);
+    const yard=Math.max(-93.35-x,x+66,2.4-z,z-18.8);
     park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
   }
-  if(x<0 && x> -96 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
+  if(x<0 && x> -103 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=bankDistance(x,z,lakeEdges),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -620,7 +620,7 @@ export function canStand(x,z,mounted=false) {
     if(farm?farm.blocked(u,v,mounted):Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
   // The gates are fully open within 3.5 m. Keep clear of the folded leaves.
-  if(x>68 && x<96 && z>32 && z<82) for(const leaf of wicketLeaves) {
+  if(x>roseLeft-2 && x<roseRight+2 && z>roseGate-2 && z<roseEnd+2) for(const leaf of wicketLeaves) {
     const u=x-leaf.x,v=z-leaf.z;
     const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
     if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
@@ -648,9 +648,9 @@ export const views=[
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
   {label:'Orangery',x:-50,z:60,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:82,z:37,yaw:3.14,pitch:-.075},
+  {label:'Rose garden',x:roseAxis,z:37,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
-  {label:'Chapel',x:82,z:156,yaw:0,pitch:.27},
+  {label:'Chapel',x:roseAxis,z:156,yaw:0,pitch:.27},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},

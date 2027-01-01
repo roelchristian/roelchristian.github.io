@@ -6,11 +6,30 @@ import {palaceStep} from '../src/palaceAccess.js';
 import {storey} from '../src/palaceStairs.js';
 import {localMesh} from '../src/mesh.js';
 
+test('Two sixteen-metre galleries carry four equal bays and centred fittings',()=>{
+  const {floors,windows,items,lights}=e2Plan(false);
+  for(const side of [-1,1]){
+    const rect=(l,t,r,b)=>[l,side<0?-b:t,r,side<0?-t:b];
+    assert.deepEqual(floors.filter(r=>side*r[1]>0),[rect(.29,62,5.29,78),rect(-12,78,6,90)]);
+    const centres=list=>list.filter(([,x])=>side*x>62&&side*x<78).map(([,x])=>side*x);
+    for(const face of ['W','E'])
+      assert.deepEqual(centres(windows.filter(w=>w[2]===face)),[64,68,72,76]);
+    for(const kind of ['bench',side<0?'bust':'flowers'])
+      assert.deepEqual(centres(items.filter(item=>item[5]===kind)),[66,70,74]);
+    assert.deepEqual(centres(lights),[66,74]);
+    assert.equal(e2Room(side*77.5,-13.79)[3],side<0?'Sculpture gallery':'Flower gallery');
+    assert.equal(e2Room(side*77.5,-13.79,true),null);
+    assert.equal(e2Height(side*77.5,-10),null);
+    assert.equal(e2Height(side*89,-15.6),0);
+    assert.equal(e2Height(side*90.2,-15.6),null);
+  }
+});
+
 test('Both gallery doors, garden rooms and private stairs are continuous in either direction',()=>{
   for(const side of [-1,1]){
     const camera={inPalace:true,palaceRise:0};
-    const route=[[2.79,55],[2.79,69],[2.79,80.5],[-3.12,80.5],[2.79,80.5],[4.39,80.5],
-      [4.39,86],[-6.72,86],[-6.72,84.34],[-3.12,84.34],[-3.12,80.5],[2.79,80.5]];
+    const route=[[2.79,55],[2.79,70],[2.79,82.5],[-3.12,82.5],[2.79,82.5],[4.39,82.5],
+      [4.39,88],[-6.72,88],[-6.72,86.34],[-3.12,86.34],[-3.12,82.5],[2.79,82.5]];
     for(const end of [storey,0]){
       for(let i=1;i<route.length;i++){
         const [e,s]=route[i-1], [u,v]=route[i];
@@ -24,9 +43,9 @@ test('Both gallery doors, garden rooms and private stairs are continuous in eith
       assert.equal(camera.palaceRise,end);
       route.reverse();
     }
-    assert.equal(e2Height(side*69,-13.79,true),null);
-    assert.equal(e2Height(side*85,-10,false),null);
-    assert.equal(e2Height(side*85,-10,true),null);
+    assert.equal(e2Height(side*70,-13.79,true),null);
+    assert.equal(e2Height(side*87,-10,false),null);
+    assert.equal(e2Height(side*87,-10,true),null);
   }
 });
 
@@ -51,7 +70,7 @@ test('Both tiers of pavilion glazing, roofs and furnishings use bounded static g
     assert.ok(count>0 && count/3<=limit);
     for(let i=0;i<count;i++){
       const x=xyz[i*5],y=xyz[i*5+1],z=xyz[i*5+2];
-      assert.ok(Math.abs(x)>61.5&&Math.abs(x)<89&&y>18&&y<44&&z>=-18&&z<=2);
+      assert.ok(Math.abs(x)>61.5&&Math.abs(x)<91&&y>18&&y<44&&z>=-18&&z<=2);
     }
   }
 });
@@ -61,7 +80,7 @@ test('The southern screens, walks and covered kitchen way clear the pavilion',as
   const {canStand}=await import('../src/estate.js');
   const footprints=e2Plan(false).floors.filter(r=>r[1]>0);
   function clear([x,z],[u,v],pad) {
-    if(Math.max(x,u)<61 || Math.min(x,u)>89 || Math.max(z,v)<-18 || Math.min(z,v)>2)return;
+    if(Math.max(x,u)<61 || Math.min(x,u)>91 || Math.max(z,v)<-18 || Math.min(z,v)>2)return;
     const n=Math.ceil(Math.hypot(x-u,z-v)*10);
     for(let j=0;j<=n;j++) {
       const s=x+(u-x)*j/n,e=-11-z-(v-z)*j/n;
@@ -84,7 +103,7 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
   const {palaceFloor}=await import('../src/palaceThresholds.js');
   const {position,resumePosition}=await import('../src/tourState.js');
   buildCourts(()=>{});
-  const c={x:82,z:-15,y:palaceFloor+eyeHeight(false),inPalace:true,palaceRise:0,
+  const c={x:84,z:-15,y:palaceFloor+eyeHeight(false),inPalace:true,palaceRise:0,
     boats:[],pitch:0,service:null,label:'Kitchen'};
   function walk(x,z){
     c.yaw=Math.atan2(x-c.x,c.z-z);
@@ -92,7 +111,7 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
     for(let j=0;j<n;j++)travel(c,d/(2.65*n),{f:1},{});
     assert.ok(Math.hypot(x-c.x,z-c.z)<.001,'stopped at '+[c.x,c.z]);
   }
-  walk(82,-37.5);
+  walk(84,-37.5);
   assert.equal(c.inPalace,false);
   walk(97.3,-37.5);
   assert.equal(c.service,'kitchen');
@@ -100,7 +119,7 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
   delete old.serviceNorth;
   old.x-=14;
   assert.equal(resumePosition(old).x,c.x);
-  walk(82,-37.5);
-  walk(82,-15);
+  walk(84,-37.5);
+  walk(84,-15);
   assert.equal(c.inPalace,true);
 });

@@ -7,7 +7,7 @@ const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Viewi
 import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
-import {openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
+import {pavilionEnd,openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
 import {glassRoom,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside} from './glassPlan.js';
@@ -397,8 +397,8 @@ function chapelMap(ctx,c,loft) {
   chapelCants.forEach(shape);
   ctx.fillStyle=c.stone;
   if(loft) {
-    rect([80.54,144.54,83.46,145.45]);
-    rect([78.55,143.45,85.45,143.61]);
+    rect(chapelRect([79.54,36.54,82.46,37.45]));
+    rect(chapelRect([77.55,35.45,84.45,35.61]));
   } else chapelFurniture.forEach(rect);
   ctx.fillStyle=c.route;
   ctx.beginPath();ctx.arc(-4.51,-2.48,.83,0,Math.PI*2);ctx.fill();
@@ -411,7 +411,7 @@ function chapelMap(ctx,c,loft) {
   }
   if(loft) return;
   ctx.fillStyle=c.route;
-  rect([83.73,135.74,84.87,136.66]);
+  rect(chapelRect([82.73,27.74,83.87,28.66]));
   for(const {x,z,sign} of chapelDoors) {
     const r=sign>0?.82:.53;
     ctx.fillRect(family.z-z-(sign<0?.55:0),x-family.x-r,.55,2*r);
@@ -541,7 +541,7 @@ export function indoorTitle(camera,survey) {
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
-    if(camera.x<78.3) return 'Sacristy';
+    if(camera.x<family.x-3.7) return 'Sacristy';
   }
   if(camera.stair?.tower) return 'Belfry stair';
   if(camera.belfry) return 'Latin church · Belfry';
@@ -614,14 +614,14 @@ export function indoorBounds(camera,survey) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }
-  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-18.25,width:85.5,height:176};
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-18.25,width:85.5,height:2*pavilionEnd};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};
   }
   if(camera.parish===crypt) return {title,x:crypt.x,z:crypt.z,width:5.5,height:5.5};
   if(camera.parish===funeral || camera.parish===vault) return {title,x:funeral.x,z:funeral.z,width:9,height:6};
-  if(camera.parish===family) return {title,x:80.25,z:140,width:16,height:11.5};
+  if(camera.parish===family) return {title,x:family.x-1.75,z:family.z,width:16,height:11.5};
   if(camera.belfry || camera.stair?.tower) return {title,x:latin.x,z:latin.z+14.2,width:6.6,height:7.6};
   if(camera.inChurch) {
     const {x,z,door}=camera.parish;

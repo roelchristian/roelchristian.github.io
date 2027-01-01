@@ -1,9 +1,9 @@
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
-import {courtGateZ,courtOval} from './palaceThresholds.js';
+import {courtGateZ,courtOval,pavilionAxis} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
-import {roseApproach,rosePoint,roseAxis,roseWidth,roseGate} from './roseWalk.js';
+import {roseApproach,rosePoint,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {keeper,skiff} from './longPond.js';
@@ -195,9 +195,9 @@ walk(2.05,[[-74,180],[-61,185],[-49,192],grottoWalk[0]],true);
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [89.4,-26.6,5.8,14],[89.4,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[82,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [89.4,-26.6,5.8,14],[89.4,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
-export const limeSeat=[77,149.5,77,152.5];
+export const limeSeat=[roseAxis-5,149.5,roseAxis-5,152.5];
 export const rectoryHedges=[
   [113.6,126,113.6,146],[130.4,126,130.4,146],
   [113.6,126,120.75,126],[123.25,126,130.4,126],
@@ -212,21 +212,21 @@ function haltAt(x,z) {
 }
 export const gardenHalt=haltAt(165,55),chapelHalt=haltAt(150,154);
 const gardenStart=paths.length;
-walk(roseWidth,[[49,57],[60,57],[70,57],[82,57],[94,57],[100,57]]);
+walk(roseWidth,[49,60,roseLeft,roseAxis,roseRight,100].map(x=>[x,roseCross]));
 walk(1.9,[[100,57],[102,51],[105,46]],true);
-const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,80]]);
-walk(2,[[82,80],[82,83],[82,125]]);
+const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,roseEnd]]);
+walk(2,[[roseAxis,roseEnd],[roseAxis,83],[roseAxis,125]]);
 walk(2.6,[[53,25],[59,34],[60,57],[58,76],[59,91],[49,104]],true);
-walk(1.8,[[49,83],[58,83],[82,83],[105,83],[128,82],[132,74],[132,65],[118,60]],true);
-walk(2,[[82,125],[77,127],[72,131],[71,141],[72,150],[74,155],[77,157],[82,156],[88,157],[90,154],[90,148],[90,138],[88,130],[82,125]],true);
-walk(2,[[82,148.6],[82,156],[76,162],[66,166],[53,172],[48,189]],true);
-walk(1.6,[[76.25,134.5],[76.25,131],[72,131]]);
+walk(1.8,[[49,83],[58,83],[roseAxis,83],[105,83],[128,82],[132,74],[132,65],[118,60]],true);
+walk(2,[[0,125],[-5,127],[-10,131],[-11,141],[-10,150],[-8,155],[-5,157],[0,156],[6,157],[8,154],[8,148],[8,138],[6,130],[0,125]].map(([d,z])=>[roseAxis+d,z]),true);
+walk(2,[[roseAxis,148.6],[roseAxis,156],[76,162],[66,166],[53,172],[48,189]],true);
+walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
 walk(1.8,[rosePoint(15),[90,10],[108,12],[118,16],[118,23],[118,32]],true);
-walk(1.6,[[82,30],[88,26],[97,23],[103,23],[118,23],[125,23]]);
+walk(1.6,[[roseAxis,30],[88,26],[97,23],[103,23],[118,23],[125,23]]);
 walk(1.6,[[122,128.5],[122,126],[122,122],[136,114],[139,85],[138,46],[132,22],[125,8],[114,-10],[114,-50.5]],true);
 walk(1.8,[[118,60],[132,65],[143,59],gardenHalt],true);
 walk(1.65,[[131,46],[134,46],[138,46]]);
-const sacristyWalk=walk(1.65,[[122,143.5],[122,146],[116,152],[99,152],[90,148]]);
+const sacristyWalk=walk(1.65,[[122,143.5],[122,146],[116,152],[99,152],[roseAxis+8,148]]);
 walk(1.75,[[116,152],[125,156],[138,155],chapelHalt],true);
 walk(1.6,[[105,83],[107,93],[106,115],[109,139],[113,149],[116,152]],true);
 walk(1.55,breakfastLoop);
@@ -260,7 +260,7 @@ walk(2,[[94,-75],[94,-98],[94,-103],[89,-103]],true);
 walk(2,[[55.14,-61.5],[55.14,-66.6],[89.4,-66.6],[89.4,-26.7]]);
 walk(2,[[89.4,-75],[89.4,-66.6]]);
 walk(1.95,[[89.4,-26.7],[95.48,-26.7]]);
-walk(2,[[82,-18.05],[82,-37.5],[95.48,-37.5]]);
+walk(2,[[pavilionAxis,-18.05],[pavilionAxis,-37.5],[95.48,-37.5]]);
 walk(1.7,[[101.26,-18.48],[101.26,-18],[110.1,-18],[110.1,-33],[109.52,-33]]);
 walk(1.7,[[110.1,-33],[110.1,-50.5],[105.125,-50.5]]);
 walk(1.95,[[89.4,-50.5],[101.125,-50.5],[105.125,-50.5],[105.125,-47.52]]);
@@ -295,7 +295,7 @@ for(const side of [-1,1]) {
   walk(1.9,[[0,17.2],[18*side,14.05],[35*side,14.05],[41*side,18.3],
     [45.7*side,22.3],[49*side,25]]);
   walk(1.8,[[53*side,24.45],[53*side,25]]);
-  if(side===1) walk(1.8,[[49,25],[53,25],[62,28],[82,30]]);
+  if(side===1) walk(1.8,[[49,25],[53,25],[62,28],[roseAxis,30]]);
 }
 
 walk(2.1,[[41,145],[44,166],[48,189]],true);
@@ -346,8 +346,8 @@ function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);
 // The four openings on XLV. The unit vector (u,v) runs along the wall.
 // A positive turn opens towards its left normal, into the garden.
 export const wickets=[
-  [70,57,0,1,-1,1],[94,57,0,1,1,1],
-  [82,roseGate,1,0,1,1.4],[82,80,1,0,-1,1.4]
+  [roseLeft,roseCross,0,1,-1,1],[roseRight,roseCross,0,1,1,1],
+  [roseAxis,roseGate,1,0,1,1.4],[roseAxis,roseEnd,1,0,-1,1.4]
 ].map(([x,z,u,v,turn,gap])=>{
   const half=u?12:23;
   const post=s=>[x+s*u,z+s*v];
@@ -369,9 +369,9 @@ for(const sign of [-1,1]) {
     wall(x,-84,x,z-gap/2,1.55,'iron');
     wall(x,z+gap/2,x,-61,1.55,'iron');
   } else {
-    // Leave the passage from the south wing to the pantry open.
-    wall(56,-84,56,-68.3,1.55,'iron');
-    wall(56,-64.9,56,-61,1.55,'iron');
+    // Set the wicket back clear of the full pantry doorway and walk.
+    wall(56,-84,56.5,-68.3,1.55,'iron');
+    wall(56.5,-64.9,56.5,-61,1.55,'iron');
   }
 }
 // The office and cart shed sit in a walled recess beside the new gate.
@@ -396,10 +396,11 @@ wall(157,-108,157,-157,1.65);wall(157,-157,195,-157,1.65);
 
 // Turn south beneath the last bay of the east walk. The second
 // covered way still joins the scullery to the servants’ annexe.
-export const crossings=[[82,-28,3,22],[89.75,-37.5,12.5,3],
+const elbow=pavilionAxis+1.5, kitchenFront=96;
+export const crossings=[[pavilionAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3],
   [103.125,-50.5,6.4,2.4],[105.125,-48.15,2.2,2.3],[101.125,-52.85,2.2,2.3]];
 export const roses=[];
-for(const x of [75.5,88.5]) for(const z of [40,50.5,63.5,74]) roses.push([x,z]);
+for(const x of [roseAxis-6.5,roseAxis+6.5]) for(const z of [40,50.5,63.5,74]) roses.push([x,z]);
 
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.

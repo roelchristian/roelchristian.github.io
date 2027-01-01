@@ -1,4 +1,4 @@
-import {roseGrade} from './roseWalk.js';
+import {roseGrade,roseLeft,roseRight,roseGate,roseEnd,roseLevel} from './roseWalk.js';
 import {courtGrade,palaceFloor,palaceLift,westFoot,courtDrop} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
 import {buildings} from './grounds.js';
@@ -126,7 +126,7 @@ export function rise(x,z,old) {
     h=bench(h,22,x,z,39,120,-66,1,6);                // service wing
     const bank=11+15*fade(18,63,z);
     h=bench(h,20.72,x,z,-99.5,-42,17.5,82,bank);     // glasshouses
-    h=bench(h,20.72,x,z,70,94,34,80,4);             // rose garden
+    h=bench(h,roseLevel,x,z,roseLeft,roseRight,roseGate,roseEnd,4);             // rose garden
     h=bench(h,22,x,z,-65,65,-70,0,7);               // open entrance court
     const platform=22-1.28*fade(0,13,z);
     h=bench(h,platform,x,z,-64,64,-62,11,5);

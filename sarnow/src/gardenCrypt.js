@@ -1,4 +1,4 @@
-import {chapelPoint,chapelRect,chapelWriter} from './chapelPlan.js';
+import {chapelOffset,chapelPoint,chapelRect,chapelWriter} from './chapelPlan.js';
 import {filterTriangles} from './mesh.js';
 import {inscription as capitals} from './lettering.js';
 // Older family vault beneath the sanctuary. The stone is lifted from
@@ -17,7 +17,7 @@ const cryptFurnitureLocal=[
   [80,25.2,82,25.82], [82.49,27.68,83.4,28.72] // candle shelf and stair
 ];
 export function canWalkCrypt(x,z) {
-  x-=1; z-=108;
+  x-=chapelOffset; z-=108;
   const r=.22;
   return x>=78.6+r && x<=83.4-r && z>=25.2+r && z<=30-r &&
     !cryptFurnitureLocal.some(([a,b,c,d])=>x>a-r && x<c+r && z>b-r && z<d+r);

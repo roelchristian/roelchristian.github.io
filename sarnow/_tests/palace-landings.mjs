@@ -9,6 +9,9 @@ import {travel,eyeHeight} from '../src/travel.js';
 
 // The covered way adds its posts to the collision index during construction.
 buildCourts(()=>{});
+// Both edges of the two-metre pantry walk pass between the posts.
+for(const x of [88.4,89.4,90.4]) for(let z=-40;z<=-35;z+=.1)
+  assert(canStand(x,z),'Covered passage post blocks the pantry walk at '+[x,z]);
 
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' differs from '+b);
 function visitor(site,offset=0) {

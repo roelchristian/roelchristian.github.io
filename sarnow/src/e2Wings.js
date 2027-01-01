@@ -1,5 +1,5 @@
 import {e2Plan,flight} from './e2Plan.js';
-import {palaceFloor as Y} from './palaceThresholds.js';
+import {palaceFloor as Y,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
 import {suite,pieces} from './southFittings.js';
 import {palette as C} from './palacePalette.js';
@@ -84,7 +84,7 @@ export function buildE2Exterior() {
     for(const window of e2Plan(upper).windows)sash(window,upper,'outside');
   }
   for(const side of sides) {
-    const x=82*side,z=-8;
+    const x=pavilionAxis*side,z=-8,centre=side*(galleryStart+galleryEnd)/2;
     if(side===1) {
       // Stone surround and oak head above the paired service leaves.
       surface(16);
@@ -93,18 +93,29 @@ export function buildE2Exterior() {
       box(x,Y+2.84,-17.12,1.8,.12,.09,C.frame);
     }
     surface(16);
-    for(const [a,b,w,d] of [[x,z,12,18],[69*side,-13.79,14,5]]) {
+    for(const [a,b,w,d] of [[x,z,12,18],[centre,-13.79,galleryLength,5]]) {
       box(a,Y-3,b,w+.13,3,d+.13,C.plinth);
       for(const s of sides) {
         box(a,Y+5.11,b+s*d/2,w,.25,.43,C.ivory);
         box(a+s*w/2,Y+5.11,b,.43,.25,d,C.ivory);
       }
     }
-    box(69*side,Y+5.36,-13.79,14,.16,5.24,C.stone);
+    box(centre,Y+5.36,-13.79,galleryLength,.16,5.24,C.stone);
     for(const end of sides) {
       const edge=-13.79+end*2.45;
-      box(69*side,Y+6.32,edge,14,.17,.38,C.ivory);
-      for(let j=0;j<31;j++)box(side*(62.12+j*.456),Y+5.52,edge,j%10?.115:.32,.8,.21,C.stone);
+      box(centre,Y+6.32,edge,galleryLength,.17,.38,C.ivory);
+      // Set the piers between the windows. Both ends of each upright
+      // are buried in stone, so only its four exposed faces need drawing.
+      for(let j=0;j<=32;j++) {
+        const at=side*(galleryStart+Math.max(.16,Math.min(galleryLength-.16,j*galleryLength/32)));
+        const r=j%8?.0575:.16;
+        const base=[[at-r,edge-.105],[at+r,edge-.105],[at+r,edge+.105],[at-r,edge+.105]];
+        const lower=base.map(([u,v])=>[u,Y+5.52,v]),upper=base.map(([u,v])=>[u,Y+6.32,v]);
+        for(let i=0;i<4;i++) {
+          const next=(i+1)%4;
+          quad(lower[i],lower[next],upper[next],upper[i],C.stone);
+        }
+      }
     }
     for(const a of sides)for(const b of sides) {
       box(x+a*5.87,Y,z+b*8.87,.39,10.99,.39,C.ivory);
@@ -257,8 +268,8 @@ export function buildE2Interior() {
       let a=e+.008,b=s+.008,c=u-.008,d=v-.008;
       if(e===-12||e===.29)c+=.022;
       if(u===6||u===5.29)a-=.022;
-      if(s===-88||s===76)d+=.022;
-      if(v===88||v===-76)b-=.022;
+      if(s===-pavilionEnd||s===galleryEnd)d+=.022;
+      if(v===pavilionEnd||v===-galleryEnd)b-=.022;
       slab([a,b,c,d],floor+y-.003,height+.006,colour);
     }
     for(const r of sections[+upper].partitions)slab(r,floor,h,C.stone);
@@ -266,9 +277,10 @@ export function buildE2Interior() {
     for(const [a,b,c,d] of plan.floors) {
       if(upper)slab([a,b,c,d],floor+h,.14,porcelain);
       else {
-        surface(b<=-76||b>=76?65:64,3);slab([a,b,c,d],-.16,.16,d-b===14?C.stone:0xa77750);
+        const gallery=d-b===galleryLength;
+        surface(gallery?64:65,3);slab([a,b,c,d],-.16,.16,gallery?C.stone:0xa77750);
         surface(0,3);
-        if(d-b===14)slab([a,b,c,d],h,.34,porcelain);
+        if(gallery)slab([a,b,c,d],h,.34,porcelain);
       }
     }
     for(const window of plan.windows)sash(window,upper,'inside');
@@ -276,7 +288,7 @@ export function buildE2Interior() {
   }
   for(const sign of sides) {
     const {foot,head,inner,outer}=flight;
-    for(const [e,s,u,v] of [[-12,76,6,inner],[head,outer,foot,88],[-12,inner,head,88],[foot,inner,6,88]]) {
+    for(const [e,s,u,v] of [[-12,galleryEnd,6,inner],[head,outer,foot,pavilionEnd],[-12,inner,head,pavilionEnd],[foot,inner,6,pavilionEnd]]) {
       const rect=[e,sign<0?-v:s,u,sign<0?-s:v];
       surface(0,3);slab(rect,4.95,.37,porcelain);
       surface(65,3);slab(rect,5.32,storey-5.32,0x9c704d);

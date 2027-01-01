@@ -3,7 +3,7 @@ import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair,walkCastleStair} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
-import {palaceFloor} from './palaceThresholds.js';
+import {palaceFloor,galleryLength,galleryStart} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {yardPlans} from './yardPlan.js';
 import {serviceStep,serviceBase} from './servicePlan.js';
@@ -70,7 +70,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || camera.inSee || camera.inCastle)));
-  return {serviceNorth:96,palaceSpan:124,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+  return {serviceNorth:96,palaceSpan:124,galleryLength,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
@@ -90,6 +90,16 @@ export function resumePosition(saved) {
   }
   if(saved.serviceNorth==null && (saved.service==='kitchen'||saved.service==='annexe') && Number.isFinite(saved.x))
     saved={...saved,x:saved.x+14};
+  // Preserve the bay or the room occupied before the two galleries grew.
+  if(saved.galleryLength==null && Number.isFinite(saved.x)) {
+    const s=Math.abs(saved.x),delta=galleryLength-14;
+    if(saved.inPalace && s>galleryStart && s<=88) {
+      const shift=delta*Math.min(1,(s-galleryStart)/14);
+      saved={...saved,x:saved.x+Math.sign(saved.x)*shift};
+    } else if(saved.parish===family.label || saved.parish===crypt.label) {
+      saved={...saved,x:saved.x+delta};
+    }
+  }
   // Migrate bookmarks made before the tower joined the summit.
   if(saved.label==='Castle Hill' || saved.inCastle && saved.x>1800) {
     const x=saved.x-1820,z=saved.z-980;

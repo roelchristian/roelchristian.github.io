@@ -1,3 +1,4 @@
+import {wingPlantingClear} from './e2Plan.js';
 import {surveyProspects} from './belwederProspects.js';
 import {buildHahaBridge} from './hahaBridge.js';
 import {buildRetreats} from './hillRetreats.js';
@@ -386,7 +387,7 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
-  if(clearVista(x,z)) return;
+  if(clearVista(x,z) || !wingPlantingClear(x,z)) return;
   const y=terrain(x,z),w=h*.023;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
@@ -424,7 +425,7 @@ function tree(x,z,h,detail=false,colour,kind) {
       }
     }
     // Woodruff in the shade of the old lime behind the chapel seat.
-    if(x===74.5 && z===148) {
+    if(x===76.5 && z===148) {
       surface(3);
       for(let i=0;i<128;i++) {
         const a=i*2.4, r=.43+foliage()*.96;
@@ -602,7 +603,7 @@ function woodland() {
 
 // Plate XLV. The lime shades a seat facing the chapel forecourt.
 function chapelGrounds() {
-  tree(74.5,148,16,true,0x70863e,'lime');
+  tree(76.5,148,16,true,0x70863e,'lime');
   const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
   surface(16);
   for(const z of [start+.49,end-.49]) {

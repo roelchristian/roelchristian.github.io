@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {roads} from '../src/grounds.js';
+import {roads,roses,wickets} from '../src/grounds.js';
 import {rosePoint,approachLength,roseAxis,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
 import {canStand,ground,terrain} from '../src/estate.js';
 import {buildRoseGarden,rosePlantings} from '../src/rose-detail.js';
@@ -49,7 +49,14 @@ for(const side of [-1,1]) {
 }
 const [line,width]=roads.find(([p])=>p[0][0]===62 && p[0][1]===4.8);
 assert.equal(width,roseWidth);
-assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[82,57,24,46]);
+assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[84,57,24,46]);
+assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[72,57],[96,57],[84,34],[84,80]]);
+for(let i=0;i<4;i++){
+  const [a,z]=roses[i],[b,v]=roses[i+4];
+  assert.equal((a+b)/2,roseAxis);
+  assert.equal(z,v);
+  assert.equal(b-a,13);
+}
 assert.deepEqual(line.slice(-2),[[roseAxis,roseGate],[roseAxis,roseEnd]]);
 assert.equal(ground(...line[0]),palaceFloor);
 for(const sign of [-1,0,1]) {
@@ -65,6 +72,23 @@ for(const sign of [-1,0,1]) {
   }
   assert.ok(Math.abs(last-roseLevel)<.00001);
 }
+// Check the reading walk at the fork, where the curved approach
+// meets the higher lawn at an oblique angle.
+const [forkX,forkZ]=rosePoint(15);
+const [branch]=roads.find(([[[x,z]]])=>x===forkX && z===forkZ);
+let steepest=0;
+for(let i=1;i<branch.length && branch[i][0]<=108;i++){
+  const [x,z]=branch[i-1],[a,b]=branch[i],length=Math.hypot(a-x,b-z);
+  let previous=terrain(x,z);
+  for(let j=1;j<=160;j++){
+    const u=x+(a-x)*j/160,v=z+(b-z)*j/160,y=terrain(u,v);
+    assert(canStand(u,v),'Obstruction at reading walk fork '+[u,v]);
+    steepest=Math.max(steepest,Math.abs(y-previous)*160/length);
+    previous=y;
+  }
+}
+assert(steepest<.10,'Steep bank at reading walk fork '+steepest);
+console.log('Maximum grade at reading walk fork',steepest);
 for(const arc of roseCorners) for(const [x,z] of arc)
   assert.ok(canStand(x,z) && canStand(x,z,true));
 for(let i=0;i<(roseRight-49)*20;i++) {

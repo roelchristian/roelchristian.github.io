@@ -1,5 +1,5 @@
 import {upperLoggia} from './loggiaPlan.js';
-import {e2Height} from './e2Plan.js';
+import {e2Height,pavilionEnd,pavilionAxis} from './e2Plan.js';
 import {thresholds,openingAt,courtFoot} from './palaceThresholds.js';
 export {thresholds,palaceOnFoot} from './palaceThresholds.js';
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
@@ -45,7 +45,7 @@ export function palaceStep(camera,x,z) {
       return true;
     }
   }
-  if(Math.abs(x)>=62 && Math.abs(x)<=88 && previous>=0 && previous<=storey) {
+  if(Math.abs(x)>=62 && Math.abs(x)<=pavilionEnd && previous>=0 && previous<=storey) {
     const next=e2Height(x,z,upstairs(previous));
     if(next===null || Math.abs(next-previous)>.24) return false;
     camera.palaceRise=next;
@@ -69,7 +69,7 @@ export function palaceStep(camera,x,z) {
 }
 
 export function palaceDoor({x,z,inPalace,inChurch,palaceRise},survey) {
-  if(survey || inChurch || (inPalace && palaceRise) || Math.abs(x)>85 || z>10 || z< -67) return null;
+  if(survey || inChurch || (inPalace && palaceRise) || Math.abs(x)>pavilionAxis+3 || z>10 || z< -67) return null;
   for(const site of thresholds) {
     const a=x-(inPalace?site.ix:site.x), b=z-(inPalace?site.iz:site.z);
     const distance=(inPalace?-1:1)*(a*site.dx+b*site.dz);
