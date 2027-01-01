@@ -175,7 +175,7 @@ function woodFloor(terrain){
 // The third labour. Local -Z faces the palace, with a turn towards the walk.
 function heracles(y) {
   const copper=0x50796c,shadow=0x37584e,hind=0x688979,gilt=0xc99b52;
-  const turn=.37, c=Math.cos(turn),s=Math.sin(turn);
+  const turn=.54, c=Math.cos(turn),s=Math.sin(turn);
   const world=([u,v,w])=>[c*u+s*w,y+v,491+c*w-s*u];
   // Sweep elliptical sections along each contour. Carry the transverse axis
   // through the bends so that the wrists and hocks do not twist.
@@ -244,6 +244,51 @@ function heracles(y) {
     cast(gilt,[[1.09,3.65,z,.03],[1.29,3.88,z*1.4,.009]],5);
     cast(gilt,[[.88,3.81,z*1.45,.025],[.59,3.91,z*1.65,.008]],5);
   }
+  // The folds of the lion skin, its muzzle and paws, and the fingers
+  // enclosing the shanks are only needed for the near view.
+  register(world([0,2.2,0]),2.5,()=>{
+    surface(0);
+    const high=0x668b79,dark=0x29483f;
+    function boss(x,h,z,w,r,d,col) {
+      cast(col,[[x,h-r,z,.25*w,.25*d],[x,h,z,w,d],[x,h+r,z,.32*w,.32*d]],6);
+    }
+    for(const k of [-1,1]) {
+      boss(k*.211,2.199,-.27,.219,.136,.071,copper);
+      boss(k*.52,2.26,-.15,.145,.148,.097,high);
+      boss(-.11+k*.084,2.728,-.418-k*.022,.042,.023,.021,dark);
+      cast(high,[[-.12,2.77,-.438,.023],[-.11+k*.079,2.79,-.426-k*.021,.029],
+        [-.09+k*.151,2.77,-.374-k*.028,.018]],5);
+      boss(-.064+k*.191,2.691,-.222,.034,.071,.045,copper);
+      for(let i=0;i<4;i++) {
+        const u=.684+.037*i;
+        cast(high,[[k*u,2.53,-.46,.022],[k*u,2.6,-.457,.023],
+          [k*u,2.633,-.389,.017]],5);
+      }
+      boss(1.24,3.374,k*.145-.01,.032,.028,.022,dark);
+      boss(1.565,3.25,-.06+k*.059,.026,.015,.011,dark);
+      cast(high,[[1.097,3.47,k*.119,.019],[.968,3.574,k*.267,.01]],5);
+      // Split hooves.
+      for(const j of [-1,1]) {
+        const x=k*.56+j*.065;
+        cast(dark,[[x,2.19+j*.065,-.51,.043],[x-k*.023,2.105+j*.065,-.52,.05]],5);
+      }
+      cast(high,[[k*.29,1.52,-.206,.057],[k*.32,1.31,-.241,.069],
+        [k*.372,1.055,-.162,.038],[k*.4,.958,-.13,.067]],6);
+      boss(k*.055,1.399,-.357,.04,.046,.03,dark);
+      boss(k*.077,1.323,-.379,.083,.065,.057,high);
+    }
+    boss(0,1.378,-.297,.159,.156,.097,copper);
+    boss(0,1.347,-.423,.045,.032,.023,dark);
+    for(let i=-3;i<=3;i++) {
+      const a=i*.396,x=Math.sin(a),z=-Math.cos(a);
+      boss(-.054+.198*x,2.883+.019*(i%2),-.194+.224*z,.067,.084,.066,shadow);
+      cast(shadow,[[-.102+.146*x,2.658,-.321+.099*z,.045],
+        [-.103+.126*x,2.54,-.315+.145*z,.046],
+        [-.109+.089*x,2.386+.034*Math.abs(i),-.356+.072*z,.013]],5);
+      cast(0x456458,[[.321*x-.023,1.592,.25*z,.034],
+        [.434*x,1.355,.292*z,.049],[.421*x+.044,1.035+.045*Math.cos(i*3),.072+.3*z,.032]],5);
+    }
+  });
 }
 
 function islandColumn() {
@@ -252,10 +297,42 @@ function islandColumn() {
   const profile=[[2.10,.78],[2.22,.84],[2.32,.76],[2.41,.69],[2.49,.74],
     [2.57,.676],[5.7,.646],[11.98,.527],[12.04,.572],[12.11,.54],
     [12.23,.55],[12.36,.696],[12.44,.74]];
+  // Shallow twenty-channel fluting follows the entasis. The thin fillets
+  // at each arris keep the outer edge continuous against the sky.
+  const shaft=(y,r)=>Array.from({length:80},(_,j)=>{
+    const a=j*TAU/80,d=r*(j%4===2?.954:j%2?.972:1);
+    return [d*Math.cos(a),y,491+d*Math.sin(a)];
+  });
   for(let i=1;i<profile.length;i++) {
     const [a,r]=profile[i-1],[b,t]=profile[i];
-    ring(0,a,491,r,b-a,t,i===3||i===9?edge:stone,20,1,i===profile.length-1);
+    if(i===6||i===7) {
+      const lo=shaft(a,r),hi=shaft(b,t);
+      for(let j=0;j<80;j++) {
+        const k=(j+1)%80;
+        quad(lo[j],lo[k],hi[k],hi[j],j%4===1||j%4===2?0xd8c8ab:stone);
+      }
+    } else ring(0,a,491,r,b-a,t,i===3||i===9?edge:stone,24,1,true);
   }
+  register([0,7.46,491],5.6,()=>{
+    surface(0);
+    for(const [h,r] of [[2.27,.816],[2.52,.73],[12.018,.564],[12.145,.56],[12.2,.566],[12.405,.73]]) {
+      ring(0,h,491,r,.024,r+.009,edge,28);
+      ring(0,h+.024,491,r+.009,.019,r,stone,28);
+    }
+    for(let i=0;i<24;i++) {
+      const a=i*TAU/24,x=.644*Math.cos(a),z=491+.644*Math.sin(a);
+      ring(x,12.265,z,.014,.069,.055,stone,6);
+      ring(x,12.334,z,.055,.042,.039,stone,6);
+    }
+    for(const k of [-1,1]) for(let i=-5;i<=5;i++) {
+      box(i*.134,12.461,491+k*.775,.081,.077,.063,edge);
+      box(k*.775,12.461,491+i*.134,.063,.077,.081,edge);
+    }
+    for(const k of [-1,1]) {
+      box(k*.771,1.006,490.118,.032,.714,.025,0xc4b496);
+      box(0,1.367+k*.357,490.118,1.574,.032,.025,0xc4b496);
+    }
+  });
   box(0,12.44,491,1.58,.19,1.58,stone);
   box(0,12.63,491,1.37,.13,1.37,edge);
   ring(0,12.76,491,.655,.12,.63,0x3d584f,16);
