@@ -1045,9 +1045,13 @@ function chandelier(lift=2.14,e=-5.28,s=-15.64) {
   material(69);
   T(8.61,.057,.14,.213,bronze);
   T(8.567,.08,.052,.083,gilt);
-  T(3.91,.025,4.69,.019,bronze);
-  T(3.83,.044,.106,.096,gilt);
-  T(3.36,.027,.48,.028,bronze);
+  T(4.675,.025,3.925,.019,bronze);
+  T(4.65,.18,.075,.034,gilt);
+  // The three stays carry the font. Leave the flue clear below the smoke bell.
+  material(glass);
+  lathe(frame(e,s).p,0,0,lift,[[3.58,.066],[3.78,.048,0xb6b1a0],
+    [3.795,.053,0xe6ddc8],[3.798,.047,0xc1baa9],[3.75,.043,0x857b68]],16);
+  material(69);
   T(2.779,.012,.11,.079,gilt);
   T(2.88,.075,.162,.205,bronze);
   T(3.04,.208,.079,.174,gilt);
@@ -1076,7 +1080,7 @@ function chandelier(lift=2.14,e=-5.28,s=-15.64) {
     turn(u,v,3.32,.092,.012,.09,gilt);
     turn(u,v,3.332,.041,.058,.037,bronze);
     material(0);turn(u,v,3.39,.023,.194,.022,0xffeaca);
-    material(100);turn(u,v,3.584,.014,.052,.001,0xffca69);
+    turn(u,v,3.584,.003,.012,.002,0x382820);
     material(69);
   }
 }
@@ -1141,6 +1145,103 @@ const presses=[
   [.18,-38.66,4.94,5,'W','extended']
 ];
 const ladderSite=tallLadderSite(.18,-39.5,.46), stoveSite=[-10.43,-32.457,.92,.94];
+// Companion to the instrument cabinet. Shallow drawers in two banks,
+// removable trays for small silver, copper and impressions of seals.
+function coinChest({p,block:B,turn:R}) {
+  // Flat wells and reliefs need only the visible face.
+  function disc(x,z,h,r,c,n=10) {
+    const edge=i=>p(x+r*Math.cos(TAU*i/n),z+r*Math.sin(TAU*i/n),h);
+    for(let i=0;i<n;i++)tri(p(x,z,h),edge(i),edge(i+1),c);
+  }
+  material(61);
+  B(0,0,0,1.66,.65,.112,dark);
+  B(0,0,.112,1.68,.66,.036,edge);
+  B(0,-.024,.148,1.60,.60,.702,0x593321);
+  for(const side of sides)for(let j=0;j<8;j++){
+    const x=side*.391,h=.16+j*.085;
+    B(x,.293,h,.755,.04,.08,j%2?0x70412a:0x784930);
+    material(69);
+    for(const k of sides)B(x+k*.237,.33,h+.027,.036,.036,.026,brass);
+    B(x,.32,h+.016,.123,.018,.049,brass);
+    material(0);
+    B(x,.33,h+.021,.107,.003,.038,paper);
+    material(61);
+  }
+  B(0,0,.85,1.66,.66,.04,dark);
+  B(0,0,.89,1.68,.68,.01,brass);
+  B(0,0,.90,1.72,.70,.04,0x453b34);
+  for(const side of sides){
+    const u=side*.394;
+    material(61);
+    B(u,0,.94,.673,.438,.024,oak);
+    material(0);
+    B(u,0,.964,.65,.416,.005,side<0?baize:0x612a32);
+    const cols=side<0?7:4;
+    for(let i=0;i<cols;i++)for(let j=0;j<3;j++){
+      const x=u+(i-(cols-1)/2)*.62/cols,z=(j-1)*.132;
+      const r=side<0?.018-.003*((i+j)%3):.043;
+      material(0);
+      disc(x,z,.9695,side<0?.024:.05,0x281e19);
+      if((i+5*j)%9===0)continue;
+      const c=side<0?[0xb9b2a4,0xa05c36,0xbbb6a9,brass][(i+j)%4]:j===1?0xe3d2ae:0x98382a;
+      if(side<0)material(69);
+      R(x,z,.9695,r,side<0?.0035:.0095,r,c,12);
+      disc(x,z,side<0?.974:.98,r*.76,tint(c,.75));
+      disc(x,z,side<0?.975:.981,r*.42,c,8);
+    }
+  }
+  material(0);
+}
+
+// Carved in horizontal sections. The head turns slightly away from
+// the casement, independently of the folds across the shoulders.
+function portraitTable({p,block:B,turn:R}) {
+  material(61);
+  for(const x of [-.34,.34])for(const z of [-.25,.25]){
+    R(x,z,0,.047,.068,.052,dark);
+    R(x,z,.068,.037,.68,.054,oak);
+  }
+  B(0,0,.748,.792,.612,.103,dark);
+  B(0,0,.851,.88,.70,.03,edge);
+  B(0,0,.881,.91,.73,.045,0x403731);
+  material(69);
+  B(0,.312,.773,.204,.012,.055,brass);
+  material(0);
+  const stone=0xe1d8c5,shade=0xc8bead;
+  B(0,0,.926,.355,.285,.052,shade);
+  lathe(p,0,0,.978,[[0,.135],[.019,.143,stone],[.042,.11,shade],
+    [.107,.084,stone],[.146,.135,stone],[.15,0,shade]],20);
+  function carve(rows,colour,n=20){
+    let last;
+    for(const [h,w,d,z,x=0,fold=0] of rows){
+      const row=Array.from({length:n},(_,i)=>{
+        const a=i*TAU/n,u=x+w*Math.cos(a),v=z+d*Math.sin(a);
+        return p(.96*u+.28*v,.96*v-.28*u,1.11+h+fold*Math.cos(5*a+h*18));
+      });
+      if(last)for(let i=0;i<n;i++){
+        const k=(i+1)%n;
+        quad(last[i],last[k],row[k],row[i],colour);
+      }
+      last=row;
+    }
+  }
+  carve([[0,.11,.10,0],[.064,.214,.128,0,0,.015],[.138,.268,.134,-.008,0,.012],
+    [.194,.238,.113,-.018,0,.019],[.238,.122,.092,-.008,0,.013],
+    [.255,.072,.063,-.01],[.336,.067,.063,-.017]],stone);
+  carve([[.289,.041,.043,.056],[.31,.062,.081,.026],[.349,.085,.096,.003],
+    [.393,.097,.104,0],[.414,.091,.094,0],[.432,.095,.106,0],
+    [.486,.089,.103,-.008],[.537,.06,.071,-.015],[.555,.002,.002,-.02]],stone);
+  carve([[.367,.014,.013,.106],[.378,.021,.022,.108],[.429,.011,.012,.098]],stone,8);
+  carve([[.438,.101,.094,-.012],[.482,.104,.112,-.012,0,.009],
+    [.534,.082,.086,-.014,0,.01],[.566,.029,.034,-.016],[.569,.001,.001,-.016]],shade);
+  for(const k of sides){
+    carve([[.35,.006,.009,0,k*.091],[.39,.014,.023,0,k*.095],[.412,.006,.012,0,k*.091]],stone,8);
+    carve([[.404,.014,.009,.089,k*.038],[.41,.02,.013,.089,k*.038],[.417,.014,.008,.089,k*.038]],shade,8);
+  }
+  carve([[.339,.017,.004,.1],[.344,.029,.007,.101],[.35,.017,.005,.1]],shade,10);
+}
+
+const coinSite=[-9.8,-38.28,.70,1.72], bustSite=[-9.8,-26.35,.73,.91];
 const medalSite=[-9.8,-28.63,.74,2.30];
 const readingOffset=[-1.18,-18.43];
 // The map room has four windows and a central east door. The low files
@@ -1157,7 +1258,7 @@ export const surveyReadingTables=[
   [...planTable,0]
 ];
 export const longFurniture=[
-  bounds(medalSite),
+  bounds(medalSite),bounds(coinSite),bounds(bustSite),
   ...presses.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.58])])),
   bounds(ladderSite),bounds(stoveSite),
   ...[tables[0],...chairSizes,[...stand,.56,.56]].map(item=>bounds(item,readingOffset)),
@@ -1165,6 +1266,8 @@ export const longFurniture=[
   ...surveyCases.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.83])]))
 ];
 export function buildLongRoom(relocate) {
+  coinChest(frame(coinSite[0],coinSite[1],'E'));
+  portraitTable(frame(bustSite[0],bustSite[1],'E'));
   medalCabinet(frame(medalSite[0],medalSite[1],'E'));
   const random=randomStream(1895);
   for(const item of presses) cabinet(item,random);
@@ -1259,7 +1362,8 @@ export const libraryGLSL=`
   } else if(type==69.) {
     base+=vec3(.33,.26,.12)*pow(abs(dot(normalize(view),N)),14.);
   } else if(type==100.) {
-    float glow=.89+.19*max(0.,dot(N,normalize(view)))+.14*dusk;
+    bool bookRoom=pos.x> -48. && pos.x< -20.8 && pos.z> -11.5 && pos.z<0. && pos.y>27.37 && pos.y<33.4;
+    float glow=bookRoom?.59+.16*abs(dot(N,normalize(view)))+.37*dusk:.89+.19*max(0.,dot(N,normalize(view)))+.14*dusk;
     color=vec4(base*glow,1.);
     return;
   } else if(type==109.) {
