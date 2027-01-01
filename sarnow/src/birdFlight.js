@@ -1,6 +1,6 @@
 import {airGroups} from './airGroups.js';
 import {randomStream,TAU} from './mesh.js';
-import {fall} from './estate.js';
+import {fall,terrain} from './estate.js';
 import {openingDay,sunPath} from './seasons.js';
 import {perches} from './birdPerches.js';
 
@@ -100,6 +100,32 @@ export function createFlights(seed=1895) {
   }
   Object.assign(skein[0],{cx:0,cz:378,height:59,speed:16,period,offset:period*.5-9-rand()*16});
 
+  // Flight heights are relative to the local ground, except over water.
+  // Draw their phases from a separate stream to preserve the old flights.
+  const extra=randomStream(seed^0x71ce),routes=[];
+  for(const [kind,cx,cz,h,rx,rz] of [
+    ['jackdaw',-38,-39,36,30,28],['jackdaw',38,-36,37,25,31],
+    ['pigeon',0,-82,17,24,12],['swallow',0,139,6,21,9],
+    ['swallow',0,196,7,24,12],['pigeon',0,231,10,20,17],
+    ['swallow',-150,138,11,14,31],['swallow',150,138,11,14,31],
+    ['jackdaw',-151,240,38,18,23],['jackdaw',151,240,38,18,23],
+    ['rook',-486,-36,19,19,24],['rook',-344,106,31,54,38],
+    ['rook',-231,192,29,42,35],['pigeon',-387,-130,27,29,24],
+    ['pigeon',370,1457,16,18,15],['rook',339,1412,26,21,22],
+    ['swallow',233,-318,12,18,16],['swallow',-167,-596,14,17,16],
+    ['swallow',-54,680,17,27,23],['pigeon',-66,714,20,27,24],
+    ['kingfisher',-42,632,2.6,12,7],['kingfisher',174,582,2.6,14,8],
+    ['kingfisher',-332,380,2.6,16,6],['kingfisher',380,505,2.6,18,9],
+    ['heron',-12,578,11,44,52],['heron',-238,383,12,44,12],
+    ['heron',266,501,14,62,16]
+  ]) {
+    const water=kind==='kingfisher'||kind==='heron';
+    const hz=kind==='kingfisher'?14:kind==='heron'?2.8:kind==='swallow'?7.5:5;
+    routes.push({kind,cx,cz,h,water,rx,rz,phase:TAU*extra(),freq:TAU*hz,
+      id:1200+routes.length,flight:1,stand:0,turn:0,size:.95+.1*extra(),
+      large:kind==='heron',rate:(extra()<.5?-1:1)*(8+3*extra())/Math.max(rx,rz)});
+  }
+
   // The renderer can be created before the park is built.
   function plant() {
     for(const [key,ends] of perches) {
@@ -143,6 +169,15 @@ export function createFlights(seed=1895) {
       if(distance2(camera,b.cx,b.cz)>(85*range+48)**2) continue;
       hunt(b,t);
       show(b,85,1-fall(.4,.88,rain));
+    }
+    for(const b of routes) {
+      if(b.kind==='swallow' && (day<96||day>273))continue;
+      if(b.water && weather.ice>.36)continue;
+      const radius=b.large?245:b.kind==='kingfisher'?65:95;
+      if(distance2(camera,b.cx,b.cz)>(radius*range+1.4*Math.max(b.rx,b.rz))**2)continue;
+      b.height??=b.h+(b.water?0:terrain(b.cx,b.cz));
+      hunt(b,t);
+      show(b,radius,1-fall(.48,.94,rain));
     }
     for(const b of crossings) {
       const margin=pass(b,t,b.dir);

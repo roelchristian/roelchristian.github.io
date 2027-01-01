@@ -63,6 +63,8 @@ export function mammalHomes() {
   // A pair graze the western meadow, apart from the feeding court.
   // Append them so that established residents retain their individual seeds.
   homes.push({kind:'roe',x:-35,z:730,radius:17},{kind:'roe',x:-29,z:726,radius:15});
+  // Small home ranges on the estate, separate from the valley survey.
+  for(const [kind,x,z,radius] of estateResidents) homes.push({kind,x,z,radius});
   return homes;
 }
 
@@ -72,3 +74,13 @@ export const parkRoe=[
   [362,1452],[369,1452],[373,1453],[378,1462],
   [350,1461],[382,1450],[367,1471]
 ].map(([x,z],i)=>({kind:'roe',x,z,radius:i<3?13:21,visitor:i}));
+
+export const estateResidents=[
+  ['cat',245,-284,7],['dog',248,-311,9],['cat',-181,-580,7],['dog',-200,-590,11],
+  ['squirrel',-151,111,8],['squirrel',149,177,8],['squirrel',-250,120,9],
+  ['squirrel',-400,60,7],['squirrel',-70,720,6],['squirrel',350,1447,7],
+  ['roe',-361,180,24],['roe',-355,174,21],['roe',-379,-144,20],
+  ['hare',-301,129,16],['hare',-229,-120,16],['hare',-250,210,14],
+  ['rabbit',-157,186,8],['rabbit',-154,183,7],['rabbit',-394,66,9],
+  ['rabbit',-397,57,8],['fox',-370,105,29],['fox',-256,210,26]
+];
