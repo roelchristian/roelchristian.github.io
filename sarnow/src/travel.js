@@ -134,7 +134,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       // Permit retreat up the slope without opening deeper water.
       if(pondWater(camera.x,camera.z)!==null && pondWater(x,z)!==null &&
           (!riding || depth>wadeLimit) && terrain(x,z)>terrain(camera.x,camera.z)) return true;
-      return canStand(x,z,riding) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
+      return canStand(x,z,riding,camera.y-eyeHeight(mounted)) && (!riding || forward<=0 || canStand(x+1.28*s,z-1.28*c,true));
     };
     const slow=Math.min(1,wadeSpeed/Math.hypot(forward,right));
     for(let i=0;i<n;i++) {
@@ -207,7 +207,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   if(camera.inChurch) return;
   if(fromService && !camera.service) camera.y=ground(camera.x,camera.z)+eyeHeight(false);
   const lift=.016*trotWeight*Math.sin(2*motion.phase)+(.027*longStride+.006*extension)*Math.sin(motion.phase);
-  const height=(camera.gallery?upper:westHeight(camera)??railHeight(camera)??ground(camera.x,camera.z))+eyeHeight(mounted)+lift;
+  const height=(camera.gallery?upper:westHeight(camera)??railHeight(camera)??ground(camera.x,camera.z,camera.y-eyeHeight(mounted)))+eyeHeight(mounted)+lift;
   const gap=height-camera.y;
   if(riding) {
     // Critically damp the saddle against a linearly changing road height.

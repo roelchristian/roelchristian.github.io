@@ -4,11 +4,11 @@ import {worksBuildings,worksEquipment,officeFit,officeLevels} from './economyWor
 import {terrain} from './estate.js';
 import {frame} from './buildings.js';
 import {quad,ring,surface,tint,tri} from './mesh.js';
-import {register} from './exteriorDetail.js';
+import {register,roomCell} from './exteriorDetail.js';
 import {inscription} from './lettering.js';
 
 const lime=0xe4d7b9,brick=0xa45d44,stone=0x928678,iron=0x3e3b33,oak=0x64432e,pine=0xa47850,slate=0x505655;
-const signs={rent:'RACHUBA',records:'ARCHIWUM',spirit:'GORZELNIA',butter:'MAŚLARNIA',forester:'LEŚNICZÓWKA'};
+const signs={rent:'ZARZĄD DÓBR SARNOWSKICH',pay:'KASA I WAGA',records:'ARCHIWUM',spirit:'GORZELNIA',butter:'MAŚLARNIA',forester:'LEŚNICZÓWKA'};
 // Plinths follow the slope even where the higher wall backs into the bank.
 function datum([x,z,w,d,a]){
   const s=Math.sin(a),c=Math.cos(a);
@@ -22,10 +22,11 @@ function building({kind,lot}){
   const [x,z,w,d,a]=lot,[low,y]=datum(lot);
   const {p,block,roof,bay}=frame(x,y,z,a);
   const spirit=kind==='spirit',plant=spirit||kind==='boiler';
-  const quarters=kind==='quarters'||kind==='tenement',stable=['feed','coach','cask','moulding'].includes(kind);
+  const admin=kind==='rent',villa=kind==='villa',pay=kind==='pay';
+  const quarters=kind==='clerks'||kind==='quarters'||kind==='tenement',stable=['feed','coach','cask','moulding'].includes(kind);
   const timber=stable||['bunkhouse','guard','fisher'].includes(kind);
-  const masonry=plant||kind==='tenement',H=spirit?6.2:plant?4.5:stable?3.6:3.16;
-  const D=d/2,W=w/2,colour=masonry?brick:timber?0x926949:lime;
+  const masonry=plant||kind==='tenement',H=admin?7.74:kind==='clerks'?5.52:villa?4.05:pay?3.6:spirit?6.2:plant?4.5:stable?3.6:3.16;
+  const D=d/2,W=w/2,colour=admin?0xdbc398:masonry?brick:timber?0x926949:lime;
   const cover=plant||kind==='rent'?slate:masonry||kind==='butter'?0x944e38:0x675446;
   surface(51);block(0,low-y,0,w+.21,y-low+.14,d+.21,stone);
   surface(timber?52:masonry?0:50,Math.min(127,Math.max(0,Math.round((y+12)*2))));
@@ -38,22 +39,73 @@ function building({kind,lot}){
     const left=centre===units[0].centre?-W:centre-r.W;
     const right=r===units.at(-1)?W:centre+r.W;
     if(r!==units[0])block(left,.14,0,.16,H-.14,d-.56,0xcab998);
-    block((left+l)/2,.14,D-.14,l-left,H-.14,.28,colour);
-    block((b+right)/2,.14,D-.14,right-b,H-.14,.28,colour);
+    if(pay){
+      const u=1.51-W;
+      block((left+u-1)/2,.14,D-.14,u-1-left,H-.14,.28,colour);
+      block((l+u+1)/2,.14,D-.14,l-u-1,H-.14,.28,colour);
+      block(u,.14,D-.14,2,.91,.28,colour);
+      block(u,2.26,D-.14,2,H-2.26,.28,colour);
+    }else block((left+l)/2,.14,D-.14,l-left,H-.14,.28,colour);
+    // Business callers go directly into the study, clear of the family hall.
+    const end=villa?9.85-width/2:right;
+    block((b+end)/2,.14,D-.14,end-b,H-.14,.28,colour);
+    if(villa){
+      const edge=end+width;
+      block((edge+right)/2,.14,D-.14,right-edge,H-.14,.28,colour);
+      block(9.85,.14+height,D-.14,width,H-height-.14,.28,colour);
+    }
     block(u,.14+height,D-.14,width,H-height-.14,.28,colour);
     surface(0);
-    for(const edge of [l,b])block(edge,.14,D-.14,.095,height,.41,oak);
-    block(u,.14+height,D-.14,width+.31,.13,.43,oak);
-    const grade=terrain(...r.point(door,D+r.run))-y;
-    const count=Math.max(2,Math.ceil((.14-grade)/.19));
-    for(let i=0;i<count;i++){
-      const t=r.run/count;
-      block(u,grade-.36,D+t*(i+.5),width+.35,.36+(.14-grade)*(1-i/count),t+.002,stone);
+    for(const u of villa?[0,9.85]:[centre+door]){
+      for(const edge of [u-width/2,u+width/2])block(edge,.14,D-.14,.095,height,.41,oak);
+      block(u,.14+height,D-.14,width+.31,.13,.43,oak);
+      const grade=terrain(...r.point(u-centre,D+r.run))-y;
+      const count=Math.max(2,Math.ceil((.14-grade)/.19));
+      for(let i=0;i<count;i++){
+        const t=r.run/count;
+        block(u,grade-.36,D+t*(i+.5),width+.35,.36+(.14-grade)*(1-i/count),t+.002,stone);
+      }
     }
-    furnish(r,p,block,H);
+    const loft=kind==='clerks';
+    furnish(r,p,block,admin?3.8:loft?2.94:H);
+    if(loft){
+      const s=Math.sign(door),top=frame(x,y+2.94,z,a);
+      furnish({...r,fit:r.upper,upperDeck:true},top.p,top.block,2.57);
+      block(centre-s*.755,2.91,0,4.49,.17,9.52,oak);
+      for(const [v,depth] of [[-3.5,2.52],[3.2,3.12]])
+        block(centre+s*2.245,2.91,v,1.51,.17,depth,oak);
+      const edge=centre+s*2.17;
+      for(let i=0;i<17;i++){
+        const h=.14+2.94*(i+1)/17,v=1.64-3.88*i/17;
+        quad(p(edge-.61,h,v),p(edge+.61,h,v),p(edge+.61,h,v-3.88/17),p(edge-.61,h,v-3.88/17),pine);
+        quad(p(edge-.61,h,v),p(edge+.61,h,v),p(edge+.61,h-2.94/17,v),p(edge-.61,h-2.94/17,v),oak);
+      }
+    }
+    if(admin){
+      const top=frame(x,y+3.8,z,a);
+      furnish({...r,fit:r.upper,upperDeck:true},top.p,top.block,3.8);
+      // Continuous side galleries, rear landing and a clear stair opening.
+      for(const side of [-1,1])block(side*8.1,3.74,0,13.68,.2,14.64,oak);
+      block(0,3.74,-6.31,2.52,.2,2.02,oak);
+      block(0,3.74,3.66,2.52,.2,7.32,oak);
+      for(let j=0;j<22;j++)block(0,.14,-(j+.5)*5.3/22,2.47,3.8*(j+1)/22,5.3/22+.001,oak);
+      roomCell(p(0,3.8,0),18,()=>{
+        surface(0);
+        for(const h of [.14,3.94])for(const s of [-1,1])for(const v of [-1.3,1.3]){
+          for(const u of [6.7,12.05]){
+            block(s*u,h+2.42,v,1.8,1.2,.16,lime);
+            block(s*u,h+2.37,v,1.95,.15,.27,oak);
+            for(const k of [-1,1])block(s*u+k*.83,h,v,.11,2.42,.25,oak);
+          }
+        }
+        for(let j=0;j<22;j++)for(const s of [-1,1]){
+          block(s*1.15,1.06+3.8*(j+1)/22,-(j+.5)*5.3/22,.09,.09,.27,pine);
+        }
+      });
+    }
     surface(timber?52:masonry?0:50,Math.min(127,Math.max(0,Math.round((y+12)*2))));
   }
-  surface(52);block(0,H-.23,0,w+.32,.21,d+.32,oak);
+  surface(52);if(kind!=='clerks')block(0,H-.23,0,w+.32,.21,d+.32,oak);
   const rise=Math.min(4,d*.4);
   roof(0,H,0,w+1.22,d+1.25,rise,w-d*(timber?.23:.77),.14,cover,false,42);
   if(!stable&&!plant)for(const u of quarters?[-6.2,6.2]:[W*.5]){
@@ -68,14 +120,18 @@ function building({kind,lot}){
     const r=width/2;
     surface(0);
     const pane=(l,b,r,t,v,col)=>quad(at(r,b,v),at(l,b,v),at(l,t,v),at(r,t,v),col);
-    pane(-r-.07,-.07,r+.07,height+.07,-.29,oak);
-    pane(-r,0,r,height,-.30,0xb4c5bd);
-    pane(-.03,0,.03,height,-.31,oak);
-    pane(-r,height*.56,r,height*.56+.05,-.315,oak);
+    roomCell(at(0,.6,0),2,()=>{
+      surface(0);
+      pane(-r-.07,-.07,r+.07,height+.07,-.29,oak);
+      pane(-r,0,r,height,-.30,0xb4c5bd);
+      pane(-.03,0,.03,height,-.31,oak);
+      pane(-r,height*.56,r,height*.56+.05,-.315,oak);
+
+      flat(-.033,0,.033,height,.06,plant?iron:lime);
+      flat(-r,.59*height,r,.59*height+.049,.065,plant?iron:lime);
+    });
     flat(-r-.11,-.1,r+.11,height+.1,.021,timber?oak:lime);
     flat(-r,0,r,height,.041,0x314347);
-    flat(-.033,0,.033,height,.06,plant?iron:lime);
-    flat(-r,.59*height,r,.59*height+.049,.065,plant?iron:lime);
     register(at(0,.6,0),2,()=>{
       surface(0);
       for(const j of [-.5,.5])flat(r*j,0,r*j+.028,height,.07,plant?iron:lime);
@@ -84,9 +140,10 @@ function building({kind,lot}){
     });
   }
   if(quarters){
-    for(const u of [-9.3,-3.1,3.1,9.3]){
+    for(const {centre:u} of units){
       const s=Math.sign(Math.sin(u*.5));
       window(u-s*1.22,1);window(u,-1);
+      if(kind==='clerks')for(const side of [-1,1])window(u,side,3.68,1.09,1.12);
       block(u+s*1.24,2.54,D+.26,1.75,.12,.68,oak);
     }
   }else{
@@ -94,9 +151,19 @@ function building({kind,lot}){
     const n=Math.max(1,Math.floor((w-3)/6));
     for(const side of [-1,1]){
       if(side<0)window(0,side);
+      if(admin)window(0,side,4.81,1.95,1.44);
       for(let i=1;i<=n;i++)for(const s of [-1,1]){
         const u=s*(W-1.51)*i/n;
-        window(u,side,stable?1.9:1.03,stable?.69:plant?2.3:1.35,plant?1.56:1.12);
+        if(villa&&side>0&&u>9)continue;
+        if(admin){
+          window(u,side,1.04,1.81,1.44);
+          window(u,side,4.81,1.95,1.44);
+        }else if(pay&&side>0&&s<0){
+          for(const k of [-3,-2,-1,0,1,2,3])block(u+k*.245,1.42,D,.035,.84,.035,iron);
+          block(u,1.40,D,2,.046,.052,iron);
+          block(u,1.01,D+.26,2.4,.09,.63,oak);
+          for(const k of [-1,1])block(u+k*1.49,1.03,D+.09,.92,1.26,.09,0x42594b);
+        }else window(u,side,stable?1.9:1.03,stable?.69:plant?2.3:1.35,plant?1.56:1.12);
         if(spirit)window(u,side,4.1,1.16,1.56);
       }
     }
@@ -116,10 +183,58 @@ function building({kind,lot}){
       for(let s of [-1,1])for(let j=0;j<4;j++)block(0,H+rise+.14+j*.19,s*.89,13.8,.075,.15,pine);
     }
   }
+  if(admin||villa||pay){
+    const cream=0xf0e4c9,green=0x395243;
+    block(0,H-.43,0,w+.62,.17,d+.62,cream);
+    if(villa)roomCell(p(0,2,0),14,()=>{
+      surface(0);
+      for(const side of [-1,1])for(const u of [-8.3,-3.5,3.5,8.3]){
+        block(u,2.61,side*1.23,1.63,1.44,.16,lime);
+        block(u,2.54,side*1.23,1.84,.13,.25,oak);
+        for(const edge of [-.78,.78])block(u+edge,.14,side*1.23,.09,2.4,.23,oak);
+      }
+    });
+    if(admin){
+      block(0,3.84,0,w+.4,.21,d+.4,cream);
+      for(const u of [-14.75,-2.12,2.12,14.75])block(u,.18,D,.48,H-.56,.29,cream);
+      block(0,7.46,D-.66,3.48,1.93,1.74,cream);
+      roof(0,9.39,D-.66,3.96,2.14,.97,.1,.1,slate);
+      const face=(a,r,h)=>p(r*Math.sin(a),8.45+r*Math.cos(a),D+h);
+      for(let j=0;j<24;j++){
+        const a=j*Math.PI/12;
+        tri(face(0,0,.24),face(a,.84,.24),face(a+Math.PI/12,.84,.24),cream);
+      }
+      roomCell(p(0,8.45,D),2,()=>{
+        for(let j=0;j<12;j++){
+          const a=j*Math.PI/6;
+          quad(face(a-.033,.61,.25),face(a+.033,.61,.25),face(a+.033,.76,.25),face(a-.033,.76,.25),green);
+        }
+      });
+    }
+    const span=villa?10:pay?11:4.68;
+    const level=admin?2.86:pay?2.75:3.13;
+    block(0,level,D+1.14,span,.14,2.63,green);
+    for(const s of [-1,1])for(const k of admin?[1]:[.36,1]){
+      const u=s*k*(span/2-.19);
+      block(u,low-y,D+2.12,.18,level+y-low,.18,villa?cream:oak);
+      block(u,level-.22,D+2.12,.33,.22,.33,cream);
+    }
+    if(pay){
+      block(3.34,.48,D+.75,3.35,.12,.45,oak);
+      for(const u of [2.2,4.52])block(u,low-y,D+.75,.11,.48+y-low,.35,oak);
+    }
+    if(villa)for(const s of [-1,1]){
+      block(s*3,low-y,D+1.16,4,y-low+.14,2.32,stone);
+      block(s*3,1.01,D+2.22,4,.08,.1,cream);
+      register(p(s*3,.6,D+2),3,()=>{
+        for(let j=0;j<15;j++)block(s*(1.08+.27*j),.14,D+2.22,.063,.87,.065,cream);
+      });
+    }
+  }
   if(signs[kind]){
-    const h=spirit?3.47:2.6;
-    block(0,h-.09,D+.21,3.2,.51,.08,0x32483d);
-    inscription(signs[kind],(u,v)=>p(u*.031,h+v*.031,D+.263),0xf6e6ba,95,true);
+    const h=admin?3.27:pay?3:spirit?3.47:2.6;
+    block(0,h-.09,D+.21,admin?7.58:3.2,.51,.08,0x32483d);
+    roomCell(p(0,h,D),4,()=>inscription(signs[kind],(u,v)=>p(u*.031,h+v*.031,D+.263),0xf6e6ba,admin?225:95,true));
   }
   register(p(0,H*.5,0),Math.hypot(W,D,H),()=>{
     surface(0);
@@ -175,6 +290,26 @@ function equipment({kind,lot}){
       });
       break;
     }
+    case 'screen':
+      base(1.47,0x425536);break;
+    case 'standard':
+      base(.46,stone);post(0,0,8.9,.095);
+      block(0,8.9,0,.19,.22,.19,0xc4a064);break;
+    case 'lime':case 'orchard':{
+      const large=kind==='lime',r=large?2.73:1.61;
+      for(const v of large?[0]:[-3.7,0,3.7]){
+        const [X,,Z]=p(0,0,v),g=terrain(X,Z);
+        ring(X,g-.16,Z,r*.08,r*1.5,.12,oak,6);
+        ring(X,g+r,Z,r*.56,r*.96,r,0x495e35,7);
+        ring(X,g+r*1.96,Z,r,r*1.29,.15,0x617844,7);
+      }
+      break;
+    }
+    case 'trough':
+      base(.72,stone);block(0,.72,0,w-.24,.015,d-.24,0x547575);break;
+    case 'privies':
+      base(2.36,oak);roof(0,2.36,0,w+.51,d+.52,.66,w,.12,slate);
+      for(const u of [-1,1])block(u,.06,d/2,1.06,2,.08,pine);break;
     case 'scale':
       base(.19,stone);cover(3.16);
       block(-.44,.2,0,2.4,.15,1.75,oak);

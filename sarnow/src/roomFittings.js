@@ -15,11 +15,11 @@ function contents(room,p,block,H,close){
   const near=fn=>{if(close)fn()};
   surface(0);
   const industrial=['boiler','spirit','butter'].includes(kind);
-  B(0,-.01,0,2*W-.32,.019,2*D-.39,industrial?0x918575:0x98734e);
+  if(!room.upperDeck)B(0,-.01,0,2*W-.32,.019,2*D-.39,industrial?0x918575:0x98734e);
   near(()=>{
     const spacing=industrial?.64:.28;
-    for(let i=-D+.49;i<D-.31;i+=spacing)B(0,.01,i,2*W-.49,.003,.012,industrial?0x776b60:oak);
-    for(let i=-W+1.17;i<W-.6;i+=2.22)B(i,H-.57,0,.17,.21,2*D-.46,oak);
+    if(!room.upperDeck)for(let i=-D+.49;i<D-.31;i+=spacing)B(0,.01,i,2*W-.49,.003,.012,industrial?0x776b60:oak);
+    if(kind!=='rent'&&kind!=='clerks')for(let i=-W+1.17;i<W-.6;i+=2.22)B(i,H-.57,0,.17,.21,2*D-.46,oak);
     for(const side of [-1,1])B(side*(W-(room.family?.29:.31)),.01,0,.075,.18,2*D-.54,oak);
   });
   for(const {type,u,v,b,t} of fit){
@@ -41,6 +41,20 @@ function contents(room,p,block,H,close){
       }});
     };
     switch(type){
+    case 'wall':{
+      const stair=kind==='clerks'&&b<1.3||kind==='rent'&&(Math.abs(u)===1.28||u===0);
+      const height=stair&&room.upperDeck?1.01:H-.14;
+      box(0,0,0,b,height,t,stair?oak:0xe7d9ba);
+      box(0,height-.08,0,b+.075,.08,t+.075,oak);
+      detail(()=>box(0,0,0,b+.055,.17,t+.055,oak));
+      break;
+    }
+    case 'safe':
+      box(0,0,0,b,1.8,t,iron);
+      box(0,.13,t/2,b-.24,1.55,.06,leaf);
+      box(-.37,.82,t/2+.04,.12,.34,.08,brass);
+      for(const y of [.34,1.47])box(.55,y,t/2,.22,.13,.11,iron);
+      break;
     case 'bed':case 'bunk':
       for(const h of type==='bed'?[.43]:[.38,1.52]){
         box(0,h-.18,0,b,.18,t,oak);box(0,h,0,b-.04,.14,t-.06,linen);

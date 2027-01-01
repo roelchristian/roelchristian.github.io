@@ -674,7 +674,7 @@ export function onIsland(x,z) {
 }
 import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';
 import {inletDeck,inletView} from './inletWalk.js';
-export function ground(x,z) {
+export function ground(x,z,previousFloor) {
   if(z>640 && z<1600){
     const y=westFloor(x,z)??westDeck(x,z)??westLandFloor(x,z);
     if(y!=null)return y;
@@ -702,7 +702,7 @@ export function ground(x,z) {
     const step=loggiaFloor(x,z);
     if(step!==null)return step;
   }
-  const level=workingRoom(x,z,false,terrain);
+  const level=workingRoom(x,z,false,terrain,previousFloor);
   if(level!==null)return level;
   if(inOffice(x,z))return officeFloor(x,z,terrain);
   if(onStage(x,z)) return stageY;
@@ -843,7 +843,7 @@ export function wadeDepth(x,z) {
   return Math.max(0,(section?.level??0)-terrain(x,z));
 }
 
-export function canStand(x,z,mounted=false) {
+export function canStand(x,z,mounted=false,previousFloor) {
   if(z>640 && z<1885){
     if(westBridgeBlocked(x,z,mounted)||westLandBlocked(x,z,mounted))return false;
     if(westDeck(x,z)!=null || westLandFloor(x,z)!=null)return !mounted;
@@ -874,7 +874,7 @@ export function canStand(x,z,mounted=false) {
     if(loggiaFloor(x,z)!==null)return true;
   }
   if(mounted && Math.abs(x-footBridge[0])<5 && Math.abs(z-footBridge[1])<1.2)return false;
-  const room=workingRoom(x,z,mounted);
+  const room=workingRoom(x,z,mounted,null,previousFloor,terrain);
   if(room!==null)return room;
   const office=officeAccess(x,z,mounted);
   if(office!==null)return office;

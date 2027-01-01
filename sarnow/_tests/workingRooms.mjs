@@ -6,7 +6,7 @@ import {buildEconomyWorks} from '../src/economyWorks.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 const doors=roomDoors(terrain),all=estateEntrances();
-assert.equal(rooms.length,37);
+assert.equal(rooms.length,43);
 assert.equal(rooms.filter(r=>r.kind==='rent').length,1,'Separate public estate office');
 let worst=0;
 for(const [i,r] of rooms.entries()){
@@ -41,3 +41,37 @@ for(const {data} of [base,close,common]){
   for(let i=0;i<data.count*5;i+=5)assert(Number.isFinite(data.xyz[i]+data.xyz[i+1]+data.xyz[i+2]));
 }
 console.log({rooms:rooms.length,software:common.data.count/3,base:base.data.count/3,close:close.data.count/3,cells:cells.length,worst});
+
+// Exercise both sides of the upper landings and return by the same flight.
+for(const r of rooms.filter(r=>r.upper.length)){
+  const office=r.kind==='rent',base=floorOf(r.lot,terrain),rise=office?3.8:2.94;
+  const u=office?0:Math.sign(r.door)*2.15,top=office?-6.2:-3.12;
+  const path=[[u,2],[u,top],[office?2.63:0,top],[office?2.63:0,0]];
+  let level=base;
+  for(const [i,a] of path.concat(path.slice(0,-1).reverse()).entries()){
+    const b=path[i<=3?Math.max(0,i-1):7-i];
+    for(let j=0;j<=100;j++){
+      const p=r.point(...a.map((v,k)=>b[k]+(v-b[k])*j/100));
+      assert(canStand(...p,false,level),r.kind+' stair or landing '+p);
+      const h=ground(...p,level);
+      assert(Math.abs(h-level)<.1,r.kind+' discontinuous floor');
+      level=h;
+    }
+    if(i===3)assert(Math.abs(level-base-rise)<.001);
+  }
+  assert(Math.abs(level-base)<.001);
+  for(const f of r.upper)assert(!canStand(...r.point(f.u,f.v),false,base+rise),r.kind+' upstairs '+f.type);
+}
+const study=doors.at(-1);
+assert(all.some(d=>d.x===study.x&&d.z===study.z));
+for(let z=-494;z<=-488;z+=.1)assert(canStand(study.x,z),'villa study threshold');
+
+import {schoolClock} from '../src/ridingFittings.js';
+const draw=schoolClock(m=>m),angles=[];
+draw({x:-45,z:-540},195,terrain,(_,model)=>{
+  angles.push((Math.atan2(-model[4],model[5])*180/Math.PI+360)%360);
+  assert.equal(model[12],-45);
+  assert(model[14]<-525.74);
+});
+assert.equal(angles.length,2);
+assert(Math.abs(angles[0]-97.5)<.001&&Math.abs(angles[1]-90)<.001);

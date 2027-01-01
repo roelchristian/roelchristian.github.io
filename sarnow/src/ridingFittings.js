@@ -126,7 +126,8 @@ export function furnishSchool(Y){
 export function schoolClock(prepare){
   const model=new Float32Array(16);
   model[10]=model[15]=1;
-  model[12]=141;
+  // The estate office faces the opposite way. Reuse both hand meshes.
+  let officeHeight;
   function pointer(w,length){
     return prepare(localMesh(()=>{
       quad([-w,-.14,0],[w,-.14,0],[w,length-.09,0],[-w,length-.09,0],black);
@@ -135,19 +136,27 @@ export function schoolClock(prepare){
   }
   let hour,minute;
   return (camera,minutes,terrain,draw)=>{
-    if(camera.z< -376.84 || (camera.x-141)**2+(camera.z+376.84)**2>90**2)return;
+    const office=camera.z<=-525.74&&(camera.x+45)**2+(camera.z+525.74)**2<90**2;
+    if(!office&&(camera.z< -376.84 || (camera.x-141)**2+(camera.z+376.84)**2>90**2))return;
     hour??=pointer(.054,.64);
     minute??=pointer(.032,.84);
-    model[13]=terrain(141,-354)+9.72;
+    if(office)officeHeight??=Math.max(...[-60,-30].flatMap(x=>[-525.5,-510.5].map(z=>terrain(x,z))))+.12+8.45;
+    model[12]=office?-45:141;
+    model[13]=office?officeHeight:terrain(141,-354)+9.72;
+    model[10]=office?-1:1;
     function rotate(mesh,period,z){
       const angle=TAU*(minutes%period)/period;
       model[0]=model[5]=Math.cos(angle);
       model[4]=Math.sin(angle);
       model[1]=-model[4];
+      if(office){
+        model[0]*=-.87; model[4]*=-.87;
+        model[1]*=.87; model[5]*=.87;
+      }
       model[14]=z;
       draw(mesh,model);
     }
-    rotate(hour,720,-376.78);
-    rotate(minute,60,-376.76);
+    rotate(hour,720,office?-525.78:-376.78);
+    rotate(minute,60,office?-525.80:-376.76);
   };
 }
