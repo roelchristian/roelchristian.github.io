@@ -62,7 +62,7 @@ function lodge(){
 // into the lane and the lodge steps, leaving the crossings flush.
 function avenue(ground){
   const rand=randomStream(182304);
-  for(const [line,start,end] of [[approachRoads[0][0],-580,-486],[limeDrive,-456,-422]]){
+  for(const [line,start,end] of [[approachRoads[0][0],-580,-504],[limeDrive,-456,-422]]){
     for(let i=1;i<line.length;i++){
       const [x,z]=line[i-1],[X,Z]=line[i];
       if(x<start||X>end)continue;

@@ -8,8 +8,8 @@ function run(kind,...points) {
     demesne.push({kind,a:points[i-1],b:points[i],start:i===1,end:i===points.length-1});
 }
 // The outer returns of the lodges. Leave the lane behind the porter free.
-run('iron',[-467,-54],[-467,-92]);
-run('iron',[-467,-17],[-467,18]);
+run('iron',[-459,-60],[-459,-69],[-467,-92]);
+run('iron',[-459,-11],[-459,-2],[-467,18]);
 run('stone',[-467,-92],[-461,-132],...east.slice(0,6));
 run('stone',[-450,49],[-442,69],[-444,94],[-455,115]);
 // The ditch beyond the meadow faces outwards, towards the cart road.

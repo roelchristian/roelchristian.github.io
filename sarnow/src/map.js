@@ -69,7 +69,7 @@ import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.j
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {woodlandPier,woodlandDeck} from './landing.js';
 import {islandWalk,islandPier} from './island.js';
-import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
+import {gateX,gateZ,pierOffset,pierWidth,gateScreens,gateApron,gateFurniture} from './parkGate.js';
 import {demesne} from './demesne.js';
 import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
 import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
@@ -1570,6 +1570,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ellipse(...at(1.48,-2.96),.28,.28,'#a88651',wall,.5);
     }
   }
+  if(scale>.35 && here(gateX,gateZ,40))line(gateApron,gravel,.5,gravel);
   for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
   // A narrow outline separates the bridge rails from the adjacent
   // banks at small scales. Keep the stream visible on the valley sheet.
@@ -1666,9 +1667,11 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       ctx.fillRect(gx+sign*Math.max(4,pierOffset*scale)-1.5,gy-2,3,4);
     }
   }
+  if(scale>2)for(const [x,z,r] of gateFurniture)ellipse(x,z,r,r,stone,ink,.6);
   if(scale>1.1) for(const side of [-1,1]) {
     const z=gateZ+side*pierOffset;
-    line([[gateX,z],[gateX,gateZ+side*6.5]],fence,1);
+    line(gateScreens[side<0?0:1],fence,Math.max(.8,.44*scale));
+    rect(gateX-.58,gateZ+side*6.8-1.2,1.16,2.4,stone,ink);
     rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
   }
   rect(-40,-99.5,80,76,gravel,stone);

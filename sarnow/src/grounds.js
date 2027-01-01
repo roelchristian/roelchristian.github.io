@@ -296,6 +296,7 @@ walk(4.6,[[153,-105],[191.4,-105]]);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
 import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {gateApron} from './parkGate.js';
 import {approachRoads,coachTurn,outerCart} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
@@ -605,6 +606,7 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
     ctx.fill();
   }
   ctx.fillStyle='rgb('+finish.drive+',0,0)';
+  fill(gateApron);
   for(const outline of forecourt) fill(outline);
   ctx.globalCompositeOperation='destination-out';
   fill(turf);
