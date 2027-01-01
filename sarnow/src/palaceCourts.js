@@ -1,6 +1,6 @@
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
-import {box,quad,surface,tri} from './mesh.js';
+import {box,quad,surface,tri,sceneLayer} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {lakeWalk,courtLayer} from './courtPlan.js';
@@ -11,12 +11,12 @@ function colonnade(f,span,n,opening=-1){
   // Shallow glazing under stone lintels. The entrance and the stair bay
   // share the same upper register as their neighbouring lights.
   function light(u,y,h,w,arch=false){
-    surface(16,courtLayer);
+    surface(16);
     panel(u,y-.12,.025,w+.39,h+.26,C.ivory);
     panel(u,y-.045,.045,w+.13,h+.11,C.recess);
-    surface(15,courtLayer);
+    surface(15);
     panel(u,y,.064,w,h,C.glass);
-    surface(16,courtLayer);
+    surface(16);
     panel(u,y,.082,.07,h,C.frame);
     for(const i of [1,2,3])panel(u,y+h*i/4,.08,w,.05,C.frame);
     block(u,y-.16,.13,w+.52,.14,.28,C.stone);
@@ -26,19 +26,19 @@ function colonnade(f,span,n,opening=-1){
       tri(p(u,y+h,.09),a(j,0),a(j+1,0),C.glass);
     }
   }
-  surface(12,courtLayer);
+  surface(12);
   panel(0,4,0,span,7.8,C.plaster);
   for(let j=0;j<n;j++){
     const u=(j+.5)*bay-span/2;
     if(j!==opening){
-      surface(12,courtLayer);
+      surface(12);
       panel(u,.01,0,bay,3.99,C.ground);
       light(u,.99,3.24,1.42,true);
     }
     light(u,6.38,3.69,1.48);
     if(j)block(u-bay/2,.06,.08,.33,10.9,.22,C.ivory);
   }
-  surface(16,courtLayer);
+  surface(16);
   for(const [h,d,w] of [[5.28,.16,.18],[5.51,.1,.23],[11,.14,.24],[11.43,.32,.39]])block(0,h,w/2,span,d,w,C.ivory);
 }
 function vault(x,z0,z1,w,base=Y+.055,drop=0){
@@ -61,7 +61,7 @@ function vault(x,z0,z1,w,base=Y+.055,drop=0){
   }
 }
 function stair(s){
-  surface(16,courtLayer);
+  surface(16);
   const slab=(x,b,z,w,h,d,c)=>box(x*s,Y+.055+b,z,w,h,d,c);
   for(const x of [41.1,47.85]){
     if(x<42){
@@ -126,50 +126,54 @@ function promenade(){
   }
   box(0,deck+2.62,-2.86,26.86,.16,2.86,C.plaster);
 }
+function innerCourt(face,x,s){
+  surface(14);
+  box(x,Y-.13,-19,24,.185,16,0xd9c7ab);
+  box(x,Y+.054,-19,18,.016,10,0xcdb58f);
+  for(let i=1;i<24;i++)for(const z of [-25.5,-12.5]){
+    const joint=(d,v)=>[x-12+i+d,Y+.061,z+v];
+    quad(joint(-.009,-1.5),joint(.009,-1.5),joint(.009,1.5),joint(-.009,1.5),shade);
+  }
+  const gate=face(x,-27,0);
+  colonnade(gate,24,5,2);
+  for(const t of [-1,1]){
+    gate.block(t*2.075,0,.01,.65,4.01,.26,C.stone);
+    gate.block(t*1.93,0,.14,.29,3.16,.32,C.ivory);
+    gate.block(t*1.93,3.04,.17,.49,.13,.43,C.stone);
+  }
+  colonnade(face(x,-11,Math.PI),24,6);
+  colonnade(face(s*17,-19,-s*Math.PI/2),16,4);
+  const tower=face(s*40.99,-19,s*Math.PI/2);
+  colonnade(tower,16,5,s===1?0:4);
+  // Mark the first flight from across the court with a keyed arch.
+  const axis=-6.4*s;
+  for(const a of [-1,1]){
+    tower.block(axis+a*1.375,.03,.12,.29,2.62,.31,C.stone);
+    tower.block(axis+a*1.375,2.55,.17,.41,.18,.39,C.ivory);
+    tower.block(axis+a*1.375,.04,.15,.38,.35,.38,C.plinth);
+  }
+  for(let j=0;j<12;j++){
+    const arch=(i,r)=>tower.p(axis+(1.23+r)*Math.cos(i*Math.PI/12),
+      2.69+(.74+r)*Math.sin(i*Math.PI/12),.31);
+    const top=i=>tower.p(axis+1.52*Math.cos(i*Math.PI/12),4,.31);
+    quad(arch(j,.29),arch(j+1,.29),top(j+1),top(j),C.ground);
+    quad(arch(j,0),arch(j+1,0),arch(j+1,.29),arch(j,.29),j%2?C.ivory:C.stone);
+  }
+  tower.block(axis,3.36,.34,.29,.5,.24,C.ivory);
+  for(const u of [-6.4,-3.2,0,3.2,6.4]){
+    tower.panel(u,12.36,.02,1.86,2.48,C.ivory);
+    tower.panel(u,12.52,.05,1.54,2.16,C.plinth);
+    tower.panel(u,12.61,.08,1.36,1.98,C.ground);
+  }
+  tower.block(0,16.05,.19,16,.25,.39,C.ivory);
+  stair(s);
+}
 export function buildCourtyards(face){
   vault(0,-40.5,-24,2.55,Y);
   for(const s of [-1,1]){
     const x=29*s;
-    surface(14,courtLayer);
-    box(x,Y-.13,-19,24,.185,16,0xd9c7ab);
-    box(x,Y+.054,-19,18,.016,10,0xcdb58f);
-    for(let i=1;i<24;i++)for(const z of [-25.5,-12.5]){
-      const joint=(d,v)=>[x-12+i+d,Y+.061,z+v];
-      quad(joint(-.009,-1.5),joint(.009,-1.5),joint(.009,1.5),joint(-.009,1.5),shade);
-    }
     vault(x,-38,-27,3.5,Y+.055,.295);
-    const gate=face(x,-27,0);
-    colonnade(gate,24,5,2);
-    for(const t of [-1,1]){
-      gate.block(t*2.075,0,.01,.65,4.01,.26,C.stone);
-      gate.block(t*1.93,0,.14,.29,3.16,.32,C.ivory);
-      gate.block(t*1.93,3.04,.17,.49,.13,.43,C.stone);
-    }
-    colonnade(face(x,-11,Math.PI),24,6);
-    colonnade(face(s*17,-19,-s*Math.PI/2),16,4);
-    const tower=face(s*40.99,-19,s*Math.PI/2);
-    colonnade(tower,16,5,s===1?0:4);
-    // Mark the first flight from across the court with a keyed arch.
-    const axis=-6.4*s;
-    for(const a of [-1,1]){
-      tower.block(axis+a*1.375,.03,.12,.29,2.62,.31,C.stone);
-      tower.block(axis+a*1.375,2.55,.17,.41,.18,.39,C.ivory);
-      tower.block(axis+a*1.375,.04,.15,.38,.35,.38,C.plinth);
-    }
-    for(let j=0;j<12;j++){
-      const arch=(i,r)=>tower.p(axis+(1.23+r)*Math.cos(i*Math.PI/12),
-        2.69+(.74+r)*Math.sin(i*Math.PI/12),.31);
-      const top=i=>tower.p(axis+1.52*Math.cos(i*Math.PI/12),4,.31);
-      quad(arch(j,.29),arch(j+1,.29),top(j+1),top(j),C.ground);
-      quad(arch(j,0),arch(j+1,0),arch(j+1,.29),arch(j,.29),j%2?C.ivory:C.stone);
-    }
-    tower.block(axis,3.36,.34,.29,.5,.24,C.ivory);
-    for(const u of [-6.4,-3.2,0,3.2,6.4]){
-      tower.panel(u,12.36,.02,1.86,2.48,C.ivory);
-      tower.panel(u,12.52,.05,1.54,2.16,C.plinth);
-      tower.panel(u,12.61,.08,1.36,1.98,C.ground);
-    }
-    tower.block(0,16.05,.19,16,.25,.39,C.ivory);
+    sceneLayer(courtLayer,s*32,-19,()=>innerCourt(face,x,s));
     surface(16);
     const east=face(x,-38,Math.PI);
     for(const t of [-1,1]){
@@ -178,7 +182,6 @@ export function buildCourtyards(face){
     }
     east.block(0,3.51,.22,4.4,.36,.49,C.stone);
     box(s*15,Y+11.6,-19,4,.19,16,C.slate);
-    stair(s);
   }
   promenade();
   surface(0);

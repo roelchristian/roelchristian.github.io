@@ -36,10 +36,14 @@ export function graphicsRecovery(href,replace,vendor=globalThis.navigator?.vendo
     software:mode==='software',
     map:mode==='map',
     get pending(){return pending;},
-    recover() {
+    recover(error) {
       if(pending || mode==='map') return;
       pending=true;
-      if(full && !classic && (apple || choice==='adaptive')) {
+      if(error instanceof EmptyLandscape && (full || mode==='light')) {
+        // Both landscape programs failed. Do not load either of them again.
+        url.searchParams.delete('surface');
+        url.searchParams.set('graphics','software');
+      } else if(full && !classic && (apple || choice==='adaptive')) {
         rememberPath('classic');
         url.searchParams.set('graphics','classic');
         url.searchParams.delete('surface');
@@ -161,4 +165,36 @@ export async function preparePrograms(gl,sources) {
     }
   }
   return jobs.map(job=>job.finish());
+}
+
+// The hills, sky and walker have independent programs. Check the static
+// estate alone, before those other draws can conceal a failed landscape.
+// Poll after the renderer's existing fence, without reading back pixels.
+export class EmptyLandscape extends GraphicsError {}
+export function landscapeCheck(gl) {
+  let query,misses=0,due=0;
+  const target=gl.ANY_SAMPLES_PASSED;
+  let enabled=typeof gl.createQuery==='function' && target!=null;
+  return {
+    get retry(){return enabled && misses>0;},
+    begin(now) {
+      if(!enabled || query || now<due || gl.isContextLost()) return false;
+      query=gl.createQuery();
+      if(!query){enabled=false;return false;}
+      gl.beginQuery(target,query);
+      return true;
+    },
+    end(){gl.endQuery(target);},
+    failed(now) {
+      if(!query || gl.isContextLost() || !gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)) return false;
+      const drawn=gl.getQueryParameter(query,gl.QUERY_RESULT);
+      gl.deleteQuery(query);
+      query=null;
+      if(drawn==null){enabled=false;return false;}
+      if(drawn){misses=0;due=now+5000;return false;}
+      if(++misses<2) return false;
+      misses=0;
+      return true;
+    }
+  };
 }

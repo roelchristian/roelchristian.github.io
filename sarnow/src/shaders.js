@@ -1,4 +1,3 @@
-import {courtLayer} from './courtPlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
@@ -560,7 +559,6 @@ void main(){
 // The arched court fanlight sits above the interior door lining.
 // Keep it on the court side only, so the view out remains unobstructed.
 const palaceGlass=`
-  if(insidePalace && round(room)==${courtLayer}. && abs(pos.x)<48.2 && pos.z< -10. && pos.z> -28.) discard;
   if(openPalace && round(pigment.a)==15. && round(room)!=121. &&
      ((abs(pos.x)<62.5 && pos.z> -61.5 && pos.z<3.) ||
       (abs(pos.x)>=62. && abs(pos.x)<${pavilionEnd+.1} && pos.z> -24.2 && pos.z<${-11-pavilionWest+.1})) &&
@@ -1138,7 +1136,7 @@ out vec4 color;
 uniform vec4 interior;
 ${roomSunGLSL}
 ${cellarGLSL}
-uniform bool mirrored,openPalace,inRoof,insidePalace;
+uniform bool mirrored,openPalace,inRoof;
 uniform highp sampler2DShadow shade;
 uniform sampler2D lanes,walks,tracks,parcels,woodFloor,canopy,weather;
 ${wearGLSL}
@@ -1290,7 +1288,7 @@ uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
 ${roomSunGLSL}
 ${cellarGLSL}
-uniform bool openPalace,inRoof,insidePalace;
+uniform bool openPalace,inRoof;
 uniform mat4 model;
 in float room;
 out vec4 color;

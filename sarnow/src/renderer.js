@@ -41,10 +41,10 @@ import {palacePortals} from './palacePortals.js';
 import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
-import {linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
+import {landscapeCheck,EmptyLandscape,linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
 import {prepareDetail,trimCount,compactGeometry,buildHierarchy} from './detail.js';
 import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
-import {courtViewer} from './courtPlan.js';
+import {courtViewer,visibleFromPalace} from './courtPlan.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
 import {wickets as wicketSites} from './grounds.js';
 import {lift as groundLift,gradePixels,gridWidth,gridHeight} from './gradeField.js';
@@ -147,7 +147,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   progress('Preparing the light and landscape…');
   const leaves=prepareLeaves();
   const smoke=plumes();
-  const [land,depth,plume,waterSky,drySky,ridges]=(await preparePrograms(gl,[
+  const [initialLand,depth,plume,waterSky,drySky,ridges]=(await preparePrograms(gl,[
     ['Landscape',meshVertex,lightweight?lightFragment:meshFragment],
     ['Shadows',meshVertex,shadowFragment],
     ['Chimneys',frame+smokeVertex,smokeFragment],
@@ -155,6 +155,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment],
     ['Carpathians',frame+ridgeVertex,frame+ridgeFragment]
   ])).map(uniforms);
+  let land=initialLand, simpleLand=lightweight;
+  const estateCheck=landscapeCheck(gl);
   progress('Preparing the grounds…');
   await nextFrame();
   checkContext(gl,'landscape preparation');
@@ -180,7 +182,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const detail=prepareDetail(block.data,!classic && !lightweight);
     if(terrainGrid) {
       terrainGrid.include(block.data);
-      masonryScreens(block.data,screens);
+      if(visibleFromPalace(block)) masonryScreens(block.data,screens);
     }
     const packed=terrainGrid && compactGeometry(block.data,detail);
     block.runs=detail.runs;
@@ -809,6 +811,22 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(!classic) budget.ready(now);
       vegetation.ready(now);
     }
+    if(estateCheck.failed(now)) {
+      if(simpleLand) throw new EmptyLandscape('No visible estate geometry with the light landscape shader.');
+      // Keep the same camera, geometry, controls and WebGL context. Only
+      // replace the landscape program, and redraw even a stationary view.
+      try {
+        land=program(meshVertex,lightFragment);
+      } catch(error) {
+        if(gl.isContextLost() || !(error instanceof GraphicsError)) throw error;
+        throw new EmptyLandscape(error.message);
+      }
+      gl.deleteProgram(initialLand.p);
+      simpleLand=true;
+      last=null;
+      reflectedView=null;
+      console.warn('Empty estate draw. Using the light landscape shader.');
+    }
     const {x,y,z,yaw,pitch,parish}=camera;
     const agl=surveyHeight(camera);
     const level=levelOf(camera);
@@ -1095,7 +1113,6 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1i(land.u.detailed,!!camera.detailed && !reflect);
       gl.uniform1i(land.u.openPalace,showRooms && !reflect);
       gl.uniform1i(land.u.inRoof,inRoof);
-      gl.uniform1i(land.u.insidePalace,!!camera.inPalace && !reflect);
       if(camera.inSee) gl.uniform4f(land.u.interior,house.x,house.floor,house.z,3);
       else if(parish===latin || parish===greek) gl.uniform4f(land.u.interior,parish.x,terrain(parish.x,parish.z),parish.z,parish===greek?2:1);
       else gl.uniform4f(land.u.interior,0,0,0,0);
@@ -1173,6 +1190,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         return outdoors(mirroredBox);
       }
       const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
+      const testing=!reflect && !agl && !enclosed && !overlap && !parish && !camera.inSee &&
+        !camera.inCastle && !camera.scope && !camera.boat?.aboard && !camera.aerial &&
+        pitch<.12 && y>0 && y<55 && !lakeMargin(x,z) && estateCheck.begin(now);
       if(classic && !camera.inPalace && !camera.scope) {
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
@@ -1180,8 +1200,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       } else {
         const ground=terrainGrid && !reflect && !enclosed && !camera.inSee && !parish;
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens),6):landscape;
-        for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
+        for(const b of blocks) {
+          if(camera.inPalace && !reflect && !visibleFromPalace(b)) continue;
+          drawVisible(b,visibleLand,eye,pixel);
+        }
       }
+      if(testing) estateCheck.end();
       if(!reflect) drawPonds(landscape,draw);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
@@ -1380,7 +1404,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(estateCheck.retry || staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
       drawWalker?.();

@@ -1,8 +1,9 @@
 // Distances on the east court and roof use the exterior datum. The old
 // cross-passage still fixes the levels in the retained rooms.
-// Marker carried in the reserved lighting byte of court walls and steps.
 // The retained interior survey and the new outdoor plan share a footprint.
-export const courtLayer=122;
+// Keep their geometry separate in both renderers.
+export const courtLayer='inner-court';
+export const visibleFromPalace=block=>block.layer!==courtLayer;
 export const courtWell={inner:17,outer:41,back:-27,front:-11,gate:29,half:1.75};
 export const lakeWalk={height:16.5,back:-4.06,front:-1.66,end:48,stair:44.5};
 export const courtStairPath=[

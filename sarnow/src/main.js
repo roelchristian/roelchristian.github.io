@@ -816,7 +816,7 @@ export async function start(reportStage) {
     // Allow WebKit to recover first, then rebuild once in a fresh document.
     restoring=(async()=>{
       if(gl?.isContextLost()) await waitForRestore(canvas,gl);
-      recovery.recover();
+      recovery.recover(error);
       return false;
     })();
     return restoring;

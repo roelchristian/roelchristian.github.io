@@ -56,7 +56,7 @@ import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
 import {clearCentre,valleyLimit} from './forestPlan.js';
 import {buildInterior} from './palaceInterior.js';
-import {courtViewer,courtLayer} from './courtPlan.js';
+import {courtViewer,visibleFromPalace} from './courtPlan.js';
 import {palaceVisibility,palaceWindows,doorDistance} from './palaceRender.js';
 import {palaceDoors} from './palaceDoors.js';
 import {buildCrypt} from './gardenCrypt.js';
@@ -360,7 +360,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       // Keep one culling and sort key for the original spatial cell.
       // Reading its pages in order avoids coalescing the whole landscape.
       const parts=Array.from(block.data.pages(),data=>prepare({data},[],currents));
-      if(parts.length) land.push({parts,bounds:enclose(parts.map(part=>part.bounds))});
+      if(parts.length) land.push({parts,layer:block.layer,bounds:enclose(parts.map(part=>part.bounds))});
       block.data=null;
       if(++index%32===0) yield 70+22*index/blocks.length;
     }
@@ -543,7 +543,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const roomSeen=shift?raisedView(worldY-shift):seen;
     const exteriorSeen=seen;
     function drawLand(cutCellar,throughGlass) {
-      for(const cell of land) if(seen(cell.bounds))
+      for(const cell of land) if((!inPalace || visibleFromPalace(cell)) && seen(cell.bounds))
         for(const mesh of cell.parts) draw(mesh,null,cutCellar,throughGlass);
     }
     function draw(mesh,matrix,cutCellar=false,throughGlass=false,roomView=false) {
@@ -570,7 +570,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass && inPalace) {
             const k=i*5, h=xyz[k+1];
-            if(bytes[a+15]===courtLayer && Math.abs(xyz[k])<48.2 && xyz[k+2]< -10 && xyz[k+2]> -28)continue;
             // The E2 exterior pane gives way to a clear view from the rooms.
             if(kind===15 && bytes[a+15]===3 && Math.abs(xyz[k])>=62 && Math.abs(xyz[k])<pavilionEnd+.1 &&
                xyz[k+2]>-24.2 && xyz[k+2]<-11-pavilionWest+.1 && h>palaceFloor+.65 && h<palaceFloor+10.2)continue;

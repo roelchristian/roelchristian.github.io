@@ -165,3 +165,48 @@ const light=prepareDetail(data,false);
 assert.equal(light.indices,undefined);
 assert.equal(light.runs[0].end,data.count);
 console.log('Lost graphics context, shader diagnostics, bounded recovery and unindexed geometry passed.');
+
+// An intact sky over an empty estate must not initiate a chain of WebGL
+// reloads. Retry a single miss and recover only after two completed draws.
+const {landscapeCheck,EmptyLandscape}=await import('../src/graphics.js');
+{
+  let visible=false,ready=false,deleted=0;
+  const gpu={
+    ANY_SAMPLES_PASSED:1,QUERY_RESULT_AVAILABLE:2,QUERY_RESULT:3,
+    isContextLost:()=>false,createQuery:()=>({}),deleteQuery(){deleted++;},
+    beginQuery(t){assert.equal(t,1);},endQuery(t){assert.equal(t,1);},
+    getQueryParameter(q,p){return p===2?ready:visible;}
+  };
+  const check=landscapeCheck(gpu);
+  const draw=t=>{assert(check.begin(t));check.end();};
+  draw(1);
+  assert(!check.failed(2));
+  assert(!check.begin(3));
+  ready=true;
+  assert(!check.failed(4) && check.retry);
+  draw(5);
+  visible=true;
+  assert(!check.failed(6) && !check.retry);
+  assert(!check.begin(2000));
+  visible=false;
+  draw(5010);
+  assert(!check.failed(5011) && check.retry);
+  draw(5012);
+  assert(check.failed(5013) && !check.retry);
+  assert.equal(deleted,4);
+  assert(!landscapeCheck({}).begin(1));
+  assert(!landscapeCheck({...gpu,createQuery:()=>null}).begin(2));
+  for(const mode of ['classic','full','light']) {
+    const original=new URL(page);
+    original.searchParams.set('graphics',mode);
+    original.searchParams.set('surface','native');
+    const tries=[];
+    const r=graphicsRecovery(original,url=>tries.push(url),apple);
+    r.recover(new EmptyLandscape());
+    r.recover();
+    assert.equal(tries.length,1);
+    assert.equal(tries[0].searchParams.get('view'),'bridge');
+    assert.equal(tries[0].searchParams.get('surface'),null);
+    assert(graphicsRecovery(tries[0],assert.fail,apple).software);
+  }
+}

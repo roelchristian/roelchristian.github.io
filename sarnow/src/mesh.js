@@ -185,6 +185,19 @@ export function localMesh(build,append) {
   }
 }
 
+// Give a small, independently visible part of the estate its own batch.
+// Standalone builders and local mesh inspections still see every triangle.
+export function sceneLayer(layer,x,z,build) {
+  if(!building || target) return build();
+  const block=localMesh(()=>{
+    target.x=x;
+    target.z=z;
+    build();
+  });
+  block.layer=layer;
+  batches.set(Symbol(layer),block);
+}
+
 export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   const size=cellSize||(Math.max(Math.abs(a[0]),Math.abs(a[2]))<220 || (a[0]< -395 && a[0]> -960 && Math.abs(a[2])<410)?64:256);
   const i=Math.floor(a[0]/size), j=Math.floor(a[2]/size);

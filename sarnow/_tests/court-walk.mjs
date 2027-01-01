@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {buildPalace} from '../src/palace.js';
-import {localMesh} from '../src/mesh.js';
+import {localMesh,sceneBlocks} from '../src/mesh.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {position,resumePosition} from '../src/tourState.js';
-import {courtStairPath,courtHeight,lakeWalk} from '../src/courtPlan.js';
+import {courtStairPath,courtHeight,lakeWalk,courtLayer,visibleFromPalace} from '../src/courtPlan.js';
 import {canStand,ground} from '../src/estate.js';
 import {courtOval,palaceFloor} from '../src/palaceThresholds.js';
 for(const sign of [-1,1]) {
@@ -45,5 +45,18 @@ for(let i=0;i<count*5;i+=15) {
   if(b>palaceFloor+lakeWalk.height+2.23 || t<palaceFloor+lakeWalk.height+.12)continue;
   assert(l>=47.45 || r<=-47.45 || front<=lakeWalk.back+.34 || back>=lakeWalk.front-.34,
     'Blocked roof walk at '+[l,r,b,t,back,front]);
+}
+// Both exterior staircases must survive spatial batching, without
+// carrying lighting tags or obscuring the retained room survey indoors.
+const blocks=sceneBlocks(buildPalace);
+const courts=blocks.filter(b=>b.layer===courtLayer);
+assert.deepEqual(courts.map(b=>b.x),[-32,32]);
+assert.equal(blocks.reduce((n,b)=>n+b.data.count,0),count);
+assert.equal(blocks.filter(visibleFromPalace).length,blocks.length-2);
+for(const block of courts){
+  assert(!visibleFromPalace(block));
+  const {bytes,count}=block.data;
+  assert(count>0 && block.radius>0);
+  for(let i=0;i<count;i+=3) assert.equal(bytes[i*20+15],0);
 }
 console.log('Inner court entrances, three flights, roof crossing, opposite descent, visit restoration and carriage oval passed.');
