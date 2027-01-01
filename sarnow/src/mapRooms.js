@@ -98,6 +98,7 @@ for(const [name,keys] of Object.entries({
   'counts-bedroom':'count-bedroom count-toilette','countesss-bedroom':'countess-bedroom countess-clock',
   'private-drawing-room':'countess','boudoir':'countess-boudoir','private-study':'count-study count-cabinet',
   'family-parlour':'morning-room blue-room blue-tea blue-windows billiard-room south-wing',
+  'lake-tea-room':'tea','breakfast-room':'breakfast',
   'family-dining-room':'small-dining-room','retiring':'retiring-room',
   'music-room':'fortepiano music-cabinet','picture-gallery':'tapestry',
   'family-archive':'archive archive-stacks muniment-gallery north-wing',

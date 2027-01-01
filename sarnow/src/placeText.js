@@ -109,6 +109,7 @@ export const placeText={
   'Music anteroom':['Przedpokój sali muzycznej','Vorraum zum Musikzimmer'],
   'Lake recital room':['Sala koncertowa nad jeziorem','Konzertsaal am See'],
   'Summer anteroom':['Przedpokój letni','Sommervorzimmer'],
+  'Court tea room':['Herbaciarnia od dziedzińca','Teezimmer am Hof'],
   'Lake tea room':['Herbaciarnia nad jeziorem','Teezimmer am See'],
   'Print gallery':['Galeria rycin','Kupferstichgalerie'],
   'Collector’s anteroom':['Przedpokój kolekcjonera','Vorzimmer des Sammlers'],

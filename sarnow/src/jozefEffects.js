@@ -193,7 +193,7 @@ export function fieldDesk(f) {
   }
 }
 
-function cup(f,x,z,y) {
+export function cup(f,x,z,y) {
   turn(f,x,z,y,[[0,.049],[.006,.083,porcelain],[.012,.094,blue],[.015,.091,gold],
     [.01,.052,porcelain],[.01,0,linen]]);
   turn(f,x,z,y+.01,[[0,.032],[.007,.034,blue],[.042,.052,porcelain],[.074,.057,linen],

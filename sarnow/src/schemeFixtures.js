@@ -3,6 +3,7 @@ import {hallGroups,residenceHallFurniture} from './halls.js';
 import {fortepiano} from './fortepiano.js';
 import {musicCabinet,pianoStool} from './musicFurniture.js';
 import {tea,familyTable,decanters,posy} from './salons.js';
+import {morningRooms} from './morningRooms.js';
 import {stateDining,curtains} from './stateDining.js';
 import {stateApproach} from './stateApproach.js';
 import {stateService,familyPantry} from './stateService.js';
@@ -685,7 +686,7 @@ export function furnish(rooms,level) {
     const e=(t+b)/2-11,s=(l+r)/2,w=r-l,d=b-t,a=t-11;
     const colour=k==='B'?0x35594b:k==='F'?0x536976:0x843e38;
     if(k==='J'||name==='Great saloon'||k==='T'||!name)continue;
-    if(level===0&&(['Family parlour','Card room','Family dining room','Pantry'].includes(name)))continue;
+    if(level===0&&(['Family parlour','Card room','Family dining room','Pantry','Breakfast room','Court tea room','Lake tea room'].includes(name)))continue;
     if(name==='Upper hall'||(level<2&&name==='Serving pantry'))continue;
     if(level===1&&['Great dining room','Anteroom','South lobby','Service lobby','Return lobby','Servery','China'].includes(name))continue;
     if(name==='Garden hall'||name==='Entrance hall') {
@@ -752,6 +753,7 @@ export function furnish(rooms,level) {
   }};
   if(level<2)stateService(diningKit,level);
   if(level===0){
+    morningRooms(diningKit);
     familyParlour(diningKit);
     cardRoom(diningKit);
     familyDining(diningKit);

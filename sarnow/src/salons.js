@@ -240,7 +240,7 @@ export function cruet({R,B},x,z) {
   R(x+.052,z,.937,.009,.012,.008,gilt,6);
 }
 
-function breadDish({R,B},z) {
+export function breadDish({R,B},z) {
   use(69);
   R(0,z,.822,.149,.05,.208,0xb4a88e,16);
   R(0,z,.872,.208,.009,.208,gilt,16);
