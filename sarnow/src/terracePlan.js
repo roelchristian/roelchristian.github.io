@@ -28,7 +28,13 @@ function northernGrade(a){
   if(a<280)return 15-(a-240)*.1;
   return 11-(a-280)*.08;
 }
-const padWeight=(x,z)=>1-ease(max((abs(x-192)-12.8)/4.3,(106.2-z)/4.3,(z-153.8)/18));
+// Lengthen the transition only on the footpath out of the south gate.
+// At either corner the gravel drive retains its independent camber.
+function padWeight(x,z){
+  const dx=abs(x-192);
+  const run=4.3+3.1*(1-ease((dx-1.25)/5));
+  return 1-ease(max((dx-12.8)/4.3,(106.2-z)/4.3,(z-153.8)/run));
+}
 export function formalGrade(x,z,h){
   // Carry the axial walk down to the carriage crossing, with the
   // surveyed camber giving way to the original profile below the drive.
@@ -39,7 +45,7 @@ export function formalGrade(x,z,h){
   }
   if(z<12||z>=214||abs(x)>=338)return h;
   const a=abs(x);
-  if(x>=167&&x<247&&z>=97&&z<172){
+  if(x>=167&&x<247&&z>=97&&z<165){
     // The rose enclosure is a walled court, independent of the chapel.
     const pad=padWeight(x,z);
     const lawn=1-ease(max(abs(x-222)-12,abs(z-118)-6)/9);
