@@ -239,7 +239,7 @@ test('Furnishings leave the full surveyed door openings and partition walls clea
         const [l,t,r,u]=g;
         if(c<=l+.001||r<=a+.001||d<=t+.001||u<=b+.001)continue;
         // The reredos and the adjoining altar plinth meet in one rebate.
-        assert(!upper && a===-35 && b===92.845 && l===-36.005 && t===93.085,JSON.stringify([f,g]));
+        assert(!upper && a===-30.5 && b===92.845 && l===-31.505 && t===93.085,JSON.stringify([f,g]));
       }
     }
   }

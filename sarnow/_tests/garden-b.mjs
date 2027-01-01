@@ -46,7 +46,7 @@ for(const point of [[84,128],[122,136],[111,169.5],[-140,121],[0,133]])assert(ca
 import {e2Height,e2Room} from '../src/e2Plan.js';
 import {churchDoor} from '../src/churchPlan.js';
 assert.equal(churchDoor({x:84,z:149}),null);
-for(const [x,z,name] of [[95,33,'House chapel'],[95,22,'Sacristy'],[106,30,'Chaplain’s rooms']]){
+for(const [x,z,name] of [[95,33,'House chapel'],[95,14,'Sacristy'],[106,30,'Chaplain’s sitting room']]){
   assert.equal(e2Height(x,z),0);
   assert.equal(e2Room(x,z)[3],name);
 }

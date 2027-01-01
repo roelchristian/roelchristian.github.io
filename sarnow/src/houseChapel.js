@@ -16,27 +16,27 @@ function field(x,y,b,w,d,c) {
 }
 function pavement(){
   use(14);
-  field(axis,.008,42.045,8.31,14.81,0xdcccb1);
-  field(axis,.008,32.25,8.31,4.22,0xb7ac9c);
+  field(axis,.008,39.795,8.31,19.31,0xdcccb1);
+  field(94.105,.008,25,7.11,9.72,0xb7ac9c);
   // Narrow dark stone border and a polychrome runner through the open gates.
   use(64);
   for(const k of [-1,1]){
-    field(axis+3.78*k,.012,42.05,.115,14.23,ash);
-    field(axis,.012,42.05+7.05*k,7.45,.115,ash);
+    field(axis+3.78*k,.012,39.795,.115,18.73,ash);
+    field(axis,.012,39.795+9.3*k,7.45,.115,ash);
   }
   use(160);
-  field(axis,.018,42.95,1.19,11.05,red);
+  field(axis,.018,40.7,1.19,15.55,red);
   for(const k of [-1,1]){
-    field(axis+k*.526,.021,42.95,.037,11.05,gilt);
-    field(axis+k*.47,.021,42.95,.019,11.05,rose);
+    field(axis+k*.526,.021,40.7,.037,15.55,gilt);
+    field(axis+k*.47,.021,40.7,.019,15.55,rose);
   }
 }
 function walls(){
   use(61);
-  for(const [l,r] of [[30.14,31.1],[32.9,34.36],[34.64,44.1],[45.9,49.45]])
+  for(const [l,r] of [[30.14,44.1],[45.9,49.45]])
     dado(98.86,l,r,-1);
   dado(90.55,30.14,49.45,1);
-  for(const [x,b,w] of [[axis,49.45,8.31],[93.875,34.64,6.65],[axis,30.14,8.31]]){
+  for(const [x,b,w] of [[axis,49.45,8.31],[93.435,30.14,5.77]]){
     const sign=b===49.45?-1:1;
     block(x,0,b+sign*.042,w,.87,.084,oak);
     block(x,.87,b+sign*.068,w,.074,.136,deep);
@@ -53,7 +53,7 @@ function walls(){
     }
   }
   // Door surrounds stay outside the measured clear openings.
-  for(const [x,b,w,side] of [[97.85,34.5,1.3,false],[99,45,1.8,true],[99,32,1.8,true],[103,41,1.8,true]]){
+  for(const [x,b,w,side] of [[96.95,30,1.26,false],[99,45,1.8,true],[97.8,28.5,1.5,true],[103,41,1.8,true]]){
     const piece=(u,y,l,h,c)=>block(x+(side?0:u),y,b+(side?u:0),side?.39:l,h,side?l:.39,c);
     for(const k of [-1,1])piece(k*(w/2+.082),0,.164,3.55,oak);
     piece(0,3.55,w+.33,.19,deep);
@@ -72,12 +72,12 @@ function walls(){
   }
 }
 function ceiling(fine,max){
-  const b=41.5;
+  const b=39.5;
   if(!fine){
     use(0);
     for(const k of [-1,1]){
-      block(axis+k*4.054,4.81,42.045,.202,.126,14.81,cream);
-      block(axis,4.81,42.045+k*7.299,7.9,.126,.212,cream);
+      block(axis+k*4.054,4.81,39.795,.202,.126,19.31,cream);
+      block(axis,4.81,39.795+k*9.549,7.9,.126,.212,cream);
     }
     // Oval painted field, with the dove in a glory above the central aisle.
     for(const [r,y,c] of [[1.65,4.932,rose],[1.54,4.927,cream],[1.48,4.922,sky]]){
@@ -100,8 +100,8 @@ function ceiling(fine,max){
       tri(at(i-.28,.38),at(i,i%2?1.18:1.42),at(i+.28,.38),gilt);
     }
     for(const k of [-1,1]){
-      field(axis+k*3.62,4.937,42.045,.048,13.8,gilt);
-      field(axis,4.937,42.045+k*6.9,7.29,.048,gilt);
+      field(axis+k*3.62,4.937,39.795,.048,18.3,gilt);
+      field(axis,4.937,39.795+k*9.15,7.29,.048,gilt);
     }
   }
 }
@@ -139,7 +139,7 @@ function lustre(b,fine){
 export function buildHouseChapel(fine=false,max=false){
   if(!fine){pavement();walls();}
   ceiling(fine,max);
-  for(const b of [39,44])lustre(b,fine);
+  for(const b of [36,43])lustre(b,fine);
   buildHouseAltar(fine);
   buildChapelJoinery(fine);
   surface(0);

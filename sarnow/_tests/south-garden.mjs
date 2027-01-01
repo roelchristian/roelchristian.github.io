@@ -9,7 +9,14 @@ import {e2Height,e2Room} from '../src/e2Plan.js';
 import {limeWalkZ,flowerApronZ} from '../src/towerWalkPlan.js';
 import {roseCentre,roseGate,roseCross,roseEnd,approachLength} from '../src/roseWalk.js';
 
-test('Rose axis, terrace openings, sacristy and private paths',()=>{
+test('South chapel, sacristy and chaplain’s rooms',()=>{
+  for(const [x,z,name] of [[94.705,34,'House chapel'],[94.705,14,'Sacristy'],[101,27,'Loggia passage'],[106,30,'Chaplain’s sitting room']]){
+    assert.equal(e2Room(x,z)[3],name);
+    assert.equal(e2Height(x,z),0);
+  }
+});
+
+test('Rose axis, terrace openings and private paths',()=>{
   const {data,radius}=localMesh(buildPrivateGarden);
   assert(Number.isFinite(radius));
   console.log('Chapel grove and south gardens',data.count/3,'triangles');
@@ -18,10 +25,6 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
   const door=views.find(v=>v.label==='Chapel');
   assert.equal(door.x,101);
   assert(canStand(door.x,door.z));
-  for(const [x,z,name] of [[94.705,34,'House chapel'],[94.705,22.4,'Sacristy'],[101,27,'Loggia passage'],[106,30,'Chaplain’s rooms']]){
-    assert.equal(e2Room(x,z)[3],name);
-    assert.equal(e2Height(x,z),0);
-  }
   for(let z=roseGate-approachLength;z<roseEnd+2;z+=.2)assert(canStand(roseCentre,z),'Rose axis '+z);
   for(const [x,z] of [[roseCentre,limeWalkZ],[165,124],[240.5,limeWalkZ],[222,125],[204,roseCross],
     [115,23],[149,limeWalkZ],[149,26],[140,flowerApronZ],[140,169.5]]){

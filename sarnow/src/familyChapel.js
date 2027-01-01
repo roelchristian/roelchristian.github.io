@@ -346,7 +346,7 @@ function madonna(at,fine) {
 // East wall of the south pavilion. t measures projection into the sanctuary.
 // The rim of the upper step is 1.095 m in front of the mensa.
 export function buildHouseAltar(fine=false) {
-  const at=(v,y,t)=>[94.705+v,palaceFloor+y,23.64+t];
+  const at=(v,y,t)=>[94.705+v,palaceFloor+y,19.14+t];
   const B=(v,y,t,w,h,d,c)=>box(...at(v,y,t),w,h,d,c);
   const f={p:(u,y,v)=>at(v,y,-u),block:(u,y,v,d,h,w,c)=>B(v,y,-u,w,h,d,c)};
   const face=(x,y,t,w,h,c)=>quad(at(x-w/2,y,t),at(x+w/2,y,t),at(x+w/2,y+h,t),at(x-w/2,y+h,t),c);

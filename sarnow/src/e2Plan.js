@@ -17,12 +17,12 @@ const {foot,head,inner,outer}=flight;
 // House chapel, south pavilion. The joiner measures west (b) from the
 // cross passage. Convert to the east-positive plan only at its boundary.
 export const chapelFittings={
-  pewX:[92.59,96.82],pewB:[41.63,43.15,46.94],
+  pewX:[92.59,96.82],pewB:[37.13,38.65,40.17,41.69,43.21,46.94],
   desks:[92.21,93.25,96.16,97.2],rails:[[91.35,93.94],[95.47,98.06]]
 };
 // Walkable altar treads, distinct from the inter-storey flights that
 // routing must exclude from each level's flat walking mask.
-export const chapelSteps=[[-37.42,92.6,-34.67,96.81],[-37.10,92.76,-34.75,96.65]];
+export const chapelSteps=[[-32.92,92.6,-30.17,96.81],[-32.60,92.76,-30.25,96.65]];
 
 export const suiteDepth=10;
 export const salonWest=-9,salonLeft=gardenAxis-6,salonRight=gardenAxis+6;
@@ -200,7 +200,7 @@ export function e2Height(x,z,upper=false) {
     if(stair!==null && (a===foot||c===head)) continue;
     if(Math.hypot(Math.max(a-e,0,e-c),Math.max(b-x,0,x-d))<.23)return null;
   }
-  if(!upper && x>92 && x<97 && e< -34 && e> -38) {
+  if(!upper && x>92 && x<97 && e< -30 && e> -33) {
     let rise=0;
     for(const [l,t,r,b] of chapelSteps)if(e>=l && e<=r && x>=t && x<=b)rise+=.14;
     return rise;
