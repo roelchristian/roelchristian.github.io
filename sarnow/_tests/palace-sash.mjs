@@ -16,7 +16,13 @@ for(let i=0;i<count;i+=3) {
   if(bytes[20*i+19]!==15 || bytes[20*i+15]>60) continue;
   const k=i*5,x=xyz[k],z=xyz[k+2];
   if(!close(xyz[k+1],xyz[k+6]) || Math.hypot(x-xyz[k+5],z-xyz[k+7])<1.5) continue;
-  sheets.push([(x+xyz[k+5])/2,(z+xyz[k+7])/2,xyz[k+1],xyz[k+11]]);
+  // Replacement glass is drawn as contiguous rows. Only join panes
+  // sharing a centre, width and edge, so missing rows still fail.
+  const cx=(x+xyz[k+5])/2,cz=(z+xyz[k+7])/2,width=Math.hypot(x-xyz[k+5],z-xyz[k+7]);
+  const prior=sheets.at(-1);
+  if(prior && close(cx,prior[0]) && close(cz,prior[1]) && close(width,prior[4]) && close(prior[3],xyz[k+1]))
+    prior[3]=xyz[k+11];
+  else sheets.push([cx,cz,xyz[k+1],xyz[k+11],width]);
 }
 let offset=0,matched=0;
 for(const plan of [groundPlan,firstPlan]) {

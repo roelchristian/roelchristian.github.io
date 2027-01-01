@@ -1,9 +1,10 @@
 import {headerTank} from './waterPlan.js';
-// Plate XXXIII, in metres east and south. The pockets behind the dwarf
+// Mansard floor, in metres east and south. The pockets behind the dwarf
 // walls are solid on the walking plan except where a dormer cuts through.
 const walls=[], openings=[], windows=[], rooms=[], furniture=[];
 export const atticPlan={walls,openings,windows,outerDoors:[],columns:[],rooms,furniture,thickness:.45};
 export const fittings=[];
+const suiteNames=['Blue','Rose','Green','Ochre','Lilac','Pearl'];
 function item(kind,e,s,w,d,detail=0) {
   fittings.push([kind,e,s,w,d,detail]);
   furniture.push([e-w/2,s-d/2,e+w/2,s+d/2]);
@@ -72,16 +73,39 @@ for(const r of [-1,1]) {
     EW(s*r,-6.54,-1.23);
     EW(s*r,1.23,7.44);
   }
+  // A dressing room forms the private approach to each lake apartment.
+  // Its two doors face one another, leaving a sightline to the dormer.
   for(const [i,s] of [31,38,45].entries()) {
-    label(13+i,r<0?['Valets’ room','Footmen’s room','Coachmen’s room'][i]:['Ladies’ maids','Seamstresses','Housemaids'][i],[-4.33,s*r]);
-    label(16+i,r<0?['Spare hangings','Carpet store','Travelling trunks'][i]:['Table linen','Bed linen','Laundry room'][i],[4.44,s*r]);
-    for(const k of [-1,1]) {
-      item('bed',-5.55,r*(s+k*1.73),.86,1.94,k*r);
-      item('trunk',-3.56,r*(s+k*2.47),1.34,.68);
-      item(r<0?['frames','rolls','cases'][i]:'press',4.82,r*(s+k*2.46),3.22,.72,-k*r);
+    const j=i+(r>0?3:0), name=suiteNames[j];
+    const add=(kind,x,y,w,d,k=1)=>item(kind,x,r*(s+y),w,d,k*r);
+    NS(-3.36,r*[28,34.5,41.5][i],r*[34.5,41.5,48][i],[[s*r,1.18]]);
+    label(21+j,name+' guest apartment',[-4.18,s*r]);
+    label((21+j)+'a',name+' dressing room',[-2.27,s*r]);
+    const side=i===1?-1:1;
+    add('bed',-5.41,1.78*side,1.39,2.06,side);
+    add('stand',-4.17,2.45*side,.53,.51);
+    add('desk',-5.06,-2.40*side,1.73,.74,side);
+    add('chair',-4.89,-1.51*side,.51,.53,side);
+    add('press',-2.34,2.49*side,1.51,.68,-side);
+    add('vanity',-2.3,-2.4*side,1.42,.72,side);
+    add('trunk',-2.88,1.35*side,.6,.91);
+    add('stove',-3.96,-2.31*side,.45,.63);
+    if(i===2&&r<0) {
+      label(18,'Travelling trunks',[4.44,s*r]);
+      for(const k of [-1,1]) add('cases',4.82,k*2.46,3.22,.72,-k);
+      add('trestles',6.66,0,1.28,.72);
+    } else {
+      const n=i*2+Number(r>0);
+      label(i===2?37:27+n,i===2?'Companion’s room':['North','South','East','West'][n]+' family bedroom',[3.47,s*r]);
+      add('bed',6.27,1.79,1.22,2.08);
+      add('stand',5.23,2.49,.56,.5);
+      add('press',2.71,2.49,1.86,.72,-1);
+      add('desk',5.61,-2.44,1.7,.77);
+      add('chair',5.65,-1.53,.5,.53);
+      add('vanity',3.31,-2.4,1.42,.72);
+      add('stove',1.96,-2.4,.79,.73);
+      add('sofa',3.35,1.23,1.84,.77,-1);
     }
-    item('stool',-2.43,r*(s+1.57),.4,.4);
-    item(r<0?'trestles':'folding',6.66,s*r,1.28,.72);
   }
   for(const e of [31.89,39.21]) NS(e,50.54*r,59.52*r,[[55.13*r,1.21]]);
   for(const [i,e] of [35.54,42.56].entries()) {
@@ -100,7 +124,7 @@ for(const r of [-1,1]) {
 
   for(const [e,s] of [[-2.14,11.97],[2.14,11.97],[-2.19,24],[2.21,24],[-.37,57.58],[20.17,57.81]])
     item('flue',e,s*r,1.02,1.12);
-  for(const s of [11.1,15.05,23.75,27.14]) for(const e of [-4.74,6.22])
+  for(const s of [11.1,15.05,23.75,27.14]) for(const e of r<0?[-4.74]:[-4.74,6.22])
     item('press',e,r*s,2.04,.68,(s===11.1||s===23.75)?r:-r);
   item('closet',1.98,r*51.21,.72,.83);
   item('basins',4.31,r*51.03,2.06,.68,r);
@@ -114,19 +138,70 @@ for(const r of [-1,1]) {
 
 item('cistern',...headerTank);
 
-// The low verge below the rafters is beyond standing headroom.
-walls.push([-12,-10,-9.94,10],[10.94,-10,13,10]);
-NS(-1.23,-10,10,[[1.94,.86]]);
-NS(1.23,-10,10,[[0,1.32]]);
-for(const s of [-8,-4,4,8]) for(const e of [-9.64,-2.42,2.44,10.64]) item('post',e,s,.42,.42);
+// Casements in the new masonry pavilion stand on the two principal fronts.
+for(const [side,face] of [['W',-12],['E',13]])
+  eaves(side,face,face+(side==='W'?.65:-.65),-10,10,[-7.43,-3.71,0,3.71,7.43],1.62);
+NS(-1.23,-10,10,[[0,1.54]]);
+NS(1.23,-10,10,[[-7,1.16],[0,1.36],[7,1.16]]);
+for(const s of [-5.48,5.48]) EW(s,1.23,12.35,[[8.54,1.17]]);
+label(31,'Upper lake drawing room',[-4.2,0]);
+label(35,'Visiting governess’s room',[4.51,-7]);
+label(33,'Children’s playroom',[4.8,0]);
+label(34,'Night nursery',[4.75,7]);
+for(const r of [-1,1]) {
+  item('sofa',-6.37,r*5.91,2.67,1,-r);
+  item('table',-6.39,r*4.19,1.47,.81);
+  for(const x of [-7.59,-5.15]) item('chair',x,r*3.32,.73,.74,r);
+  item('shelves',-6.52,r*9.53,3.87,.51,-r);
+  item('stove',-2.24,r*8.89,1.22,.99,-r);
+  item('desk',-9.45,r*8.98,1.67,.8,-r);
+  item('chair',-9.46,r*8,.55,.57,-r);
+  item('sofa',-2.48,r*3.74,1.94,.88,-r);
+  item('stand',-9.84,r*1.84,.62,.59);
+  item('shelves',5.3,r*5,3.6,.55,-r);
+  item('stove',2.17,r*4.64,.92,.84,-r);
+  item('toys',10.24,r*4.86,2.3,.78,-r);
+  item('bench',7.4,r*1.28,2.06,.4,-r);
+  item('cot',r>0?10.46:6.28,8.57,1.11,1.89,1);
+  item('stand',r>0?9.39:5.23,9.1,.66,.59);
+}
+item('blocks',7.4,0,2.46,1.23);
+item('chest',2.94,9.32,2.01,.72);
+item('vanity',7.92,9.32,1.54,.72,-1);
+item('chair',11.18,6.34,.68,.68,1);
+item('bed',10.78,-8.37,1.27,2.13,-1);
+item('stand',9.59,-9.28,.53,.52);
+item('vanity',3.09,-9.31,1.43,.72,1);
+item('desk',6.91,-9.3,1.8,.83,1);
+item('chair',6.85,-8.37,.55,.54,1);
+item('press',5.93,-6.03,2.78,.76,-1);
 
+// A schoolroom with a lending library on one side and the tutor on the other.
+label(38,'School library',[4.68,-13.71]);
+label(32,'Old schoolroom',[3.42,-19.63]);
+label(36,'Tutor’s room',[3.81,-25.23]);
+for(const s of [-10.55,-15.17]) item('shelves',5.08,s,3.81,.54,s<-12?1:-1);
+item('table',4.81,-12.3,1.75,.78);
+item('chair',5.69,-13.21,.53,.56,1);
+item('slate',4.63,-16.05,3.32,.34,1);
+item('desk',4.71,-17.4,1.95,.73,-1);
+for(const s of [-19.45,-21.44]) {
+  item('desk',5.19,s,2.76,.74,1);
+  item('bench',5.19,s-.77,2.32,.43,1);
+}
+item('stove',2.08,-16.78,.81,.77,1);
+item('bed',6.42,-24.58,1.18,2.11,1);
+item('desk',4.33,-27.35,1.79,.77,1);
+item('chair',4.33,-26.47,.53,.53,1);
+item('press',2.51,-27.33,1.54,.71,1);
+item('vanity',4.35,-23.82,1.43,.73,-1);
 for(const [e,s] of [[-5.44,-12.75],[-2.61,-15.58],[-5.53,-20.05],[-5.49,-25.25],[-3,-25.92],
   [-5.46,12.86],[-4.24,18.95],[-4.47,25.17],[6.25,12.93],[6.63,18.81],[2.67,19.21],[4.96,25.41]])
   item('bed',e,s,.89,1.91,s===-15.58?1:-1);
 // The next dormer south of a is obscured by a linen press.
 item('press',-6.18,26,.64,2.74,1);
 item('chest',-2.82,17.71,1.85,.47);
-item('press',3.78,-17.16,4.21,.55,-1);
+
 for(const x of [14.54,16.37,21.63]) item('press',x,-58.14,.57,2.4,1);
 for(const [e,s] of [[8.89,-53.26],[11.89,-53],[15.17,-53.24],[18.12,-53.18],[22.88,-51.45],[7.42,-51.17]])
   item('trunk',e,s,1.35,.83);
@@ -135,11 +210,11 @@ for(const e of [8.99,15.08,19.43]) item('airer',e,51.58,2.15,.82);
 label(1,'Chambermaids',[-3.96,13.87],[-3.63,20.77],[-3.22,25.45]);
 label(2,'Women servants',[4.34,13.41],[4.32,22.11]);
 label(3,'Menservants',[-4.13,-13.48],[-4.12,-22.07]);
-label(6,'Wardrobes',[4.22,-13.86],[4.22,-19.98],[4.22,-25.31]);
+
 label(7,'Luggage',[10.16,-52.17],[16.16,-52.26]);
 label(8,'Airing linen',[10.68,52.18],[15.18,52.68],[20.39,52.68]);
-label(9,'Open roof space',[6.76,0],[18.49,57.8]);
-label(10,'Over the great saloon',[-5.53,0]);
+label(9,'Open roof space',[18.49,57.8]);
+
 label(12,'Boxroom',[18.23,-57.83],[22.18,-52.21]);
 
 
@@ -176,28 +251,20 @@ for(const [x,y,k] of [[-3.68,-12.67,1],[-3.37,-18.45,-1],
 for(const [x,y] of [[-5.64,-16.92],[-5.19,21.68],
   [-3.41,12.34],[3.33,15.99],[3.08,21.1],[6.22,26.45]])
   item('trunk',x,y,1.18,.59);
-for(const [x,y,k] of [[-4.44,22.78,1],[3.6,15.14,-1],[-3.59,-22.74,1],
-  [3.78,-22.67,1],[3.86,-11.05,1],[4.16,-26.99,1]])
+for(const [x,y,k] of [[-4.44,22.78,1],[3.6,15.14,-1],[-3.59,-22.74,1]])
   item('rail',x,y,1.7,.434,k);
 
 // Clothes, travelling cases and clean linen are stored separately.
-for(const [x,y] of [[4.41,-13.08],[4.48,-20.96],[4.12,-24.48],
-  [11.46,51.54],[16.14,53.43],[22.19,51.53]])
+for(const [x,y] of [[11.46,51.54],[16.14,53.43],[22.19,51.53]])
   item('folding',x,y,1.56,.72);
-for(const [x,y] of [[2.04,-15.02],[2.04,-21.76],[6.69,-26.29],
-  [6.68,51.27],[16.55,51.52],[17.75,51.45],[23.17,53.46]])
+for(const [x,y] of [[6.68,51.27],[16.55,51.52],[17.75,51.45],[23.17,53.46]])
   item('hamper',x,y,.69,.69);
 for(const [x,y] of [[9.63,-51.32],[14.43,-51.35],[18.73,-51.32],
   [21.19,-51.27],[18.44,-58.8],[22.96,-58.84]])
   item('cases',x,y,1.44,.72);
 
-// Keep the central spans open. Rolled carpets, surplus furniture and
-// packing boards occupy the margins, between the principal trusses.
-for(const [x,y] of [[-7.98,-8.84],[-6.26,-8.84],[4.02,8.84],[5.72,8.84],
-  [17.14,58.75],[22.35,58.84]]) item('cases',x,y,1.49,.82);
-for(const [x,y] of [[-7.84,6.84],[-4.62,8.74],[7.89,-8.64],[6.18,-7.03],
-  [14.86,58.81]]) item('rolls',x,y,2.82,.86);
-for(const [x,y] of [[-7.85,-4.81],[-7.85,-2.48],[8.8,5.03],[8.8,6.83],
-  [18.38,56.98]]) item('trestles',x,y,2.17,.69);
-for(const [x,y,k] of [[-5.28,-6.71,1],[7.29,8.99,-1],[9.17,-5.93,1],
-  [21.72,56.91,1]]) item('frames',x,y,1.48,.67,k);
+// Spare furnishings kept in the returns above the service wings.
+for(const [x,y] of [[17.14,58.75],[22.35,58.84]]) item('cases',x,y,1.49,.82);
+item('rolls',14.86,58.81,2.82,.86);
+item('trestles',18.38,56.98,2.17,.69);
+item('frames',21.72,56.91,1.48,.67,1);

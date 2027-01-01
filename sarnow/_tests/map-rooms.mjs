@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {palaceDestinations} from '../src/mapRooms.js';
+import {palaceDestinations,secondFloorViews} from '../src/mapRooms.js';
 import {palaceLevel,palaceStep} from '../src/palaceAccess.js';
-import {indoorMap,palaceRoom} from '../src/indoorMap.js';
+import {indoorMap,palaceRoom,mapFloors,indoorTitle} from '../src/indoorMap.js';
 import {placeText} from '../src/placeText.js';
 
 const seen=new Set();
@@ -34,3 +34,26 @@ washes.length=0;
 indoorMap(ctx,{...archive,isFloorPreview:true},colours,6);
 assert.equal(washes.length,0);
 console.log(seen.size,'palace destinations, room translations, floor highlights and landings passed.');
+const lake=palaceDestinations.find(r=>r.label==='Upper lake drawing room');
+assert.equal(indoorTitle(lake),'Second floor');
+const {levels,current}=mapFloors(lake);
+assert.equal(current,3);
+assert.equal(levels[current].label,'Second');
+assert.equal(levels[current].title,'Palace · Second floor');
+assert.equal(secondFloorViews.attic,secondFloorViews['second-floor']);
+assert.equal(secondFloorViews.attic,secondFloorViews['upper-lake-drawing-room']);
+for(const [slug,[e,x,,,palaceRise]] of Object.entries(secondFloorViews)) {
+  assert.equal(palaceLevel(palaceRise),2);
+  assert(palaceStep({palaceRise},x,-11-e),slug);
+}
+const top=palaceDestinations.filter(r=>r.level===2);
+assert.equal(top.filter(r=>r.label.endsWith(' guest apartment')).length,6);
+for(const r of top) {
+  assert(r.aliases.includes('mansard'));
+  assert(r.aliases.includes('poddasze'));
+  assert(r.aliases.includes('Mansarde'));
+}
+labels.length=0;
+indoorMap(ctx,{...lake,isFloorPreview:true},colours,6);
+assert(labels.includes('Lake salon'));
+assert(labels.includes('↓') && !labels.includes('↑'));

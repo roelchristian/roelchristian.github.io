@@ -9,7 +9,7 @@ import {storey} from '../src/palaceStairs.js';
 import {atticRise,cellarRise} from '../src/backStairPlan.js';
 
 const levels=[cellarRise,0,storey,atticRise];
-const titles=['Cellars','Ground floor','First floor','Attic'];
+const titles=['Cellars','Ground floor','First floor','Second floor'];
 for(const side of [-1,1]) for(const quick of [false,true]) {
   let c={...views[0],boats:[],inPalace:true,x:side*55.1,z:-22.8,palaceRise:cellarRise};
   function move(e,s) {

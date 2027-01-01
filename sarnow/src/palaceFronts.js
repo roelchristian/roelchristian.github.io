@@ -1,3 +1,4 @@
+import {centralLift} from './palaceRoofs.js';
 import {porchCarving} from './exteriorDetail.js';
 import {apronDepth,courtGoing,courtRiser,courtDrop,courtFoot,courtLanding,stepFoot} from './palaceThresholds.js';
 // Plate XIX. Local coordinates on each central projection are in metres,
@@ -321,8 +322,10 @@ function paving({p,block}) {
 }
 
 export function buildFronts(east,west) {
-  pediment(east,true);
-  pediment(west,false);
+  const raised=({p,block})=>({p:(x,y,z)=>p(x,y+centralLift,z+.35),
+    block:(x,y,z,...args)=>block(x,y+centralLift,z+.35,...args)});
+  pediment(raised(east),true);
+  pediment(raised(west),false);
   door(east);
   lanterns(east);
   porch(east);

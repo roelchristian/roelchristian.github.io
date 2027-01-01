@@ -1980,7 +1980,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const floorPanel=$('#map-floors'),options=$('#floor-options');
   let floors,preview;
   function labelFloor(button,label) {
-    const compact={Cellars:'Cellars (short)',Ground:'Ground (short)',First:'First (short)',Attic:'Attic (short)'};
+    const compact={Cellars:'Cellars (short)',Ground:'Ground (short)',First:'First (short)',Second:'Second (short)'};
     button.textContent=document.documentElement.lang==='de' && compact[label]?t(compact[label]):t(label);
     button.title=button.ariaLabel=t(label);
   }

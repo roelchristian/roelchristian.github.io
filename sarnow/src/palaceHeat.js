@@ -28,11 +28,17 @@ export function palaceTemperature(camera,outdoor,minutes=720) {
   if(!camera.inPalace) return outdoor;
   const {x,z,palaceRise=0,gallery}=camera;
   const floor=gallery?0:palaceLevel(palaceRise);
-  // Earth buffers the cellar, the unheated roof space follows outdoor air.
+  // Earth buffers the cellar. Attic stores and the service spine stay unheated.
   if(floor<0) return 9+.17*(outdoor-9);
-  if(floor===2) return outdoor+.18*(16-outdoor);
   const room=gallery?'8':palaceRoom(x,z,palaceRise).split(' ',1)[0];
-  const day=(floor?first:ground)[room]??9;
+  let day=(floor?first:ground)[room]??9;
+  if(floor===2) {
+    const n=parseInt(room,10);
+    if(!(n>=21 && n<=38)) return outdoor+.18*(16-outdoor);
+    // Stoves in family rooms are kept alight. Close the guest apartments
+    // between visits and admit a little warmth through the dressing doors.
+    day=n<=26?(room.endsWith('a')?9:11):n===33||n===34?18:n===31||n===32?16:14;
+  }
   const fired=unit((day-10)/6);
   const hour=minutes/60;
   // Ordinary firing at first light, later firing for the state rooms.

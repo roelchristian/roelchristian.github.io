@@ -1,67 +1,42 @@
 import {vents} from './waterworks.js';
-import {seams,dormerTrim} from './exteriorDetail.js';
+import {seams,dormerTrim,register} from './exteriorDetail.js';
 import {palaceFloor as base} from './palaceThresholds.js';
-import {box,ring,quad,tri,surface,tint} from './mesh.js';
+import {box,ring,quad,tri,surface,tint,hip} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 
-const eave=11.8, rise=9, depth=11.56;
-const wingRise=6.52, wingRun=7.56;
+const eave=11.8, wingRidge=18.32;
+export const centralLift=3.8;
 const dark=tint(C.slate,.63), zinc=tint(C.slate,1.19);
-const roofPoint=(x,z,h=0)=>[x,base+eave+h,z];
+const point=(x,z,h)=>[x,base+h,z];
 
-// Folded metal cover, with a narrow return on both edges. The width is
-// measured in plan, perpendicular to the ridge or the hip being covered.
-function roll(a,b,pitch) {
-  const dx=b[0]-a[0], dz=b[2]-a[2], scale=.115/Math.hypot(dx,dz);
-  for(const s of [-1,1]) {
-    const pt=([x,y,z],k,h)=>[x+dz*scale*s*k,y+h,z-dx*scale*s*k];
-    const lip=.035-pitch*.115;
-    quad(pt(a,0,.1),pt(b,0,.1),pt(b,1,lip),pt(a,1,lip),zinc);
-    quad(pt(a,1,lip),pt(b,1,lip),pt(b,1,lip-.075),pt(a,1,lip-.075),dark);
+// The two ranges use the same steep lower pitch. Stop the creases at
+// the dormer cheeks, and continue the shallow upper plane to the ridge.
+const run=1.85, lower=4.55, pitch=lower/run;
+function range(f,length,depth,ridge,centre=0) {
+  const {p,block}=f;
+  const half=length/2;
+  const line=(a,h,v)=>p(a,eave+h,.56-v);
+  // Extend the heads of the pitches under the raking sides of the
+  // neighbouring pavilion roofs. At the inside corner of the court,
+  // the two ranges instead meet in a valley.
+  const a=k=>line(k*half,0,0);
+  const b=k=>line(k*(half+(centre===k?.57:.23)),lower,run);
+  const c=k=>line(k*(half+(centre===k?1.46:1.52)),ridge-eave,depth);
+  surface(11);
+  const patina=tint(C.slate,p(0,0,0)[2]>-1?.90:.94);
+  tri(a(-1),a(1),b(1),patina,patina,C.slate);
+  tri(a(-1),b(1),b(-1),patina,C.slate,C.slate);
+  quad(b(-1),b(1),c(1),c(-1),C.slate);
+  for(const k of [-1,1]) {
+    const toe=line(k*half,0,depth);
+    tri(a(k),b(k),toe,dark);
+    tri(b(k),c(k),toe,dark);
   }
-}
-
-// End the long roof directly on each lower wing ridge. The cut through
-// the two main slopes at the wing height fixes the length of the hip.
-function mainRoof() {
-  const cut=depth*(1-wingRise/rise);
-  const apex=s=>roofPoint(s*52,-11,rise);
-  const join=(s,t)=>roofPoint(s*55,-11+t*cut,wingRise);
-  roll(apex(-1),apex(1),rise/depth);
-  for(const s of [-1,1]) {
-    seams((u,h,v)=>roofPoint(u,-11+s*(depth-v),h),-55,55,depth,rise,52,wingRise/rise);
-    const foot=t=>roofPoint(t*55,-11+s*depth);
-    surface(11);
-    // Each pitch darkens towards the eaves. The protected roof above
-    // the court weathers a little differently from the lake front.
-    const lower=tint(C.slate,s>0?.90:.94);
-    tri(foot(-1),foot(1),join(1,s),lower,lower,C.slate);
-    tri(foot(-1),join(1,s),join(-1,s),lower,C.slate,C.slate);
-    quad(join(-1,s),join(1,s),apex(1),apex(-1),C.slate);
-    tri(join(s,-1),apex(s),join(s,1),C.slate);
-    surface(16);
-    for(const t of [-1,1]) roll(apex(s),join(s,t),.57);
-  }
-}
-
-function wingRoof(x) {
-  const corner=(s,t)=>roofPoint(x+s*wingRun,-29.5+t*32.06);
-  const ridge=t=>roofPoint(x,-29.5+t*24.5,wingRise);
-  roll(ridge(-1),ridge(1),wingRise/wingRun);
-  for(const s of [-1,1]) {
-    surface(11);
-    seams((u,h,v)=>roofPoint(x+s*(wingRun-v),u,h),-61.56,2.56,wingRun,wingRise,24.5);
-    seams((u,h,v)=>roofPoint(u,-29.5+s*(32.06-v),h),x-wingRun,x+wingRun,wingRun,wingRise,0);
-    quad(corner(s,-1),corner(s,1),ridge(1),ridge(-1),C.slate);
-    tri(corner(-1,s),corner(1,s),ridge(s),C.slate);
-    surface(16);
-    for(const t of [-1,1]) roll(corner(s,t),ridge(t),.61);
-  }
-}
-
-function gutter({block,p},length) {
-  block(0,11.72,.545,length,.105,.145,dark);
-  block(0,11.825,.555,length,.04,.18,zinc);
+  seams(line,-half,half,run,lower,half-.001);
+  surface(16);
+  block(0,eave+lower-.054,.56-run,length,.108,.14,zinc);
+  block(0,eave-.075,.54,length,.105,.145,dark);
+  block(0,eave+.025,.555,length,.04,.18,zinc);
   // Irregular oxidised bands where the folded lengths overlap.
   const n=Math.ceil(length/3);
   for(let i=1;i<n;i++){
@@ -71,35 +46,27 @@ function gutter({block,p},length) {
   }
 }
 
-// Stand the front on the slope and carry each cheek back to the line
-// where the little gable roof meets the parent roof.
-function dormer({p,panel,block},u,slope) {
-  const y=eave+.76, t=.56-.76/slope;
+// Painted bars and sill strips are flat in the distant mesh. The
+// architrave beads and patera are supplied by the nearby exterior pass.
+function dormer({p,panel},u,foot=eave,slope=pitch,offset=.56) {
+  const y=foot+.56, t=offset-.56/slope;
   const pt=(i,h,d=0)=>p(u+i,y+h,t+d);
-  const trim=(i,h,d,w,k,depth,c)=>block(u+i,y+h,t+d,w,k,depth,c);
   const strip=(i,h,d,w,k,c)=>panel(u+i,y+h,t+d,w,k,c);
   dormerTrim(pt);
-  const toe=-1.82/slope, crown=-2.44/slope;
-  const cheek=2.44-.62*.87/1.09, end=-cheek/slope;
+  surface(16);
   for(const s of [-1,1]) {
-    tri(pt(s*.87,0),pt(s*.87,cheek),pt(s*.87,cheek,end),dark);
-    quad(pt(s*.87,.04,.035),pt(s*.87,cheek,end+.035),
-      pt(s*.87,cheek,end+.16),pt(s*.87,.04,.16),zinc);
+    tri(pt(s*.87,0),pt(s*.87,1.95),pt(s*.87,1.95,-1.95/slope),dark);
     quad(pt(s*1.09,1.82,.26),pt(0,2.44,.26),
-      pt(0,2.44,crown),pt(s*1.09,1.82,toe),C.slate);
+      pt(0,2.44,-2.44/slope),pt(s*1.09,1.82,-1.82/slope),C.slate);
     quad(pt(s*1.09,1.82,.26),pt(0,2.44,.26),
-      pt(0,2.34,.26),pt(s*1.09,1.72,.26),dark);
-    quad(pt(s*1.09,1.82,.26),pt(s*1.09,1.82,toe),
-      pt(s*1.09,1.72,toe),pt(s*1.09,1.72,.26),dark);
-    quad(pt(s*1.01,1.72,.19),pt(0,2.31,.19),
-      pt(0,2.21,.19),pt(s*1.01,1.62,.19),C.ivory);
-    trim(s*.75,.06,.055,.225,1.62,.17,C.stone);
-    strip(s*.66,.09,.154,.095,1.53,C.ivory);
+      pt(0,2.31,.26),pt(s*1.09,1.69,.26),C.ivory);
+    strip(s*.75,.06,.055,.245,1.68,C.stone);
+    strip(s*.66,.09,.094,.095,1.53,C.ivory);
   }
   tri(pt(-1.09,1.82),pt(1.09,1.82),pt(0,2.44),C.plaster);
-  strip(0,1.71,0,1.74,.11,C.plaster);
-  trim(0,1.59,.06,1.98,.14,.32,C.ivory);
-  trim(0,.01,.045,1.91,.13,.31,C.stone);
+  strip(0,1.69,0,1.74,.13,C.plaster);
+  strip(0,1.59,.19,1.98,.14,C.ivory);
+  strip(0,.01,.17,1.91,.13,C.stone);
   quad(pt(-.96,.028,.2),pt(.96,.028,.2),
     pt(.96,-.35,.38/slope),pt(-.96,-.35,.38/slope),dark);
   strip(0,.14,0,1.31,1.45,C.recess);
@@ -110,49 +77,105 @@ function dormer({p,panel,block},u,slope) {
   for(let j=0;j<=3;j++) strip(0,.18+j*.44,.083,1.17,.048,C.frame);
 }
 
-function stack(f,wing=false) {
-  // Plate XX shows the two shorter service stacks across the wing ridges.
-  const {p,block}=f;
-  const ridge=eave+(wing?wingRise:rise);
-  const scale=wing ? .81 : 1, pitch=wing?wingRise/wingRun:rise/depth;
-  const shaft=wing ? .77 : 1.62;
-  const cap=ridge+shaft;
-  block(0,ridge-.77,0,1.52*scale,.77+.24*scale,1.42*scale,dark);
-  block(0,ridge+.24*scale,0,1.39*scale,shaft-.24*scale,1.29*scale,C.stone);
-  for(const [h,w,d,k,c] of [
+function stack({p,block},ridge,wing=false) {
+  const k=wing?.81:1, cap=ridge+(wing?1.14:1.82);
+  surface(16);
+  block(0,ridge-.68,0,1.52*k,.86,1.42*k,dark);
+  block(0,ridge+.18,0,1.39*k,cap-ridge-.18,1.29*k,C.stone);
+  for(const [h,w,d,b,c] of [
     [0,1.49,1.39,.09,C.ivory],[.09,1.59,1.49,.13,C.stone],
     [.22,1.69,1.59,.09,C.ivory],[.31,1.74,1.64,.15,dark]
-  ]) block(0,cap+h*scale,0,w*scale,k*scale,d*scale,c);
-  for(const s of [-1,1]) {
-    const apron=(i,t)=>p(i*.86*scale,ridge+.035-t*pitch*scale,s*t*scale);
-    quad(apron(-1,.65),apron(1,.65),apron(1,1),apron(-1,1),zinc);
-  }
+  ]) block(0,cap+h*k,0,w*k,b*k,d*k,c);
   for(const i of [-.48,0,.48]) {
-    ring(...p(i*scale,cap+.46*scale,0),.16*scale,.45*scale,.14*scale,dark,8);
-    ring(...p(i*scale,cap+.91*scale,0),.19*scale,.12*scale,.19*scale,C.iron,8);
+    ring(...p(i*k,cap+.46*k,0),.16*k,.45*k,.14*k,dark,6,1,false);
+    ring(...p(i*k,cap+.91*k,0),.19*k,.12*k,.19*k,C.iron,6);
+  }
+}
+
+// The outermost lights of the central and terminal groups are blind
+// where the cross-walls and linen presses meet the front.
+function storey({p,panel},length,lift,lights) {
+  surface(16);
+  panel(0,eave,0,length,lift,C.plaster);
+  for(const s of [-1,1]) {
+    const edge=s*(length/2-.41);
+    panel(edge,eave,.03,.81,lift,C.stone);
+    for(let j=0;j<5;j++) panel(edge,eave+j*.55,.075,j%2?.58:.8,.50,C.ivory);
+  }
+  for(const u of lights) {
+    panel(u,12.25,.045,1.94,1.91,C.ivory);
+    panel(u,12.35,.064,1.61,1.66,C.recess);
+    surface(15);
+    panel(u,12.44,.083,1.42,1.4,C.glass);
+    surface(16);
+    panel(u,12.44,.10,.067,1.4,C.frame);
+    for(const h of [12.91,13.37]) panel(u,h,.105,1.42,.045,C.frame);
+    panel(u,12.22,.125,2.17,.13,C.stone);
+    panel(u,14.12,.135,2.18,.14,C.ivory);
+    register(p(u,13.2,0),1.95,()=>{
+      surface(16);
+      for(const s of [-1,1]) {
+        panel(u+s*.83,12.35,.12,.075,1.73,C.stone);
+        panel(u+s*.73,12.42,.14,.042,1.44,C.frame);
+      }
+      panel(u,14.26,.19,2.25,.061,C.plinth);
+    });
+  }
+}
+
+function pavilion(face,x,z,w,d,main=false) {
+  const lift=main?centralLift:3.19, foot=eave+lift;
+  const rise=main?6.72:5.62, inset=main?2.88:2.12;
+  const crest=foot+rise, cw=w+.88-2*inset,cd=d+.88-2*inset;
+  for(const s of [-1,1]) {
+    const front=face(x,z+s*d/2,s>0?0:Math.PI);
+    const side=face(x+s*w/2,z,-s*Math.PI/2);
+    const end=s===Math.sign(z+29.5);
+    storey(front,w,lift,main?[-11.14,-7.43,-3.71,0,3.71,7.43,11.14]:end?[-14/3,0,14/3]:[]);
+    const sideLights=main?[]:s===Math.sign(x)?
+      (z< -30?[-4.6*s,-s,4*s]:[-5.8*s,0,7.3*s]):[-4,0,4];
+    storey(side,d,lift,sideLights);
+    if(main || end) for(const u of main?[-9.92,-6.88,6.88,9.92]:[-2.64,2.64])
+      dormer(front,u,foot+(main?3.04:0),rise/inset,.44-(main?3.04*inset/rise:0));
+  }
+  surface(16);
+  for(const [h,k,t,c] of [[-.46,.19,.19,C.stone],[-.27,.11,.26,C.plinth],[-.16,.16,.42,C.ivory]])
+    box(x,base+foot+h,z,w+2*t,k,d+2*t,c);
+  surface(11);
+  hip(x,base+foot,z,w+.88,d+.88,rise,cw,cd,C.slate);
+  hip(x,base+crest,z,cw,cd,main?1.56:.95,cw*.78,cd*.77,C.slate);
+  surface(16);
+  box(x,base+crest-.07,z,cw+.25,.15,cd+.25,zinc);
+  for(const i of [-1,1]) for(const j of [-1,1]) {
+    const a=x+i*cw/2,b=z+j*cd/2;
+    const q=(k,h)=>point(a+i*k*inset,b+j*k*inset,crest-rise*k+h);
+    quad(q(0,-.05),q(1,-.05),q(1,.13),q(0,.13),zinc);
+    ring(a,base+crest,b,.18,.56,.08,C.iron,5,1,false);
+    ring(a,base+crest+.56,b,.22,.75,.008,0xc9a05c,5,1,false);
   }
 }
 
 export function buildRoofs(face) {
-  mainRoof();
+  pavilion(face,0,-11,26,27,true);
   for(const sign of [-1,1]) {
-    const x=sign*55, pitch=wingRise/wingRun;
-    wingRoof(x);
-    vents(sign,pitch);
-    const outer=face(sign*62,-29.5,-sign*Math.PI/2);
-    gutter(outer,64.1);
-    gutter(face(sign*48,-41.5,sign*Math.PI/2),40.1);
-    for(const e of [-4.5,2.8,11,19.2,26.5,34,42]) dormer(outer,sign*(e-18.5),pitch);
+    const x=sign*55;
+    pavilion(face,x,-6.5,14,17);
+    pavilion(face,x,-54,14,14);
     for(const front of [-1,1]) {
-      const angle=front>0?0:Math.PI;
-      const end=face(x,-29.5+front*31.5,angle);
-      gutter(end,15.12);
-      dormer(end,0,pitch);
-      const row=face(sign*30.5,-11+front*11,angle);
-      gutter(row,35);
-      for(const s of [15,21,26,31,38,45]) dormer(row,sign*front*(s-30.5),rise/depth);
+      const f=face(sign*30.5,-11+front*11,front>0?0:Math.PI);
+      range(f,35,11.56,18.57,-sign*front);
+      for(const s of [15,21,26,31,38,45]) dormer(f,sign*front*(s-30.5));
     }
-    stack(face(x,-31,Math.PI/2),true);
-    for(const u of [12,24,40]) stack(face(sign*u,-11,0));
+    box(sign*30.5,base+18.50,-11,35,.18,.24,zinc);
+    for(const u of [24,40]) stack(face(sign*u,-11,0),18.57);
+    const outer=face(sign*62,-31,-sign*Math.PI/2);
+    const inner=face(sign*48,-31,sign*Math.PI/2);
+    range(outer,32,7.56,wingRidge);
+    range(inner,32,7.56,wingRidge);
+    for(const e of [11,19.2,26.5,34]) dormer(outer,sign*(e-20));
+    for(const e of [15,22,29,34]) dormer(inner,sign*(20-e));
+    box(x,base+wingRidge-.075,-31,.22,.16,32,zinc);
+    stack(face(x,-31,Math.PI/2),wingRidge,true);
+    vents(sign,(wingRidge-eave-lower)/(7.56-run));
   }
 }

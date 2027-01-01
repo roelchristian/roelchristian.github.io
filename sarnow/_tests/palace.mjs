@@ -1,3 +1,4 @@
+import {centralLift} from '../src/palaceRoofs.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {wallWeather,width,height} from '../src/palaceWeather.js';
@@ -11,6 +12,7 @@ import {canStand,ground,views} from '../src/estate.js';
 buildPalace();
 const painted=new Set(), colours=new Set(),materials=new Set(), axes=new Set();
 let triangles=0;
+const ridges=[0,0,0],upperBays=new Set();
 for(const {data} of batches.values()) {
   triangles+=data.count/3;
   for(let i=0;i<data.count;i++) {
@@ -21,8 +23,22 @@ for(const {data} of batches.values()) {
     colours.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     const kind=bytes[k+19];
     materials.add(kind);
+    if(kind===11) {
+      // Classify by triangle centre. The long pitches extend under
+      // the pavilions at both ends of each connecting range.
+      const start=(i-i%3)*5;
+      const centre=Math.abs((data.xyz[start]+data.xyz[start+5]+data.xyz[start+10])/3);
+      const range=centre<13?0:centre<48?1:2;
+      ridges[range]=Math.max(ridges[range],y-palaceFloor);
+      if(y>palaceFloor+17) assert.ok(Math.abs(x)<61.9,'No projecting roof edges beyond high pavilion hips');
+    }
+    if(kind===15 && y>palaceFloor+12.4 && y<palaceFloor+12.5 &&
+       z>1.95 && bytes[k+14]===127 && i%3===0) {
+      const right=data.xyz[(i+1)*5];
+      if(right-x>1.39) upperBays.add(Math.round((x+right)*50));
+    }
     if(kind===19) {
-      assert.ok(z< -24.5 && Math.abs(x)<1.5 && y>palaceFloor+12 && y<palaceFloor+16.5);
+      assert.ok(z< -24.5 && Math.abs(x)<1.5 && y>palaceFloor+12+centralLift && y<palaceFloor+16.5+centralLift);
       painted.add((bytes[k+16]<<16)|(bytes[k+17]<<8)|bytes[k+18]);
     }
     // One rectangular sheet of glazing per upper opening, on the west
@@ -34,6 +50,8 @@ for(const {data} of batches.values()) {
   }
 }
 assert.equal(axes.size,31);
+assert.equal(upperBays.size,13,'seven raised central bays and two groups of three');
+assert.ok(ridges[0]>ridges[2]+2 && ridges[2]>ridges[1]+2 && ridges[1]>18,'Distinct central, terminal and linking roofs');
 assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19]);
 const mask=wallWeather();
 assert.equal(mask.length,width*height);
@@ -66,4 +84,4 @@ for(const side of [-1,1]) {
   assert.ok(!canStand(side*3.54,-26.96),'stone newel');
   assert.ok(!canStand(side*2.03,-25.5),'paired columns');
 }
-console.log('Palace passed:', triangles, 'triangles, 31 garden axes, scheme A, stairs and portal.');
+console.log('Palace passed:', triangles, 'triangles, 31 garden axes, raised pavilions and mansards, stairs and portal.');

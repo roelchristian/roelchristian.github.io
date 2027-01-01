@@ -40,6 +40,7 @@ import {warning,warningDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {atticRise} from './backStairPlan.js';
+import {secondFloorViews} from './mapRooms.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
 import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
@@ -683,12 +684,12 @@ const addedViews=Object.fromEntries([false,true].flatMap(upper=>
     [e,s,e>0?Math.PI:0,-.12,upper]
   ])));
 const palaceViews={
-  'saloon-lake':[-10.94,0,Math.PI,-.06,true],
   ...addedViews,
   'picture-gallery':[-5.37,-29.5,-1.47,.025,true],
   'muniment-gallery':[-5.37,-29.5,-1.47,-.05],
   'music-room':[-3.38,38.64,-1.78,-.08,true],
   'billiard-room':[-3.1,29.2,2.02,-.15],
+  'saloon-lake':[-10.94,0,Math.PI,-.06,true],
   'main-passage':[.04,1.92,1.55,.064,true],
   'state-arms':armsView,
   'state-landing':[5.595,-12.25,-Math.PI/2,-.18,true],
@@ -698,12 +699,8 @@ const palaceViews={
   'upper-hall':[5.55,-5.04,1.22,.075,true],
   ...northViews,
   ...cellarViews,
-  'attic':[4.69,-9.10,1.51,.17,atticRise],
+  ...secondFloorViews,
   'dormer':[-7.74,21.14,Math.PI,-.091,atticRise],
-  'attic-valets':[-5.16,-54.89,2.04,-.21,atticRise],
-  'attic-linen':[10.49,52.69,-.85,-.30,atticRise],
-  'attic-wardrobes':[6.32,-18.98,-2.43,-.24,atticRise],
-  'attic-boxroom':[18.23,-57.83,Math.PI,-.19,atticRise],
   'south-service':[3.54,52.66,-1.8,-.24],
   'south-wing':[2.67,15.24,-.54,-.14],
   'count-study':[-7.07,50.54,-2.61,-.24],

@@ -50,7 +50,7 @@ function shell() {
     plane(-9,10*r,10,48*r,H,plaster);
     plane(-12,48*r,49,62*r,H,plaster);
   }
-  plane(-1.23,-10,1.23,10,H,plaster);
+  plane(-12,-10,13,10,H,plaster);
   for(const [l,t,r,b] of partitions) {
     const w=r-l,d=b-t,e=(r+l)/2,s=(b+t)/2;
     // The collision boundary at the sill stays solid under the opening.
@@ -65,10 +65,9 @@ function shell() {
       B(e,s,2.39,w,d,H-2.39,plaster);
       continue;
     }
-    const verge=Math.abs(s)<.01 && Math.abs(e)>9;
-    const height=verge?1.99:H+.035;
+    const height=H+.035;
     use(0);
-    B(e,s,0,w,d,height,verge?oak:plaster);
+    B(e,s,0,w,d,height,plaster);
     // Plaster follows the last stretch of the rafters between dormers.
     // The recess itself keeps its full headroom.
     if(Math.abs(s)>10 && Math.abs(s)<48 && (l===-9||r===10) && w>2.4) {
@@ -78,7 +77,7 @@ function shell() {
     }
     use(61);
     B(e,s,0,w+.046,d+.046,.133,oak);
-    if(!verge) B(e,s,H-.124,w+.062,d+.062,.124,wood);
+    B(e,s,H-.124,w+.062,d+.062,.124,wood);
   }
   for(let s=-50;s<=50;s+=4) B(0,s,H-.16,2.3,.151,.16,wood);
   for(const [e,s,axis,w,d] of doors) {
@@ -136,43 +135,52 @@ function dormer([e,s,side,w]) {
     light(face+.08,.064);
     use(61);
   }
-  const depth=de?(Math.abs(s)>48?(de>0?2.67:2.62):(de>0?2.46:2.56)):e===11?.58:2.48;
+  const depth=Math.abs(s)<10?.65:de?(Math.abs(s)>48?(de>0?2.67:2.62):(de>0?2.46:2.56)):e===11?.58:2.48;
   block(0,2.48,depth,w+.15,.26,.139,wood);
   for(const k of [-1,1]) block(k*(w/2+.026),0,depth,.086,2.48,.105,oak);
 }
 
-// Exposed collar trusses over the saloon and the open court loft.
-// Each bent spans the passage above its plastered ceiling.
-function roof() {
-  const ridge=.5, top=8.96, toe=1.85, run=10.5;
-  function timber(a,y,b,h,s,w,d,c) {
-    const end=(e,z)=>[P(e,s-w/2,z),P(e,s+w/2,z),P(e,s+w/2,z+d),P(e,s-w/2,z+d)];
-    const p=end(a,y),q=end(b,h);
-    for(let i=0;i<4;i++) quad(p[i],p[(i+1)%4],q[(i+1)%4],q[i],c);
-    quad(...p,c); quad(...q,c);
-  }
-  use(61);
-  for(const r of [-1,1]) {
-    const edge=ridge+r*run;
-    quad(P(edge,-10,toe),P(edge,10,toe),P(ridge,10,top),P(ridge,-10,top),0x76563d);
-    tri(P(-10,10*r,toe),P(11,10*r,toe),P(ridge,10*r,top),0x967857);
-    for(let j=1;j<20;j++) timber(edge,toe-.17,ridge,top-.17,j-10,.104,.195,wood);
-    for(const x of [3.1,6.95]) B(ridge+r*x,0,top-(top-toe)*x/run-.47,.24,20,.31,beam);
-  }
-  for(const s of [-8,-4,4,8]) {
-    B(.5,s,2.81,17.96,.34,.35,beam);
-    for(const k of [-1,1]) timber(.5+k*9.98,1.6,.5+k*8.18,2.82,s,.23,.24,beam);
-    B(.5,s,5.99,7.8,.26,.27,wood);
-    for(const k of [-1,1]) {
-      const x=.5+k*2.9;
-      timber(.5+k*9,2.28,.5,8.67,s,.31,.34,beam);
-      timber(x,4.43,x-k*1.67,6.01,s,.18,.24,oak);
-      B(x,s,3.16,.25,.23,2.83,beam);
-      B(x,s,3.28,.27,.26,.114,iron);
-    }
+// Colour and borders repeat in the upholstery of each guest apartment.
+// The playroom and the library share the deeper green of the drawing room.
+const dyes=[0x516d86,0x975c59,0x53664e,0xad793a,0x81687e,0xb3a895];
+function fabric(e,s) {
+  const a=Math.abs(s);
+  return e<0 && a>=28 && a<48?dyes[(s>0?3:0)+(a<34.5?0:a<41.5?1:2)]:
+    e>0 && s>28?0x904d3e:0x426360;
+}
+function carpet(e,s,w,d) {
+  const c=fabric(e,s);
+  use(loom.wilton);
+  plane(e-w/2,s-d/2,e+w/2,s+d/2,.012,c);
+  use(loom.braid);
+  for(const sign of [-1,1]) {
+    const x=e+sign*(w/2-.14),z=s+sign*(d/2-.14);
+    plane(e-w/2+.09,z-.05,e+w/2-.09,z+.05,.018,brass);
+    plane(x-.05,s-d/2+.19,x+.05,s+d/2-.19,.018,brass);
   }
 }
-
+function apartments() {
+  for(const r of [-1,1]) {
+    carpet(-6.4,4.74*r,5.95,5.81);
+    carpet(6.55,7.64*r,6.08,2.51);
+    for(const a of [31,38,45]) {
+      carpet(-4.93,a*r,2.42,4.68);
+      if(r>0 || a!==45) carpet(4.49,a*r,3.71,3.63);
+    }
+  }
+  carpet(7.31,0,5.9,5.43);
+  carpet(4.71,-12.8,4,2.66);
+  // Three-fold curtains with a gathered heading. Keep all the openings clear.
+  for(const [e,s,,w] of lights) {
+    if(Math.abs(s)>48 || (Math.abs(s)>10 && Math.abs(s)<28 && (s>0 || e<0))) continue;
+    const x=e+(e>0?-1:1)*(Math.abs(s)<10?.77:e<0?2.58:2.68);
+    use(61);
+    B(x,s,2.56,.061,w+.8,.067,brass);
+    use(loom.velvet);
+    for(const r of [-1,1]) for(let i=0;i<3;i++)
+      B(x+.037*(i%2),s+r*(w/2+.1+.095*i),.19,.07,.115,2.37,tint(fabric(e,s),i===1?.75:1));
+  }
+}
 function furnish([kind,e,s,w,d,k],index) {
   const block=(x,z,y,a,b,c,col)=>B(e+x,s+z,y,a,b,c,col);
   const turn=(x,z,y,r,h,t,c)=>ring(...P(e+x,s+z,y),r,h,t,c,9);
@@ -188,16 +196,113 @@ function furnish([kind,e,s,w,d,k],index) {
     block(face*w/2,0,.45,.046,.34,.4,iron);
     block(face*(w/2+.03),0,.483,.021,.284,.33,0x665b4e);
     block(face*(w/2+.06),.095,.63,.055,.037,.054,iron);
-  } else if(kind==='post') {
-    block(0,0,0,w,d,Math.abs(e)>9?2.11:2.84,beam);
-    for(const h of [.15,1.91]) block(0,0,h,w+.036,d+.036,.096,iron);
+  } else if(kind==='desk'||kind==='blocks'||kind==='bench'||kind==='chair'||kind==='sofa') {
+    const seat=kind==='chair'||kind==='sofa', toys=kind==='blocks';
+    const top=seat?.45:toys?.55:kind==='bench'?.36:.76;
+    for(const r of [-1,1]) {
+      if(seat) for(const u of [-1,1]) block(r*(w/2-.063),u*(d/2-.063),0,.077,.077,top-.07,oak);
+      else block(r*(w/2-.096),0,0,.086,d-.11,top-.07,wood);
+    }
+    block(0,0,top-.071,w,d,.072,colour);
+    if(seat) {
+      const cloth=fabric(e,s);
+      use(loom.damask);
+      block(0,0,top,w,d,.095,cloth);
+      block(0,-k*(d/2-.052),top+.095,w,.104,.493,cloth);
+      use(61);
+      block(0,-k*(d/2-.052),top+.588,w,.107,.052,oak);
+      if(kind==='sofa') for(const side of [-1,1])
+        block(side*(w/2-.07),0,top+.09,.14,d,.21,cloth);
+    } else if(toys) {
+      for(let i=0;i<9;i++) block(.16*(i-4),.16*(i%3-1),top,.14,.14,.13,dyes[i%6]);
+      for(let i=-1;i<2;i++) block(i*.16,-.16*i,top+.13,.14,.14,.18,i?brass:pine);
+    } else if(kind==='desk') {
+      block(0,0,top,.69,.41,.016,0x3a564b);
+      block(-.049,0,top+.018,.305,.225,.005,linen);
+      block(.45,-.11*k,top,.09,.096,.084,iron);
+      block(-.5,.03,top,.246,.315,.067,0x6b352e);
+      block(-.5,.03,top+.009,.25,.317,.043,plaster);
+    }
+  } else if(kind==='stand'||kind==='vanity') {
+    block(0,0,0,w-.035,d-.04,.763,colour);
+    block(0,0,.76,w,d,.041,plaster);
+    for(const h of [.22,.52]) {
+      block(0,k*d/2,h-.11,w-.119,.052,.24,wood);
+      block(0,k*(d/2+.045),h,.079,.05,.047,brass);
+    }
+    use(0);
+    if(kind==='vanity') {
+      turn(-.16,.064*k,.801,.132,.155,.254,linen);
+      turn(-.16,.064*k,.957,.223,.003,.223,blue);
+      turn(.343,0,.801,.099,.292,.077,linen);
+      block(0,-k*.303,.801,.86,.091,.94,oak);
+      block(0,-k*.25,.914,.769,.022,.764,0x99a7a5);
+    } else {
+      turn(0,0,.801,.117,.073,.059,brass);
+      turn(0,0,.874,.039,.149,.052,brass);
+      use(100);
+      turn(0,0,1.023,.149,.17,.079,linen);
+    }
+  } else if(kind==='shelves') {
+    block(0,0,0,w,d,2.22,oak);
+    for(let j=0;j<5;j++) {
+      const h=.23+.381*j;
+      block(0,0,h,w+.028,d+.096,.051,pine);
+      for(let i=0;i<8;i++) {
+        const x=(i-3.5)*(w-.13)/8;
+        const y=h+.052,t=.245+.022*((i*3+j)%4);
+        const book=(a,b,c)=>quad(P(e+x-w*.059,s+k*(d/2+.019),a),P(e+x+w*.059,s+k*(d/2+.019),a),
+          P(e+x+w*.059,s+k*(d/2+.019),b),P(e+x-w*.059,s+k*(d/2+.019),b),c);
+        book(y,y+t-.066,tint(dyes[(i+j)%6],.66));
+        book(y+t-.066,y+t-.049,brass);
+        book(y+t-.049,y+t,tint(dyes[(i+j)%6],.66));
+      }
+    }
+  } else if(kind==='slate') {
+    block(0,0,.74,w,.097,1.65,oak);
+    block(0,k*.06,.82,w-.16,.033,1.49,0x313e3c);
+    block(0,k*.064,.78,w,.195,.05,wood);
+    for(let i=0;i<4;i++) block(-.5,k*.082,2.13-i*.21,1.02+.13*(i%2),.003,.013,plaster);
+    for(const r of [-1,1]) block(r*(w/2-.08),0,0,.087,.09,.75,oak);
+  } else if(kind==='toys') {
+    // A miniature house with contrasting shutters and a pitched roof.
+    block(0,0,0,w,d,.55,wood);
+    block(0,0,.55,1.55,.62,.84,plaster);
+    for(const r of [-1,1]) {
+      quad(P(e+r*.86,s-.38,1.39),P(e+r*.86,s+.38,1.39),P(e,s+.38,1.82),P(e,s-.38,1.82),0x964b37);
+      tri(P(e-.86,s+r*.38,1.39),P(e+.86,s+r*.38,1.39),P(e,s+r*.38,1.82),pine);
+      for(const y of [.65,1.04]) block(.5*r,.318*k,y,.22,.03,.24,blue);
+    }
+    block(0,.319*k,.55,.22,.03,.38,oak);
+  } else if(kind==='stove') {
+    use(0);
+    block(0,0,0,w-.081,d-.081,2.21,0x94a495);
+    for(const h of [0,.41,1.61,2.15]) block(0,0,h,w,d,.091,0xcccfb0);
+    block(0,k*(d/2-.034),.57,.31,.062,.36,iron);
+    block(.09,k*(d/2+.009),.72,.073,.04,.027,brass);
+    block(0,0,2.21,.21,.21,H-2.21,iron);
+  } else if(kind==='cot') {
+    block(0,0,.29,w,d,.13,oak);
+    block(0,0,.42,w-.045,d-.045,.119,linen);
+    block(0,-.2,.54,w-.05,d*.67,.064,blue);
+    block(0,.62,.54,w-.17,.43,.108,linen);
+    for(const r of [-1,1]) {
+      block(0,r*(d/2-.034),0,w,.068,.97,wood);
+      block(r*(w/2-.034),0,.885,.064,d,.061,pine);
+      for(let i=-4;i<5;i++) block(r*(w/2-.034),i*.18,.41,.033,.033,.485,pine);
+    }
   } else if(kind==='bed') {
-    const quilt=[0x865c4a,blue,0x798465,0x987446,0x786360][index%5];
+    const quilt=w>1?fabric(e,s):[0x865c4a,blue,0x798465,0x987446,0x786360][index%5];
     block(0,0,.293,w,d,.14,colour);
     for(const z of [-1,1]) {
       const y=z===k?.96:.68;
       for(const x of [-1,1]) block(x*(w/2-.04),z*(d/2-.04),0,.083,.084,y,iron);
       block(0,z*(d/2-.04),.432,w-.083,.05,y-.487,colour);
+    }
+    if(w>1) {
+      block(0,k*(d/2-.045),.594,w,.093,.72,oak);
+      block(0,k*(d/2-.095),.674,w-.13,.034,.56,quilt);
+      block(0,k*(d/2-.045),1.31,w+.061,.115,.062,wood);
     }
     use(150);
     block(0,0,.435,w-.03,d-.17,.14,linen);
@@ -439,8 +544,19 @@ function lamp(e,s) {
 
 export function buildAttic() {
   shell();
-  roof();
+  apartments();
   for(const r of [-1,1]) linenShelf(r);
+  // The paired pendant lights leave the lake sightline clear.
+  for(const r of [-1,1]) {
+    lamp(-6.4,4.75*r);
+    lamp(7.3,7.5*r);
+    for(const s of [31,38,45]) {
+      lamp(-4.94,r*s);
+      lamp(4.4,r*s);
+    }
+    for(const s of [14,20,25]) lamp(4.4,r*s);
+  }
+  lamp(7.3,0);
   lights.forEach(dormer);
   contents.forEach(furnish);
   for(let s=-52;s<=52;s+=8) lamp(0,s);

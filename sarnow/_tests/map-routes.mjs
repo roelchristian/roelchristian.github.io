@@ -19,7 +19,7 @@ function check(points,free,step=.10) {
 }
 const hall=room('Entrance hall'),bed=room('Józef’s bedroom');
 for(const [a,b] of [[room('Map room'),room('Family archive')],[bed,room('Great saloon')],
-  [hall,bed],[bed,hall],[room('Reserve wines'),hall],[room('Over the great saloon'),bed],
+  [hall,bed],[bed,hall],[room('Reserve wines'),hall],[room('Upper lake drawing room'),bed],
   [{...thresholds[0],inPalace:true,palaceRise:0},room('Library')]]) {
   const route=planRoute(a,b),walker={...a};
   check(route.points,(x,z)=>palaceStep(walker,x,z));
@@ -86,4 +86,30 @@ for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
   assert(passes(points,-65,12) && passes(points,-65,19));
+}
+
+// Ensure the routing grid includes the full depth of each return wing.
+// Check the actual collision path through the furnished upper floor.
+const lake=room('Upper lake drawing room');
+for(const dest of palaceDestinations.filter(r=>r.level===2 && r!==lake)) {
+  const walker={...lake};
+  const {points}=planRoute(lake,dest);
+  assert(points.length>=2,dest.label);
+  assert.deepEqual(points.at(-1),[dest.x,dest.z],dest.label);
+  check(points,(x,z)=>palaceStep(walker,x,z));
+}
+// The lake window of the first-floor saloon is directly below the
+// second-floor range. The two views must be linked by a back stair.
+const windowView={...room('Great saloon'),x:0,z:-.06};
+assert(palaceStep(windowView,windowView.x,windowView.z));
+for(const [start,end] of [[windowView,lake],[lake,windowView]]) {
+  const walker={...start};
+  for(let i=0;i<2;i++) {
+    const {points,via}=planRoute(walker,end);
+    assert.equal(via,i===1?null:start.level===1?'stairs-up':'stairs-down');
+    check(points,(x,z)=>palaceStep(walker,x,z));
+    [walker.x,walker.z]=points.at(-1);
+  }
+  assert.equal(walker.palaceRise,end.palaceRise);
+  assert.deepEqual([walker.x,walker.z],[end.x,end.z]);
 }

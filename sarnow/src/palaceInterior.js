@@ -664,17 +664,31 @@ void shadePalace(vec3 pos, vec3 view) {
       }
       delta=vec3(pos.x-(pos.x<0.?-room:room),pos.y-20.4,side-e);
     } else {
-      delta=vec3(s-8.*min(6.,round(s/8.)),h-2.39,e);
-      if(s>53.6) delta=vec3(s-55.2,h-2.39,e-6.*clamp(round(e/6.),0.,3.));
+      // Lanterns at four metres either side of the stair axis, then
+      // every eight metres. Local lights follow the room centres.
+      delta=vec3(s-4.-8.*min(6.,round((s-4.)/8.)),h-2.39,e);
+      if(s>53.6) {
+        float bay=e<23.?6.*clamp(round(e/6.),0.,3.):27.+8.*clamp(round((e-27.)/8.),0.,2.);
+        delta=vec3(s-55.2,h-2.39,e-bay);
+      } else if(s<10. && abs(e)>1.23) {
+        delta.x=s-(e<0.?4.75:(s<5.48?0.:7.5));
+        delta.z=e-(e<0.?-6.4:7.3);
+      } else if(s>=28. && s<48. && (e< -3.36 || e>1.23)) {
+        delta.x=s-31.-7.*clamp(round((s-31.)/7.),0.,2.);
+        delta.z=e-(e<0.?-4.94:4.4);
+      } else if(s>=10. && s<28. && e>1.23) {
+        delta.x=s-(s<16.?14.:s<23.?20.:25.);
+        delta.z=e-4.4;
+      }
     }
     float d2=dot(delta,delta);
     float pool=(.85+.31*dot(N,normalize(-delta)))/(1.+.34*d2);
     float shade=1.-.24*light.r*(.34+.66*abs(N.y))-.13*exp(-abs(h)*5.);
     vec3 day=ambientTint*((cellar?.20:.56)+relief+.22*light.b+direct);
     if(attic && s<10.) {
-      // Light from the joints at the eaves picks out the bracing.
-      float gap=abs(mod(s+2.,4.)-2.);
-      day+=ambientTint*(.065+.24*exp(-gap*gap*1.4))*smoothstep(.1,5.,abs(e))*(1.-.7*dusk);
+      // Soft daylight falls away from the five casements on each front.
+      float gap=abs(s-3.71*min(2.,round(s/3.71)));
+      day+=ambientTint*(.055+.24*exp(-gap*gap*.82))*smoothstep(2.,11.,abs(e))*(1.-dusk);
     }
     float lamp=cellar?.22+1.23*pool:.07+.31*pool+dusk*(.28+1.06*pool);
     lit=base*shade*(day+lamp*vec3(1.,.736,.455));

@@ -199,8 +199,9 @@ function roomWash(ctx,c,plan,camera) {
   ctx.restore();
 }
 
-const apartmentNames={'Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
-const principal=new Set(['Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
+const apartmentNames={'Upper lake drawing room':'Lake salon','Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
+const principal=new Set(['Upper lake drawing room','Old schoolroom','Children’s playroom','School library',
+  'Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
   'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
   'Picture gallery','Music room','Billiard room','Muniment gallery','Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
 function annotations(ctx,c,keys,camera,scale,inset) {
@@ -243,7 +244,7 @@ function annotations(ctx,c,keys,camera,scale,inset) {
     const x=e*scale,y=s*scale;
     if(!inset && (major || scale>=12) && (!written.has(name) || scale>=12)) {
       // At wing scale show the occupants instead of long room names.
-      const title=scale<12 && apartmentNames[name] || t(name);
+      const title=t(scale<12 && apartmentNames[name] || name);
       if(ctx.measureText(title).width<=Math.max(78,scale*8.5) &&
          (write(x,y,title,c.dot) || (major && scale>=3 && !camera.isFloorPreview &&
            Math.hypot(x+(11+camera.z)*scale,y-camera.x*scale)<18 &&
@@ -451,7 +452,7 @@ function church(ctx,c,site) {
 
 // Only the expanded plan uses these overrides. The live camera and the
 // small map keep the real stair progress, even at a half-landing.
-export const palaceFloors=['Cellars','Ground floor','First floor','Attic'];
+export const palaceFloors=['Cellars','Ground floor','First floor','Second floor'];
 export function mapFloors(camera,survey) {
   if(survey || camera.boat) return null;
   if(camera.inCastle) return {
@@ -463,7 +464,7 @@ export function mapFloors(camera,survey) {
   if(camera.inPalace) return {
     current:palaceLevel(camera.palaceRise)+1,
     levels:[cellarRise,0,storey,atticRise].map((palaceRise,i)=>({
-      label:['Cellars','Ground','First','Attic'][i],title:'Palace · '+palaceFloors[i],state:{palaceRise}
+      label:['Cellars','Ground','First','Second'][i],title:'Palace · '+palaceFloors[i],state:{palaceRise}
     }))
   };
   if(camera.inSee) return {
