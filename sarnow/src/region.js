@@ -116,7 +116,7 @@ function section(e,seam) {
   return row;
 }
 
-function strip(a,b) {
+function strip(a,b,sample) {
   let i=0,j=0;
   const e=-(a[0][2]+b[0][2])/2;
   const road=roadX(-e),river=riverX(-e);
@@ -143,7 +143,7 @@ function strip(a,b) {
     // require a finer surface. The crop atlas needs flat plot colours.
     // The first row shares the 72 m western edge of the northern wing.
     if(e<17400 && (trees?districtWet(x,-e,17):districtClearance(x,-e,e<2260?54:18))){
-      refine(p,r,q,shade);
+      refine(p,r,q,shade,sample);
       continue;
     }
     tri(p,r,q,p.leaves??shade,r.leaves??shade,q.leaves??shade,
@@ -277,6 +277,7 @@ export function buildRegion(seam,bankRows) {
   finishSteps(regionSteps(seam,bankRows));
 }
 export function* regionSteps(seam,bankRows) {
+  const sample=midpointSampler();
   // Continue both flanks of the original square without re-sampling
   // or moving its edges. Shared rows use identical boundary vertices.
   const wings=[[],[]];
@@ -299,7 +300,7 @@ export function* regionSteps(seam,bankRows) {
         // The northern survey wing spans 72 m per column. A stream
         // beside the far edge can be missed by a 24 m field test.
         if(districtClearance(x-12,z-12,26)||(!k&&districtWet(x-36,z-12,46))){
-          refine(p,q,r,ink);refine(p,r,s,ink);
+          refine(p,q,r,ink,sample);refine(p,r,s,ink,sample);
         }else{
           tri(p,q,r,ink,ink,ink,1024);tri(p,r,s,ink,ink,ink,1024);
         }
@@ -307,7 +308,7 @@ export function* regionSteps(seam,bankRows) {
       prev=row;
     }
   }
-  yield* westernGround(seam,wings[1]);
+  yield* westernGround(seam,wings[1],sample);
   let a=section(2244,[...wings[0],...seam,...wings[1]]);
   const stream=ribbon();
   for(let e=2244;e<17400;) {
@@ -318,7 +319,7 @@ export function* regionSteps(seam,bankRows) {
     const f=Math.min(e+step,breaks.find(k=>k>e)??Infinity,...[2340,3314,3787,3813,4500,4700,5400,6185,6320,6375,deckStart,deckEnd,8928,8946,8970,8994,9012,9540,9600,9660,10000,10400,10550,10700,12650,12770,12900,13090,13600,17400].filter(v=>v>e));
     const b=section(f);
     surface(e<3314?1:38);
-    strip(a,b);
+    strip(a,b,sample);
     lane(e,f);
     if(f>=2340) {
       const x=riverX(-f),y=riverLevel(f)+.018,w=halfChannel(-f)+.8;
@@ -341,7 +342,7 @@ export function* regionSteps(seam,bankRows) {
 // Carry the original 24 m grid across the western seam at Nahujowice.
 // Keep the other three edges fixed. Share every seam vertex with the
 // meadow and southern wing, refining the roadbeds and Zbór banks only.
-export function* westernGround(seam,south){
+export function* westernGround(seam,south,sample=midpointSampler()){
   const start=seam.at(-1),end=valleyLimit+360;
   const columns=seam.filter(x=>x>=1790).concat(south.filter(x=>x<6710));
   surface(1);
@@ -354,7 +355,7 @@ export function* westernGround(seam,south){
       const ink=districtFieldTint(x,v)||(inWoods(x,v)?0x67733c:0x899350);
       const a=prev[i-1],b=prev[i],c=row[i],d=row[i-1];
       if(districtClearance(x,v,26)){
-        refine(a,b,c,ink);refine(a,c,d,ink);
+        refine(a,b,c,ink,sample);refine(a,c,d,ink,sample);
       }else{
         tri(a,b,c,ink,ink,ink,512);tri(a,c,d,ink,ink,ink,512);
       }
@@ -363,8 +364,25 @@ export function* westernGround(seam,south){
   }
 }
 
+// Opposite faces bisect the same edge. Keep 4096 exact samples (96 KiB)
+// only for this build. A slot collision simply replaces the old height.
+// Interpolated shoulders depend on their endpoints and must never be cached.
+function midpointSampler(){
+  const points=new Float64Array(4096*3);
+  points.fill(NaN);
+  return (x,z)=>{
+    const slot=3*((Math.imul(Math.floor(x*8),1973)^Math.imul(Math.floor(z*8),9277))&4095);
+    if(points[slot]!==x || points[slot+1]!==z){
+      points[slot]=x;
+      points[slot+1]=z;
+      points[slot+2]=terrain(x,z);
+    }
+    return points[slot+2];
+  };
+}
+
 // Bisect long chords only under the district roadbeds and banks.
-function refine(a,b,c,colour){
+function refine(a,b,c,colour,sample){
   const ab=(a[0]-b[0])**2+(a[2]-b[2])**2,bc=(c[0]-b[0])**2+(c[2]-b[2])**2,ca=(a[0]-c[0])**2+(a[2]-c[2])**2;
   const span=Math.max(ab,bc,ca);
   if(span<=36 && (span<=14 || !districtWet((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3,1.2))){
@@ -381,6 +399,6 @@ function refine(a,b,c,colour){
     tri(a,b,c,colour,colour,colour,512);
     return;
   }
-  const m=[x,districtClearance(x,z,12)?terrain(x,z):(a[1]+b[1])/2,z];
-  refine(a,m,c,colour);refine(m,b,c,colour);
+  const m=[x,districtClearance(x,z,12)?sample(x,z):(a[1]+b[1])/2,z];
+  refine(a,m,c,colour,sample);refine(m,b,c,colour,sample);
 }

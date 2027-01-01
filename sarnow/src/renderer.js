@@ -103,7 +103,7 @@ import {lakeField} from './lakeMist.js';
 import {farmyards,roadMask} from './grounds.js';
 import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
-import {localMesh,sceneSteps,loadSteps,cross,randomStream} from './mesh.js';
+import {localMesh,sceneSteps,loadSteps,uploadWorkspace,cross,randomStream} from './mesh.js';
 import {fireView} from './fireView.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
 import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
@@ -188,17 +188,19 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let submitted=0,batch=0;
   const predict=approachPoint();
   const districts=districtLoad(initial,prepareBlock);
+  let workspace=uploadWorkspace();
   let capacity=0,counts,offsets;
   function prepareBlock(block) {
     const bytes=block.data.count*20;
     // The original Safari path keeps the authored triangle order, with
     // one vertex buffer per exterior block and no extra index buffer.
+    block.data=block.data.forUpload(workspace);
     const detail=prepareDetail(block.data,!classic && !lightweight);
     if(terrainGrid) {
       terrainGrid.include(block.data);
       if(visibleFromPalace(block)) masonryScreens(block.data,screens);
     }
-    const packed=terrainGrid && compactGeometry(block.data,detail);
+    const packed=terrainGrid && compactGeometry(block.data,detail,workspace);
     block.runs=detail.runs;
     Object.assign(block,buildHierarchy(detail.runs));
     block.base=packed?.base??0;
@@ -234,6 +236,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       batch=0;yielded=performance.now();
     }
   }
+  workspace=null;
   progress('Preparing the gardens and water…');
   for(const parts of craft) for(const block of Object.values(parts)) upload(block);
   // Keep adjoining indexed spans in order. Submit them together where

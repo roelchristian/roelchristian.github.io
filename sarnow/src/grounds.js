@@ -467,7 +467,7 @@ const surfaces=[...surfacedRoads,[islandWalk,1.55],[coachTurn,4.8]].sort((a,b)=>
 export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
-  const ctx=canvas.getContext('2d');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const k=size/span;
   ctx.setTransform(k,0,0,k,size/2-cx*k,size/2-cz*k);
   ctx.lineCap=ctx.lineJoin='round';

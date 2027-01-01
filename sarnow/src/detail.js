@@ -97,13 +97,16 @@ export function trimCount(run,eye,scale) {
 // Exact vertex reuse. Compare all 20 bytes, including normal, room, colour,
 // plant and UV flags. A hash collision can only cost an opportunity to weld.
 // Keep the original draw order as well as the per-run far index stream.
-export function compactGeometry(data,detail) {
+export function compactGeometry(data,detail,work) {
   const {bytes,count}=data;
   const {indices}=detail;
   if(count<96) return null;
   const words=new Uint32Array(bytes.buffer,bytes.byteOffset,count*5);
-  const slots=new Uint32Array(1<<Math.min(15,Math.ceil(Math.log2(count))));
-  const map=new Uint32Array(count);
+  const size=1<<Math.min(15,Math.ceil(Math.log2(count)));
+  // Keep the original table size and collision order on every cell. The
+  // remap is written in order, so only the lookup slots need clearing.
+  const slots=work?work.slots.subarray(0,size).fill(0):new Uint32Array(size);
+  const map=work && count<=work.map.length?work.map.subarray(0,count):new Uint32Array(count);
   let unique=0;
   for(let i=0,j=0;i<count;i++,j+=5) {
     const h=(Math.imul(words[j],47)^Math.imul(words[j+1],73)^Math.imul(words[j+2],101)^words[j+4])>>>0;

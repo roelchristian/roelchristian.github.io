@@ -24,6 +24,11 @@ function page(size) {
   const bytes=new Uint8Array(size*20);
   return {bytes,xyz:new Float32Array(bytes.buffer)};
 }
+const cellLimit=55296;
+export function uploadWorkspace(){
+  // One cell at a time. The GL upload copies the active range synchronously.
+  return {vertices:page(cellLimit),map:new Uint32Array(cellLimit),slots:new Uint32Array(32768)};
+}
 class Vertices {
   #tail=page(96);
   #pages;
@@ -40,34 +45,49 @@ class Vertices {
     const count=this.count-this.#start;
     if(count) yield {bytes:this.#tail.bytes.subarray(0,count*20),count};
   }
-  pack() {
+  // Use scratch storage only for an immediate upload. Keep ordinary reads,
+  // worker transfers and queued districts independent of that storage.
+  forUpload(work){
+    if(!this.#pages || !work || this.count>cellLimit)return this;
+    const {bytes,xyz}=this.pack(work.vertices);
+    return {count:this.count,bytes:bytes.subarray(0,this.count*20),xyz:xyz.subarray(0,this.count*5)};
+  }
+  pack(scratch) {
     if(this.#pages) {
-      const all=page(this.count);
+      const all=scratch??page(this.count);
       let offset=0;
       for(const bytes of this.#pages) {
         all.bytes.set(bytes,offset);
         offset+=bytes.length;
       }
-      all.bytes.set(this.#tail.bytes.subarray(0,all.bytes.length-offset),offset);
+      all.bytes.set(this.#tail.bytes.subarray(0,this.count*20-offset),offset);
+      if(scratch)return all;
       this.#pages=undefined;
       this.#tail=all;
       this.#start=0;
     }
     return this.#tail;
   }
-  put(x,y,z,nx,ny,nz,col,kind) {
+  // Pages always end on a face boundary. Reserve once per triangle and
+  // keep the packed order of the three corners for both renderers.
+  face(a,b,c,nx,ny,nz,ca,cb,cc,kind) {
     if((this.count-this.#start)*20===this.#tail.bytes.length) {
       (this.#pages??=[]).push(this.#tail.bytes);
       this.#start=this.count;
       this.#tail=page(Math.min(3072,this.count));
     }
     const {xyz,bytes}=this.#tail;
-    const v=(this.count++-this.#start)*5, k=v*4;
-    xyz[v]=x; xyz[v+1]=y; xyz[v+2]=z;
-    bytes[k+12]=nx; bytes[k+13]=ny; bytes[k+14]=nz;
-    bytes[k+15]=herb || species ? plantTag(kind,y) : room;
-    bytes[k+16]=col>>16; bytes[k+17]=col>>8;
-    bytes[k+18]=col; bytes[k+19]=kind;
+    let v=(this.count-this.#start)*5;
+    this.count+=3;
+    for(let i=0;i<3;i++,v+=5) {
+      const p=i===0?a:i===1?b:c,k=v*4;
+      const col=p===a?ca:p===b?cb:cc;
+      xyz[v]=p[0]; xyz[v+1]=p[1]; xyz[v+2]=p[2];
+      bytes[k+12]=nx; bytes[k+13]=ny; bytes[k+14]=nz;
+      bytes[k+15]=herb || species ? plantTag(kind,p[1]) : room;
+      bytes[k+16]=col>>16; bytes[k+17]=col>>8;
+      bytes[k+18]=col; bytes[k+19]=kind;
+    }
   }
 }
 
@@ -207,7 +227,7 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   if (!block) {
     block = {x:size*(i+.5),z:size*(j+.5), data:new Vertices(), radius:0};
     batches.set(id,block);
-  } else if(building && !target && block.data.count>=55296) {
+  } else if(building && !target && block.data.count>=cellLimit) {
     const {x,z,radius,data}=block;
     (block.parts??=[]).push({x,z,radius,data});
     block.radius=0;
@@ -220,12 +240,12 @@ export function tri(a,b,c,color,colorB=color,colorC=color,cellSize=0) {
   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
   const k=1/(Math.hypot(nx,ny,nz)||1);
   const dx=Math.round(nx*k*127),dy=Math.round(ny*k*127),dz=Math.round(nz*k*127);
-  for(let vertex=0;vertex<3;vertex++) {
-    const point=vertex===0?a:vertex===1?b:c;
-    const x=point[0],y=point[1],z=point[2];
-    block.radius=Math.max(block.radius,(x-block.x)**2+(y-15)**2+(z-block.z)**2);
-    block.data.put(x,y,z,dx,dy,dz,point===a?color:point===b?colorB:colorC,material);
-  }
+  const x=block.x,z=block.z;
+  block.radius=Math.max(block.radius,
+    (a[0]-x)**2+(a[1]-15)**2+(a[2]-z)**2,
+    (b[0]-x)**2+(b[1]-15)**2+(b[2]-z)**2,
+    (c[0]-x)**2+(c[1]-15)**2+(c[2]-z)**2);
+  block.data.face(a,b,c,dx,dy,dz,color,colorB,colorC,material);
 }
 export function quad(a,b,c,d,col) {
   tri(a,b,c,col); tri(a,c,d,col);

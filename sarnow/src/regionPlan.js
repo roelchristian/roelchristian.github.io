@@ -17,14 +17,19 @@ function curve(stations) {
     const u=rate(stations[i-1]??p,p),v=rate(p,stations[i+1]??p);
     return i===0?v:i===stations.length-1?u:u*v>0?2*u*v/(u+v):0;
   });
+  // Hundreds of samples share the same transverse survey station.
+  let previous=NaN,value;
   return x=>{
+    if(x===previous)return value;
     let i=0,j=stations.length-1;
     while(j>i+1) {
       const m=(i+j)>>1;
       if(stations[m][0]<=x) i=m; else j=m;
     }
     const [a,y]=stations[i],[b,h]=stations[j],w=b-a,t=Math.max(0,Math.min(1,(x-a)/w));
-    return blend(y,h,t)+w*t*(1-t)*((1-t)*slopes[i]-t*slopes[j]);
+    previous=x;
+    value=blend(y,h,t)+w*t*(1-t)*((1-t)*slopes[i]-t*slopes[j]);
+    return value;
   };
 }
 // Preserve the existing forest ride and the clearances on its five chords.

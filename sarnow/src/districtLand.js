@@ -22,6 +22,24 @@ export function districtEdge(x,z){
 export const districtInside=(x,z)=>Math.abs(x)<5600&&z<3000&&z> -13250||districtEdge(x,z)>0;
 const sites=[...Object.values(districtSites),...Object.values(northSites),...Object.values(nahujSites),...Object.values(luzekSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
 const key=(x,z)=>Math.floor(x/96)*512+Math.floor(z/96);
+// Terrain and forest sampling visit millions of points. Only inspect the
+// villages and bridge decks that can reach the current survey square.
+// Preserve registry order where the grades of two approaches overlap.
+function neighbourhood(items,reach,centre){
+  const grid=new Map();
+  for(const item of items){
+    const [x,z]=centre(item);
+    for(let i=Math.floor((x-reach)/96);i<=Math.floor((x+reach)/96);i++)
+      for(let j=Math.floor((z-reach)/96);j<=Math.floor((z+reach)/96);j++){
+        const id=i*512+j;
+        if(!grid.has(id))grid.set(id,[]);
+        grid.get(id).push(item);
+      }
+  }
+  return grid;
+}
+const nearbySites=neighbourhood(sites,490,p=>p);
+const nearbyBridges=neighbourhood(districtBridges,200,b=>[b.x,b.z]);
 // Near-bank tests run once per ground chord. Keep distant terrace
 // segments out of this inner loop and reuse the same station objects.
 const nearCells=new Map(),waterCells=new Map();
@@ -84,7 +102,8 @@ export function nahujStreet(x,z){
 }
 export function villageNear(x,z,r){
   if(r>=145 && stationPad(x,z)>0)return true;
-  for(const [a,b] of sites)if(Math.abs(x-a)<r&&Math.abs(z-b)<r)return true;
+  const candidates=r>490?sites:nearbySites.get(key(x,z))??empty;
+  for(const [a,b] of candidates)if(Math.abs(x-a)<r&&Math.abs(z-b)<r)return true;
   return false;
 }
 export function districtWet(x,z,pad=.35){
@@ -243,7 +262,7 @@ function contourHeight(x,z,h){
     if(bank<55)h+=(districtRailHeight(x,z)-h)*fade((55-Math.sqrt(rail))/49)*fade(bank/9);
   }
   let gradeBlend=1;
-  for(const b of districtBridges){
+  for(const b of nearbyBridges.get(key(x,z))??empty){
     const u=x-b.x,v=z-b.z;
     if(Math.abs(u)>200||Math.abs(v)>200)continue;
     const along=Math.abs(u*b.dx+v*b.dz)-b.length/2,across=Math.abs(u*b.dz-v*b.dx);
@@ -282,7 +301,7 @@ function contourHeight(x,z,h){
   const road=profile[i-1]*(1-t)+profile[i]*t;
   // Ease out of the steeper verges as the road enters a farmyard.
   if(best.localLane)radius=19;
-  for(const [a,b] of sites)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
+  for(const [a,b] of nearbySites.get(key(x,z))??empty)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
     radius=Math.min(radius,20+56*fade((Math.hypot(a-x,b-z)-185)/125));
   const weight=fade((Math.sqrt(rail)-3)/20)*fade((radius-Math.sqrt(nearest))/(radius-8))*fade((Math.sqrt(d)-w/2-4)/30);
   return h+(road-h)*weight*gradeBlend;
