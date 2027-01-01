@@ -1,3 +1,4 @@
+import {courtDoors} from './courtPlan.js';
 import {survey} from './residenceSurvey.js';
 
 // The façade builder also needs the two principal floors' sash centres.
@@ -5,6 +6,7 @@ import {survey} from './residenceSurvey.js';
 export function openingsFor({rooms,doors},level,bookStair) {
   const walls=[],windows=[],openings=[],outerDoors=[],rails=[],lines=new Map();
   const gates=doors.filter(([x,y])=>!(Math.abs(x)===62&&y===19.75));
+  if(level===0) for(const {x,z,width} of courtDoors) gates.push([x,-z,0,width]);
   for(const side of [-1,1]) {
     // The second pair of flights lands on the wing passage.
     gates.push([56*side,22.92,1,1.38],[60.5*side,32,1,1.38],[62*side,22.65,1,1.38]);

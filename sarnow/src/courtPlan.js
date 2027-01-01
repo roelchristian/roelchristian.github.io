@@ -6,9 +6,11 @@ export const libraryRoofLayer='library-roof';
 // the double-height book room their backs cross the ceiling and north
 // return, even before the viewer is high enough for the attic cutaway.
 // Retain the exterior for other windows, reflections and the roof walk.
-export const visibleFromPalace=(block,camera)=>block.layer!==courtLayer &&
+export const visibleFromPalace=(block,camera)=>(block.layer!==courtLayer || !!camera) &&
   !(block.layer===libraryRoofLayer && camera?.palaceRise>0 &&
     camera.x>=-48 && camera.x<=-20.8 && camera.z>=-11.5 && camera.z<=0);
+// Paired passage doors share their centres with the survey and the walk.
+export const courtDoors=[-23,23].flatMap(x=>[-15,-31].map(z=>({x,z,width:1.62,dz:z===-15?-1:1})));
 export const courtWell={inner:17,outer:45,back:-31,front:-15,gate:31,half:1.75};
 export const lakeWalk={height:16.5,back:-4.06,front:-1.66,end:52,stair:48.5};
 export const courtStairPath=[
@@ -17,6 +19,7 @@ export const courtStairPath=[
 ];
 export function courtGround(x,z) {
   const u=Math.abs(x);
+  if(Math.abs(u-23)<.52 && z>=-31 && z<=-15) return true;
   if(z< -42.7 || z> -15.55 || u<17.55 || u>47.76) return false;
   if(x<0 && z> -16.23 && Math.abs(u-31)<1.68 ||
      x<0 && Math.hypot(Math.abs(u-31)-3.2,z+15.68)<.78 ||
@@ -60,9 +63,11 @@ export function courtStep(camera,x,z) {
   camera.courtRise=next;
   return true;
 }
-// Retain the rooms around the old axial entrance. Do not draw superseded
-// chambers in the two open courts, including when seen through a gate.
+// The current survey leaves both wells open. Keep the furnished passages
+// visible at walking height, including the approach through either vault.
 export function courtViewer(camera) {
+  if(!camera.courtRise && camera.y<29 && Math.abs(camera.x)>=16 &&
+     Math.abs(camera.x)<46 && camera.z>=-43 && camera.z<=-14) return false;
   return !!camera.courtRise || camera.z< -14 && (
     camera.y>34 || Math.abs(camera.x)>16 && Math.abs(camera.x)<52
   );

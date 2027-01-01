@@ -1,3 +1,5 @@
+import {principalFloors} from './residenceOpenings.js';
+import {sash} from './palaceSash.js';
 import {watchLamp} from './palaceOrnament.js';
 import {lantern,palaceLight} from './illumination.js';
 import {register} from './exteriorDetail.js';
@@ -44,6 +46,69 @@ function colonnade(f,span,n,opening=-1){
   }
   surface(16);
   for(const [h,d,w] of [[5.28,.16,.18],[5.51,.1,.23],[11,.14,.24],[11.43,.32,.39]])block(0,h,w/2,span,d,w,C.ivory);
+}
+// Dress the actual passage openings. The opaque glass is the distant
+// substitute removed by openPalace once the interior sashes are drawn.
+function passageFront(f,x,gate){
+  const {panel,block,p}=f, dir=gate?1:-1, e=gate?20:4;
+  for(const [level,plan] of principalFloors.entries()){
+    const base=level?5.38:0, top=level?11.8:5.38;
+    const paint=level?C.plaster:C.ground;
+    const cuts=[];
+    if(gate&&!level)cuts.push({u:0,r:1.75,low:0,high:4,arch:true});
+    for(const q of [...plan.windows,...plan.outerDoors]){
+      const [depth,s,,w]=q,u=(s-x)*dir;
+      if(depth!==e||Math.abs(u)>13.2)continue;
+      const door=plan.outerDoors.includes(q);
+      const {sill,head}=door?{sill:0,head:3.44}:sash(q,!!level);
+      cuts.push({u,r:w/2,low:base+sill,high:base+head,door});
+    }
+    let left=-14;
+    for(const {u,r,low,high,door,arch} of cuts.sort((a,b)=>a.u-b.u)){
+      surface(12);
+      panel((left+u-r)/2,base,0,u-r-left,top-base,paint);
+      if(low>base)panel(u,base,0,r*2,low-base,paint);
+      panel(u,high,0,r*2,top-high,paint);
+      left=u+r;
+      if(arch)continue;
+      surface(16);
+      for(const a of [-1,1]){
+        block(u+a*(r+.08),low,.074,.16,high-low,.14,C.ivory);
+        if(door){
+          block(u+a*(r+.12),.04,.135,.27,.42,.26,C.plinth);
+          block(u+a*(r+.1),3.21,.13,.25,.15,.23,C.stone);
+          block(u+a*1.39,2.09,.09,.16,.47,.16,C.iron);
+          block(u+a*1.39,2.46,.29,.06,.06,.48,bronze);
+          watchLamp(p(u+a*1.39,2.16,.51));
+        }
+      }
+      block(u,high,.1,2*r+.38,.16,.22,C.stone);
+      block(u,high+.16,.14,2*r+.54,.08,.31,C.ivory);
+      if(door){
+        block(u,3.68,.19,2.41,.065,.42,oxide);
+        block(u,2.82,.1,2*r,.08,.1,C.frame);
+        block(u,.004,.29,2*r+.05,.059,.58,C.stone);
+        for(let j=-1;j<=1;j++)block(u+j*.39,2.9,.09,.04,.54,.06,C.frame);
+      }else{
+        block(u,low-.15,.14,2*r+.46,.15,.31,C.stone);
+        block(u,low,.072,.066,high-low,.055,C.frame);
+        for(let i=1;i<4;i++)panel(u,low+(high-low)*i/4,.09,r*2,.045,C.frame);
+        const [sx,,sz]=p(u,0,0);
+        surface(15,palaceLight(sx,sz,!!level));
+        panel(u,low,.034,2*r,high-low,C.glass);
+      }
+    }
+    surface(12);
+    panel((left+14)/2,base,0,14-left,top-base,paint);
+  }
+  surface(16);
+  for(const u of [-10,-6,-2,2,6,10]){
+    block(u,.06,.06,.32,10.94,.16,C.ivory);
+    block(u,.06,.11,.48,.52,.23,C.plinth);
+    block(u,10.71,.13,.49,.29,.27,C.stone);
+  }
+  for(const [y,h,d] of [[5.28,.16,.18],[5.51,.1,.23],[11,.14,.24],[11.43,.32,.39]])
+    block(0,y,d/2,28,h,d,C.ivory);
 }
 function vault(x,z0,z1,w,base=Y+.055,drop=0){
   const l=x-w/2,r=x+w/2;
@@ -617,9 +682,9 @@ function courtFinish(x,s){
       box(u,y+.023,z,.49,.008,.49,C.ivory,Math.PI/4);
       box(u,y+.032,z,.28,.005,.28,C.recess,Math.PI/4);
     }
-    const pipe=x+a*11.94;
-    ring(pipe,y,-15.25,.083,11.33,.083,oxide,8);
-    for(const h of [.42,5.09,10.8])ring(pipe,y+h,-15.25,.113,.085,.113,bronze,8);
+    const pipe=x+a*10;
+    ring(pipe,y,-15.34,.083,11.33,.083,oxide,8);
+    for(const h of [.42,5.09,10.8])ring(pipe,y+h,-15.34,.113,.085,.113,bronze,8);
     box(pipe,y+.01,-15.42,.51,.065,.54,C.plinth);
     box(pipe,y+.075,-15.48,.36,.008,.33,C.iron);
   }
@@ -639,6 +704,20 @@ function courtFinish(x,s){
     }
     for(let j=0;j<5;j++)part(0,.418,.38+j*.111,2.74,.067,.101,0x835235);
     for(let j=0;j<3;j++)part(0,.59+j*.144,.423,2.74,.12,.045,C.oak);
+    // A lattice trellis and trained ivy behind the seat, clear of the sash.
+    for(const a of [-1,1]){
+      const u=a*3.2;
+      for(let i=-2;i<=2;i++)part(u+i*.28,.16,.23,.037,2.91,.042,oxide);
+      for(let i=0;i<9;i++)part(u,.34+i*.33,.25,1.22,.035,.04,oxide);
+      for(let i=0;i<18;i++){
+        const v=u+.39*Math.sin(i*1.67),h=1.33+.084*i;
+        ring(x+v,y+h,-15.32,.13,.23,.052,[0x37492c,0x53613b,0x485634][i%3],5,.68);
+      }
+    }
+    for(const a of [-1,1]){
+      part(a*.93,.47,.62,.053,.24,.055,C.iron);
+      part(a*.93,.71,.58,.082,.057,.54,C.oak);
+    }
   }else{
     // The cistern fits the pier between two casements.
     part(2,.01,.16,1.36,1.78,.27,C.plinth);
@@ -654,6 +733,16 @@ function courtFinish(x,s){
       part(2+a*1.21,.67,.71,.15,.085,1.12,C.ivory);
       part(2,.67,.71+a*.497,2.27,.085,.126,C.ivory);
     }
+    // Hooped oak pail on the lip, beside the bronze draw-off cock.
+    const px=x+2.9,pz=-15.76;
+    part(2.9,.755,.71,.46,.047,1.14,C.oak);
+    ring(px,y+.802,pz,.139,.35,.187,0x94643e,12);
+    ring(px,y+1.153,pz,.169,.004,.169,C.recess,12);
+    for(const h of [.04,.28])ring(px,y+.802+h,pz,.15+h*.14,.032,.155+h*.14,gunmetal,12);
+    for(const a of [-1,1])part(2.9+a*.18,1.10,.76,.018,.24,.02,gunmetal);
+    part(2.9,1.34,.76,.38,.033,.032,gunmetal);
+    part(2,1.37,.56,.037,.15,.037,bronze);
+    part(2,1.52,.56,.21,.037,.05,bronze);
     register([x+2,y+.95,-15.8],1.5,()=>{
       surface(16);
       ring(x+2,y+.675,-15.817,.018,.51,.011,0xa0bcb0,5);
@@ -670,15 +759,37 @@ function innerCourt(face,x,s){
     const joint=(d,v)=>[x-14+i+d,Y+.061,z+v];
     quad(joint(-.009,-1.5),joint(.009,-1.5),joint(.009,1.5),joint(-.009,1.5),shade);
   }
+  // Staggered limestone flags, with darker courses beside the channel.
+  surface(16);
+  const seam=(u,z,w,d)=>{
+    const a=u-w/2,b=u+w/2,c=z-d/2,f=z+d/2,h=Y+.064;
+    quad([a,h,c],[b,h,c],[b,h,f],[a,h,f],shade);
+  };
+  for(let row=0;row<10;row++){
+    const z=-27.5+row;
+    seam(x,z-.5,22,.014);
+    for(let i=0;i<11;i++){
+      const u=x-11+2*i+(row%2);
+      seam(u,z,.014,.99);
+    }
+  }
+  for(const a of [-1,1]){
+    const u=x+12.9*a;
+    box(u,Y+.062,-23,.19,.005,14,C.plinth);
+    for(const z of [-27,-19]){
+      box(u,Y+.067,z,.37,.012,.56,gunmetal);
+      for(let j=-3;j<=3;j++)box(u,Y+.079,z+j*.075,.34,.01,.031,lead);
+    }
+  }
   courtFinish(x,s);
   const gate=face(x,-31,0);
-  colonnade(gate,28,7,3);
+  passageFront(gate,x,true);
   for(const t of [-1,1]){
     gate.block(t*2.075,0,.01,.65,4.01,.26,C.stone);
     gate.block(t*1.93,0,.14,.29,3.16,.32,C.ivory);
     gate.block(t*1.93,3.04,.17,.49,.13,.43,C.stone);
   }
-  colonnade(face(x,-15,Math.PI),28,7);
+  passageFront(face(x,-15,Math.PI),x,false);
   colonnade(face(s*17,-23,-s*Math.PI/2),16,4);
   const tower=face(s*44.99,-23,s*Math.PI/2);
   colonnade(tower,16,5,s===1?0:4);

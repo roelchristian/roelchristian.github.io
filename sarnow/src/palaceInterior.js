@@ -48,7 +48,7 @@ function lining(opening,door,plan,panes=false) {
   const leaf=(u,y,t,b,h,d,c)=>block(u,y,offset+t,b,h,d,c);
   const sill=attic?1.04:door?0:light.sill;
   const head=attic?2.39:door?(hall?4.32:3.44):light.head;
-  const terrace=door && side==='W';
+  const terrace=door && side==='W' && e!==20;
   const glazed=door?(terrace?3.26:head-.59):sill;
   if(panes) {
     // A single transparent surface per window, with normalised pane

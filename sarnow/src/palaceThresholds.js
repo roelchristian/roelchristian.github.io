@@ -1,4 +1,4 @@
-import {courtGround,courtWell} from './courtPlan.js';
+import {courtGround,courtWell,courtDoors} from './courtPlan.js';
 // The service wing and palace share a single floor level above
 // the lake. Keep the garden landing fixed and extend the flight towards it.
 const extraSteps=6;
@@ -37,6 +37,9 @@ export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
     // Include the lining, skirting and the visitor's clearance inside.
     depth:court?1.6:1.09};
 });
+
+for(const door of courtDoors) portals.push({...door,palace:true,inner:true,
+  ix:door.x,iz:door.z,dx:0,angle:door.dz>0?Math.PI:0,depth:1.09});
 
 // The entrance sweep is measured to the centre of the wheel tracks.
 export const courtOval={z:-78.5,rx:40,rz:26,width:6.4};
