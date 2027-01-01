@@ -14,6 +14,7 @@ export function haltBlocked(x,z) {
 
 export function buildErlenGrove(){
   const bronze=0x374539;
+  borders();
   surface(16);
   for(let i=0;i<3;i++) {
     const x=-86.95+i*.4;
@@ -81,6 +82,40 @@ export function buildErlenGrove(){
         }
       }
       surface(0);
+    }
+  }
+}
+
+// Keep the lawn in front of the central bay open. Low, irregular drifts
+// run out towards the sill, with taller shrubs behind the two end piers.
+function borders(){
+  const rng=randomStream(188591);
+  for(const side of [-1,1]){
+    const x=-93+side*4.05;
+    // Evergreen leaves spilling over the two stone tazze.
+    surface(74);
+    for(let i=0;i<21;i++){
+      const a=i*2.4,r=.24+rng()*.25,y=2.46+rng()*.35;
+      const p=(d,w,h)=>[x+Math.cos(a)*d-Math.sin(a)*w,h,707.21+Math.sin(a)*d+Math.cos(a)*w];
+      for(const s of [-1,1])tri(p(.07,0,2.44),p(r*.61,.096*s,y+.12),p(r,0,y-.16),0x34502b,0x7d934e,0x526837);
+    }
+    surface(0);
+    flowers(x,2.45,707.21,.95,0);
+    flowers(x+.12,2.45,707.16,.78,1);
+    for(let i=0;i<9;i++){
+      const a=.55+i*.19,r=5.28+.34*rng(),u=-93+side*r*Math.sin(a),v=711+r*Math.cos(a);
+      bush(u,terrain(u,v),v,.75+.51*rng());
+    }
+  }
+  for(const [x,z,dx,dz] of [[-99,709,-.4,-5],[-87,709,1.8,-8],[-101,697,.9,-6],
+    [-103,714,4.4,2],[-118,698,2,-4],[-119,708,1,2],[-110,692,2,-4],[-99,684,1,-8]]){
+    for(let i=0;i<14;i++){
+      const t=i/14,a=x+dx*t+rng()-.5,b=z+dz*t+rng()-.5,y=terrain(a,b);
+      if(y<.03)continue;
+      const h=.4+.46*Math.sin(t*Math.PI);
+      sward(a,y,b,h*.5);
+      if(i%4===1)bush(a,y,b,h);
+      else if(i%2===0)flowers(a,y,b,h+.18,(i>>1)%3===1?1:0);
     }
   }
 }

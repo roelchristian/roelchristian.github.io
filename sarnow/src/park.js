@@ -22,6 +22,7 @@ import {buildDistrictVillages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
 import {buildWorkGardens} from './workGardens.js';
 import {buildLodgeGardens} from './lodgeGardens.js';
+import {buildResidence} from './residence.js';
 import {buildHouseGardens} from './houseGardens.js';
 import {buildParkCollection,deerColour} from './parkCollection.js';
 import {buildLakeWalks} from './lakeWalks.js';
@@ -215,6 +216,7 @@ function* meadow() {
       if((u> -55 && u< -32 && v>17 && v<85) ||
          (u> -107 && u< -94 && v>12 && v<88) ||
          (u> -99 && u< -74 && v>76 && v<88)) return true;
+      if(Math.abs(u-84)<7 && Math.abs(v-81)<8)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
       if((u>37 && u<74 && v>1 && v<22) ||
@@ -722,6 +724,7 @@ export function* parkSteps() {
   yield 66;
   buildFormalGardens(); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens();
+  buildResidence(renderedGround);
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
   crossingGardens();
   buildLoggia();

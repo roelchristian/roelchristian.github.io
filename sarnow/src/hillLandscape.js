@@ -31,12 +31,12 @@ function headroom(x,z) {
 // Move existing trees clear of the walks without changing the random
 // stream for the rest of the valley.
 export function hillTree(x,z,h) {
-  if(hillDistance(x,z)<3.3) {
+  if(oldGround(x,z)||hillDistance(x,z)<3.3) {
     // A second ring reaches beyond the broad clearing at the tea shelter.
     for(let i=0;i<28;i++) {
       const radius=i<14?5:10;
       const a=x+radius*Math.cos(2.4*i),b=z+radius*Math.sin(2.4*i);
-      if(hillDistance(a,b)>3.4) { x=a; z=b; break; }
+      if(!oldGround(a,b)&&hillDistance(a,b)>3.4) { x=a; z=b; break; }
     }
   }
   return [x,z,Math.min(h,Math.max(2,headroom(x,z)))];
@@ -133,14 +133,24 @@ function fir(x,z,h) {
   trees.push([x,z,.4+h*.02]);
 }
 
+import {buildLower,lowerBlocks} from './ruinsLower.js';
+import {buildMiddle,middleBlocks,gateSite,springSite} from './ruinsMiddle.js';
+import {buildUpper,upperBlocks,courtSite} from './ruinsUpper.js';
+import {ascentSites,indexAscent} from './hillWalk.js';
+
+function oldGround(x,z) {
+  return Math.abs(x-722)<10 && Math.abs(z+194)<8 || Math.abs(x-864)<7 && Math.abs(z+248)<5 ||
+    Math.abs(x-851)<6 && Math.abs(z+81)<4 || Math.abs(x-756)<4 && Math.abs(z+114.65)<3;
+}
 export function buildHill(tree) {
+  ascentSites.length=0;
   const rng=randomStream(4651895);
   const tones=[0x4d6734,0x617939,0x697e3e,0x425d36,0x73843d];
   // Set the specimen back from the widened gravel at the castle fork.
   tree(X-6.8*c-3.1*s,Z-6.8*s+3.1*c,19,true,0x526e34);
   // Reserve the cart tracks and the turning place for the returning rider.
   function plant(x,z) {
-    if(castleClearing(x,z) || x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;
+    if(oldGround(x,z) || castleClearing(x,z) || x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;
     if(z< -331 && (x>810 || x<590)) return;
     if(x>837 && z< -337+.92*(x-920)) return;
     const height=Math.min(10+rng()*14,headroom(x,z));
@@ -224,6 +234,16 @@ export function buildHill(tree) {
     stone(X+r*Math.sin(a),Z-r*Math.cos(a),.42+.73*rng(),.19+.57*rng(),rng);
   }
   promenadePlanting(tree);
+  buildLower();
+  buildMiddle(tree);
+  buildUpper();
+  indexAscent(lowerBlocks);
+  const near=([x,z],[a,b])=>Math.hypot(x-a,z-b)<20;
+  indexAscent(middleBlocks.filter(r=>near(r,gateSite)),gateSite,['Lower Gate','Brama Dolna','Unteres Tor']);
+  indexAscent(middleBlocks.filter(r=>near(r,springSite)),springSite,['Castle Spring','Źródło Zamkowe','Burgquelle']);
+  indexAscent(upperBlocks.filter(r=>near(r,courtSite)),courtSite,['Outer Bailey','Przedzamcze','Vorburg']);
+  indexAscent(upperBlocks.filter(r=>!near(r,courtSite)));
+  surface(0);
 }
 
 // Each group occupies just one side of a bend. The chainages are measured

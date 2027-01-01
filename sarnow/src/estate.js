@@ -6,6 +6,7 @@ import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {forestViews,forestLots,medForestBlocked} from './medForest.js';
+import {lawnGrade} from './playLawn.js';
 import {medBed} from './medWater.js';
 import {medLots,medViews,medBlocked} from './medHoldings.js';
 import {medPins} from './medPlan.js';
@@ -28,7 +29,8 @@ import {townViews,townBlocked,faraRise} from './drohobyczPlan.js';
 import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
 import {eastBlocked,eastViews} from './liszniaPlan.js';
 import {privyFloor,privyBlocked} from './privyPlan.js';
-import {regionHeight,regionGround,regionClear} from './regionPlan.js';
+import {districtRoutes} from "./districtPlan.js";
+import {regionalRoad,regionHeight,regionGround,regionClear} from './regionPlan.js';
 import {monasteryBlocked} from './monastery.js';
 import {lowerViews,lowerBlocked} from './lowerPlan.js';
 import {setGrades,roadGrade} from './roadGrade.js';
@@ -135,7 +137,7 @@ export function terrain(x,z) {
     const ch=channelAt(x,z);
     if(ch&&ch.edge<6)return base;
   }
-  const land=medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne)));
+  const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
   // Crown the standing ground lightly for drainage. Fade back to the
   // natural slope before the through road and the two curved entrances.
   if(z>727 && z<742 && x> -94 && x< -71) {
@@ -589,3 +591,31 @@ views.push(
   {label:'Alder carriage halt',slug:'erlen-halt',aliases:'carriage recess mounting block',x:-82.5,z:734,yaw:-.46,pitch:-.14},
   {label:'Brook footbridge',slug:'erlensteg',aliases:'Erlenhain alder grove brook walk',x:footBridge[0],z:footBridge[1],yaw:.08,pitch:-.21}
 );
+
+// Append after all legacy views to preserve saved indices. These are
+// descriptive camera positions along the road, not extra settlements.
+export const roadViews=[
+  [-1,2607,-7827,"Post road beyond Lisznia"],
+  [0,-2460,2180,"Western approach to Niedźwiedza"],
+  [1,-841,-3037,"Monastery road bend"],
+  [2,2412,-4692,"Bar valley road"],
+  [3,4733,865,"Jasienica hill road"],
+  [5,-2200,-6324,"South of Bronica"],
+  [6,305,-5914,"Eastern monastery road"],
+  [8,-6180,-4510,"Łużek road junction"],
+  [9,-4924,-8022,"Trudnica valley road"],
+  [10,-7203,-8744,"Prusy–Wola road"],
+  [11,270,-9020,"Northern fork road"],
+  [11,-789,-10668,"Dobrowlany road bend"],
+  [11,-2630,-12510,"Southern approach to Dobrowlany"],
+  [16,-7260,-3303,"Nowoszyce road"],
+  [17,-5970,-1550,"West of Łużek Dolny"]
+].map(([route,south,west,label])=>{
+  const line=route<0?regionalRoad:districtRoutes[route][0];
+  const gap=([x,z])=>(x-south)**2+(z-west)**2;
+  const i=line.reduce((best,p,j)=>gap(p)<gap(line[best])?j:best,0);
+  const [x,z]=line[i],[a,b]=line[Math.max(0,i-1)],[u,v]=line[Math.min(line.length-1,i+1)];
+  return {x,z,label,yaw:Math.atan2(u-a,b-v),pitch:.06,
+    slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
+});
+views.push(...roadViews);

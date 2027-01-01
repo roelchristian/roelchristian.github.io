@@ -22,6 +22,7 @@ import {palaceFloor} from './palaceThresholds.js';
 import {windFrame,windOffset,windMargin} from './wind.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
+import {household} from './household.js';
 import {createBirds} from './birds.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {roadSheet,roadSection} from './roadSurface.js';
@@ -240,6 +241,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let image,pixels,buffer,land,walks,drive,roads,regional,hill,craft,doors,portals,entryLeaves,drawLeaf,horse,last='';
   const lights=new Float32Array(61*3);
   const bones=poseBuffer(),moved=new Float64Array(3);
+  const staff=household(mesh=>({...prepare(mesh),staff:true}));
   const birds=createBirds(undefined,true);
   let movingStud=false,lastStud=0;
   const chapel=funeralSite(terrain);
@@ -390,9 +392,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const approach=!agl && !enclosed && !camera.inSee && !parish && doorDistance(camera)<(still?10:6);
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
+    const staffDue=staff.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen);
     const birdDue=birds.update(camera,seconds,minutes,weather,still,enclosed?throughWindow:seen,now);
     const windDue=!still && !parish && !camera.inSee && (!enclosed || throughWindow) && seconds-lastWater>=1/12;
-    if(last===key && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    if(last===key && !staffDue && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     windFrame(weather,seconds,enclosed && !throughWindow,breeze);
     const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
@@ -407,7 +410,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
     const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
-    if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks));
+    if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks),weather.day);
     const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
     const pulse=camera.lightning?.power??0;
     function cloudAt(dx,dy,dz) {
@@ -591,7 +594,12 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(Math.min(p[0],p[3],p[6])>far*halfX || Math.max(p[0],p[3],p[6])< -far*halfX ||
             Math.min(p[1],p[4],p[7])>far*halfY || Math.max(p[1],p[4],p[7])< -far*halfY) continue;
           let nx=normals[a+12]/127,ny=normals[a+13]/127,nz=normals[a+14]/127;
-          if(mesh.rose) {
+          if(mesh.staff) {
+            const a=nx,b=ny,c=nz;
+            nx=a*matrix[0]+b*matrix[4]+c*matrix[8];
+            ny=a*matrix[1]+b*matrix[5]+c*matrix[9];
+            nz=a*matrix[2]+b*matrix[6]+c*matrix[10];
+          } else if(mesh.rose) {
             const localX=nx;
             nx=localX*matrix[0]+nz*matrix[8];
             nz=localX*matrix[2]+nz*matrix[10];
@@ -665,10 +673,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               g*=shade*ambient[1]+light*beam[1];
               b*=(shade+.09)*ambient[2]+light*beam[2];
             }
-            if(dusk && kind===15) {
+            if(dusk && (kind===15 || ((kind===0||kind===2||kind===245) && tag>0))) {
               const id=bytes[a+15];
               if(id===121) {r+=255*dusk;g+=178*dusk;b+=83*dusk;}
-              else if(lights[0] && palacePane(xyz[i*5],xyz[i*5+2])) {
+              else if(kind===15 && lights[0] && palacePane(xyz[i*5],xyz[i*5+2])) {
                 const scale=id>60?79:255;
                 r+=lights[0]*scale;g+=lights[1]*scale;b+=lights[2]*scale;
               } else if(id>0 && id<=120) {
@@ -809,6 +817,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(boat.home) draw(parts.ropes);
       }
     }
+    if(!enclosed || throughWindow) staff.draw(seconds,still,(mesh,matrix)=>draw(mesh,matrix,false,!!enclosed));
     const trail=trackSkiff(camera.boat,seconds,still);
     if(birds.count || trail.active) {
       function feather(a,b,c,d,e,f,g,i,j,tint) {

@@ -39,6 +39,10 @@ export function erlenBridge(beam,p) {
       const band=(y,z,d,e,col)=>quad(L(y,d),R(y,d),R(z,e),L(z,e),col);
       band(-.16,0,0,0,iron);
       if(!guard) continue;
+      // Flush two-colour margin follows the splayed sides of the oriels.
+      band(.011,.011,.15,.33,cap);
+      band(.012,.012,.33,.382,0x766853);
+      band(1.099,1.119,.135,.135,gold);
       band(.09,.09,0,.15,stone);
       band(0,.09,.15,.15,stone);
       band(0,.09,0,0,light);
@@ -81,6 +85,11 @@ export function erlenBridge(beam,p) {
         // Gilt S in a laurel oval, read from within each lookout.
         const oval=Array.from({length:17},(_,j)=>[.28*Math.cos(j*Math.PI/8),.665+.397*Math.sin(j*Math.PI/8)]);
         stroke(oval,.032,iron);
+        for(const hand of [-1,1])for(let k=-2;k<=2;k++){
+          const a=k*.37;
+          const leaf=(t,r)=>point(hand*(.33+r)*Math.cos(a+t),.665+(.39+r)*Math.sin(a+t));
+          quad(leaf(-.18,0),leaf(-.02,.013),leaf(.14,.089),leaf(-.04,.068),gold);
+        }
         stroke([[.13,.78],[.11,.88],[.01,.929],[-.113,.87],[-.132,.765],[-.07,.699],
           [.075,.637],[.132,.555],[.1,.45],[-.02,.406],[-.115,.459],[-.14,.543]]
           .map(([x,y])=>[-x*side,y]),.027,gold);
@@ -121,6 +130,23 @@ export function erlenBridge(beam,p) {
       beam(s,z,1.17,.62,.62,.92,stone);
       beam(s,z,2.09,.74,.74,.086,cap);
       beam(s,z,2.176,.81,.81,.095,stone);
+      // Cut stone panels on the road and river faces. The relief is
+      // kept within the projecting plinth, clear of the coach wheels.
+      surface(0);
+      for(const axis of [-1,1])for(const face of [0,1]){
+        const q=(u,h,d)=>face?p(s+u,z+axis*d,h):p(s+axis*d,z+u,h);
+        const frame=(w,h,d,c)=>quad(q(-w,1.63-h,d),q(w,1.63-h,d),q(w,1.63+h,d),q(-w,1.63+h,d),c);
+        frame(.24,.38,.315,0x8f806a);
+        frame(.213,.35,.325,cap);
+        frame(.184,.319,.331,0xb49e7e);
+        for(let k=0;k<8;k++){
+          const a=k*Math.PI/4;
+          const f=(b,r,d)=>q(r*Math.cos(a+b),1.63+1.48*r*Math.sin(a+b),d);
+          quad(f(0,.012,.349),f(-.34,.082,.357),f(0,.168,.342),f(.34,.082,.357),k%2?light:iron);
+        }
+        quad(q(-.042,1.63,.366),q(0,1.692,.366),q(.042,1.63,.366),q(0,1.568,.366),gold);
+      }
+      surface(51);
       // Flared tazza on a waisted socle, with a recessed bowl.
       let y=2.271,r=.222;
       for(const [h,top,col] of [[.084,.225,cap],[.14,.104,stone],[.089,.159,cap],

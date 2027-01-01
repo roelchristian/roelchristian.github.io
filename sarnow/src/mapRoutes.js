@@ -581,6 +581,9 @@ function leg(camera,target) {
   return {points:byRoad(a,b,ride)};
 }
 export function planRoute(camera,target) {
+  const reach=target.promenade;
+  if(reach && !camera.mounted && !camera.boat && Math.hypot(camera.x-reach[0][0],camera.z-reach[0][1])<4.1)
+    return {target,points:[[camera.x,camera.z],...reach.slice(1)],via:null,mode:'walk'};
   const {points,via=null,railway}=leg(camera,target);
   return {target,points,railway,via:points.length?via:'bearing',mode:camera.boat?'boat':camera.mounted?'ride':'walk'};
 }

@@ -205,6 +205,23 @@ function deerWoods(){
       trees.push([x,z,x===323?.93:pole?.48:.43]);
     }
   }
+  // Winter work. Bind the shorter rods alongside the stools, against
+  // the edge of the coppice, and lift the bundles before spring growth.
+  gardenSurface(61,'frameWinter');
+  for(let j=0;j<3;j++){
+    const x=329+j*.235,z=1462.56;
+    for(let k=0;k<5;k++){
+      const u=x+.034*cos(k*2.4),v=z+.03*sin(k*2.4),a=v-.47,b=v+.69+.03*k;
+      const y=terrain(u,a)+.07+.025*k,h=terrain(u,b)+.07+.025*k;
+      quad([u-.021,y,a],[u+.021,y,a],[u+.026,h,b],[u-.026,h,b],k%2?0x63432d:0x996846);
+      quad([u,y-.02,a],[u,y+.02,a],[u,h+.023,b],[u,h-.023,b],0x86603d);
+    }
+    for(const v of [z-.21,z+.45]){
+      const y=terrain(x,v);
+      quad([x-.066,y+.198,v-.021],[x+.066,y+.198,v-.021],
+        [x+.066,y+.198,v+.021],[x-.066,y+.198,v+.021],0xab8a51);
+    }
+  }
   // Two rails around a young standard. Bottom rail set below the browse line.
   for(const [x,z] of [[414,1461],[323,1421],[193,190]]){
     const y=terrain(x,z);

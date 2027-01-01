@@ -61,3 +61,10 @@ for(let i=0;i<250&&camera.carriage;i++)coach.step(.1,false,false,false);
 assert(!camera.carriage && coach.parked());
 assert(coach.resume() && camera.carriage.target===lakeSpan()[1]);
 console.log('Erlenhain balconies, grove, loggia, mapped walks, alighting and resumption passed.');
+
+// The arrival view must look through the central opening to the brook.
+const portico=sites[1];
+const axis=z=>portico.x+(portico.z-z)*Math.tan(portico.yaw);
+assert(Math.abs(axis(709.79)+93)<.85);
+assert(channelAt(axis(687),687).edge<0);
+check([[portico.x,portico.z],[axis(705.8),705.8]]);

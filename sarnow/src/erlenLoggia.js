@@ -8,7 +8,7 @@ const face=(x,y,z,w,h,d,c,a=0)=>box(X+x,H+y,Z+z,w,h,d,c,a);
 const stone=0xd7c6a6,ivory=0xe9dbbc,shadow=0xa6967f,bronze=0x394740,gold=0xaa8347;
 const columns=[-4.35,-1.45,1.45,4.35];
 const chairs=[[2.18,.52],[3.73,.52],[2.93,1.35]];
-export const loggiaView={x:X,z:Z-2.8,yaw:-.025,pitch:-.055};
+export const loggiaView={x:X+.64,z:Z+.84,yaw:-.39,pitch:-.133};
 export const loggiaPlan=[
   [X-R,Z-4.12],[X+R,Z-4.12],
   ...Array.from({length:17},(_,i)=>arc(Math.PI*(8-i)/16,R,0)).map(([x,,z])=>[x,z]),
@@ -127,6 +127,8 @@ export function buildLoggia(){
   }
   face(0,-.59,4.51,2.4,.59,.3,stone);
   vault();
+  surface(0);
+  portico();
   for(const x of columns)ionic(x);
   // Diagonal marble inlay, leaving a plain border beneath the seat.
   surface(0);
@@ -157,4 +159,73 @@ export function buildLoggia(){
     face(-3.49,.57,.34+s*.097,.067,.065,.045,gold);
   }
   surface(0);
+}
+
+// A shallow zinc-backed pediment. The cornice returns behind the rake,
+// leaving the original semicircular roof and its coffered soffit intact.
+function portico(){
+  const P=(x,y,d=0)=>pt(x,y,-1.81-d);
+  for(const s of [-1,1]){
+    const slope=(h,d)=>[P(0,5.03+h,d),P(s*4.72,4.04+h,d)];
+    const strip=(a,d,b,e,c)=>{
+      const [u,v]=slope(a,d),[w,t]=slope(b,e);
+      quad(u,v,t,w,c);
+    };
+    tri(P(0,4.04),P(0,5.03),P(s*4.72,4.04),stone);
+    tri(P(0,4.04,-1.81),P(0,5.03,-1.81),P(s*4.72,4.04,-1.81),shadow);
+    strip(0,-1.81,0,.045,shadow);
+    strip(0,.045,.09,.045,ivory);
+    strip(.09,.045,.135,.135,stone);
+    strip(.135,.135,.19,.135,ivory);
+    strip(.19,.135,.19,-1.81,0x65736b);
+    strip(.19,-1.81,0,-1.81,shadow);
+    // Trailing bronze sprays either side of the central palmette.
+    const leaf=(x,y,u,v,w,c)=>{
+      const m=(x+u)/2,h=(y+v)/2;
+      quad(P(x*s,y,.024),P(m*s,h+w,.046),P(u*s,v,.024),P(m*s,h-w,.035),c);
+    };
+    leaf(.03,4.16,2.91,4.23,.024,bronze);
+    for(let i=0;i<6;i++){
+      const x=.61+i*.37,y=4.17+i*.009;
+      leaf(x,y,x+.38,y+.26-.031*i,.052,bronze);
+      leaf(x,y,x+.33,y-.102,.039,gold);
+    }
+    for(let i=1;i<=4;i++)leaf(0,4.16,i*.15,4.88-i*i*.027,.092,gold);
+  }
+  quad(P(0,4.14,.04),P(-.073,4.61,.06),P(0,4.9,.04),P(.073,4.61,.06),gold);
+  face(0,4.041,-1.81,9.55,.067,.17,ivory);
+  face(0,3.506,-1.738,9.45,.077,.095,ivory);
+  // Three exposed faces per dentil. The rear and top meet the entablature.
+  for(let i=-20;i<=20;i++){
+    const x=i*.23,q=(s,y,d)=>P(x+s*.067,y,d);
+    for(const s of [-1,1])quad(q(s,3.75,-.09),q(s,3.75,0),q(s,3.85,0),q(s,3.85,-.09),shadow);
+    quad(q(-1,3.75,0),q(1,3.75,0),q(1,3.85,0),q(-1,3.85,0),ivory);
+    quad(q(-1,3.75,-.09),q(1,3.75,-.09),q(1,3.75,0),q(-1,3.75,0),stone);
+  }
+  // Slender gilded fillets and vertical flutes follow the taper of each shaft.
+  for(const x of columns){
+    for(let j=0;j<12;j++){
+      const a=(j+.5)*Math.PI/6;
+      const f=(y,t)=>{
+        const r=(.25-.057*(y-.28)/2.84)*.97;
+        return pt(x+r*Math.cos(a)-t*Math.sin(a),y,-1.21+r*Math.sin(a)+t*Math.cos(a));
+      };
+      quad(f(.4,-.019),f(.4,.019),f(3.02,.016),f(3.02,-.016),0xc0ad8d);
+    }
+    for(const [y,r] of [[.28,.258],[3.08,.202]])ring(X+x,H+y,Z-1.21,r,.034,r,gold,12,1,false);
+  }
+  // A continuous panelled dado and inset fields above the curved seat.
+  for(let i=-10;i<10;i++){
+    if(i>=-2&&i<2)continue;
+    const panel=(r,u,h,k,c)=>{
+      const a=(i+u)*Math.PI/20,b=(i+1-u)*Math.PI/20;
+      quad(arc(a,r,h),arc(b,r,h),arc(b,r,k),arc(a,r,k),c);
+    };
+    panel(4.23,0,1,1.065,ivory);
+    panel(4.24,.065,1.25,3.23,shadow);
+    panel(4.226,.12,1.294,3.186,ivory);
+    panel(4.212,.18,1.34,3.14,0xd1c3aa);
+    panel(4.56,.09,.47,3.2,shadow);
+    panel(4.58,.16,.54,3.13,stone);
+  }
 }
