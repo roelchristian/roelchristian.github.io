@@ -34,7 +34,7 @@ test('Boundary piers meet solid lodge walls and leave both porters’ doors free
     assert.ok(!doorAt(0,outer));
     assert.ok(!doorAt(-3,-outer));
     const d=estateEntrances().find(d=>d.lodge && d.dz===-outer);
-    assert.ok(d && d.x===x-3 && Math.abs(d.z-z+outer*5.87)<.001);
+    assert.ok(d && d.x===x-3 && Math.abs(d.z-z+outer*6.37)<.001);
     assert.equal(swing(d,d.x,d.z),1);
     assert.equal(swing(d,d.x,d.z+10),0);
     assert.ok(!boundaryBlocked(x-3,z-outer*(depth/2+1)));
@@ -68,9 +68,9 @@ import {limeDrive,millRoad} from '../src/parkroads.js';
 import {approachRoads} from '../src/approach.js';
 
 test('Scheme III keeps the lower mill turn, gate swing and both side paths clear',()=>{
-  assert.equal(porters[0].z-porters[1].z+12,49);
+  assert.equal(porters[0].z-porters[1].z+13,78);
   for(const {x,z,sign} of porters){
-    assert.equal(x-gateX,8);
+    assert.equal(x-gateX,14.5);
     for(const u of [-5,0,5])for(const v of [-6,0,6])
       assert.ok(Math.abs(terrain(x+u,z+v)-terrain(x,z))<.012);
     for(let i=0;i<=11;i++)assert.ok(canStand(x-3,z-sign*(6+i)),[x,z,i].join(','));
@@ -88,4 +88,14 @@ test('Scheme III keeps the lower mill turn, gate swing and both side paths clear
       }
     }
   }
+});
+
+import {reserve} from '../src/parkGroves.js';
+test('Village frontage excludes grove outliers and the north return finishes before the shutter',()=>{
+  const {clear}=reserve(true);
+  for(const [x,z] of [[-464.3,-57.8],[-464.5,-62.5],[-466.1,-9.1],[-472.2,-11.1],[-468,-21]])
+    assert.equal(clear(x,z),false);
+  const [x,z]=gateScreens[0].at(-1);
+  assert.ok(z<porters[1].z+6 && z-.27>porters[1].z+3.93+.56+.384+.229);
+  assert.ok(x<porters[1].x-7.5 && !canStand(x,z));
 });

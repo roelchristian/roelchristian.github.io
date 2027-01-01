@@ -138,6 +138,29 @@ export function lodgeCraft(r,y){
       b(u,3.76,.051,.72,.095,.14,stone);
       b(u,3.855,.065,.85,.145,.16,cream);
     }
+    // Jointed limestone at the exposed angles, with a lead rain head
+    // tucked beneath the cornice on the garden side of each elevation.
+    if(!end){
+      for(const k of pair){
+        for(let j=0;j<8;j++)b(k*(half-.22),.56+j*.421,.038,.44+(j%2?.16:0),.404,.106,j%2?stone:cream);
+      }
+      b(5.65,4.49,.23,.31,.19,.31,green);
+      b(5.65,4.42,.19,.19,.08,.23,ink);
+      ring(...at(5.65,.25,.15),.064,4.18,.064,green,8);
+      b(5.65,.15,.24,.15,.16,.33,ink);
+      for(const h of [.52,2.09,3.67])b(5.65,h,.12,.165,.049,.24,ink);
+    }
+    if(entrance){
+      // Bell pull on the latch side, outside the swing of the door.
+      const a=-3+sign*.99;
+      b(a,1.31,.05,.16,.39,.095,oak);
+      b(a,1.45,.12,.094,.097,.089,brass);
+      b(a,1.27,.19,.034,.22,.045,brass);
+      b(a,1.26,.19,.156,.055,.06,brass);
+      register(at(a,1.48,.12),.5,()=>{
+        for(const k of pair)b(a,1.49+k*.155,.103,.025,.025,.019,brass);
+      });
+    }
     // Use the existing exterior detail budget for the small dentils.
     register(at(0,4.39,.12),half+.2,()=>{
       const count=Math.floor((half-.2)/.265);
@@ -192,6 +215,31 @@ export function lodgeCraft(r,y){
     ring(...at(1.04),.147,.13,.096,0xf6e4b9,12);
     surface(0);
     ring(...at(1.17),.047,.101,.038,0xbab6a6,8);
+  }
+  // The washing glass hangs on the blank back wall above the basin.
+  // Keep the towel, writing equipment and folded bedding on existing fittings.
+  for(const {type,u,v,b,t} of r.fit){
+    if(type==='wash'){
+      const a=sign>0?-6.54:.54;
+      B(a,1.62,6.13,.64,.86,.09,oak);
+      B(a,1.68,6.072,.535,.744,.031,0x899998);
+      B(a,1.58,6.045,.74,.065,.24,wood);
+      B(u,1.005,v-t/2-.02,.38,.045,.08,brass);
+      B(u,.54,v-t/2-.06,.31,.505,.032,cream);
+      for(const h of [.59,.63])B(u,h,v-t/2-.079,.31,.016,.01,green);
+    }
+    if(type==='bed'){
+      B(u,sill+.645,v+t/2-.27,b-.1,.107,.34,sign>0?0x6a7b72:0x965e49);
+      for(const k of pair)B(u+k*.32,sill+.752,v+t/2-.27,.039,.009,.334,cream);
+    }
+    if(type==='ledger')register(p(u+.68,sill+.9,v),.71,()=>{
+      const h=sill+.77;
+      B(u+.72,h,v-.17,.31,.048,.19,oak);
+      B(u+.72,h+.048,v-.17,.26,.01,.15,brass);
+      B(u+.72,h+.058,v-.17,.23,.024,.11,wood);
+      ring(...p(u+.72,h+.082,v-.17),.025,.083,.046,ink,8);
+      for(let j=0;j<2;j++)B(u+.255,h+.07,v+.19+j*.039,.37,.018,.017,j?oak:brass);
+    });
   }
   // A crucifix above the bed, and a deal rail for outdoor clothes.
   const bed=sign>0?-1:5.9;

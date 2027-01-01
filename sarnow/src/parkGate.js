@@ -24,7 +24,10 @@ const quadrant=Array.from({length:17},(_,i)=>{
   const t=i/16;
   return [7*t*t,wicketPier+(26-wicketPier)*t];
 });
-export const gateScreens=[-1,1].map(s=>quadrant.map(([u,v])=>[gateX+u,gateZ+s*v]));
+// Seen from the village, the left screen turns against the north lodge.
+// Stop short of the first shutter and bed the coping into the corner.
+const left=[...quadrant.slice(0,-1),[6.72,26],[6.72,26.99]];
+export const gateScreens=[left,quadrant].map((line,i)=>line.map(([u,v])=>[gateX+u,gateZ+(i?v:-v)]));
 const apronEdge=[[-515,-46,3],[-502,-39.7,5],[-496,-38.55,8],[-490,-37.75,10],
   [-480,-36.7,10],[-474,-36,9],[-470,-35.69,8.2],[-467,-35.5,7.8]];
 export const gateApron=[...apronEdge.map(([x,z,r])=>[x,z-r]),
@@ -35,7 +38,7 @@ export const gateFurniture=[-1,1].flatMap(s=>[
 
 export function gateBlocked(x,z,mounted=false) {
   const u=x-gateX,v=Math.abs(z-gateZ);
-  if(v>27 || u< -30 || u>8) return false;
+  if(v>28 || u< -30 || u>8) return false;
   const margin=mounted?.58:.25;
   if(Math.abs(u)<1.31+margin && Math.abs(v-pierOffset)<1.31+margin)return true;
   if(u>-.15 && u<hinge+.33 && Math.abs(v-hinge)<.11+margin)return true;
@@ -45,9 +48,10 @@ export function gateBlocked(x,z,mounted=false) {
   if(Math.abs(u)<.64+margin && Math.abs(v-wicketPier)<.64+margin)return true;
   if(u>-.1 && u<1.94+margin && Math.abs(v-7.64)<.08+margin)return true;
   if(v<7) return false;
-  for(let i=1;i<quadrant.length;i++){
-    const [a,b]=quadrant[i-1],[c,d]=quadrant[i],dx=c-a,dz=d-b;
-    if(i>1 && i%4===1 && Math.max(Math.abs(u-a),Math.abs(v-b))<.39+margin)return true;
+  const line=z<gateZ?left:quadrant;
+  for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],[c,d]=line[i],dx=c-a,dz=d-b;
+    if(i>1 && i<line.length-1 && i%4===1 && Math.max(Math.abs(u-a),Math.abs(v-b))<.39+margin)return true;
     const t=Math.max(0,Math.min(1,((u-a)*dx+(v-b)*dz)/(dx*dx+dz*dz)));
     if((u-a-t*dx)**2+(v-b-t*dz)**2<(.27+margin)**2)return true;
   }
@@ -73,7 +77,7 @@ function screen(points,y) {
     const bars=Math.ceil(Math.hypot(c-a,d-b)/.265);
     for(let j=0;j<bars;j++){
       const f=j/bars;
-      const x=a+(c-a)*f,z=b+(d-b)*f,post=f===0&&i%4===1;
+      const x=a+(c-a)*f,z=b+(d-b)*f,post=f===0&&i%4===1&&i<points.length-1;
       const w=post?.075:.032;
       if(post && i>1){
         // Intermediate dies break up the long curve of the railings.
@@ -221,7 +225,7 @@ function spear(x,y,z,r,h,col) {
   }
 }
 function leaf(y,side) {
-  const x=gateX, pivot=gateZ+side*hinge, span=hinge-.053;
+  const x=gateX, pivot=gateZ+side*hinge, span=hinge-.064;
   const p=(u,v,d=0)=>[x+d,y+v,pivot-side*u];
   const bar=(u,v,w,h,d,col=iron)=>box(...p(u,v),d,h,w,col);
   const top=t=>4.18+1.49*(1-t)**2;
@@ -270,8 +274,8 @@ function leaf(y,side) {
   for(let j=0;j<3;j++){
     const u=span-j*span/14, h=top(u/span), rise=.86-.28*j;
     bar(u,h,.047,rise,.047);
-    ring(...p(u,h+rise-.05),.079,.082,.063,bronze,8);
-    spear(...p(u,h+rise),.108,.36,brass);
+    ring(...p(u,h+rise-.05),j?.079:.052,.082,j?.063:.041,bronze,8);
+    spear(...p(u,h+rise),j?.108:.054,.36,brass);
   }
   bar(span-.076,1.42,.201,.39,.123,iron);
   for(const sign of [-1,1]) {
@@ -290,6 +294,11 @@ export function buildGate(terrain) {
   const y=terrain(gateX,gateZ);
   surface(0);
   for(const points of gateScreens)screen(points,y);
+  const [x,z]=gateScreens[0].at(-1);
+  box(x,y-.32,z,.48,2.94,.45,stone);
+  box(x,y+.62,z,.54,.13,.5,light);
+  box(x,y+2.62,z,.56,.14,.54,light);
+  box(x,y+2.76,z,.45,.075,.43,shade);
   for(const [x,z,r] of gateFurniture){
     const bed=terrain(x,z);
     if(r>.4)standard(x,bed,z);
