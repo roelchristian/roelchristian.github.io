@@ -218,10 +218,20 @@ function contourHeight(x,z,h){
     const gullies=folds*(9+6*Math.cos((z-.36*x)/147)+3*Math.sin(z/71+x/142));
     h+=weight*(top-24*shoulder*shoulder/(1+shoulder*shoulder)-gullies-h);
   }
+  // Ease the descent over the north bank, starting 12 m farther back
+  // to meet the raised Zbór terrace without steepening the pond lane.
+  const approach=x>2460 && x<2670 && Math.abs(z+560)<90 ? fade((90-Math.abs(z+560))/65) : 0;
+  let radius=76+100*approach,nearest=radius**2,best;
+  // The cell already contains the road, rail and water segments in
+  // survey order. Find the nearest of each in the same traversal.
+  const id=key(x,z);
   let d=Infinity,w=0,rail=Infinity,reach=-1,creek=Infinity;
-  for(const s of cells.get(key(x,z))??empty){
-    if(!s.kind)continue;
+  for(const s of cells.get(id)??empty){
     const q=distance(x,z,s);
+    if(s.kind===0){
+      if(q<nearest){nearest=q;best=s;}
+      continue;
+    }
     if(s.kind===2){
       if(s.reach===3){creek=Math.min(q,creek);continue;}
       if(q<d){d=q;w=s.width;reach=s.reach;}
@@ -262,7 +272,7 @@ function contourHeight(x,z,h){
     if(bank<55)h+=(districtRailHeight(x,z)-h)*fade((55-Math.sqrt(rail))/49)*fade(bank/9);
   }
   let gradeBlend=1;
-  for(const b of nearbyBridges.get(key(x,z))??empty){
+  for(const b of nearbyBridges.get(id)??empty){
     const u=x-b.x,v=z-b.z;
     if(Math.abs(u)>200||Math.abs(v)>200)continue;
     const along=Math.abs(u*b.dx+v*b.dz)-b.length/2,across=Math.abs(u*b.dz-v*b.dx);
@@ -285,15 +295,6 @@ function contourHeight(x,z,h){
   const pad=Math.max(crossing,stationPad(x,z));
   if(pad)h+=(districtRailHeight(x,z)-h)*pad;
   if(!grading||pad===1)return h;
-  // Ease the descent over the north bank, starting 12 m farther back
-  // to meet the raised Zbór terrace without steepening the pond lane.
-  const approach=x>2460 && x<2670 && Math.abs(z+560)<90 ? fade((90-Math.abs(z+560))/65) : 0;
-  let radius=76+100*approach,nearest=radius**2,best;
-  for(const s of cells.get(key(x,z))??empty){
-    if(s.kind!==0)continue;
-    const q=distance(x,z,s);
-    if(q<nearest){nearest=q;best=s;}
-  }
   if(!best)return h;
 
   const {path,i,u,v,len}=best,profile=grades.get(path);
@@ -301,7 +302,7 @@ function contourHeight(x,z,h){
   const road=profile[i-1]*(1-t)+profile[i]*t;
   // Ease out of the steeper verges as the road enters a farmyard.
   if(best.localLane)radius=19;
-  for(const [a,b] of nearbySites.get(key(x,z))??empty)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
+  for(const [a,b] of nearbySites.get(id)??empty)if(Math.abs(a-x)<330&&Math.abs(b-z)<330)
     radius=Math.min(radius,20+56*fade((Math.hypot(a-x,b-z)-185)/125));
   const weight=fade((Math.sqrt(rail)-3)/20)*fade((radius-Math.sqrt(nearest))/(radius-8))*fade((Math.sqrt(d)-w/2-4)/30);
   return h+(road-h)*weight*gradeBlend;
@@ -324,12 +325,14 @@ export function surveyDistrict(terrain,buildings){
     if(line===ridge)pinned[fork]=false;
     if(line===spur)profile[0]=grades.get(ridge)[fork];
     const passes=line===districtRoutes[nahujRoadStart+2][0]?150:84;
+    // The road is fixed while the vertical profile is smoothed.
+    const lengths=line.map(([x,z],i)=>i?Math.hypot(x-line[i-1][0],z-line[i-1][1]):0);
+    const a=new Float64Array(line.length);
     for(let pass=0;pass<passes;pass++){
-      const a=profile.slice();
+      a.set(profile);
       for(let i=1;i<a.length-1;i++){
         if(pinned[i])continue;
-        const [x,z]=line[i],[u,v]=line[i-1],[p,q]=line[i+1];
-        const l=Math.hypot(x-u,z-v),r=Math.hypot(x-p,z-q);
+        const l=lengths[i],r=lengths[i+1];
         profile[i]=(a[i]+(r*a[i-1]+l*a[i+1])/(l+r))*.5;
       }
     }

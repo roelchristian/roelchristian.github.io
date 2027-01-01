@@ -36,6 +36,26 @@ for(const n of [18432,47,32,1441,18433,47]){
 }
 assert.equal(build(47).forUpload(null).count,141);
 
+// Stable descending priority, including pinned faces, ties, zero and
+// a partial run following a full one. Match the original numeric sort.
+const weights=[];
+const faces=localMesh(()=>{
+  for(let i=0;i<862;i++){
+    const size=(i%5)/8,pinned=i%3===0;
+    surface(pinned?1:18);
+    tri([i,0,0],[i,size,0],[i,0,size],0xffddaa);
+    const hash=Math.imul(15*i+1,0x9e3779b1)>>>0;
+    weights.push(pinned?Infinity:Math.fround(Math.sqrt(2*size*size)*(.89+.32*hash/4294967296)));
+  }
+}).data;
+const expectedOrder=[];
+for(let i=0;i<weights.length;i+=768){
+  const ids=weights.slice(i,i+768).map((_,j)=>i+j);
+  ids.sort((a,b)=>weights[b]-weights[a]);
+  for(const id of ids)expectedOrder.push(3*id,3*id+1,3*id+2);
+}
+assert.deepEqual(prepareDetail(faces).indices,Uint16Array.from(expectedOrder));
+
 // Compare indexed village searches with a full survey scan at cell and
 // village edges. Include the large-radius fallback and both station pads.
 const sites=[...Object.values(districtSites),...Object.values(northSites),

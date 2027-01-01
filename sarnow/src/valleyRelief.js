@@ -25,7 +25,21 @@ export function surveyHeight(x,z) {
   return .1*section(row(heights[i===0?0:i-1],j,t),row(heights[i],j,t),
     row(heights[i+1],j,t),row(heights[i===63?64:i+2],j,t),u-i);
 }
-const benches=outCentres.map(([x,z])=>[x,z,surveyHeight(x,z)]);
+// Keep the same survey order wherever two grading envelopes overlap.
+// Include both the oval apron and the longer north-west farm approach.
+const cell=(x,z)=>Math.floor(x/128)*512+Math.floor(z/128);
+const pads=new Map(),crossings=new Map(),empty=[];
+function register(grid,item,w,d){
+  const [x,z]=item;
+  for(let i=Math.floor((x-w)/128);i<=Math.floor((x+w)/128);i++)
+    for(let j=Math.floor((z-d)/128);j<=Math.floor((z+d)/128);j++){
+      const id=i*512+j;
+      if(!grid.has(id))grid.set(id,[]);
+      grid.get(id).push(item);
+    }
+}
+for(const [x,z] of outCentres)register(pads,[x,z,surveyHeight(x,z)],200,291);
+for(const bridge of bridges.slice(6))register(crossings,bridge,20,20);
 function fade(d) {
   const t=Math.max(0,Math.min(1,d));
   return t*t*(3-2*t);
@@ -80,8 +94,8 @@ export function valleyHeight(x,z,inner) {
     }else h+=(bed-h)*(1-fade((edge-8)/86))*overlap;
   }
   // Bed the final plank at each end on the same level as the cross-sill.
-  for(let i=6;i<bridges.length;i++) {
-    const [a,b,u,v,w,water]=bridges[i];
+  const id=cell(x,z);
+  for(const [a,b,u,v,w,water] of crossings.get(id)??empty) {
     const longApron=a===691 && b===552 || a===-1352 && b===-885,reach=longApron?20:17;
     if(Math.abs(x-a)>reach || Math.abs(z-b)>reach) continue;
     const along=(x-a)*u+(z-b)*v,across=(x-a)*v-(z-b)*u;
@@ -96,7 +110,7 @@ export function valleyHeight(x,z,inner) {
   // by half a metre. Blend the ridge out before the new waterline.
   const ridge=hillHeight(x,z,h);
   h=arm ? ridge+(h-ridge)*arm*fade((x-419)/58)*fade((665-x)/111) : ridge;
-  for(const [a,b,y] of benches) {
+  for(const [a,b,y] of pads.get(id)??empty) {
     if(a===-789){
       if(Math.abs(x-a)<172 && Math.abs(z-b)<291)return yardLevel(x,z,y,h);
       continue;

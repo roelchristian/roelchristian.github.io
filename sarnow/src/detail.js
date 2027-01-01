@@ -4,7 +4,8 @@ import {windMargin} from './wind.js';
 // A single camera uses the same thresholds whether on foot or in the saddle.
 const stride=768*3;
 const weights=new Float32Array(stride/3);
-const order=new Uint16Array(stride/3);
+const bits=new Uint32Array(weights.buffer);
+const order=new Float64Array(stride/3);
 
 function edge(p,a,b) {
   return (p[a]-p[b])**2+(p[a+1]-p[b+1])**2+(p[a+2]-p[b+2])**2;
@@ -42,7 +43,6 @@ export function prepareDetail({xyz,bytes,count},indexed=true) {
       r=Math.max(r,x+pad); t=Math.max(t,y+pad); f=Math.max(f,z+pad);
       if(indexed && j%3===0) {
         const id=(j-start)/3;
-        order[id]=id;
         weights[id]=importance(xyz,5*j,kind);
         if(weights[id]<Infinity) fine++;
         // Opposite halves of a panel or a leaf must disappear together.
@@ -61,10 +61,14 @@ export function prepareDetail({xyz,bytes,count},indexed=true) {
     if(fine<16) continue;
     indices??=count<65535?new Uint16Array(count):new Uint32Array(count);
     const ids=order.subarray(0,(end-start)/3);
-    ids.sort((a,b)=>weights[b]-weights[a]);
+    // Non-negative float32 values (including Infinity) have the same
+    // order as their unsigned bits. Put the original face number in the
+    // low ten bits for stable ties. Each key fits exactly in 41 bits.
+    for(let id=0;id<ids.length;id++)ids[id]=(0x7f800000-bits[id])*1024+id;
+    ids.sort();
     run.limits=new Float32Array(fine);
     for(let j=0;j<ids.length;j++) {
-      const id=ids[j],a=start+3*id;
+      const id=ids[j]&1023,a=start+3*id;
       indices[used++]=a;indices[used++]=a+1;indices[used++]=a+2;
       if(j>=ids.length-fine) run.limits[ids.length-j-1]=weights[id];
     }

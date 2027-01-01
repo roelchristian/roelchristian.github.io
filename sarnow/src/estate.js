@@ -287,6 +287,9 @@ const millBenches=[
 import {ridingHallAccess,ridingHallRise} from './ridingHallPlan.js';
 import {ridingGroundsBlocked} from './ridingGroundsPlan.js';
 export function terrain(x,z) {
+  // Beyond the join the district and railway surveys own the whole
+  // section. The garden, mill, park and foothill adjustments end earlier.
+  if(z<=-2660)return baseTerrain(x,z);
   const h=gardenBench(x,z,estateLand(x,z),estateLand);
   return z>640 && z<1600 ? westGrade(x,z,westLandGrade(x,z,h)) : h;
 }

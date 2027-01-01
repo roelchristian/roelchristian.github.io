@@ -27,7 +27,7 @@ export const inset={x:CASTLE.x,z:CASTLE.z,span:64,side:224/1024};
 export function hillMask(size,forest) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
-  const g=canvas.getContext('2d'),k=size/hillSheet.span;
+  const g=canvas.getContext('2d',{willReadFrequently:true}),k=size/hillSheet.span;
   function draw(k,u,v) {
     g.setTransform(k,0,0,k,u,v);
     g.lineCap=g.lineJoin='round';

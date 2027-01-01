@@ -22,6 +22,7 @@ console.log('OK: same geometry, registration, progress and cleanup');
 // Force the elapsed-time threshold without relying on a particular CPU.
 const original=performance.now;
 const descriptor=Object.getOwnPropertyDescriptor(globalThis,'scheduler');
+const channel=Object.getOwnPropertyDescriptor(globalThis,'MessageChannel');
 try {
   let elapsed=0;
   performance.now=()=>elapsed+=40;
@@ -29,7 +30,26 @@ try {
   Object.defineProperty(globalThis,'scheduler',{configurable:true,value:{yield:async()=>{turns++}}});
   await loadSteps(sceneSteps(build),()=>{});
   assert.equal(turns,10);
+  let ordinary=0;
+  globalThis.scheduler.postTask=async callback=>{ordinary++;callback()};
+  turns=0;
+  await loadSteps(sceneSteps(build),()=>{});
+  assert.ok(ordinary>0);
+  assert.equal(ordinary+turns,10);
   Object.defineProperty(globalThis,'scheduler',{configurable:true,value:undefined});
+  let sent=0,closed=0;
+  class TestChannel{
+    port1={close:()=>closed++};
+    port2={postMessage:()=>{sent++;queueMicrotask(()=>this.port1.onmessage())},close:()=>closed++};
+  }
+  Object.defineProperty(globalThis,'MessageChannel',{configurable:true,value:TestChannel});
+  await loadSteps(sceneSteps(build),()=>{});
+  assert.equal(sent,10);
+  assert.equal(closed,2);
+  let progressCount=0;
+  await assert.rejects(loadSteps(sceneSteps(build),()=>{if(++progressCount===2)throw Error('abort')}),/abort/);
+  assert.equal(closed,4);
+  Object.defineProperty(globalThis,'MessageChannel',{configurable:true,value:undefined});
   let painted=false;
   setTimeout(()=>{painted=true},0);
   await loadSteps(sceneSteps(build),()=>{});
@@ -38,5 +58,7 @@ try {
   performance.now=original;
   if(descriptor) Object.defineProperty(globalThis,'scheduler',descriptor);
   else delete globalThis.scheduler;
+  if(channel) Object.defineProperty(globalThis,'MessageChannel',channel);
+  else delete globalThis.MessageChannel;
 }
-console.log('OK: scheduling and timer fallback');
+console.log('OK: worker turns, port cleanup and timer fallback');

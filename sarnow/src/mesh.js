@@ -150,7 +150,24 @@ export function finishSteps(steps) {
 }
 export async function loadSteps(steps,progress) {
   const slice=globalThis.navigator?.maxTouchPoints>0?9:32;
-  let start=performance.now(),last=-1;
+  // A single outstanding message avoids the minimum delay of nested
+  // browser timers. Keep a timer fallback for restricted environments.
+  let channel,resume;
+  function nextTask(){
+    if(typeof MessageChannel!=='undefined') {
+      try {
+        if(!channel){
+          channel=new MessageChannel();
+          channel.port1.onmessage=()=>resume();
+        }
+        const ready=new Promise(resolve=>{resume=resolve;});
+        channel.port2.postMessage(0);
+        return ready;
+      } catch { /* Fall through to a timer. */ }
+    }
+    return new Promise(resolve=>setTimeout(resolve,0));
+  }
+  let start=performance.now(),turn=start,last=-1;
   try {
     for(;;) {
       const step=steps.next();
@@ -161,11 +178,23 @@ export async function loadSteps(steps,progress) {
         last=value;
       }
       if(performance.now()-start<slice) continue;
-      if(globalThis.scheduler?.yield) await globalThis.scheduler.yield();
-      else await new Promise(resolve=>setTimeout(resolve,0));
+      // A long chain of boosted scheduler.yield continuations can starve
+      // worker messages until the foliage timeout has already expired.
+      // Periodically resume at ordinary priority, including on touch devices.
+      const scheduler=globalThis.scheduler;
+      if(scheduler?.yield && (!scheduler.postTask || performance.now()-turn<80)) await scheduler.yield();
+      else {
+        if(scheduler?.postTask) await scheduler.postTask(()=>{});
+        else await nextTask();
+        turn=performance.now();
+      }
       start=performance.now();
     }
-  } finally { steps.return(); }
+  } finally {
+    channel?.port1.close();
+    channel?.port2.close();
+    steps.return();
+  }
 }
 export function sceneBlocks(build) {
   return finishSteps(sceneSteps(build));

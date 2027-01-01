@@ -228,7 +228,7 @@ export function woodedPatch(x,z,radius) {
 export function forestMask(size) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
-  const g=canvas.getContext('2d'),k=size/(2*valleyLimit);
+  const g=canvas.getContext('2d',{willReadFrequently:true}),k=size/(2*valleyLimit);
   g.setTransform(k,0,0,k,size/2,size/2);
   g.beginPath();
   g.rect(-valleyLimit,-valleyLimit,2*valleyLimit,2*valleyLimit);
