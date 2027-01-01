@@ -1,3 +1,4 @@
+import {lift} from './gradeField.js';
 import {surveyDepthGLSL,surveyHeight} from './airVisibility.js';
 import {lightSpace} from './shaders.js';
 import {localMesh,box,quad,ring,surface,randomStream} from './mesh.js';
@@ -452,7 +453,7 @@ export function carriageView(gl,program,commands,build=buildCoach) {
     gl.uniform1f(u.trot,cart?1:Math.max(0,Math.min(1,(c.velocity-1.7)/1.4)));
     if(cart||!carriage){
       const dx=c.x-x,dz=c.z-z,cs=Math.cos(c.heading),sn=Math.sin(c.heading);
-      gl.uniform3f(u.origin,dx*cs+dz*sn,c.y-y,dx*sn-dz*cs);
+      gl.uniform3f(u.origin,dx*cs+dz*sn,c.y-y+lift(c.x,c.z)-lift(x,z),dx*sn-dz*cs);
     } else gl.uniform3f(u.origin,0,-2.34,0);
     gl.uniform1f(u.phase,c.phase);
     gl.uniform1f(u.slope,c.slope);

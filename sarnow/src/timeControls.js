@@ -1,3 +1,4 @@
+import {lift} from './gradeField.js';
 import {upperLoggia} from './loggiaPlan.js';
 import {feastPicker} from './feastCalendar.js';
 import {palaceTemperature} from './palaceHeat.js';
@@ -253,7 +254,7 @@ export function journeyReadings(ground) {
     lastMode=mode;
     lastLanguage=lang;
     const decimal=n=>n.toFixed(1).replace('.',lang==='en'?'.':',').replace('-','−');
-    const level=camera.boat?0:inside?camera.y-1.69:ground(camera.x,camera.z);
+    const level=camera.boat?0:(inside?camera.y-1.69:ground(camera.x,camera.z))+lift(camera.x,camera.z);
     const indoor=camera.inPalace && inside && !upperLoggia(camera.x,camera.z);
     const label=lang==='pl'?'Wewnątrz':lang==='de'?'Innen':'Indoors';
     put(temp,indoor?label+' '+decimal(palaceTemperature(camera,temperature,minutes))+' °C':decimal(temperature)+' °C');

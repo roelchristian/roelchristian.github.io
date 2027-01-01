@@ -1,3 +1,4 @@
+import {lift as gradeLift} from './gradeField.js';
 import {pondWater} from './ponds.js';
 import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair} from './castleTower.js';
@@ -66,6 +67,19 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     const n=Math.ceil(dt*Math.hypot(forward,right)/.18)||1;
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
     let dx=(c*right+s*forward)*dt/n,dz=(s*right-c*forward)*dt/n;
+    // Measure the extra ascent along the stride over one metre. Leave
+    // road assist on its surveyed pace, along with rooms and shallow water.
+    const stride=Math.hypot(dx,dz);
+    if(stride && !riding && !camera.service && !camera.inPalace &&
+       !camera.inChurch && !camera.inSee && !camera.inCastle && !camera.gallery &&
+       forward*dt<maxStep) {
+      const u=.5*dx/stride,v=.5*dz/stride;
+      const rise=gradeLift(x0+u,z0+v)-gradeLift(x0-u,z0-v);
+      if(rise>0) {
+        const effort=1/(1+rise*2);
+        dx*=effort;dz*=effort;
+      }
+    }
     // Only brake an outward stride. Turning, backing away and following
     // the contour remain possible even at the final survey line.
     if(Math.max(Math.abs(x0),Math.abs(z0))>2180) {

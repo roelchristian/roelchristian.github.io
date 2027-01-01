@@ -183,7 +183,8 @@ vec3 shadowPosition(vec3 p){
   return vec3(dot(v,axis)/126.,dot(v,cross(shadowDir,axis))/109.,-dot(v,shadowDir)/220.);
 }
 `;
-export const meshVertex = scene+lightSpace+`
+import {gradeGLSL} from './gradeField.js';
+export const meshVertex = scene+lightSpace+gradeGLSL+`
 #ifndef PALACE_INTERIOR
 ${windGLSL}
 #endif
@@ -517,6 +518,7 @@ void main(){
   }
 #endif
   vec3 d=pos-eye;
+  if(!depthOnly)d.y+=gradeDelta(pos.xz);
   float z=dot(d,forwardDir);
   gl_Position= depthOnly ? vec4(shadowPosition(pos),1.) :
     vec4(vec2(dot(d,rightDir),dot(d,upDir))*lens,projectedDepth(z),z);

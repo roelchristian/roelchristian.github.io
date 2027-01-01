@@ -45,7 +45,8 @@ export function plumes() {
   }
   return {data,collect};
 }
-export const smokeVertex=`
+import {gradeGLSL} from './gradeField.js';
+export const smokeVertex=gradeGLSL+`
 uniform vec4 fires[${count}];
 out vec2 q;
 out float opacity;
@@ -60,6 +61,7 @@ void main(){
   float turn=9.*seed+clock*.91-7.*t;
   float radius=(.22+1.39*t)*(.9+.14*sin(turn*1.7));
   vec3 p=fire.xyz-eye;
+  p.y+=gradeDelta(fire.xz);
   float spread=breeze.z*t;
   radius*=1.+.46*spread;
   p.y+=t*(6.6+2.*seed)*(1.-.62*spread);

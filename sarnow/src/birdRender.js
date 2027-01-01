@@ -12,7 +12,8 @@ ${lakeMistGLSL}`;
 
 // All visible birds share a single streaming vertex buffer. Only the small
 // patches of water directly behind swimmers pay for the extra ripples.
-const projection=surveyDepthGLSL+`
+import {gradeGLSL} from './gradeField.js';
+const projection=surveyDepthGLSL+gradeGLSL+`
 uniform vec3 eye,rightDir,upDir,forwardDir;
 uniform vec2 lens;
 uniform bool scopeView;
@@ -29,7 +30,7 @@ flat out float pattern;
 out vec3 pos,albedo;
 void main() {
   pos=point;albedo=feather.rgb;pattern=round(255.*feather.a);st=coord/4096.;
-  gl_Position=project(point-eye);
+  gl_Position=project(point-eye+vec3(0.,gradeDelta(point.xz),0.));
 }`;
 const fragment=birdMist+`
 in vec3 pos,albedo;
@@ -62,6 +63,7 @@ void main() {
   vec2 p=pose.xy+stroke.x*(corner.x*vec2(-pose.w,pose.z)-corner.y*pose.zw);
   ray=vec3(p.x,.009,p.y)-eye;
   strength=stroke.y;phase=stroke.z;dab=stroke.w;
+  ray.y-=eyeLift;
   gl_Position=project(ray);
 }`;
 const wakeFragment=birdMist+`

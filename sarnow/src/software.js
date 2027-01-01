@@ -1,3 +1,4 @@
+import {lift as gradeLift} from './gradeField.js';
 import {worksShelter} from './workingRooms.js';
 import {iceShelter} from './iceVault.js';
 import {officeShelter} from './economyWorksPlan.js';
@@ -81,7 +82,7 @@ function prepare({data},rigs=[],currents) {
   const runs=[],sizes=new Float32Array(count/3);
   for(let start=0;start<count;start+=192) {
     const end=Math.min(start+192,count);
-    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0;
+    let l=Infinity,n=Infinity,b=Infinity,r=-Infinity,f=-Infinity,t=-Infinity,max=0,low=6,high=0;
     for(let i=start;i<end;i+=3) {
       const k=i*5,kind=bytes[i*20+19],pad=kind===250?1.5:kind===6?9.3:kind===8||kind===9?7:kind>=80&&kind<88?4:windMargin(kind,bytes[i*20+15]);
       if(kind===7 && currents) {
@@ -91,7 +92,8 @@ function prepare({data},rigs=[],currents) {
       }
       let size=0;
       for(let j=k;j<k+15;j+=5) {
-        const x=xyz[j],y=xyz[j+1],z=xyz[j+2];
+        const x=xyz[j],y=xyz[j+1],z=xyz[j+2],rise=gradeLift(x,z);
+        low=Math.min(low,rise);high=Math.max(high,rise);
         l=Math.min(l,x-pad);r=Math.max(r,x+pad);b=Math.min(b,y-(kind===6?9.3:pad>0 && pad<1?.12:0));t=Math.max(t,y+(kind===6?9.3:kind===250?.56:0));
         n=Math.min(n,z-pad);f=Math.max(f,z+pad);
         size=Math.max(size,Math.abs(x-xyz[k]),Math.abs(y-xyz[k+1]),Math.abs(z-xyz[k+2]));
@@ -101,14 +103,15 @@ function prepare({data},rigs=[],currents) {
       sizes[i/3]=kind===1 || kind===7 || kind===253 ? Infinity : size;
       max=Math.max(max,sizes[i/3]);
     }
-    runs.push({l,r,b,t,n,f,start,end,max});
+    runs.push({l,r,b,t,n,f,start,end,max,low,high});
   }
   if(rigs.length) padStud({runs},bytes);
   return {xyz,bytes,normals,runs,sizes,bounds:enclose(runs),rigs};
 }
 function enclose(runs) {
-  const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity};
+  const bounds={l:Infinity,n:Infinity,b:Infinity,r:-Infinity,f:-Infinity,t:-Infinity,low:6,high:0};
   for(const run of runs) {
+    bounds.low=Math.min(bounds.low,run.low);bounds.high=Math.max(bounds.high,run.high);
     bounds.l=Math.min(bounds.l,run.l);bounds.n=Math.min(bounds.n,run.n);bounds.b=Math.min(bounds.b,run.b);
     bounds.r=Math.max(bounds.r,run.r);bounds.f=Math.max(bounds.f,run.f);bounds.t=Math.max(bounds.t,run.t);
   }
@@ -367,7 +370,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(inPalace && !plates && x< -6 && x> -32 && z> -14 && z<1) libraryPrints();
     const threshold=doorwayView(camera);
     const shift=threshold?.service?threshold.y-threshold.insideY:0;
-    const worldY=y+(service?shift:0);
+    const worldY=y+(service?shift:0),eyeLift=gradeLift(x,z),waterEye=worldY+eyeLift;
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const agl=surveyHeight(camera);
@@ -388,7 +391,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const focal=.5*Math.min(h,Math.sqrt(w*h))/Math.tan((camera.fov??57)*Math.PI/360);
     const halfX=w/(2*focal),halfY=h/(2*focal);
     const side=Math.min(w,h);
-    const seen=viewTest([x,worldY,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
+    // Keep local room levels for material and aperture tests. The frustum
+    // and depth buffer use the raised surface, including through doorways.
+    function raisedView(level) {
+      const test=viewTest([x,level+eyeLift,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h));
+      const box={};
+      return a=>{
+        box.l=a.l;box.r=a.r;box.n=a.n;box.f=a.f;
+        box.b=a.b+(a.low??0);box.t=a.t+(a.high??6);
+        return test(box);
+      };
+    }
+    const seen=raisedView(worldY);
     const approach=!agl && !enclosed && !camera.inSee && !parish && (doorDistance(camera)<(still?10:6) || (Math.abs(x)>60 && Math.abs(x)<96 && z> -21 && z<10));
     const visible=inPalace || approach?palaceVisibility(camera,seen):seen;
     const throughWindow=inPalace?palaceWindows(camera,seen):threshold?seen:null;
@@ -463,8 +477,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const angles=wicketAngles(x,z,still);
     wicketLeaves.forEach((g,i)=>transforms[i+80]=turn(g.x,g.z,g.swing*angles[g.index]));
     let projectY=worldY;
-    function project(k,a,b,c) {
-      a-=x;b-=projectY;c-=z;
+    function project(k,a,b,c,rise=gradeLift(a,c)) {
+      a-=x;b+=rise-eyeLift-projectY;c-=z;
       const d=sy*a-cy*c;
       p[k]=cy*a+sy*c;p[k+1]=cp*b-sp*d;p[k+2]=sp*b+cp*d;
     }
@@ -473,8 +487,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const depth=buffer.depth,midX=(w-1)*.5,midY=(h-1)*.5;
     const ay=Math.abs(sy),by=Math.abs(cy),ap=Math.abs(sp);
     function hidden(run) {
-      const a=(run.r+run.l)*.5-x,b=(run.t+run.b)*.5-y,c=(run.f+run.n)*.5-z;
-      const u=(run.r-run.l)*.5,v=(run.t-run.b)*.5,q=(run.f-run.n)*.5;
+      const low=run.low??0,high=run.high??6;
+      const a=(run.r+run.l)*.5-x,b=(run.t+run.b+low+high)*.5-projectY-eyeLift,c=(run.f+run.n)*.5-z;
+      const u=(run.r-run.l)*.5,v=(run.t-run.b+high-low)*.5,q=(run.f-run.n)*.5;
       const d=sy*a-cy*c,radius=ay*u+by*q;
       const center=sp*b+cp*d,dz=ap*v+cp*radius;
       const near=center-dz-.001;
@@ -495,7 +510,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       return true;
     }
-    const roomSeen=shift?viewTest([x,worldY-shift,z],forward,right,up,2*focal/(camera.scope?side:w),2*focal/(camera.scope?side:h)):seen;
+    const roomSeen=shift?raisedView(worldY-shift):seen;
     const exteriorSeen=seen;
     function drawLand(cutCellar,throughGlass) {
       for(const cell of land) if(seen(cell.bounds))
@@ -514,7 +529,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       let total=0;
       for(const run of runs) {
         if(!matrix && !seen(run)) continue;
-        const distance=matrix?0:Math.max(0,x-run.r,run.l-x,y-run.t,run.b-y,z-run.f,run.n-z);
+        const distance=matrix?0:Math.max(0,x-run.r,run.l-x,projectY+eyeLift-run.t-run.high,run.b+run.low-projectY-eyeLift,z-run.f,run.n-z);
         const limit=distance*(distance>100?1.4-.66*high:.64)/focal;
         if(run.max<limit || distance>horizon) continue;
         if(!matrix && (hidden(run) || ((roomView || inPalace) && !test(run)))) continue;
@@ -587,6 +602,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               studPoint(bones,kind,bytes[k*4+15]/127,u,v,q,moved);
               project(j,moved[0],moved[1],moved[2]);
             } else if(m) project(j,m[0]*u+m[4]*v+m[8]*q+m[12],m[1]*u+m[5]*v+m[9]*q+m[13],m[2]*u+m[6]*v+m[10]*q+m[14]);
+            else if(run.low===run.high) project(j,u,v,q,run.low);
             else project(j,u,v,q);
           }
           if(p[2]<clip && p[5]<clip && p[8]<clip) continue;
@@ -895,23 +911,23 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const water=rgb((75+ice*110)*ambient[0],(122+ice*75)*ambient[1],(141+ice*64)*ambient[2]);
       for(let col=0;col<w;col++,i++) {
         const inv=depth[i],u=(col-(w-1)*.5)/focal;
-        if((!enclosed || throughWindow) && dy<0 && y>0 && -dy>y*inv) {
-          const wx=x-(sy*d+cy*u)*y/dy,wz=z-(-cy*d+sy*u)*y/dy;
+        if((!enclosed || throughWindow) && dy<0 && waterEye>0 && -dy>waterEye*inv) {
+          const wx=x-(sy*d+cy*u)*waterEye/dy,wz=z-(-cy*d+sy*u)*waterEye/dy;
           if(Math.abs(wx)<=560 && wz>=128 && wz<=900 &&
              !(wx< -381 && wz<190 || wx< -495 && wz<215)) {
             const bottom=pixels[i];
             pixels[i]=water;
-            if(ice>=.99 && -dy*95>y) {
+            if(ice>=.99 && -dy*95>waterEye) {
               // Fixed in world space so the surface stays still under wind.
               const grain=Math.sin(wx*.37+wz*.21)+.54*Math.sin(wz*.69-wx*.23);
               const vein=Math.max(0,1-25*Math.abs(grain-.13));
-              const light=(grain*13+vein*28)*(1+y/(dy*95));
+              const light=(grain*13+vein*28)*(1+waterEye/(dy*95));
               pixels[i]=rgb((185+light)*ambient[0],(197+light)*ambient[1],(205+light)*ambient[2]);
             }
-            if(ice<.99 && -dy*90>y) {
+            if(ice<.99 && -dy*90>waterEye) {
               visibleWater=true;
-              const drops=rain>.015 && -dy*18>y ? dropLight(wx,wz,seconds,rain)*smooth(1.5+y/(dy*12)):0;
-              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)+drops)*(1-ice)*(1+y/(dy*90));
+              const drops=rain>.015 && -dy*18>waterEye ? dropLight(wx,wz,seconds,rain)*smooth(1.5+waterEye/(dy*12)):0;
+              const light=(pondLight(wx,wz,seconds,breeze,travel,rain)+drops)*(1-ice)*(1+waterEye/(dy*90));
               pixels[i]=rgb((75+ice*110+light)*ambient[0],(122+ice*75+light)*ambient[1],(141+ice*64+light)*ambient[2]);
             }
             if(exposure>.01 && ice<.95) {
@@ -937,7 +953,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               }
             }
             if(inv>1/32 && ice<.97) {
-              const bed=-y-dy/inv;
+              const bed=-waterEye-dy/inv;
               const f=(1-ice)*smooth(1-bed/1.38)*smooth(-dy*2.1)*.69;
               if(f>.001) {
                 const c=pixels[i],earth=!(bottom>>>24);
@@ -1027,7 +1043,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         const layer=247-(pixels[i]>>>24);
         if(layer>=-3 && layer<=3) {
           const face=pixels[i],a=x+(sy*d+cy*u)/inv,b=z+(-cy*d+sy*u)/inv;
-          const height=y+dy/inv+(a*a+b*b)/12742000;
+          const height=waterEye+dy/inv+(a*a+b*b)/12742000;
           const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
           // The same strip may cross the edge of the Beskids. Classify
           // the actual point on the strip, independent of camera heading.
@@ -1151,7 +1167,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             ((turf>>16)&255)+tip*.65*ambient[2]);
         }
         if(!frost && inv>1/95 && wz>292 && wz<687 && wx> -335 && wx<365) {
-          const level=y+dy/inv;
+          const level=waterEye+dy/inv;
           if(level<.92) {
             const f=smooth((.88-level)/.79),chip=shingle(wx,wz)*smooth((inv-.06)*12);
             const earth=(.65+.35*smooth(level*4))*(1-.17*wet);
@@ -1312,16 +1328,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       const lift=1+3*smooth(sky.solar[1]/.45);
       for(let row=0;row<h;row++) {
         const v=((h-1)*.5-row)/focal,dy=sp+cp*v,d=cp-sp*v;
-        const start=y>12?(12-y)/dy:0;
+        const start=waterEye>12?(12-waterEye)/dy:0;
         if(start<0 || start>1800) continue;
-        const stop=dy<0?-y/dy:(12-y)/dy;
+        const stop=dy<0?-waterEye/dy:(12-waterEye)/dy;
         if(stop<=start+2) continue;
         for(let col=0,i=row*w;col<w;col++,i++) {
           const u=(col-(w-1)*.5)/focal,dx=sy*d+cy*u,dz=-cy*d+sy*u;
           const closest=((455-z)*dz-x*dx)/(dx*dx+dz*dz+.00001);
           const a=Math.max(start,closest-150),b=Math.min(stop,closest+150,1/depth[i]);
           if(b<=a) continue;
-          const mid=.5*(a+b),wx=x+dx*mid,wz=z+dz*mid,wy=y+dy*mid;
+          const mid=.5*(a+b),wx=x+dx*mid,wz=z+dz*mid,wy=waterEye+dy*mid;
           const edge=1-(wx/308)**2-((wz-455)/155)**2-((wy-lift)/9)**2;
           if(edge<=0) continue;
           const tx=wx-.077*travel[0],tz=wz-.077*travel[1];

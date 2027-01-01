@@ -42,6 +42,7 @@ import {prepareDetail,trimCount,compactGeometry,buildHierarchy} from './detail.j
 import {holdLight,refreshMirror,vegetationBudget,resolutionBudget,viewDensity,pixelRatio} from './frameBudget.js';
 import {preparePalace,palaceWindows,exteriorLight} from './palaceRender.js';
 import {wickets as wicketSites} from './grounds.js';
+import {lift as groundLift,gradePixels,gridWidth,gridHeight} from './gradeField.js';
 import {viewTest,sunTest,horizonGrid,masonryScreens,shadowPatch} from './visibility.js';
 import {markDrive} from './avenue.js';
 import {drawStudDetail} from './studDetail.js';
@@ -131,7 +132,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     return {p,u};
@@ -344,6 +345,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(!pixels) for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
     return tex;
   }
+  texture(21,gridWidth,gridHeight,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,gradePixels());
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
   // Unit 17 is shared by the landscape and its depth pass. Premultiply
   // before filtering so transparent texels do not darken the leaf margins.
   const sheet=(await leaves)??leafSheet();
@@ -820,6 +823,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     }
     const threshold=doorwayView(camera);
     const shift=threshold?.service?threshold.y-threshold.insideY:0;
+    const eyeRise=groundLift(x,z);
     const outsideY=y+(camera.service?shift:0);
     const chapel=parish===family, enclosed=camera.inPalace || chapel || parish===crypt || parish===funeral || parish===vault || !!camera.service;
     if(!agl && !rooms && !enclosed && Math.hypot(x,z+20)<165) getPalace.warm();
@@ -889,8 +893,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const right=[Math.cos(yaw),0,Math.sin(yaw)], up=cross(right,forward);
     // Cull the strips hidden by the eyepiece as well as the normal frustum.
     const position=[x,outsideY,z],lens=Math.max(fx,fy);
-    const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens)
-      : viewTest(position,forward,right,up,fx,fy);
+    const inView=camera.scope ? viewTest(position,forward,right,up,lens,lens,eyeRise)
+      : viewTest(position,forward,right,up,fx,fy,eyeRise);
     const outdoors=camera.inPalace?palaceWindows(camera,inView):enclosed?null:inView;
     const bolt=outdoors && camera.lightning;
     pulse[3]=bolt?.power??0;
@@ -943,7 +947,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       if(meter?.enabled) meter.pass?.(reflect?'lake':'view');
       const flip=([a,b,c])=>[a,reflect?-b:b,c];
       const eye=flip([x,outsideY,z]), f=flip(forward),u=flip(up);
-      const seen=reflect?viewTest(eye,f,right,u,fx,fy):interiorView(camera,inView);
+      const seen=reflect?viewTest(eye,f,right,u,fx,fy,-eyeRise):interiorView(camera,inView);
       gl.bindFramebuffer(FB,reflect?mirror:null);
       gl.viewport(0,0,reflect?w:width,reflect?h:height);
       gl.activeTexture(gl.TEXTURE2);
@@ -954,7 +958,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const loc=prog.u;
         if(loc.craftLevel) gl.uniform1i(loc.craftLevel,reflect?0:level);
         lighting(loc);
-        gl.uniform3fv(loc.eye,eye);
+        if(loc.eyeLift) gl.uniform1f(loc.eyeLift,reflect?-eyeRise:eyeRise);
+        if(prog===waterSky) gl.uniform3f(loc.eye,x,outsideY+eyeRise,z);
+        else gl.uniform3fv(loc.eye,eye);
         gl.uniform3fv(loc.rightDir,right);
         gl.uniform3fv(loc.forwardDir,f);
         gl.uniform3fv(loc.upDir,u);
@@ -1161,7 +1167,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         for(const b of blocks) if(visible(b,b.radius)) draw(b);
       } else {
         const ground=terrainGrid && !reflect && !enclosed && !camera.inSee && !parish;
-        const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens)):landscape;
+        const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens),6):landscape;
         for(const b of blocks) drawVisible(b,visibleLand,eye,pixel);
       }
       if(!reflect) drawPonds(landscape,draw);

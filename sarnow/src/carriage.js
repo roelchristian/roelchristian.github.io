@@ -1,3 +1,4 @@
+import {lift} from './gradeField.js';
 import {courtOval} from './palaceThresholds.js';
 import {placeText} from './placeText.js';
 import {medBridges} from './medWater.js';
@@ -276,7 +277,10 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Survey the centre line in the direction of travel. A short, centred
 // baseline spans both axles, a longer one measures the pull on the team.
 export function roadLoad(s,dir,ground) {
-  const height=d=>ground(...along(s+dir*d));
+  const height=d=>{
+    const [x,z]=along(s+dir*d);
+    return ground(x,z)+lift(x,z);
+  };
   const grade=(height(9)-height(-3))/12;
   const [x,z]=along(s);
   // Keep the team at a walk until the hind wheels clear the bend.
@@ -373,7 +377,8 @@ function axleHeight(c,s,ground) {
     const slot=n&7;
     if(samples[slot]!==n) {
       samples[slot]=n;
-      samples[slot+8]=ground(...along(n));
+      const [x,z]=along(n);
+      samples[slot+8]=ground(x,z)+lift(x,z);
     }
   }
   return (u*u*u*samples[8+((i-1)&7)]+(4-6*t*t+3*t*t*t)*samples[8+(i&7)]+
@@ -772,7 +777,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const fore=axleHeight(c,c.s+.47*c.dir,ground);
     const rear=axleHeight(c,c.s-1.71*c.dir,ground);
     c.slope=(fore-rear)/2.18;
-    const base=fore-.47*c.slope;
+    // Axles follow the full grade. The eye gains the local rise once,
+    // in the same projection as the rest of the estate.
+    const base=fore-.47*c.slope-lift(x,z);
     // Filter road vibration at accelerated time to avoid aliasing.
     const scale=still?0:1/Math.sqrt(Math.max(1,c.rate||c.lastRate||1));
     if(c.rate) c.lastRate=c.rate;

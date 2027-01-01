@@ -26,4 +26,6 @@ test('temperature, elevation and true travel speeds follow mode and language cha
   assert.ok(speed.parentElement.hidden);
   show(300,6,{y:30.69},0,true);
   assert.equal(nodes.altitude.textContent,'377 m');
+  show(600,6,{x:0,z:-60});
+  assert.equal(nodes.altitude.textContent,'376 m');
 });

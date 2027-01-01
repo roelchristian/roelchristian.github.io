@@ -1,10 +1,10 @@
-function plane([x,y,z],eye,offset) {
-  const k=x*eye[0]+y*eye[1]+z*eye[2]-offset-.015;
+function plane([x,y,z],eye,offset,rise) {
+  const k=x*eye[0]+y*eye[1]+z*eye[2]-offset-.015+(rise===undefined?0:y*rise-Math.max(0,6*y));
   return a=>x*(x>0?a.r:a.l)+y*(y>0?a.t:a.b)+z*(z>0?a.f:a.n)>=k;
 }
-export function viewTest(eye,forward,right,up,fx,fy) {
-  const side=(v,s)=>plane(forward.map((p,i)=>p+s*v[i]),eye,0);
-  const front=plane(forward,eye,-.119),l=side(right,fx),r=side(right,-fx),b=side(up,fy),t=side(up,-fy);
+export function viewTest(eye,forward,right,up,fx,fy,rise) {
+  const side=(v,s)=>plane(forward.map((p,i)=>p+s*v[i]),eye,0,rise);
+  const front=plane(forward,eye,-.119,rise),l=side(right,fx),r=side(right,-fx),b=side(up,fy),t=side(up,-fy);
   return a=>front(a)&&l(a)&&r(a)&&b(a)&&t(a);
 }
 export function sunTest(eye,[x,y,z]) {
@@ -38,7 +38,7 @@ export function horizonGrid() {
       }
     }
   }
-  function visibleFrom([x,y,z],seen) {
+  function visibleFrom([x,y,z],seen,padding=0) {
     return box=>{
       if(!seen(box)) return false;
       const dx=box.l>x?box.l-x:box.r<x?box.r-x:0;
@@ -55,7 +55,7 @@ export function horizonGrid() {
         const row=tile(p+sign*d);
         const first=tile(q+d*low-.5),last=tile(q+d*high+.5);
         if(row<0 || row>=width || first<0 || last>=width || last-first>20) continue;
-        const top=y+d*slope+1;
+        const top=y+d*slope+1+padding;
         let covered=true;
         for(let i=first;i<=last;i++) {
           const h=floors[across?width*i+row:width*row+i];

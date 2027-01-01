@@ -1,3 +1,5 @@
+import {lift} from './gradeField.js';
+const mappedTerrain=(x,z)=>terrain(x,z)+lift(x,z);
 import {gardenWings} from './estateWingsMap.js';
 import {railwayLines,railwayViews,railwayStops,dniester} from './lembergLine.js';
 import {stationFootprint} from './lembergStations.js';
@@ -143,7 +145,7 @@ export const areas={
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
   xxix:{x:84,z:-119,width:540,height:445,ids:[2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-32,z:38,width:420,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  palace:{x:-32,z:4,width:500,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
@@ -485,7 +487,7 @@ function reliefLines(x0,x1,z0,z1,grid,step) {
     const row=[];
     for(let z=z0;z<=z1;z+=grid) {
       const i=row.length;
-      row.push([x,z,terrain(x,z)]);
+      row.push([x,z,mappedTerrain(x,z)]);
       if(i && last) {
         if(hill) {
           // Soften the edge of the local survey where open contours continue.
@@ -921,7 +923,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
     star(ctx,[x,y],point(f.x,f.z));
   }
   if(!full && !building && cache.elevation) {
-    const level=Math.round(348+(camera.boat?0:ground(camera.x,camera.z)));
+    const level=Math.round(348+(camera.boat?0:ground(camera.x,camera.z)+lift(camera.x,camera.z)));
     ctx.save();
     ctx.font='600 '+(w<100?10:11)+'px sans-serif';
     const value=level+' m',width=ctx.measureText(value).width+9;
@@ -951,7 +953,7 @@ function draw(canvas,camera,viewport,span,cache,building) {
 // central differences for north-west lighting. Turns reuse the cached paper.
 let tintCanvas,tintPixels;
 const side=40;
-export function sampleRelief(centre,w,h,pixels,dark,sample=terrain,side=40) {
+export function sampleRelief(centre,w,h,pixels,dark,sample=mappedTerrain,side=40) {
   const stride=side+2;
   const dx=h/(side*centre.scale),dz=w/(side*centre.scale);
   const grid=new Float32Array(stride*stride);
@@ -984,7 +986,7 @@ function sheetRelief(ctx,w,h,centre,dark) {
   let crop=c.dark===dark && miniPlacement(c,centre,w,h);
   if(!crop) {
     Object.assign(c,centre,{w:w*1.36,h:h*1.36,dark});
-    sampleRelief(centre,c.w,c.h,c.pixels.data,dark,terrain,80);
+    sampleRelief(centre,c.w,c.h,c.pixels.data,dark,mappedTerrain,80);
     c.image.getContext('2d').putImageData(c.pixels,0,0);
     crop=[-c.w/2,-c.h/2,c.w,c.h];
   }
@@ -2442,7 +2444,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     sheet.style.transform=labels.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
     clearTimeout(settle);
     if(raster.elevation){
-      const level=lakeMargin(viewport.x,viewport.z)>0?0:pondWater(viewport.x,viewport.z)??ground(viewport.x,viewport.z);
+      const level=lakeMargin(viewport.x,viewport.z)>0?0:pondWater(viewport.x,viewport.z)??(ground(viewport.x,viewport.z)+lift(viewport.x,viewport.z));
       reading.textContent=Math.round(348+level)+' m';
     }
     if(!pointers.size && animation===null) settle=setTimeout(paint,125);
@@ -2474,7 +2476,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     const {x:cx,z:cz}=viewport;
     targetRing.hidden=!viewport.elevation || Math.hypot(cx-camera.x,cz-camera.z)*scale<16;
     if(viewport.elevation) {
-      const level=lakeMargin(cx,cz)>0?0:pondWater(cx,cz)??ground(cx,cz);
+      const level=lakeMargin(cx,cz)>0?0:pondWater(cx,cz)??(ground(cx,cz)+lift(cx,cz));
       const metres=Math.round(348+level)+' m';
       if(reading.textContent!==metres) reading.textContent=metres;
     }
