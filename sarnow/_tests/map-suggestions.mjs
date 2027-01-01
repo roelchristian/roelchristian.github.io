@@ -46,3 +46,12 @@ test('compact room numbers and hash prefixes reach the same rooms in every langu
   for(const q of ['#18','Pokój18','Zimmer18','Room #18','pokoj 18'])
     assert.deepEqual(suggestPlaces(q),expected,q);
 });
+
+test('visible name words precede prefixes found only in translation',()=>{
+  const park=results('park').map(v=>v.label);
+  assert.ok(park.includes('Sarnów demesne'));
+  for(const label of ['Main park gate','Deer park','Eastern park']){
+    assert.ok(park.includes(label));
+    assert.ok(park.indexOf(label)<park.indexOf('Sarnów demesne'));
+  }
+});

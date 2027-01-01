@@ -99,3 +99,48 @@
 }
 
 #plan #places mark { color:inherit; background:transparent; font-weight:650; text-decoration:underline; text-decoration-color:var(--teal); text-underline-offset:3px }
+#plan #places .place-range {
+  flex:none; white-space:nowrap; font-variant-numeric:tabular-nums; margin:0; text-align:right
+}
+@media (max-width:750px), (max-height:530px) and (max-width:1050px) {
+  #plan .map-head { padding: max(2px,env(safe-area-inset-top)) 6px 2px 13px; gap:3px }
+  #plan .map-head :is(#map-explore,#map-layers,.close) { min-height:44px; background:transparent; color:var(--teal) }
+  #plan .map-head #map-explore { padding:0 8px; gap:5px }
+  #plan .map-head #map-layers[aria-expanded=true],#plan .map-head button:active { background:var(--mint); color:var(--teal) }
+  #plan .map-head .close { color:var(--ink); font-size:24px }
+  #plan #layer-options #air-filter { grid-column:1/-1; min-height:44px; border-radius:15px; font-size:14px }
+  #plan #live-height { top:7px; left:46px }
+  #plan #drawer-toggle { gap:8px; font-size:13px; padding:0 8px; min-width:70px }
+  #plan #drawer-toggle::after { width:6px; height:6px }
+  #plan #destinations .search { margin:0; padding:0 0 0 11px; gap:6px; border-radius:14px; height:44px }
+  #plan #clear-search { width:44px; height:44px }
+  #plan #result-title,#plan #places h4 { font-size:12px; padding:7px 8px 5px; margin:0; color:var(--text2) }
+  #plan #places { padding:0; overscroll-behavior:contain }
+  #plan #places button { gap:8px; min-height:46px; padding:6px 8px; line-height:1.22; font-size:15px }
+  #plan #places button:not(.more-places)::before { width:16px; height:16px }
+  #plan #places button:not([aria-current=true])::after { display:none }
+  #plan #places button + button { border-top:1px solid var(--line); border-radius:0 }
+  #plan #places small { margin-top:2px; line-height:1.2 }
+  #plan #places mark { color:var(--teal); font-weight:650; text-decoration:none }
+  #plan #places button:active { background:var(--mint) }
+}
+@media (max-width:750px) and (orientation:portrait) {
+  #plan:not(.chosen) #destinations,#plan:not(.directory-open):not(.chosen) #destinations {
+    padding:6px 9px max(6px,env(safe-area-inset-bottom)); gap:0 6px
+  }
+  #plan:not(.chosen) #map-floors:not([hidden]) { margin:0 0 6px }
+  #plan #destinations #drawer-toggle { padding:0 3px }
+}
+@media (orientation:landscape) and (max-height:530px) and (max-width:1050px) {
+  #plan[open].directory-open:not(.chosen) { grid-template-columns:minmax(0,1fr) clamp(228px,34vw,320px) }
+  #plan.directory-open:not(.chosen) #destinations { padding:5px 7px; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr) auto; align-items:center; column-gap:4px }
+  #plan.directory-open #destinations :is(#map-floors,#result-title,#places,#browse-journal) { grid-column:1/-1 }
+  #plan.directory-open #map-floors { grid-row:1 }
+  #plan.directory-open #result-title { grid-row:3 }
+  #plan.directory-open #drawer-toggle { grid-row:2; min-width:44px; padding:0 4px; gap:5px }
+  #plan.directory-open #drawer-toggle::after { transform:rotate(45deg) }
+  #plan.directory-open .search { grid-row:2; grid-column:2; min-width:0 }
+  #plan.directory-open #places { grid-row:4; height:100%; align-self:stretch }
+  #plan.directory-open #places button { font-size:14px; padding-inline:4px; gap:6px }
+  #plan:not(.directory-open):not(.chosen) #destinations { padding:4px 5px }
+}

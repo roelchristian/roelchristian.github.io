@@ -489,9 +489,10 @@ export function suggestPlaces(query) {
     if(labels.includes(q)) rank=0;
     else if(keys.includes(q)) rank=1;
     else if(labels[lang]?.startsWith(q)) rank=2;
-    else if(labels.some(s=>s.startsWith(q))) rank=3;
-    else if(terms.every(word=>prefix(labels,word))) rank=4;
-    else if(terms.every(word=>prefix(names,word)||prefix(labels,word))) rank=5;
+    else if(terms.every(word=>labels[lang]?.includes(' '+word) || labels[lang]?.startsWith(word))) rank=3;
+    else if(labels.some(s=>s.startsWith(q))) rank=4;
+    else if(terms.every(word=>prefix(labels,word))) rank=5;
+    else if(terms.every(word=>prefix(names,word)||prefix(labels,word))) rank=6;
     else continue;
     (ranked[rank]??=[]).push(i);
   }
@@ -2778,7 +2779,16 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   const airFilter=document.createElement('button');
   airFilter.id='air-filter';
   airFilter.setAttribute('aria-controls','places');
-  search.parentElement.append(airFilter);
+  const compact=window.matchMedia('(max-width:750px), (max-height:530px) and (max-width:1050px)');
+  function searchControls(){
+    const mobile=compact.matches;
+    const host=mobile?$('#layer-options'):search.parentElement;
+    if(airFilter.parentElement!==host) host.append(airFilter);
+    airFilter.hidden=!mobile && !!search.value.trim() && !aerialQuery(search.value);
+    search.placeholder=mobile?localAir(['Place or room','Miejsce lub pokój','Ort oder Raum']):t('Search places and rooms');
+    toggle.querySelector('span').textContent=t(plan.classList.contains('directory-open')?'Map':'Places');
+  }
+  compact.addEventListener?.('change',airText);
   airFilter.onclick=()=>{
     search.value=aerialQuery(search.value)?'':localAir(airNames);
     searchPlaces();
@@ -3001,10 +3011,17 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       Math.abs((camera.railRise||0)-(v.railRise||0))<.35;
     const range=metres<1000?Math.round(metres)+' m':
       (rangeFormat??=new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:1})).format(metres/1000)+' km';
-    detail.textContent=[description(i),current?t('You are here'):v.inPalace?'':range].filter(Boolean).join(' · ');
+    const context=description(i);
+    detail.textContent=[context===title?'':context,current?t('You are here'):''].filter(Boolean).join(' · ');
     row.setAttribute('aria-current',String(current));
-    name.append(detail);
+    if(detail.textContent) name.append(detail);
     row.append(name);
+    if(!current && !v.inPalace){
+      const distanceLabel=document.createElement('small');
+      distanceLabel.className='place-range';
+      distanceLabel.textContent=range;
+      row.append(distanceLabel);
+    }
     row.onclick=()=>choose(i);
     row.onpointerenter=e=>{if(e.pointerType==='mouse') highlight(i);};
     row.onpointerleave=row.onblur=()=>highlight(-1);
@@ -3014,7 +3031,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   function suggestions(reset=false){
     const q=search.value.trim();
     clearSearch.hidden=!search.value;
-    airFilter.hidden=!!q && !aerialQuery(q);
+    airFilter.hidden=!compact.matches && !!q && !aerialQuery(q);
     airFilter.setAttribute('aria-pressed',String(aerialQuery(q)));
     if(selected>=0 || !plan.open) return;
     const key=q?'q:'+q:'map:'+directoryKey;
@@ -3117,7 +3134,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       'Norden oben. Zum Verschieben ziehen, zum Zoomen zwei Finger verwenden oder doppelt tippen. Für einen Ortswechsel an eine Straße tippen.'
     ]));
     namesButton.title=namesButton.ariaLabel=localAir(['Place names','Nazwy miejsc','Ortsnamen']);
-    airFilter.textContent=localAir(airNames);
+    searchControls();
+    airFilter.textContent=compact.matches?localAir(['Aerial views','Widoki z góry','Luftansichten']):localAir(airNames);
     surveyHere.textContent=localAir(['Survey here','Zobacz z góry','Von oben ansehen']);
   }
   airText();
@@ -3145,14 +3163,19 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   $('#end-route').onclick=()=>{notify('endjourney');end();updatePace();};
   const drawer=expanded=>{
     plan.classList.toggle('directory-open',expanded);
-    if(!expanded) plan.classList.remove('typing');
+    if(!expanded){
+      search.blur();
+      plan.classList.remove('typing');
+    }
+    const label=t(expanded?'Map':'Places');
+    const caption=toggle.querySelector('span');
+    if(caption.textContent!==label) caption.textContent=label;
     toggle.setAttribute('aria-expanded',String(expanded));
     if(expanded && plan.open && viewport) suggestions();
   };
   toggle.onclick=e=>{
     if(swiped && e.detail) {swiped=false;return;}
     const expand=!plan.classList.contains('directory-open');
-    if(!expand) search.blur();
     drawer(expand);
   };
   let grab,swiped=false;
@@ -4001,7 +4024,9 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   plan.oncancel=e=>{
     if(ui.hideMenu()){e.preventDefault();return;}
     if(selected>=0) {e.preventDefault();clearChoice();paint();}
-    else if(mapOnly) e.preventDefault();
+    else if(plan.classList.contains('directory-open') && toggle.offsetWidth){
+      e.preventDefault();drawer(false);toggle.focus({preventScroll:true});
+    } else if(mapOnly) e.preventDefault();
   };
   plan.onclick=e=>{
     if(e.target!==plan||mapOnly) return;
