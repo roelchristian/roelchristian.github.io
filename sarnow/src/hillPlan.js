@@ -1,6 +1,6 @@
-// Metres south and west from the garden front. The summit is 480 m
-// above sea level, 132 m above the ordinary surface of the Great Lake.
-export const BELWEDER={x:770,z:-287,y:132,yaw:Math.atan2(-770,-287)};
+// Metres south and west from the garden front. The summit is 580 m
+// above sea level, 232 m above the ordinary surface of the Great Lake.
+export const BELWEDER={x:770,z:-287,y:232,yaw:Math.atan2(-770,-287)};
 
 // Round the survey stations in all three dimensions, leaving both ends
 // fixed. Last coordinate is the formation level, not a height above grass.
@@ -17,18 +17,34 @@ function bends(line) {
   return line;
 }
 const ride=bends([
-  [304.54545,-157.27273,25.68],[357,-121,28],[413,-119,30.8],[478,-49,36],[544,-46,42],
+  [304.54545,-157.27273,28.6],[357,-121,28],[413,-119,30.8],[478,-49,36],[544,-46,42],
   [605,19,49],[678,12,54],[759,62,57],[866,40,60],[941,-2,65.3],[939,-64,71.3],[891,-92,77.1],
   [805,-56,81],[710,-95,85],[667,-104,87],[603,-171,91],[621,-229,96.6],
   [677,-212,101],[739,-171,104.7],[822,-167,108.8],[885,-224,115.5],[874,-298,123],
   [818,-305,128],[786,-293,132],[776,-289.25,132]
 ]);
-const walk=bends([
-  [394.73684,-251.62679,29.8],[427,-246,34],[467,-266,44],[498,-253,52],
-  [546,-288,68],[574,-281,76.7],[612,-260,88.7],[634,-287,96],[649,-324,101],
-  [680,-339,104],[724,-314,109],[744,-333,115],[775,-337,122],[786,-319,127],
-  [781,-306,130.6],ride.at(-9)
-]);
+// Distribute the additional rise by distance along the rounded ride.
+// Keep the approach and the shared level summit turn at their old stations.
+const top=ride.length-9;
+let length=0;
+for(let i=29;i<=top;i++) {
+  const [x,z]=ride[i-1];
+  length+=Math.hypot(ride[i][0]-x,ride[i][1]-z);
+  ride[i][2]=length;
+}
+for(let i=29;i<ride.length;i++) {
+  const t=i>=top?1:ride[i][2]/length;
+  ride[i][2]=ride[28][2]+(BELWEDER.y-ride[28][2])*(t-.022*Math.sin(2*Math.PI*t));
+}
+// Take the old stair path across the face in traverses. Keep clear of
+// the shelter above the woodland fork and come in behind the terrace.
+const walk=incline([394.73684,-251.62679,34.65],[
+  [424,-250],[457,-274],[481,-312],[494,-318],[504,-297],
+  [510,-254],[533,-249],[552,-290],[562,-360],[587,-373],
+  [601,-332],[594,-276],[609,-259],[633,-277],[652,-344],
+  [674,-364],[699,-354],[709,-323],[730,-308],[747,-340],
+  [773,-343],[787,-322],[781,-306]
+],ride[top]);
 export const bridleway=ride.map(([x,z])=>[x,z]);
 export const hillFootpath=walk.map(([x,z])=>[x,z]);
 
@@ -57,7 +73,13 @@ function incline(a,stations,b) {
     if(i) metres+=Math.hypot(x-line[i-1][0],z-line[i-1][1]);
     line[i].push(metres);
   }
-  for(const p of line) p[2]=a[2]+(b[2]-a[2])*p[2]/metres;
+  // Ease onto the first steps and into the level turning place.
+  const stair=b===ride[top];
+  for(const p of line) {
+    const d=p[2];
+    const run=stair?d-10*(1-Math.exp(-d/10))-13*Math.exp((d-metres)/15):d;
+    p[2]=a[2]+(b[2]-a[2])*run/(stair?metres-23:metres);
+  }
   return line;
 }
 // Return to the riding road at three intermediate forks. Its final few
@@ -65,7 +87,7 @@ function incline(a,stations,b) {
 const lower=incline(ride[28],[
   [490,-88],[489,-126],[490,-173],[484,-212],[505,-224],
   [526,-197],[536,-150],[575,-105],[621,-66],[665,-49],
-  [684,-35],[722,-35],[771,-37],[831,-45],[859,-56]
+  [684,-35],[722,-35],[771,-22],[831,-35],[859,-56]
 ],ride[96]);
 const middle=incline(ride[96],[
   [806,-104],[748,-109],[723,-129],[674,-143],
@@ -96,7 +118,7 @@ for(const line of [walk,ride,approach,woodland]) {
   }
 }
 function nearby(x,z) {
-  if(x<270 || x>990 || z< -390 || z>105) return;
+  if(x<270 || x>990 || z< -410 || z>105) return;
   return cells.get(Math.floor(x/32)*128+Math.floor(z/32));
 }
 function nearest(cell,x,z,kind) {
@@ -124,6 +146,57 @@ export function hillDistance(x,z) {
 function ease(x) {
   return x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
 }
+// A low-resolution surface carries the gradients across the intervening
+// ground. Diffuse the surveyed levels once at load time, leaving only the
+// narrow tread and its camber to be finished at terrain sampling time.
+const originX=288,originZ=-552,step=6,cols=134,rows=123;
+function hillside() {
+  const n=cols*rows,weight=new Float32Array(n),sum=new Float32Array(n);
+  for(const route of [ride,walk,woodland]) {
+    for(let i=1;i<route.length;i++) {
+      const [a,b,h]=route[i-1],[x,z,y]=route[i];
+      const count=Math.ceil(Math.hypot(x-a,z-b)/2);
+      for(let k=0;k<count;k++) {
+        const t=k/count,u=(a+(x-a)*t-originX)/step,v=(b+(z-b)*t-originZ)/step;
+        const centre=Math.round(u)+cols*Math.round(v);
+        for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++) {
+          const j=centre+dz*cols+dx;
+          const w=Math.max(0,1-((Math.round(u)+dx-u)**2+(Math.round(v)+dz-v)**2)/6.25);
+          sum[j]+=w*(h+(y-h)*t);
+          weight[j]+=w;
+        }
+      }
+    }
+  }
+  let field=new Float32Array(n),next=new Float32Array(n);
+  for(let j=0;j<n;j++) {
+    const x=originX+j%cols*step,z=originZ+Math.floor(j/cols)*step;
+    const t=Math.min(1,Math.hypot((x-770)/425,(z+287)/(z< -287?305:470)));
+    field[j]=next[j]=28+204*(1-t)*(1-t*t);
+  }
+  for(let pass=0;pass<320;pass++) {
+    for(let j=cols+1;j<n-cols-1;j++) {
+      if(j%cols===0 || j%cols===cols-1) continue;
+      const mean=(field[j-1]+field[j+1]+field[j-cols]+field[j+cols])*.25;
+      next[j]=(mean*2+sum[j])/(2+weight[j]);
+    }
+    [field,next]=[next,field];
+  }
+  return field;
+}
+const grades=hillside();
+function shaped(x,z,h) {
+  const u=(x-originX)/step,v=(z-originZ)/step,i=Math.floor(u),k=Math.floor(v);
+  const w=ease(Math.min((u-17)/13,(cols-u-2)/18,(v-2)/14,(rows-v-2)/13));
+  if(!w)return h;
+  const j=i+cols*k,a=u-i,b=v-k;
+  const y=(1-b)*((1-a)*grades[j]+a*grades[j+1])+b*((1-a)*grades[j+cols]+a*grades[j+cols+1]);
+  // Fade out the path survey diagonally on the untracked eastern face.
+  // The former rectangular boundary left a closed hollow at its corner.
+  const east=ease((x-875)/158)*ease((-z-256)/126);
+  return h+w*(1-east)*(y-h);
+}
+const retreatLevels=[27.11,...retreatCentres.slice(1).map(([x,z])=>nearest(nearby(x,z),x,z,2).y)];
 const forwardX=Math.sin(BELWEDER.yaw),forwardZ=-Math.cos(BELWEDER.yaw);
 export function hillHeight(x,z,base) {
   if(x<270 || x>1610 || z< -915 || z>442) return base;
@@ -134,13 +207,13 @@ export function hillHeight(x,z,base) {
     const q=Math.max(0,1-u*u-v*v);
     return q*q;
   };
-  const shoulder=20*lobe(982,-241,620,438,-.09)
-    +11*lobe(1080,-555,480,354,.18)+8*lobe(944,34,459,293,-.14);
+  const shoulder=35*lobe(982,-241,620,438,-.09)
+    +19*lobe(1080,-555,480,354,.18)+14*lobe(944,34,459,293,-.14);
   base+=shoulder;
-  if(x>1210 || z< -530 || z>200) return spur(x,z,base);
+  if(x>1210 || z< -590 || z>200) return spur(x,z,base);
   const dx=x-BELWEDER.x,dz=z-BELWEDER.z;
   const radius=Math.hypot(dx,dz),front=forwardX*dx+forwardZ*dz;
-  const t=Math.hypot(dx/(dx<0?412:433),dz/(dz<0?218:466));
+  const t=Math.hypot(dx/(dx<0?412:433),dz/(dz<0?300:466));
   let h=base;
   if(t<1) {
     h+=(BELWEDER.y-h)*(1-t)*(1-t*t);
@@ -149,18 +222,18 @@ export function hillHeight(x,z,base) {
     h+=6*ease((x-490)/115)*(1-ease((x-618)/100))*ease((z+259)/69)*(1-ease((z+137)/90));
 
   }
-  h=spur(x,z,h);
+  h=spur(x,z,shaped(x,z,h));
   const cell=nearby(x,z);
   if(cell) {
     const path=nearest(cell,x,z,2);
     const foot=nearest(cell,x,z,0);
-    if(foot) h+=(foot.y-h)*(1-ease((foot.d-1)/16));
+    if(foot) h+=(foot.y-h)*(1-ease((foot.d-1)/7));
     const horse=nearest(cell,x,z,1);
     if(horse) h+=(horse.y-h)*(1-ease((horse.d-2)/(13+11*ease((radius-34)/50))));
     if(path) {
       // The stone ride keeps its crown. Narrow the blend at a crossing,
       // rather than pulling the higher footway down the full batter.
-      const weight=horse?ease((horse.d-.2)/5):1;
+      const weight=horse?ease(horse.d/(.4+4*ease(path.d/2))):1;
       h+=(path.y-h)*(1-ease((path.d-1.45)/16))*weight;
       if(x>328 && x<342 && z>34 && z<43) {
         // Shallow gravel ramps meet the slightly raised deck.
@@ -172,7 +245,7 @@ export function hillHeight(x,z,base) {
         const [a,b]=retreatCentres[i];
         if(Math.abs(x-a)>9 || Math.abs(z-b)>9) continue;
         const landing=i===1?3.84:2.2;
-        h+=([27.11,67.46,100.85][i]-h)*(1-ease((Math.hypot(x-a,z-b)-landing)/4))*ease(path.d/1.38);
+        h+=(retreatLevels[i]-h)*(1-ease((Math.hypot(x-a,z-b)-landing)/4))*ease(path.d/1.38);
       }
     }
   }
@@ -183,37 +256,49 @@ export function hillHeight(x,z,base) {
   return h;
 }
 
-// The spur curves round the head of the long fields. All levels are in
-// metres above the lake. Keep the stream bed and farm platforms clear.
+// The divide runs obliquely across the survey. Let the upper ridge
+// swing towards the fields, then turn back above the brook. Its outer
+// bank falls more sharply than the pasture side of the ridge.
 function spur(x,z,h) {
-  if(x<500 || x>1600 || z< -575 || z>442) return h;
-  if(x>820 && z<180) {
-    const a=x-1168,b=z+93-.24*a;
-    const u=a/(a<0?161:258),v=b/(b<0?184:254);
-    const crown=Math.max(0,1-u*u-v*v);
-    h+=35*crown*crown;
-    // The first hollow opens towards the east above the long fields.
-    const d=z+175, g=(x-1014+.54*d)/92;
-    const cut=Math.max(0,1-g*g);
-    h-=cut*cut*(9+4*ease(-d/170))*ease((z+575)/196)*ease((5-z)/155);
-  }
-  if(z<0) return h;
-  const u=(x-1392)/157,v=(z-218+.18*(x-1392))/166;
-  const knoll=Math.max(0,1-u*u-v*v);
-  h+=18*knoll*knoll;
-  // The lower hollow drains north-west, just inside the last rise.
-  if(x>880 && x<1400) {
-    const a=(x-1130)/250,b=(z-226+.54*(x-1130)+.0016*(x-1130)**2)/64;
-    const cut=Math.max(0,1-a*a-b*b);
-    h-=(4.6-1.9*a)*cut*cut*ease(z/65);
-  }
-  // The terminal slope turns back along the near bank of the brook.
-  const t=1400-x;
-  if(t<0 || t>900) return h;
-  const axis=220+142*ease(t/257)-42*ease((t-350)/410)-50*ease((t-725)/200);
-  const dz=(z-axis)/116;
-  if(dz*dz>=1) return h;
-  const level=65-t*(.071-.0000289*t);
-  const mask=ease((442-z)/64)*ease(t/65)*ease((900-t)/95)*ease((1-dz*dz)*1.2);
-  return h+(level-4*dz*dz-h)*mask;
+  if(x<560 || x>1600 || z< -570 || z>430) return h;
+  const a=x-900,b=z+190;
+  const run=.68*a+.7332*b;
+  const bend=50*ease((run-45)/214)-67*ease((run-238)/202)
+    +9*ease((run-480)/198);
+  const offset=.7332*a-.68*b-bend;
+  const tail=ease((run-433)/365);
+  const width=(offset<0?282:320)-67*ease((run-95)/221)
+    +35*ease((run-320)/106)-201*tail;
+  const side=offset/width;
+  const q=Math.max(0,1-side*side);
+  const height=158-36*ease((run+20)/222)+5*ease((run-200)/73)
+    -27*ease((run-268)/170)-13*ease((run-442)/207)-36*ease((run-660)/156);
+  // Blend the flanks into the existing upland. A shallow col separates
+  // the two brows. The end of the ridge dies out before the stream.
+  // Leave the south brook and its crossing at the original water level.
+  const brook=ease((420-(x-1360)*4/11-z-22)/58);
+  const approachBlend=ease((x-857-.49*(z+193))/86+ease((z-34)/130)*1.8);
+  const edge=brook*approachBlend*ease((x-854)/147)*ease((1600-x)/120)
+    *ease((z+570)/150)*ease((430-z)/75);
+  const rise=height-h;
+  const uplift=.5*(rise+Math.sqrt(rise*rise+36));
+  h+=edge*uplift*q*q*ease((run+116)/150)*(1-ease((run-750)/65));
+
+  // Short secondary ribs lose height into the fields. Between them
+  // the floor of each hollow opens out and flattens downstream.
+  const bank=(d,w)=>{const k=Math.max(0,1-(d/w)**2);return k*k;};
+  const east=bank(x-1017+.42*(z+305)+.0009*(z+305)**2,83);
+  const fields=bank(z+99-.37*(x-1160)+.0008*(x-1160)**2,137);
+  const west=bank(x-963-.36*(z-115)+.0013*(z-115)**2,88);
+  const foot=bank(z-200+.43*(x-1135),115);
+  h+=edge*(10*fields*bank(x-1220,245)-4*east*bank(z+320,213)
+    -4*west*bank(z-122,169)+6*foot*bank(x-1112,204));
+  // Low bank along the inside of the brook, with a gap for drainage.
+  // A wooded rib fans out below the western bend of the ride.
+  const rib=z-73-.60*(x-927)+.0011*(x-927)**2;
+  h+=15*bank(x-954,188)*bank(rib,137)*ease((z-32)/59);
+  const t=(x-884)/324;
+  const bankZ=318+32*t-49*t*t;
+  h+=3*bank(t,1)*bank(z-bankZ,102)*ease((430-z)/65);
+  return h;
 }

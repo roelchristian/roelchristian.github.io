@@ -78,6 +78,16 @@ export function valleyHeight(x,z,inner) {
   }
   h=hillHeight(x,z,h);
   for(const [a,b,y] of benches) {
+    // Round the field edge below the south-eastern spur, keeping the
+    // whole 112 by 154 m working yard on the survey datum.
+    if(a===1260 && b===-459) {
+      const u=(x-a)/80,v=(z-b)/110,r=u*u+v*v;
+      if(r<6.25) {
+        const apron=1.17+.18*u*v/(1+r)+.19*Math.sin(v*2.4+.8*u);
+        return y+(h-y)*fade((Math.sqrt(r)-1)/apron);
+      }
+      continue;
+    }
     const dx=Math.max(0,Math.abs(x-a)-56),dz=Math.max(0,Math.abs(z-b)-77);
     if(dx>=64 || dz>=64) continue;
     const d=Math.sqrt(dx*dx+dz*dz);

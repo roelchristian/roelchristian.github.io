@@ -7,8 +7,8 @@ const d=Math.hypot(u-a,v-b);
 const [fx,fz,dx,dz]=along(hillFootpath,5);
 // Stand clear of the cart road so that road-following takes the uphill fork.
 export const hillViews=[
-  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory Castle Hill Zamczysko Stara Baszta Góra Zamkowa Schlossberg Sternwarte Obserwatorium watchtower ruins astronomical refractor 1805 viewpoint obelisk telescope brass 480',
-    x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:-.154},
+  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory Castle Hill Zamczysko Stara Baszta Góra Zamkowa Schlossberg Sternwarte Obserwatorium watchtower ruins astronomical refractor 1805 viewpoint obelisk telescope brass 580',
+    x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:Math.atan2(28-BELWEDER.y-1.73,Math.hypot(x,z))},
   {label:'Bridleway',slug:'bridleway',aliases:'hill ascent ride climb trail',
     x:a+6*(u-a)/d,z:b+6*(v-b)/d,yaw:Math.atan2(u-a,b-v),pitch:.045},
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
@@ -86,7 +86,7 @@ export function stairSurface(x,z,terrain) {
     const [t,w]=bridgeFrame(x,z);
     if(t>=-1 && t<=5.5 && Math.abs(w)<=1.4) return bridgeLevel(t,w,terrain);
   }
-  if(x<480 || x>650 || z< -300 || z> -245) return;
+  if(x<450 || x>800 || z< -390 || z> -230) return;
   for(const f of flights) {
     if(Math.abs(x-f.x)>9 || Math.abs(z-f.z)>9) continue;
     for(const [u,v,c,s] of f.treads) {
@@ -164,11 +164,11 @@ function lookout(u,v,targetX,targetZ,height) {
 }
 const [stepX,stepZ,stepU,stepV]=along(hillFootpath,114);
 export const hillStops={
-  'south-west-spur':lookout(0,6.1,1156,-108,100),
+  'south-west-spur':lookout(0,6.1,1156,-108,143),
   'hill-steps':{x:stepX,z:stepZ,yaw:Math.atan2(stepU,-stepV)+.43,pitch:.115},
   'lake-prospect':lookout(-1.82,-2.63,-91,436,4),
   'village-prospect':lookout(2.97,-1.49,-698,-96,6),
   'palace-prospect':lookout(-.83,-3.26,0,-10,28),
-  'castle-walk':lookout(1.32,2.28,CASTLE.x+2,CASTLE.z-3,135.8),
-  'belweder-approach':lookout(0,6.1,x,z,131.82)
+  'castle-walk':lookout(1.32,2.28,CASTLE.x+2,CASTLE.z-3,CASTLE.y+3.8),
+  'belweder-approach':lookout(0,6.1,x,z,BELWEDER.y-.18)
 };

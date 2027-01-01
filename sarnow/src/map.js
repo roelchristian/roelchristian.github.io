@@ -947,7 +947,7 @@ export function sampleRelief(centre,w,h,pixels,dark,sample=terrain,side=40) {
     const light=Math.max(-55,Math.min(55,155*slope));
     // The lake is zero in terrain coordinates. Retain a common colour
     // scale from the low country through the palace to the Belweder.
-    const t=Math.min(1,Math.max(0,(grid[p]+25)/153));
+    const t=Math.min(1,Math.max(0,(grid[p]+25)/(BELWEDER.y+25)));
     pixels[k++]=92+143*t+light;
     pixels[k++]=163-17*t+light;
     pixels[k++]=140-77*t+light;
