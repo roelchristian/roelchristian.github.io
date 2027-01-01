@@ -6,7 +6,7 @@ import {inscription} from './lettering.js';
 import {sheaves,drying} from './harvestSeason.js';
 import {terrain} from './estate.js';
 import {estateTree} from './estateTrees.js';
-import {farms,markers,groves,cordwood,postFields} from './lowerPlan.js';
+import {farms,markers,groves,cordwood,postFields,stryjskaFields} from './lowerPlan.js';
 import {roadX,riverX,halfChannel,monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 
@@ -43,7 +43,7 @@ const cuts=[[3684,21,6,drying],[3904,143,8,drying],[4085,159,6,drying],
     [7206,2440,8,drying],[7256,2327,6,drying],[7380,2535,8,drying]];
 // Leave some holdings standing. Use the same cereal flag as cropColour
 // and keep the outermost stook well inside the parcel.
-for(const [a,b,l,r,colour] of postFields){
+for(const [a,b,l,r,colour] of [...postFields,...stryjskaFields]){
   if((colour>>16)<=(colour>>8&255)||a%3===0)continue;
   const count=Math.min(10,Math.floor((r-l-12)/4.8));
   cuts.push([Math.floor((a+b)/2),l+6+(r-l-12-count*4.8)*.4,count,sheaves]);
@@ -124,7 +124,7 @@ export function buildLowerValley(){
 // A moving window of seed heads, stones, rushes and grasses. The permanent
 // terrain and every solid object remain available on the first frame.
 function verge(i,dense){
-  if(i>=38&&i<=102)harvestRows(i,dense);
+  if(i>=38&&i<=130)harvestRows(i,dense);
   if(dense){
     if(i>=51&&i<=104)liszniaDetail(i);
     if(i>=131&&i<=137)stationDetail(i);

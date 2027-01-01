@@ -344,6 +344,7 @@ export const placeText={
   'Eastern market':['Targ wschodni','Östlicher Markt'],
   'St Bartholomew':['Kościół św. Bartłomieja','St. Bartholomäus'],
   'Great Synagogue':['Wielka Synagoga','Große Synagoge'],
+  'Drohobycz goods yard':['Plac towarowy w Drohobyczu','Güterhof Drohobycz'],
   'Drohobycz station':['Dworzec w Drohobyczu','Bahnhof Drohobycz'],
   'First and second class waiting room':['Poczekalnia I i II klasy','Wartesaal I. und II. Klasse'],
   'Third class waiting room':['Poczekalnia III klasy','Wartesaal III. Klasse'],

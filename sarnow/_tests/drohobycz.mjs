@@ -101,3 +101,33 @@ test('Walk through the parish portals, between the pews and into the chapel and 
     assert.ok(Math.abs(ground(...local([0,t]))-ground(...local([0,31]))-h)<.01);
   assert.ok(Math.abs(ground(...local([0,12]))-ground(...local([0,-2]))-.47)<.03);
 });
+
+import {drayRoad,freightBay,dispatchLoads,X,Z} from '../src/stationPlan.js';
+import {stryjskaFields} from '../src/lowerPlan.js';
+import {townLots,streetFurniture} from '../src/drohobyczPlan.js';
+test('Station drays reach both stores and the cab rank stays clear',()=>{
+  for(const route of [drayRoad,freightBay])for(let i=1;i<route.length;i++){
+    const [x,z]=route[i-1],[u,v]=route[i],length=Math.hypot(u-x,v-z);
+    for(const offset of [-2,0,2]){
+      const a=offset*(v-z)/length,b=offset*(x-u)/length;
+      clear([[x+a,z+b],[u+a,v+b]],true);
+    }
+    assert.ok(Math.abs(ground(x,z)-ground(u,v))<.04*length);
+  }
+  clear([[X+68,Z+22],[X+68,Z+11]],true);
+  clear([[X+116,Z+22],[X+116,Z+7]],true);
+  for(const [x,z] of dispatchLoads)assert.ok(!canStand(X+x,Z+z));
+  clear([[X+57,Z+55],[X+57,Z+78]],false);
+  const goods=stationViews.find(v=>v.slug==='drohobycz-goods');
+  const plan=planRoute({...townViews[0],mounted:true},goods);
+  clear(plan.points,true);
+  assert.deepEqual(plan.points.at(-1),[goods.x,goods.z]);
+});
+test('Stryjska fields leave the shop yards and the railway road open',()=>{
+  for(const [a,b,l,r,colour] of stryjskaFields){
+    assert.ok(colour&&l<r&&a<b);
+    for(const t of [...townLots,...streetFurniture])
+      assert.ok(l>t.x+t.w/2||r<t.x-t.w/2||a> -t.z+t.d/2||b< -t.z-t.d/2);
+    for(let e=a;e<=b;e++)assert.ok(roadX(-e)<l-20||roadX(-e)>r+20);
+  }
+});

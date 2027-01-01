@@ -4,7 +4,7 @@ import {strap} from './carriageView.js';
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {covers,squab} from "./upholstery.js";
-import {X,Y,Z,depthScale,stationRails,signals,oilCars,rail,consist,engine,stationTrees,fittings,walls,lamps,benches,columns,sheds,stationRoads} from './stationPlan.js';
+import {X,Y,Z,depthScale,stationRails,signals,oilCars,rail,consist,engine,stationTrees,fittings,walls,lamps,benches,columns,sheds,stationRoads,drayRoad,dispatchLoads} from './stationPlan.js';
 
 const iron=0x282e30,steel=0x777976,red=0x87342a,green=0x2c4940,cream=0xe9daba,
   plaster=0xd8b07c,slate=0x465258,oak=0x563829,wood=0x91613d,gold=0xba8d47,glass=0x405460;
@@ -308,7 +308,75 @@ function hall(){
   for(const t of sides)for(const s of sides)turn(-11+s*1.34,.1,-11.2+t*.6,.12,.39,.12,iron,6);
   for(const x of [-12,-10.8,-9.7])b(x,.64,-11.2,1,.68,1.09,x===-12?wood:oak);
 }
+// Surfaces sit on the same level bench as the sheds. The two entries
+// from the cross road finish at the sliding doors, clear of the platforms.
+function drayYard(detail){
+  if(!detail){
+    surface(5);
+    b(83,-.12,66,64,.14,37,0xa08b6c);
+    const turnZ=drayRoad[0][1]-Z;
+    b(86,-.09,turnZ,5.4,.118,5.4,0xb9a17e);
+    for(const [x,end] of [[68,9],[116,5]])b(x,-.07,(22+end)/2,5,.11,22-end,0xae997b);
+    for(const s of sides){
+      b(86+s*.87,.032,(turnZ+42)/2,.23,.009,turnZ-42,0x90775b);
+      b(39,.032,turnZ+s*.87,94,.009,.22,0x917c60);
+    }
+    surface(25);
+    for(const z of [60,66,72]){
+      for(const x of [54.3,59.7]){
+        b(x,0,z,.18,3.44,.18,oak);
+        for(const s of sides)if(z+s*1.2>=60&&z+s*1.2<=72)
+          strap(p(x,2.42,z),p(x,3.32,z+s*1.2),.13,oak);
+      }
+      b(57,3.29,z,6,.21,.19,wood);
+    }
+    for(const x of [54.3,59.7])b(x,3.42,66,.21,.21,13,oak);
+    surface(42);roof(57,3.62,66,7.2,14,1.84,.15,9.8,slate);
+    surface(25);b(54.3,0,66,.14,3.43,12,wood);
+    b(55,0,66,1.56,1.03,12,oak);
+    b(55,1.03,66,1.68,.1,12,wood);
+  }
+  for(const [x,z,w,d,type] of dispatchLoads){
+    if(!detail){
+      surface(25);
+      for(const s of sides)b(x,0,z+s*d*.32,w,.18,.21,oak);
+      b(x,.17,z,w,.1,d,wood);
+    }
+    if(type==='cases'){
+      for(let j=0;j<2;j++)for(let i=0;i<3-j;i++)for(const s of sides){
+        const a=x+(i-1+j*.5)*1.56,v=z+s*.72,h=.27+j*.98;
+        surface(25);
+        if(!detail)b(a,h,v,1.51,.98,1.38,i%2?0xb9844f:0xa57445);
+        else{
+          for(const k of sides)b(a+k*.57,h,v,.08,1,1.41,oak);
+          b(a,h+.35,v+s*.697,.4,.26,.018,cream);
+        }
+      }
+    }else for(const s of sides)for(let i=0;i<4;i++){
+      const a=x+(i-1.5)*.97,v=z+s*.48;
+      if(!detail){
+        surface(25);
+        turn(a,.27,v,.36,.56,.455,oak,9);
+        turn(a,.83,v,.455,.56,.36,wood,9);
+      }else{
+        surface(18);
+        for(const k of sides)turn(a,.79+k*.39,v,.409,.08,.409,iron,9);
+        turn(a+.17,1.39,v,.05,.024,.05,oak,6);
+      }
+    }
+  }
+  if(detail){
+    surface(25);
+    for(let j=0;j<38;j++)b(54.39,0,60.16+j*.315,.045,3.34,.03,oak);
+    for(const z of [62,63,68,71]){
+      b(55.2,1.13,z,.53,.08,.42,green);
+      b(55.2,1.215,z,.47,.016,.35,cream);
+    }
+  }
+}
+
 function yard(){
+  drayYard(false);
   surface(5);
   b(0,-.16,24,90,.18,36,0xbfa989);
   for(const [path,w] of stationRoads){
@@ -565,7 +633,7 @@ export function stationDetail(i){
     surface(0);return;
   }
   if(i!==134)return;
-  forecourtDetail();serviceYard(true);
+  drayYard(true);forecourtDetail();serviceYard(true);
   staffRooms(true);joinery();facadeTrim();
   trainTrim();
   // Stanchions, handrails, smokebox latch, coupling and vacuum pipes.

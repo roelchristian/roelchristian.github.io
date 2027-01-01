@@ -1,4 +1,4 @@
-import {roadX} from './regionPlan.js';
+import {roadX,stationRoad} from './regionPlan.js';
 // Local origin in the booking hall. The rails run north–south along x.
 // The atlas fixes the carriage stop. The station precinct is interpretive.
 export const X=4020,Z=-12935,Y=-62;
@@ -55,9 +55,23 @@ export const stationViews=[
     yaw:v.rank===3?-1.57:v.rank?-.62:1.52,pitch:v.rank===3?-.34:v.rank?-.45:-.438,train:true,
     aliases:'Drohobycz train pociąg Zug '+(v.rank?'wagon Wagen klasa Klasse '+v.rank:'parowóz Führerstand')}))
 ];
+// A dray can turn off between the last limes, reach the stores and
+// return by the existing cross road without entering the cab stand.
+// The earlier station's goods circulation is reconstructed.
+const fork=stationRoad.find(([,z])=>z< -12765);
+export const freightTurn=[X+86,Z+22];
+export const drayRoad=[fork,[X+86,fork[1]],[X+86,Z+68],freightTurn];
+export const freightBay=[[X+68,Z+22],freightTurn,[X+116,Z+22]];
+export const dispatchLoads=[
+  [70,57,5,3,'cases'],[69,66,4,2,'casks'],[71,75,4,2,'casks'],
+  [97,62,5,3,'cases'],[98,72,4,2,'casks'],[112,36,5,3,'cases']
+];
+stationViews.push({slug:'drohobycz-goods',label:'Drohobycz goods yard',
+  x:X+86,z:Z+68,yaw:-1.23,pitch:.08,aliases:'skład towarowy kolej magazyn Güterbahnhof Güterschuppen freight carts'});
 export const stationRoads=[
   [[[X,Z+35],[X,Z+22],[X,Z+6]],5],
-  [[[X-87,Z+22],[X-33,Z+22],[X,Z+22],[X+33,Z+22],[X+86,Z+22]],6],
+  [[[X-87,Z+22],[X-33,Z+22],[X,Z+22],[X+33,Z+22],freightBay[0]],6],
+  [drayRoad,5.4],[freightBay,6],
   ...[-33,33].map(a=>[[[X+a,Z+22],[X+a,Z-11]],4])
 ];
 export const stationLots=[],walls=[],benches=[],lamps=[],sheds=[],columns=[];
@@ -73,6 +87,11 @@ function solid(x,z,w,d){
 function lot(x,z,w,d){stationLots.push({x:X+x,z:Z+z,w,d})}
 function wall(x,z,w,d){walls.push([x,z,w,d]);solid(x,z,w,d)}
 function bench(x,z,f){benches.push([x,z,f]);solid(x,z,3.25,.65)}
+for(const [x,z,w,d] of dispatchLoads){lot(x,z,w,d);solid(x,z,w,d)}
+// A roofed tally bench beside the stacks, open on the road side.
+lot(57,66,6,13);
+solid(55,66,1.6,12);
+for(const z of [60,66,72])for(const x of [54.3,59.7])solid(x,z,.18,.18);
 lot(0,0,48,15*depthScale);
 for(const {x,length} of consist)lot(x,rail,length-.82,2.9);
 lot(-.605,rail,7.97,2.72);

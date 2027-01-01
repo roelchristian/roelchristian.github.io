@@ -24,7 +24,86 @@ function street(line,width,yOffset,col){
     for(let j=0;j<n;j++)quad(p(j,-1),p(j,1),p(j+1,1),p(j+1,-1),col);
   }
 }
+// Drainage follows the two built-up reaches, breaking at the side streets.
+// Thin, flush courses leave the crown and every crossing rideable.
+function townMargins(){
+  const crossings=[10150,10310,10465,10640,10840,11008];
+  for(const side of signs){
+    const point=(e,d,h)=>{
+      const z=-e,x=roadX(z)+d*side*Math.hypot(1,(roadX(z-1)-roadX(z+1))/2);
+      return [x,terrain(x,z)+h,z];
+    };
+    function band(a,b,l,r,h,c){
+      quad(point(a,l,h),point(a,r,h),point(b,r,h),point(b,l,h),c);
+    }
+    // The trampled approach spreads into the made street. At the far
+    // end a walk under the limes runs up to the gravel of the cab rank.
+    surface(5);
+    for(const [start,end] of [[9600,10000],[12650,12894]]){
+      const station=start>12000;
+      const width=e=>station?2.15:1.05+.23*Math.sin(e*.072)+4.24*Math.max(0,(e-9900)/100);
+      const edge=e=>station?5.6:3.75;
+      for(let a=start;a<end;a+=4){
+        const b=Math.min(end,a+4);
+        quad(point(a,edge(a),.037),point(a,edge(a)+width(a),.037),
+          point(b,edge(b)+width(b),.037),point(b,edge(b),.037),station?0xb09979:0x998567);
+      }
+    }
+    surface(16);
+    for(const [start,end] of [[10000,10394],[10712,10992]]){
+      for(let e=start;e<end;e+=2){
+        if(crossings.some(k=>Math.abs(k-e-1)<5))continue;
+        band(e,e+2,3.81,4.46,.061,0x6d6152);
+        band(e,e+1.97,4.43,4.67,.074,tint(stone,.98+.1*Math.sin(e)));
+        band(e,e+1.96,4.67,6.39,.059,tint(0xb2a38b,.95+.065*Math.cos(e*.42+side)));
+      }
+    }
+  }
+}
+
+// Projecting trade signs face both directions along the square.
+// A gilt device on a painted board is legible before the fascia is.
+function hangingSign(sign,span,p,block,paint,detail){
+  if(!['APTEKA','KSIĘGARNIA','ZEGARMISTRZ','OBUWIE','PIEKARNIA','WINO'].includes(sign))return;
+  const v=-span/2+1.05,gold=0xd8ae5c;
+  if(!detail){
+    surface(18);
+    block(.85,3.61,v,1.7,.075,.078,iron);
+    for(const a of [.62,1.36])block(a,3.34,v,.037,.29,.038,iron);
+    surface(25);
+    block(.99,2.46,v,1.11,.9,.105,paint);
+    for(const t of [2.46,3.32])block(.99,t,v,1.16,.048,.126,ochre);
+    return;
+  }
+  surface(18);
+  for(const s of signs){
+    const pt=(x,y)=>p(.99+x*s,2.91+y,v+s*.061);
+    const rect=(x,y,w,h,col=gold)=>quad(pt(x,y),pt(x+w,y),pt(x+w,y+h),pt(x,y+h),col);
+    const oval=(x,y,w,h,col=gold)=>{
+      const rim=a=>pt(x+w*Math.cos(a),y+h*Math.sin(a));
+      for(let i=0;i<16;i++)tri(pt(x,y),rim(i*Math.PI/8),rim((i+1)*Math.PI/8),col);
+    };
+    if(sign==='ZEGARMISTRZ'){
+      oval(0,0,.34,.34,lime);
+      for(let i=0;i<12;i++)rect(.28*Math.cos(i*Math.PI/6)-.017,.28*Math.sin(i*Math.PI/6)-.017,.034,.034,iron);
+      rect(-.02,0,.04,.22,iron);rect(0,-.02,.16,.04,iron);
+    }else if(sign==='KSIĘGARNIA'){
+      for(const k of signs)quad(pt(.014*k,-.24),pt(.37*k,-.17),pt(.37*k,.24),pt(.014*k,.17),lime);
+    }else if(sign==='OBUWIE'){
+      rect(-.24,-.18,.25,.47);rect(-.29,.24,.35,.08);
+      oval(.055,-.15,.31,.1);rect(-.24,-.27,.16,.09);
+    }else if(sign==='APTEKA'){
+      quad(pt(-.3,.09),pt(.3,.09),pt(.16,-.2),pt(-.16,-.2),gold);
+      rect(-.24,-.26,.48,.06);rect(-.34,.09,.68,.06);
+      quad(pt(.01,.15),pt(.12,.15),pt(.31,.32),pt(.2,.36),gold);
+    }else if(sign==='WINO'){
+      for(let i=0;i<3;i++)for(let j=0;j<3-i;j++)oval((j-1+i*.5)*.19,.12-i*.17,.09,.09);
+      rect(-.02,.21,.04,.13);
+    }else for(const k of [-1,0,1])oval(0,k*.2,.34-.05*Math.abs(k),.088);
+  }
+}
 function yard(){
+  townMargins();
   surface(16);
   const y=terrain(4380,-10550)+.065;
   for(let i=0;i<14;i++)for(let j=0;j<12;j++){
@@ -382,6 +461,19 @@ function frontage(b,detail){
     }
   }
   if(back)return;
+  if(b.rynek)hangingSign(sign,span,p,block,paint,detail);
+  if(!detail&&!back&&!b.home&&levels>1){
+    // Follow the actual doorway, including the off-centre carriage bays.
+    surface(16);
+    const width=entry===0?2.58:1.77;
+    block(.32,-.16,doorV,.68,.31,width,stone);
+    if(!turned&&!b.rynek){
+      const [a,,v]=p(.65,0,doorV),edge=roadX(v)-face*4.56;
+      if(Math.sign(edge-a)===face&&Math.abs(edge-a)<17)
+        street([[a,v],[edge,v]],width,.081,0xb5a48a);
+    }
+    surface(25);
+  }
   const boardWidth=Math.min(span-.6,Math.max(4.4,(sign||'').length*.65+.55));
   if(sign&&!detail){
     block(.125,3.12,0,.13,.64,boardWidth,paint);

@@ -133,3 +133,26 @@ for(const [start,widths,shelves] of [
     a+=width;
   }
 }
+
+// The 1881 geographical dictionary records over 2,600 morgs of arable
+// land in smaller holdings within Drohobycz. Fit short runs of strips
+// behind the existing Stryjska tenements, clear of the six farm tracks.
+export const stryjskaFields=[];
+for(const [start,n,l,r] of [
+  [11168,3,4334,4435],[11264,4,4104,4180],[11328,3,4348,4448],
+  [11408,3,4104,4206],[11520,3,4338,4456],[11648,3,4228,4334],
+  [11728,3,3926,4026],[11824,4,4110,4232],[11952,3,3866,3964],
+  [12064,3,4084,4200],[12160,3,4050,4158],[12240,4,3824,3916],
+  [12400,4,3830,3910],[12512,3,3842,3918]
+]){
+  let a=start;
+  for(let j=0;j<n;j++){
+    const b=a+([16,32,16,16][j]);
+    const colour=[0x7799b3,0xafa2b3,0x8596bf,0xa99ac7][(start/16+j)%4];
+    const plot=[a,b,l+(j*7)%13,r-(j*5)%11,colour];
+    stryjskaFields.push(plot);
+    lowerFields.push(plot);
+    a=b;
+  }
+}
+export const lastField=Math.max(...lowerFields.map(([,b])=>b));
