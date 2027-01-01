@@ -5,21 +5,21 @@ import {lift} from './gradeField.js';
 import {limeFlights,limeLevel,lowerEndZ,ovalDepth,arbourRadius} from './terracePlan.js';
 import {gardenSurface} from './gardenYear.js';
 import {towerWalks,limeWalkZ} from './towerWalkPlan.js';
-import {beds,flights,firstKnots,firstYews,grassSteps,sideBasins,sideRadius,sideApron,sideX,lowerZ,stagZ,stagApron,crossHalf,seats,seatRadius,seatArc} from './terracePlan.js';
+import {gardenCap,gardenWalk,beds,flights,firstKnots,firstYews,grassSteps,sideBasins,sideRadius,sideApron,sideX,lowerZ,stagZ,stagApron,crossHalf,seats,seatRadius,seatArc} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 const cream=0xe6d7b9,shade=0xbaaa90,stone=0xd7c5a2,bronze=0x394e47,boxwood=0x45612e;
 const {cos,sin,abs}=Math;
 const point=(x,z,h)=>[x,h-lift(x,z),z];
 function urn(x,z,h){
   const y=h-lift(x,z);
-  surface(16);
+  surface(16,gardenCap);
   box(x,y-.32,z,.76,1.31,.76,stone);box(x,y+.99,z,.92,.13,.92,cream);
   ring(x,y+1.12,z,.27,.26,.17,shade,6,1,false);
   ring(x,y+1.38,z,.21,.46,.49,cream,7,1,false);
   ring(x,y+1.84,z,.52,.08,.52,shade,7,1,false);
   ring(x,y+1.92,z,.46,.15,.21,bronze,7);
   register([x,y+1.6,z],1.15,()=>{
-    surface(16);
+    surface(16,gardenCap);
     for(const s of [-1,1])ring(x+s*.47,y+1.63,z,.086,.34,.07,bronze,6);
     ring(x,y+2.04,z,.13,.24,.035,bronze,8);
   });
@@ -29,7 +29,7 @@ function ledge(l,r,z,h){
   for(let i=0;i<n;i++){
     const a=l+i*(r-l)/n,b=l+(i+1)*(r-l)/n;
     const p=(x,v,y)=>point(x,z+v,h+y);
-    surface(16);
+    surface(16,gardenCap);
     quad(p(a,.35,-.7),p(b,.35,-.7),p(b,.35,.19),p(a,.35,.19),shade);
     for(const y of [.19,.93]){
       quad(p(a,-.32,y),p(a,.38,y),p(b,.38,y),p(b,-.32,y),cream);
@@ -48,6 +48,7 @@ function ledge(l,r,z,h){
 function stair(f,l,r){
   const n=Math.ceil((r-l)/4);
   function course(a,b,h,step) {
+    surface(16,gardenWalk);
     for(let i=0;i<n;i++){
       const x=l+(r-l)*i/n,u=l+(r-l)*(i+1)/n;
       const p=(x,z,d=0)=>point(x,z,h+.072+d);
@@ -58,6 +59,7 @@ function stair(f,l,r){
   // The cheek walls and coping follow each uninterrupted pitch. Sample
   // the terrain regularly without burying two closed solids per tread.
   function cheek(a,b,h,k){
+    surface(16,gardenCap);
     const spans=Math.ceil((b-a)/2);
     for(const x of [l,r]){
       const p=(i,d,y)=>point(x+d,a+(b-a)*i/spans,h+(k-h)*i/spans+y);
@@ -75,7 +77,6 @@ function stair(f,l,r){
       }
     }
   }
-  surface(16);
   let z=f.top,k=0;
   for(const [offset,n] of f.intervals){
     const h=f.level-.15*k;
@@ -97,7 +98,7 @@ function grassDescent(){
     for(let i=-6;i<6;i++){
       surface(38);
       quad(p(i,0,.105),p(i+1,0,.105),p(i+1,3.67,.105),p(i,3.67,.105),i%2?0x829957:0x899f5d);
-      surface(16);
+      surface(16,gardenCap);
       quad(p(i,3.65,.14),p(i+1,3.65,.14),p(i+1,4,.14),p(i,4,.14),cream);
       quad(p(i,4,.14),p(i+1,4,.14),p(i+1,4,-.03),p(i,4,-.03),stone);
       for(let j=0;j<3;j++){
@@ -109,7 +110,7 @@ function grassDescent(){
       }
     }
     for(const s of [-1,1]){
-      surface(16);
+      surface(16,gardenCap);
       for(const u of [6,6.53]){
         const x=s*u;
         quad(p(x,0,.27),p(x,4,.27),p(x,4,-1.2),p(x,0,-1.2),shade);
@@ -117,7 +118,7 @@ function grassDescent(){
       quad(p(s*6,0,.27),p(s*6.53,0,.27),p(s*6.53,4,.27),p(s*6,4,.27),cream);
       quad(p(s*6,4,.27),p(s*6.53,4,.27),p(s*6.53,4,-1.2),p(s*6,4,-1.2),stone);
       // Low clipped returns leave the prospect down the axis open.
-      surface(34);
+      surface(34,gardenCap);
       for(const [u,v] of [[5.28,5.72]]){
         quad(p(s*u,.3,.1),p(s*u,3.35,.1),p(s*u,3.35,.43),p(s*u,.3,.43),boxwood);
         quad(p(s*u,.3,.43),p(s*u,3.35,.43),p(s*v,3.35,.43),p(s*v,.3,.43),0x647e43);
@@ -142,7 +143,7 @@ function jet(x,z,y){
   const profile=[[sideApron,.009],[r-.04,.024,stone],[r-.04,.09,shade],
     [r-.13,.13,stone],[r-.13,.32,stone],[r,.36,shade],[r,.43,stone],
     [r-.035,.46,cream],[r-.39,.46,cream],[r-.43,.42,stone],[r-.43,.24,shade]];
-  surface(16);
+  surface(16,gardenCap);
   for(let i=0;i<n;i++){
     for(let j=1;j<profile.length;j++){
       const [a,h]=profile[j-1],[b,k,c]=profile[j];
@@ -152,7 +153,7 @@ function jet(x,z,y){
       quad(at(i+joint,a,h),at(i+1,a,h),at(i+1,b,k),at(i+joint,b,k),tint(c,tone));
     }
   }
-  surface(20);
+  surface(20,gardenWalk);
   ring(x,y+.28,z,r-.42,.02,r-.42,0x597f7b,n);
   surface(32);
   ring(x,y+.29,z,.105,.065,.067,bronze,12);
@@ -191,9 +192,9 @@ function ribbon(x,z,h){
         if(y!==v||i!==15)tri(p,q,r,c);
         if(y!==v||i!==0)tri(p,r,s,c);
       };
-      surface(5);
+      surface(5,gardenWalk);
       band(-1.09,1.09,.145,.145,0xdfcdaa);
-      surface(36);
+      surface(36,gardenCap);
       band(-.91,.91,.16,.16,0x614733);
       surface(92);
       for(const s of [-1,1]){
@@ -210,15 +211,15 @@ function rosette(x,z,h,r,lobes,colour,phase=0){
     const a=i*TAU/n,d=r*k*(.8+.2*cos(lobes*a+phase));
     return point(x+d*cos(a),z+d*sin(a),h+y);
   }
-  surface(34);
+  surface(34,gardenCap);
   for(let i=0;i<n;i++){
     for(const [a,b,c,d,col] of [[1,.13,1,.36,boxwood],[1,.36,.90,.36,0x718843],
       [.90,.36,.90,.13,boxwood],[.84,.14,.72,.32,colour],[.72,.32,.58,.14,colour]]){
-      surface(a<.9?92:34);
+      surface(a<.9?92:34,a<.9?0:gardenCap);
       quad(at(i,a,b),at(i+1,a,b),at(i+1,c,d),at(i,c,d),col);
     }
   }
-  surface(34);
+  surface(34,gardenCap);
   ring(x,h+.12-lift(x,z),z,r*.22,.58,r*.16,boxwood,10);
   ring(x,h+.7-lift(x,z),z,r*.16,.23,.04,0x718843,10);
   register([x,h+.35-lift(x,z),z],r+1,()=>{
@@ -245,14 +246,14 @@ function firstKnot({x,z,w,d,outline,h}){
     [92,.63,.34,.46,.16,tint(colour,.85)]
   ];
   for(const [mat,r,k,t,l,c] of stripes){
-    surface(mat,mat===92?-3:0);
+    surface(mat,mat===92?-3:gardenCap);
     for(let i=1;i<outline.length;i++){
       const a=outline[i-1],b=outline[i];
       quad(at(a,r,k),at(b,r,k),at(b,t,l),at(a,t,l),c);
     }
   }
   const y=h-lift(x,z),radius=d*.26;
-  surface(34);
+  surface(34,gardenCap);
   ring(x,y+.13,z,radius,.37,radius*.86,boxwood,12);
   ring(x,y+.50,z,radius*.86,.21,radius*.5,0x567237,12);
   ring(x,y+.71,z,radius*.5,.09,.04,0x72874d,12);
@@ -274,9 +275,9 @@ function firstParterre(){
   for(const knot of firstKnots)firstKnot(knot);
   for(const [x,z] of firstYews){
     const y=26.3-lift(x,z);
-    surface(16);
+    surface(16,gardenCap);
     ring(x,y+.126,z,1.18,.026,1.18,0xd8c69e,12);
-    surface(34);
+    surface(34,gardenCap);
     ring(x,y+.15,z,.86,.42,.91,0x344d32,10);
     ring(x,y+.57,z,.91,.14,.72,0x547044,10);
     ring(x,y+.71,z,.72,1.64,.13,0x405f37,10);
@@ -286,7 +287,7 @@ function firstParterre(){
 // A gravel crossing tangent to the circular flags. The opening widens
 // towards the basin so that the two paths meet without a sharp cusp.
 function crossing(){
-  surface(5);
+  surface(5,gardenWalk);
   for(const s of [-1,1])for(const end of [-1,1]){
     const at=(x,z,h)=>point(x*s,stagZ+end*z,h);
     const edge=(x,z)=>at(x,z,26.422);
@@ -306,7 +307,7 @@ function oval(x,z,h){
     [34,.92,.92,.13,.32,boxwood],[34,.92,.85,.32,.32,0x617c43],
     [34,.85,.85,.32,.13,boxwood],[36,.81,.62,.15,.15,0x674838],
     [92,.8,.72,.16,.31,0xe5d5b8],[92,.72,.63,.31,.16,0xc99a96]]){
-    surface(mat);
+    surface(mat,mat===92?0:gardenCap);
     for(let i=0;i<48;i++)quad(at(i,a,y),at(i+1,a,y),at(i+1,b,v),at(i,b,v),col);
   }
   rosette(x,z,h,1.44,4,0x9a5160,Math.PI);
@@ -315,7 +316,7 @@ function oval(x,z,h){
 // Curved limestone seats occupy the sheltered sides of each hornbeam room.
 function seat({x,z,s}){
   const at=(a,r,y)=>point(x+sin(a)*r,z+s*cos(a)*r,15.5+y);
-  surface(16);
+  surface(16,gardenCap);
   for(let i=0;i<12;i++){
     const a=seatArc*(i/6-1),b=a+seatArc/6;
     const profile=[[6.19,.39],[6.14,.45],[6.14,.51],[6.19,.54],[6.87,.54],[6.87,.39],[6.19,.39]];
@@ -355,7 +356,7 @@ function panel({p,kind}){
       const u=x+s*5.05;
       const petal=(i,r,y)=>point(u+.88*r*cos(i*TAU/16),z+2.21*r*sin(i*TAU/16),h+y);
       for(let i=0;i<16;i++){
-        surface(36);
+        surface(36,gardenCap);
         tri(petal(i,1,.15),petal(i+1,1,.15),petal(i,0,.15),0x694633);
         surface(92);
         quad(petal(i,.87,.16),petal(i+1,.87,.16),petal(i+1,.56,.31),petal(i,.56,.31),0x647741);
@@ -373,7 +374,7 @@ function panel({p,kind}){
   for(let i=0;i<m;i++){
     surface(38);
     tri(point(x,z,h+.125),v(i,1,.125),v(i+1,1,.125),kind==='lawn'?0x81954f:0x849a57);
-    surface(34);
+    surface(34,gardenCap);
     const top=kind==='scroll'?.32:.22;
     for(const [r,y,t,u,c] of [[1,.025,1,top,boxwood],[1,top,.956,top,0x678141],[.956,top,.956,.125,boxwood],[.915,.137,.898,.137,kind==='rose'||kind==='scroll'?0xa86554:0xd3bf93]])
       quad(v(i,r,y),v(i+1,r,y),v(i+1,t,u),v(i,t,u),c);
@@ -386,7 +387,7 @@ function arbour(x){
     const u=x+arbourRadius*cos(t),v=lowerZ+arbourRadius*sin(t),y=15.5-lift(u,v);
     surface(39);
     ring(u,y-.18,v,.19,2.6,.12,0x69543a,6);
-    surface(34);
+    surface(34,gardenCap);
     ring(u,y+.02,v,.94,1.17,.87,boxwood,7);
     ring(u,y+2.18,v,1.7,2.65,1.56,0x53703b,7);
     ring(u,y+4.83,v,1.56,.65,.88,0x739048,7);
@@ -394,14 +395,14 @@ function arbour(x){
 }
 // The gravel is laid in short courses to follow the two-metre relief grid.
 function apron(l,r,z,b,h){
-  surface(5);
+  surface(5,gardenWalk);
   for(let x=l;x<r;x+=4)for(let a=z;a<b;a+=4){
     const u=Math.min(x+4,r),v=Math.min(a+4,b);
     quad(point(x,a,h+.064),point(u,a,h+.064),point(u,v,h+.064),point(x,v,h+.064),0xd9c5a2);
   }
 }
 function limeStairs(){
-  surface(16);
+  surface(16,gardenCap);
   for(const start of limeFlights)for(let j=0;j<10;j++){
     const u=start+.5*j,h=limeLevel(u)+.106;
     for(let k=-4;k<4;k++){
@@ -443,7 +444,7 @@ export function buildTerraces(){
       const [l,r]=s<0?[-b,-a]:[a,b];
       ledge(l,r,f.top,f.level);
       for(let z=f.top+2;z<f.foot;z+=4){
-        surface(34);
+        surface(34,gardenCap);
         const y=f.level-.3*(z-f.top);
         for(let x=l;x<r;x+=3){
           const u=Math.min(x+3,r);

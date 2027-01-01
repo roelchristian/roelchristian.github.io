@@ -205,3 +205,32 @@ for(const sign of [-1,1]){
   terraceNames[walk]=north?['Aleja północnej wieży','Nördliche Turmallee']:['Aleja południowej wieży','Südliche Turmallee'];
   terraceNames[end]=north?['Taras północnej wieży','Nördliche Turmterrasse']:['Taras południowej wieży','Südliche Turmterrasse'];
 }
+
+// Spare surface bytes for the outdoor stonework. Decode before lamp lookup.
+// Only the treads, radial paving and gravel take a shovel or a footprint.
+export const gardenCap=116, gardenWalk=117;
+
+// Fold the paired walks at the centre line. The upper lawn is unbroken
+// except for the cross-walk to the stag. Below the roses the route divides
+// around the grass cascade. Keep in step with gardenDistance in shaders.js.
+export function clearedDistance(x,z){
+  const a=abs(x);
+  if(z<99){
+    const end=min(abs(z-20.5),abs(z-limeWalkZ));
+    const across=max(a-19.5,end);
+    const along=max(abs(a-19.5),20.5-z,z-limeWalkZ);
+    const cross=max(abs(z-stagZ),a-19.5,7-a);
+    const circle=abs(Math.sqrt(a*a+(z-stagZ)**2)-7);
+    return min(across,along,cross,circle,a+max(0,min(z-20.5,limeWalkZ-z)));
+  }
+  if(z<136)return a;
+  if(z>164)return a;
+  const turn=min(abs(z-138),abs(z-162));
+  return min(max(turn,a-12),max(abs(a-12),138-z,z-162),max(a,min(z-138,162-z)));
+}
+
+// Shallow ornamental pools freeze sooner than the lake. Use accumulated
+// cold so a passing flurry or a short sunny interval cannot flip the sheet.
+export function basinFreeze(weather){
+  return ease(((weather.cold??0)-.4)/5);
+}

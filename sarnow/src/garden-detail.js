@@ -1,4 +1,4 @@
-import {sideX,stagZ,halfWalk} from './terracePlan.js';
+import {gardenCap,sideX,stagZ,halfWalk} from './terracePlan.js';
 import {citrusCrown} from './citrus.js';
 import {sward,boxSprig,foldedLeaf} from './botany.js';
 // Mirrored scrolls on the long sides of the central green.
@@ -117,7 +117,7 @@ function flowering(x,y,z,r,col,rng,base,petals=92) {
   }
 }
 function bed(rows,y,col,rng) {
-  surface(36);
+  surface(36,gardenCap);
   sweep(rows,[[0,.129],[1,.129,0x654a35]],y,rng);
   surface(3);
   for(const [a,b] of rows) {
@@ -141,7 +141,7 @@ function gardenVase(x,y,z,rng,landing=false) {
   const angle=landing?-Math.PI/2:Math.atan2(x,60-z),c=Math.cos(angle),s=Math.sin(angle);
   const p=(u,h,d)=>[x+u*c-d*s,y+h,z+u*s+d*c];
   function slab(h,width,height,colour,mat=67) {
-    surface(landing?16:mat);
+    surface(landing?16:mat,gardenCap);
     const base=landing?1.23+(h-1.23)*scale:h;
     box(x,y+base,z,width*scale,height*scale,width*scale,colour,angle);
   }
@@ -153,7 +153,7 @@ function gardenVase(x,y,z,rng,landing=false) {
   slab(1.08,1.146,.105,cream);
   slab(1.185,1.034,.046,shade);
   // Continue the plinth's marble veining over the shallow carving.
-  surface(landing?16:67);
+  surface(landing?16:67,gardenCap);
   carveBasRelief((u,v,d)=>p(u*.000394*scale,1.23+(.717-1.23+v*.000394)*scale,(.471+d*.001)*scale),cream);
   // A turned foot, a lobed bowl and a deep rolled lip.
   const sections=[[1.23,.411],[1.29,.411],[1.35,.305],[1.412,.206],[1.49,.217],
@@ -248,7 +248,7 @@ function embroidery(sx,sz,y) {
   const rng=randomStream(52388+sx*23+sz);
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
-    surface(16);
+    surface(16,gardenCap);
     sweep(rows,[[1,.131],[1.085,.131,0xd3c6a9]],y,rng);
     for(let i=13;i<31;i++) {
       const [a,b]=rows[i], [c,d]=rows[i+1];
@@ -277,7 +277,7 @@ function yew(x,y,z) {
   const n=24,phase=TAU*rng(),scale=.90+.17*rng();
   const at=(a,r,h)=>[x+r*Math.sin(a),y+h*scale,z+r*Math.cos(a)];
   let last;
-  surface(34);
+  surface(34,gardenCap);
   for(const [r,h,col] of [[.47,.21],[.74,.34,0x243d2c],[.82,.56,0x304933],
     [.794,.88,0x345539],[.71,1.16,0x3a5837],[.565,1.38,0x415f3b],
     [.354,1.52,0x49653e],[.126,1.59,0x526c43]]) {
@@ -310,7 +310,7 @@ function quarter(sx,sz,y,trees,rng) {
         boxSprig(x,y+.564,z,1.22+.42*Math.sin(17*x+z));
       }
     }
-    surface(34);
+    surface(34,gardenCap);
     sweep(rows,[[0,.1],[.025,.45,0x293f2b],[.09,.56,0x3a5532],[.5,.59,0x537141],
       [.91,.56,0x4c6941],[.975,.45,0x405e36],[1,.1,0x293f2b]],y,rng);
     for(const [a,b] of [rows[0],rows.at(-1)])
@@ -320,7 +320,7 @@ function quarter(sx,sz,y,trees,rng) {
   }
   // One low rose boss beyond the eyes of each pair of volutes.
   const cx=sideX*sx,cz=stagZ+sz*29.65;
-  surface(36);
+  surface(36,gardenCap);
   ring(cx,y+.1,cz,1.05,.035,1.05,0x594b36,24);
   for(let i=0;i<8;i++) {
     const a=i*TAU/7,d=i===7?0:.65;
@@ -402,7 +402,7 @@ export function esplanadeBlocked(x,z) {
 function galleryBorder(outline,y,rng) {
   const x=px+12,z=(outline[1][1]+outline[5][1])/2;
   const half=Math.abs(outline[1][1]-z),rows=[];
-  surface(36);
+  surface(36,gardenCap);
   for(let i=1;i<outline.length;i++) {
     const a=outline[i-1],b=outline[i],n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/.62);
     tri(at(a,y+.05),at(b,y+.05),[x,y+.05,z],0x574332);
@@ -412,7 +412,7 @@ function galleryBorder(outline,y,rng) {
     }
   }
   rows.push(rows[0]);
-  surface(34);
+  surface(34,gardenCap);
   sweep(rows,[[0,-.025],[.03,.2,0x30492b],[.16,.24,0x546c3d],[.87,.24,0x597440],
     [1,.19,0x415a35],[1,.045,0x33492f]],y,rng);
   for(let i=0;i<2;i++) for(let t=.55;t<2*half-.39;t+=.42) {
@@ -429,7 +429,7 @@ function esplanade(terrain,lift) {
   for(const outline of frontageBeds) galleryBorder(outline,y,rng);
   // Broad stone seats, with their backs to the sheltered gallery wall.
   for(const [x,z] of esplanadeSeats) {
-    surface(16);
+    surface(16,gardenCap);
     for(const s of [-1,1]) {
       const a=z+s*.78;
       box(x,y,a,.51,.07,.36,0xbeb19a);
@@ -440,7 +440,7 @@ function esplanade(terrain,lift) {
     box(x,y+.468,z,.54,.02,2.26,0xe4dfd3);
   }
   for(const [x,z] of esplanadeYews) {
-    surface(36);
+    surface(36,gardenCap);
     ring(x,y-.079,z,.71,.094,.74,0x5a4936,16);
     surface(0);
     ring(x,y,z,.107,.48,.08,0x51462f,7);
@@ -458,7 +458,7 @@ export function buildParterre(y,trees,terrain,finish=.051) {
       const [x,z]=orangeTubs[(sx<0?0:12)+i];
       const size=sx<0 && i<8?.86+.09*Math.floor(i/2):1;
       trees.push([x,z,.77,true]);
-      surface(16);
+      surface(16,gardenCap);
       ring(x,terrain(x,z)-.018,z,.59,finish+.065,.57,0xc3ae8d,12);
       citrus(x,terrain(x,z)+finish+.047,z,-sx,rng,false,size);
     }

@@ -1,3 +1,4 @@
+import {gardenCap,gardenWalk} from './terracePlan.js';
 import {box,quad,tri,ring,surface,tint} from './mesh.js';
 import {palaceFloor as Y,westTop} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
@@ -7,7 +8,7 @@ import {seatBays,seatZ,tubOffset,coping,inner,turn,elbow,high,low,end} from './e
 // The cast ends carry oiled slats. Keep the gap below the seat open.
 function gardenSeat(x){
   const wood=0x99683f, green=0x30483e;
-  surface(16);
+  surface(16,gardenCap);
   for(const side of [-1,1]){
     const a=x+side*1.04;
     for(const dz of [-.23,.23])
@@ -16,7 +17,7 @@ function gardenSeat(x){
     box(a,Y+.715,seatZ,.104,.034,.64,wood);
     bayTree(x+side*tubOffset);
   }
-  surface(16);
+  surface(16,gardenCap);
   for(let i=0;i<4;i++)
     box(x,Y+.435,seatZ-.15+i*.1,2.43,.046,.092,tint(wood,1-i*.035));
   for(let i=0;i<3;i++)
@@ -25,7 +26,7 @@ function gardenSeat(x){
 
 function bayTree(x){
   const z=seatZ, paint=0x465e50;
-  surface(16);
+  surface(16,gardenCap);
   ring(x,Y,z,.31,.61,.403,paint,10);
   for(const h of [.07,.48,.59]){
     const r=.328+h*.15;
@@ -72,7 +73,7 @@ function courtFlags(x0,x1,z0,z1,n,m){
 
 // Two colours of stone in a roundel at the head of the stair.
 function landing(){
-  surface(14);
+  surface(14,gardenWalk);
   const point=(i,r)=>[Math.sin(i*Math.PI/8)*r,Y,9.6+Math.cos(i*Math.PI/8)*r];
   // Cut the roundel into the flags, with no second surface underneath.
   const corner=i=>point(i,2.7/Math.max(Math.abs(Math.sin(i*Math.PI/8)),Math.abs(Math.cos(i*Math.PI/8))));
@@ -106,6 +107,7 @@ function baluster(x,z,tone){
 }
 
 function rail(sign,[x,z],[u,v],bays,urns) {
+  surface(16,gardenCap);
   const angle=Math.atan2(v-z,(u-x)*sign),span=Math.hypot(v-z,u-x);
   const at=t=>[(x+(u-x)*t)*sign,z+(v-z)*t];
   const [cx,cz]=at(.5);
@@ -137,7 +139,7 @@ function rail(sign,[x,z],[u,v],bays,urns) {
       for(const off of [-.075,0,.075])
         box(p+dx*(.56+off),Y+.011,q+dz*(.56+off),.56,.006,.023,C.plinth,angle);
     }
-    surface(16);
+    surface(16,gardenCap);
   }
   const bay=span/bays,count=Math.max(1,Math.round((bay-.74)/.54));
   for(let j=0;j<=bays;j++){
@@ -173,13 +175,13 @@ function rail(sign,[x,z],[u,v],bays,urns) {
   }
 }
 export function buildEsplanade(){
-  surface(16);
+  surface(16,gardenCap);
   for(const sign of [-1,1]){
     function flags([x,z],[u,v],[a,b],[c,d],count,exposed){
       const at=(t,r,h=0)=>[sign*((x+(u-x)*t)*(1-r)+(a+(c-a)*t)*r),Y+h,(z+(v-z)*t)*(1-r)+(b+(d-b)*t)*r];
       surface(13);
       for(const r of exposed?[0,1]:[1])quad(at(0,r,-5),at(1,r,-5),at(1,r),at(0,r),C.plinth);
-      surface(14);
+      surface(14,gardenWalk);
       // Inset the border stones into the same plane as the paving.
       const rows=[0,.056,.074,1/6,2/6,.5,4/6,5/6,.926,.944,1];
       for(let j=0;j<count;j++)for(let k=0;k<rows.length-1;k++){
@@ -192,13 +194,13 @@ export function buildEsplanade(){
     }
     // A continuous deck from the house to the stair, with an open top
     // under the inlay. Close the exposed riser above the first tread.
-    surface(14);
+    surface(14,gardenWalk);
     const left=sign<0?-66:6.45;
     courtFlags(left,left+59.55,0,6,41,6);
     surface(13);
     quad([sign*66,20.49,0],[sign*66,Y,0],[sign*66,Y,6],[sign*66,20.49,6],C.plinth);
     quad([sign*6.45,20.49,0],[sign*6.45,Y,0],[sign*66,Y,0],[sign*66,20.49,0],C.plinth);
-    surface(16);
+    surface(16,gardenCap);
     quad([0,Y,westTop],[sign*6.45,Y,westTop],[sign*6.45,20.49,westTop],[0,20.49,westTop],C.stone);
     const cheek=(z,y)=>[sign*6.45,y,z];
     quad(cheek(westTop,Y),cheek(18,Y),cheek(18,20.49),cheek(westTop,20.49),C.plinth);
@@ -210,7 +212,7 @@ export function buildEsplanade(){
     flags(inner[0],[end,low],split,[end,high],18,true);
     // Fill the triangular return under the balcony up to the first rail post.
     const b=[sign*66,Y,6],c=[sign*66,Y,inner[0][1]];
-    surface(14);
+    surface(14,gardenWalk);
     // Cut the last flags on the diagonal against the balcony.
     const p=(i,j)=>[sign*(turn+(66-turn)*i/8),Y,6+(inner[0][1]-6)*j/8];
     for(let i=0;i<8;i++){

@@ -1,7 +1,7 @@
 import {islandFeast} from './seasons.js';
 import {curtainRound} from './curtains.js';
 import {schoolClock} from './ridingFittings.js';
-import {stagZ} from './terracePlan.js';
+import {basinFreeze,stagZ} from './terracePlan.js';
 import {parkSheltered} from './parkAmenities.js';
 import {nearNahujChurch} from './nahujParish.js';
 import {nahujShelter} from './districtVillages.js';
@@ -630,6 +630,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.snowDepth) gl.uniform1f(u.snowDepth,season.snowDepth??0);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
+    if(u.basinIce) gl.uniform1f(u.basinIce,basinFreeze(season));
     if(u.pondIce) gl.uniform1f(u.pondIce,season.ice||0);
     if(u.rime) gl.uniform1f(u.rime,season.rime);
     if(u.heat) gl.uniform1f(u.heat,season.heat);

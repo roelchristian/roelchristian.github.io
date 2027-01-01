@@ -1,4 +1,4 @@
-import {stagZ,stagScale,stagRadius,stagApron} from './terracePlan.js';
+import {gardenWalk,gardenCap,stagZ,stagScale,stagRadius,stagApron} from './terracePlan.js';
 import {lift} from './gradeField.js';
 import {filterTriangles,TAU, cross, unit, tri, quad, ring, tint, surface, randomStream} from './mesh.js';
 
@@ -203,7 +203,7 @@ function stagBasin(gravel){
 
   // Three staggered courses of radial flags. The slight fall drains
   // towards the gravel. No steps or upstand interrupt the cross-walk.
-  surface(16);
+  surface(16,gardenWalk);
   const courses=[4.3,5.08,5.86,6.65], heights=[.029,.024,.019,.014];
   for(let j=0;j<3;j++) {
     const r=courses[j], s=courses[j+1]-.014, y=heights[j], h=heights[j+1];
@@ -222,6 +222,7 @@ function stagBasin(gravel){
 
   // Projecting plinth, recessed ashlar drum and a broad coping with a
   // drip mould. The darker inner return continues below the waterline.
+  surface(16,gardenCap);
   turn([[4.39,0],[4.39,.109,shade],[4.36,.137,stone],[4.29,.137,cream],
     [4.29,.183,stone],[4.22,.224,stone],[4.19,.224,shade],[4.19,.53,stone],
     [4.24,.553,shade],[4.24,.588,stone],[4.31,.61,shade],[4.35,.64,cream],
@@ -232,13 +233,13 @@ function stagBasin(gravel){
 
   // A narrow grey fillet at the edge of the limestone flags. The
   // joints of the three courses supply the rest of the pavement pattern.
-  surface(67);
+  surface(67,gardenWalk);
   turn([[6.39,.020],[6.47,.019,0x979788]],144);
   turn([[6.52,.019],[6.543,.019,0xaba899]],144);
 
   // Rosettes cut in the same stone as the drum. Keep the relief
   // shallow so that the detail comes out chiefly in raking light.
-  surface(16);
+  surface(16,gardenCap);
   for(let i=0;i<12;i++) {
     const a=(i+.25)*TAU/12;
     const relief=(x,y,r)=>point(4.19+r,.376+y,a+x/4.19);
@@ -266,7 +267,7 @@ function stagBasin(gravel){
     }
   }
 
-  surface(16);
+  surface(16,gardenCap);
   // Turned pedestal beneath a shallow tazza.
   turn([[.84,.55],[.84,.70,shade],[.78,.745,cream],[.64,.745,stone],
     [.64,.79,shade],[.56,.845,stone],[.395,.88,cream],[.41,.955,shade],
@@ -324,7 +325,7 @@ function stagBasin(gravel){
   }
   castStag(plinth+2.196);
 
-  surface(20);
+  surface(20,gardenWalk);
   ring(0,gravel+water-.03,60,3.91,.03,3.91,0x507776,96);
   ring(0,gravel+lip-.057,60,1.11,.027,1.11,0x648e87,48);
 

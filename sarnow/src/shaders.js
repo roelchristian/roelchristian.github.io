@@ -1,6 +1,6 @@
 import {curtainGLSL} from './curtains.js';
 import {wheel} from './millPlan.js';
-import {stagScale,stagZ,sideX,flowerZ,lowerZ} from './terracePlan.js';
+import {gardenCap,gardenWalk,stagScale,stagZ,sideX,flowerZ,lowerZ} from './terracePlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
@@ -87,6 +87,7 @@ uniform float heat, fogDensity, rime;
 uniform vec4 breeze; // downwind XZ, bending force and gust phase
 uniform vec2 advection; // integrated drift, shared by all views
 uniform bool frostShutdown;
+uniform float basinIce;
 // The sky, visible ground and backdrop must meet in the same air. Project
 // two moving sheets onto a shallow arc in world space, shared by the
 // telescope, reflections and normal views. No screen-space grain.
@@ -265,7 +266,7 @@ void main(){
   bool attached=bough.z>0.;
   if(kind==94.) kind=attached?bough.w:70.+floor(10.*fract(dot(stem.xz,vec2(.3187,.2131))));
   if((kind>=70. && kind<80. && cycle.x<(kind-69.5)*.1) ||
-     (kind==21. && (frostShutdown || ordinal<106. || ordinal>304.)) || // jets
+     (kind==21. && (frostShutdown || (basinIce>.01 && abs(vertex.x)<38. && vertex.z>48. && vertex.z<174.) || ordinal<106. || ordinal>304.)) || // jets
      (kind==246. && (ordinal<82. || ordinal>127.)) || // wood anemones
      (kind==249. && (ordinal<134. || ordinal>155.)) || // chestnut flowers
      (kind==247. && (ordinal<134. || ordinal>275.)) ||
@@ -325,6 +326,11 @@ void main(){
   }
   // Limewashed walls carry the height of their footing in the spare
   // byte. Keep it out of the window-light lookup after decoding.
+  if((room==${gardenCap}. || room==${gardenWalk}.) &&
+     (kind==5. || kind==14. || kind==16. || kind==20. || kind==34. || kind==36. || kind==67.)){
+    pictureUV=vec2(-1.,-room);
+    room=0.;
+  }
   if(kind==5. && room==119.) {
     pictureUV.x=(paint.b-128.)/32.;
     pigment.b=(paint.g-38.)/255.;
@@ -559,7 +565,12 @@ void main(){
     pigment.a=paint.r>130.?18.:0.;
   }
 #endif
-  if(kind==1. && snowDepth>0.) pos.y+=bankHeight(pos.xz);
+  if(kind==1. && snowDepth>0.) {
+    // The terraced garden has its own raised gravel, beds and stone.
+    // Keep the underlying snow mesh below their 51 mm minimum clearance.
+    float outside=max(abs(pos.x)-85.,abs(pos.z-96.)-85.);
+    pos.y+=bankHeight(pos.xz)*mix(.06,1.,smoothstep(0.,5.,outside));
+  }
   // Retain a pair of points at terrace distance without billboard draws.
   if(kind==0. && room==122. && vertex.z>488. && vertex.z<490. && !depthOnly && dusk>.1) {
     vec3 centre=vec3(sign(pos.x)*1.53,1.75,489.47);
@@ -892,6 +903,65 @@ float settledSnow(float amount,float drift,float slope) {
 float snowRelief(float drift,float path) {
   float bank=4.*path*(1.-path);
   return smoothstep(.008,.21,snowDepth)*(.16*(drift-.5)+bank*(.17*drift-.035)-.085*path);
+}
+// Centre lines of the walks in terracePlan.clearedDistance. No path
+// crosses a knot, the central lawn or the five grass benches.
+float gardenDistance(vec2 p) {
+  float a=abs(p.x), z=p.y;
+  if(z<99.) {
+    float end=min(abs(z-20.5),abs(z-96.75));
+    float crossWalk=max(abs(z-54.),max(a-19.5,7.-a));
+    float along=max(abs(a-19.5),max(20.5-z,z-96.75));
+    float circle=abs(length(vec2(a,z-54.))-7.);
+    return min(min(crossWalk,circle),min(min(max(a-19.5,end),along),a+max(0.,min(z-20.5,96.75-z))));
+  }
+  if(z<136. || z>164.) return a;
+  float turn=min(abs(z-138.),abs(z-162.));
+  return min(max(turn,a-12.),min(max(abs(a-12.),max(138.-z,z-162.)),max(a,min(z-138.,162.-z))));
+}
+bool gardenSurface(float t) {
+  // The palace entry stair and its short apron predate the garden meshes.
+  return interior.w==0. && ((round(pictureUV.x)==-1. && (round(pictureUV.y)==-${gardenWalk}. || round(pictureUV.y)==-${gardenCap}.)) ||
+    (t==16. && abs(pos.x)<6.46 && pos.z>=13.99 && pos.z<19.32) ||
+    (t==5. && abs(pos.x)<49.01 && pos.z>=12.5 && pos.z<=20.5));
+}
+float gardenCover(float t,float up,float grit,inout vec3 base,out vec3 crust) {
+  float load=cycle.w;
+  float drift=.64*noise(pos.xz*.21)+.28*noise(pos.xz*1.64)+.08*(grit+.5);
+  float cap=smoothstep(.39,.94,up);
+  crust=vec3(.85,.88,.91)+.06*grit+.085*(drift-.5);
+  if(t==20.) {
+    // Cold margins advance towards open water. Snow sticks only to ice.
+    float r=abs(pos.x)<10.?length(pos.xz-vec2(0.,54.))/4.93:
+      length(vec2(abs(pos.x)-34.,min(abs(pos.z-54.),min(abs(pos.z-128.),abs(pos.z-169.5)))))/2.43;
+    float reach=basinIce+.79*(clamp(r,0.,1.)-.5)+.18*(drift-.5);
+    float sheet=mix(smoothstep(.39,.61,reach)*smoothstep(0.,.09,basinIce),1.,smoothstep(.90,1.,basinIce));
+    base=mix(vec3(.31,.38,.38),vec3(.60,.71,.74)+.12*(drift-.5),sheet);
+    return sheet*cap*settledSnow(load,drift,up);
+  }
+  if(round(pictureUV.y)==-${gardenCap}.) {
+    float retained=t==34.?.13:t==36.?.07:.025;
+    return cap*settledSnow(load,drift+retained,up);
+  }
+  // Broken shovel edge, pale crest and a narrow shadow along its foot.
+  float edge=gardenDistance(pos.xz)+.54*(drift-.5)+.11*grit;
+  // A shallow band of compacted snow picks out the tread nosings.
+  if(t==16. && ((pos.z>=100. && pos.z<106.4) || (pos.z>=109.6 && pos.z<116.) ||
+     (pos.z>=140. && pos.z<145.6) || (pos.z>=147.6 && pos.z<152.4) ||
+     (pos.z>=154.4 && pos.z<160.))){
+    float nose=fract(pos.z*2.5);
+    crust-=.096*smoothstep(.81,.995,nose);
+    base*=1.-.085*smoothstep(.86,.995,nose);
+  }
+  float swept=1.-smoothstep(.80,1.13,edge);
+  float bank=1.-smoothstep(.04,.39,abs(edge-1.24));
+  float pack=smoothstep(.24,.94,load+.27*(drift-.5))*(1.-.72*weatherFx.y);
+  float depth=settledSnow(load,drift+.23*bank,up);
+  float lip=smoothstep(.95,1.21,edge)-smoothstep(1.21,1.42,edge);
+  float foot=1.-smoothstep(.03,.22,abs(edge-1.48));
+  crust+=(.075*lip-.105*foot)*smoothstep(.005,.12,snowDepth)-.095*swept;
+  crust+=snowRelief(drift,swept);
+  return cap*depth*mix(1.,.35*pack,swept);
 }
 // Use the upward face regardless of winding, camera or lake reflection.
 // The broad lee deposit stays anchored to the metal. Wind redistributes
@@ -1452,9 +1522,13 @@ void main(){
       base+=vec3(.13,.16,.19)*wet*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
     }
   }
-  base=mix(base*foliage,vec3(.88,.91,.93)+relief,cover)+.055*grit;
+  vec3 crust=vec3(.88,.91,.93)+relief;
+  bool garden=(cycle.w>0. || t==20.) && gardenSurface(t);
+  if(garden && (t!=20. || frostShutdown || basinIce>.01 || ordinal<106. || ordinal>304.))
+    cover=gardenCover(t,abs(n.y),grit,base,crust);
+  base=mix(base*foliage,crust,cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
-  if(interior.w==0. && (t==1. || t==38. || t==36. || road>0.))
+  if(interior.w==0. && (t==1. || t==38. || t==36. || road>0. || (garden && t==16. && round(pictureUV.y)!=-${gardenCap}.)))
     base=pressedSnow(base,pos.xz,cover);
   if(t==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(t,N,view,length(view),grit,direct);
@@ -2366,7 +2440,13 @@ void main(){
   bool hedge=type==34. || type==69. || type==3.;
   bool drive=type==5. || type==35. || type==14.;
   float roofLoad=0.;
-  if(interior.w==0. && roof) {
+  if((snow>0. || type==20.) && gardenSurface(type) &&
+     (type!=20. || frostShutdown || basinIce>.01 || ordinal<106. || ordinal>304.)){
+    vec3 crust;
+    float gardenLoad=gardenCover(type,abs(n.y),tex,base,crust);
+    base=mix(base,crust,gardenLoad);
+    if(type!=20. && round(pictureUV.y)!=-${gardenCap}.) base=pressedSnow(base,pos.xz,gardenLoad);
+  } else if(interior.w==0. && roof) {
     roofLoad=roofCover(pos,N,tex,type);
     base=mix(base,vec3(.873,.904,.932)+.048*tex,roofLoad);
   } else if(snow>0. && (turf || hedge || drive)) {
