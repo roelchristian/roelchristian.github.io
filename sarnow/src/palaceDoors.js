@@ -1,44 +1,8 @@
 import {palaceFloor} from './palaceThresholds.js';
 import {box,ring,quad,tri,TAU,surface,localMesh} from './mesh.js';
-import {groundPlan,openings} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
 import {storey} from './palaceStairs.js';
 import {doorHeight} from './palaceRooms.js';
 
-// Plate XXXI, in partition order. First letter is the room the leaf
-// opens into, second the jamb carrying the hinges. A single letter
-// denotes a pair. The three broad arches and stair passage stay open.
-const schedule=[
-  'N','-','-','S','W','-','EN','-','EN','S','S','N','S','EN',
-  // Divide the 1.46 m family archive opening so the open leaves clear the sorting press.
-  'NW','N','NW','ES','EN','E','ES','ES','WN','NW',
-  'SW','S','SW','SW','SW','SW','SW','EN',
-  'NW','NW','NW','NE','N','NW','WN','ES','EN','EN','WN','WN',
-  'WN','WN','WN','EN','EN','S','NE','N','SW','SW','EN','WN','SW',
-  'W','WN','NW','NW','WN','NW','NW','S','SE','SW','S','SW','NW',
-  'NW','NW','NW','NW','EN','ES','WN','SW'
-];
-// Plate XXXII, from the anteroom southwards. Leave the bell recess
-// open. The private flight has its hinges on the dressing-room side.
-const southSchedule=[
-  'S','S','WS','-','WN','EN','ES','S','S','SW','SE','SW','N',
-  'SW','SE','ES','EN','ES','WS','WS','NW','SW','EN','NW','SE',
-  'SE','SE','SE','S','SE','NW','NW','NW','SW','NW','SW','EN','NW'
-];
-// Plate XXXII. Keep the state stair open to its landing. Key the north
-// leaves by their actual opening, not partition order: altering the
-// private suite must not change the hinges in Władysław's apartment.
-const northSchedule={
-  '1.33,-11.35':'E','0,-48':'N','5.97,-48':'NE','1.33,-24.15':'EN',
-  '-1.25,-50.93':'W','-1.25,-26.5':'WN','-1.25,-22.52':'WN','-1.25,-15.53':'EN',
-  '-2.28,-54.04':'SE','0,-54.04':'S','-9.36,-58':'N','6.44,-54.04':'SE',
-  '11.65,-54.04':'SW','15.25,-54.04':'SE','24.48,-54.04':'SW',
-  '28.19,-54.04':'SE','31.71,-54.04':'SW',
-  '11.65,-56.18':'NE','16.31,-56.18':'NW','24.68,-56.18':'NW',
-  '-1.25,-55.1':'EN','-4.05,-56.06':'SE','-7.32,-56.59':'WN','-2.5,-58':'NW','0.1,-57.1':'EN',
-  '4.41,-49.08':'WN','11.65,-52.72':'SW','21.32,-59.05':'ES',
-  '26.47,-58.16':'EN','23.66,-59.42':'SW'
-};
 function fitDoors(gaps,codes,upper) {
   return gaps.flatMap(([e,s,axis,w,d],i)=>{
     // The added apartments specify their own swing with the partition.
@@ -52,16 +16,12 @@ function fitDoors(gaps,codes,upper) {
       hinges:paired?[-1,1]:['ES'.includes(code[1])?1:-1]}];
   });
 }
-export const doors=fitDoors(openings,schedule,false);
-export const southDoors=fitDoors(firstPlan.openings.filter(([,s])=>s>=10),southSchedule,true);
-
-// The south pair belongs to the Countess’s drawing room above.
-// The former north doors are now blind panels on the saloon wall.
-export const saloonDoors=fitDoors(firstPlan.openings.filter(([e,s])=>
-  s===0 && e===-1.25),['W'],true);
-const northGaps=firstPlan.openings.filter(([,s])=>s< -10);
-export const northDoors=fitDoors(northGaps,northGaps.map(([e,s])=>northSchedule[e+','+s]??'-'),true);
-export const upperDoors=[...southDoors,...saloonDoors,...northDoors];
+import {levels} from './schemePlan.js';
+export const doors=fitDoors(levels[0].openings,[],false);
+export const upperDoors=fitDoors(levels[1].openings,[],true);
+export const southDoors=upperDoors.filter(d=>d.s>=17);
+export const northDoors=upperDoors.filter(d=>d.s<=-17);
+export const saloonDoors=upperDoors.filter(d=>Math.abs(d.s)<17);
 
 // One metre reference leaf. Keep the profile, handle height and hinge
 // centres identical in the two meshes used on either side of the room.
@@ -168,7 +128,7 @@ const allDoors=[...doors,...upperDoors];
 // A short approach may still be on the other side of a partition in
 // the private rooms. Test the segment to the opening in plan coordinates.
 function clearApproach(door,de,ds) {
-  const plan=door.upper?firstPlan:groundPlan;
+  const plan=levels[Number(door.upper)];
   for(const [l,n,r,f] of plan.walls) {
     const a=(l-door.e)/(de||1e-9),b=(r-door.e)/(de||1e-9);
     const c=(n-door.s)/(ds||1e-9),d=(f-door.s)/(ds||1e-9);
@@ -241,12 +201,10 @@ export function palaceDoors(upload,draw) {
   });
   function drawDoors(x,z,still,rise=0,visible,inside=true) {
     const angles=motion(x,z,rise,still,inside);
-    // The book gallery is the only room with door leaves on both levels.
-    const library=x< -9 && x> -22 && z> -11;
     for(const [door,model,bounds] of leaves) {
       if(visible && !visible(bounds)) continue;
-      if(door.upper && rise===0 && !(library && door.s===-15.53)) continue;
-      if(!door.upper && rise===storey && !(library && door.e<0 && door.s>=-20.8 && door.s<=-10)) continue;
+      if(door.upper && rise===0) continue;
+      if(!door.upper && rise>=storey) continue;
       matrix[13]=bounds.b;
       const {e,s,east,w,offset,span,swing,hinges}=door;
       const angle=still?rightAngle:angles.get(door)||0;

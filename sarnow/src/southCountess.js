@@ -31,7 +31,7 @@ for(const [e,s,c] of [[-11,11.3,silk],[-8,14.7,silk],[-8,18.9,eau],
 }
 
 // Cut flowers in a porcelain vase with a cobalt band.
-function peonies({R,p,use}) {
+export function peonies({R,p,use}) {
   use(0);
   R(0,0,.79,.073,.16,.122,cream);
   R(0,0,.95,.123,.034,.115,0x324a78);
@@ -216,7 +216,7 @@ detail(-8.525,36.215,'N',({B,p,use})=>{
 
 // 12. An oval copper slipper bath. Higher at the head, with a rolled
 // lip and a pale enamelled lining. Two continuous shells share the rim.
-function bath({p,R,use},w,d) {
+export function bath({p,R,use},w,d) {
   use(0);
   for(const x of sides) for(const z of sides)
     R(.29*x,.61*z,0,.064,.184,.038,brass,7);

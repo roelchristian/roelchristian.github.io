@@ -29,22 +29,21 @@ import {northPaths,northStair} from './northWalk.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from './hillPlan.js';
-import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
+import {groundFurniture,firstFurniture} from './palacePlan.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {doors,upperDoors} from './palaceDoors.js';
 import {palaceLevel,thresholds} from './palaceAccess.js';
-import {openingAt,galleryOpening,court,courtOval,gardenAxis} from './palaceThresholds.js';
+import {openingAt,court,courtOval,gardenAxis} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
-import {inWell,galleryStep,clearLibraryFoot} from './libraryGallery.js';
 
 const point=p=>[p.x,p.z],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
+import {levels,mainWell,sideWells} from './schemePlan.js';
+const flats=[cellarPlan,...levels];
 const sheets=new Map();
 // Survey metres, with one metre of guard cells around the enlarged wings.
 // Build a floor only on the first route request, never when opening the map.
-const step=.125,halfWidth=arcadeEnd+1,east=50,west=-(summerTower.z+11+4),offset=11+east;
+const step=.125,halfWidth=arcadeEnd+1,east=68,west=-(summerTower.z+11+4),offset=11+east;
 const W=2*halfWidth/step,H=(east-west)/step;
 const pixel=(x,z)=>Math.round((x+halfWidth)/step)+W*Math.round((z+offset)/step);
 const world=i=>[(i%W)*step-halfWidth,Math.floor(i/W)*step-offset];
@@ -67,10 +66,20 @@ function floorSheet(level) {
       }
     }
   }
+  if(level>=0) {
+    mask.fill(1);
+    const fill=(l,t,r,b)=>{
+      const from=Math.ceil((halfWidth+l)/step),to=Math.floor((halfWidth+r)/step)+1;
+      for(let i=Math.ceil((offset-b)/step);i<=Math.floor((offset-t)/step);i++)mask.fill(0,i*W+from,i*W+to);
+    };
+    for(const room of plan.rooms)fill(...room);
+    if(level<2)for(const [a,b,c,d] of e2Plan(level===1).floors)fill(b,a+11,d,c+11);
+    for(const rect of plan.rails)block(...rect);
+  }
   for(const r of plan.walls) block(...r.slice(0,4));
   for(const r of plan.furniture??(level===1?firstFurniture:groundFurniture)) block(...r.slice(0,4));
   for(const [a,b] of plan.columns) block(a,b,a,b,.70);
-  for(const r of (level===0||level===1?stairWells:stairWells.slice(1,3))) block(...r,.231);
+  for(const r of (level<0?stairWells.slice(1,3):level===2?sideWells:[mainWell,...sideWells])) block(...r,.231);
   for(const door of level===0?doors:level===1?upperDoors:[]) {
     const {e,s,east,w,offset,span,swing}=door;
     const a=offset,b=a+swing*(span-.04),lo=Math.min(a,b),hi=Math.max(a,b);
@@ -89,31 +98,18 @@ function floorSheet(level) {
     const z=i*step-offset,e=-11-z;
     for(let j=0;j<W;j++) {
       const x=j*step-halfWidth,s=Math.abs(x);
-      if(level===0 && z>=court.z && z< -22.5 && s<.95) {
+      if(level===0 && z>=court.z && z< -42.5 && s<.95) {
         mask[i*W+j]=0;
         continue;
       }
-      if(upper && z>=-.09 && s>=47.5) {
+      if(upper && z>=1.99 && s>=47.5) {
         const deck=upperLoggia(x,z);
         if(deck!==undefined) {
           mask[i*W+j]=deck?0:1;
           continue;
         }
       }
-      if(wings && galleryOpening(s,e,upper)) {
-        mask[i*W+j]=0;
-        continue;
-      }
-      if(s>=62) {
-        if(!wings || s<62.24 || !wings.floors.some(([l,t,r,b])=>x>=t && x<=b && e>=l && e<=r)) {
-          // The main wall lies inside the first quarter metre of the link.
-          mask[i*W+j]=wings && s<62.24 && galleryOpening(62,e,upper)?0:1;
-        }
-        continue;
-      }
-      if(s>62 || (s<=13?e< -12 || e>13:s<48?e< -9 || e>10:e< -12 || e>(plan.eastLimit??49)) ||
-        (s<21 && s>10 && x<0 && e<0 && (level===0?!clearLibraryFoot(x,z):
-          level===1 && inWell(e,x) && !galleryStep(x,z,storey)))) mask[i*W+j]=1;
+      if(level<0 && (s>62 || (s<=13?e< -12 || e>13:s<48?e< -9 || e>10:e< -12 || e>(plan.eastLimit??49))))mask[i*W+j]=1;
     }
   }
   // Keep at most the adjacent pair during a stair transfer (under
@@ -187,7 +183,7 @@ function floorPath(mask,a,b) {
 
 function staircase(index,up) {
   const [,,east,south]=stairWells[index],run=runs[index]+.51;
-  const xy=(u,v)=>index?[v,u-11-east]:[south-u,-11-v];
+  const xy=(u,v)=>index?[v,u-11-east]:[5.35-v,u-26.85];
   const mid=([a,b])=>(a+b)/2;
   const lower=mid(flights[index][0]),upper=mid(flights[index][1]);
   const line=[xy(-.56,lower),xy(run,lower),xy(run,upper),xy(-.56,upper)];
@@ -210,7 +206,8 @@ function indoors(a,b,level,goal) {
     const up=goal>level,choices=[1,2],transfer=level===0 && up || level===1 && !up;
     if(transfer) choices.push(0);
     const stairs=choices.map(i=>staircase(i,up));
-    if(transfer && (Math.abs(a[0])>=62 || Math.abs(b[0])>=62)) for(const side of [-1,1]) {
+    if(level>=0&&goal>=0)for(const i of [1,2])stairs.push(staircase(i,up).map(([x,z])=>[x+Math.sign(x)*4.4,z-9.5]));
+    if(transfer && (Math.abs(a[0])>=66 || Math.abs(b[0])>=66)) for(const side of [-1,1]) {
       const x=side*(flight.inner+flight.outer)/2;
       const line=[[x,-11-flight.foot-.52],[x,-11-flight.head+.52]];
       stairs.push(up?line:line.reverse());
@@ -228,29 +225,9 @@ function indoors(a,b,level,goal) {
     return {points:path,via:'exit'};
   }
   if(goal===0 && (b===front || b===terrace)) {
-    const path=floorPath(mask,a,[0,b===front?-22.5:-.5]);
+    const path=floorPath(mask,a,[0,b===front?-41.5:1]);
     if(path.length) path.push(b);
     return {points:path,via:'exit'};
-  }
-  // The shortest raster path cuts through the guest dressing room or
-  // the family dining room. Bring visitors to the long public passage
-  // by the cross lobby and the connecting door of the dessert room.
-  if(level===1) {
-    const approach=([x,z])=>x<=-62 && z<2 || x<=-galleryEnd ?
-      [[-55,-11],[-47,-11]]:x>=62 && z<2 || x>=galleryEnd ?
-      [[55,-14.51],[44,-11]]:[];
-    const near=approach(a),far=approach(b);
-    if((near.length && (Math.abs(b[0])<=40 || far.length && a[0]*b[0]<0)) ||
-       (far.length && Math.abs(a[0])<=40)) {
-      const centre=Math.min(Math.abs(a[0]),Math.abs(b[0]))<10 || a[0]*b[0]<0;
-      const via=[a,...near,...(centre?[[0,-11]]:[]),...far.reverse(),b],points=[];
-      for(let i=1;i<via.length;i++) {
-        const part=floorPath(mask,via[i-1],via[i]);
-        if(!part.length) return {points:[]};
-        points.push(...part.slice(i===1?0:1));
-      }
-      return {points};
-    }
   }
   return {points:floorPath(mask,a,b)};
 }

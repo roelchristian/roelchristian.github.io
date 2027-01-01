@@ -33,9 +33,9 @@ export const portals=[...outerDoors,[pavilionEast,serviceAxis,'E',1.8],
   const [dx,dz,angle]=normals[side], court=s===0 && side==='E', terrace=s===0 && side==='W',garden=side==='W' && !terrace;
   const iz=-11-e, z=court?-44.5:terrace?2.5:e===49?-77:iz;
   const x=Math.abs(s)===62?Math.sign(s)*outerGalleryStart:s;
-  return {palace:true,court,terrace,garden,x,z,ix:s,iz,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
+  return {palace:true,court,terrace,garden,x,z,ix:x,iz:z,angle,width,dx,dz,wing:Math.abs(s)===62 && e===2.79,
     // Include the lining, skirting and the visitor's clearance inside.
-    depth:Math.abs((x-s)*dx+(z-iz)*dz)+(court?1.6:1.09)};
+    depth:court?1.6:1.09};
 });
 
 // The entrance sweep is measured to the centre of the wheel tracks.

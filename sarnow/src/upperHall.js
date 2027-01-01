@@ -3,7 +3,7 @@
 import {northKit} from './northKit.js';
 import {lustre} from './greatSaloon.js';
 import {clock} from './halls.js';
-import {quad,tri,TAU} from './mesh.js';
+import {quad,tri} from './mesh.js';
 
 const {place,detail,build,furniture}=northKit(true);
 export {build as buildUpperHall,furniture as upperHallFurniture};
@@ -93,13 +93,13 @@ function stand({R,B,use},w,d,album) {
 for(const i of pair) {
   const face=i>0?'N':'S';
   place(1.89,3.02*i,'E',1.78,.64,consoleTable);
-  place(8.62,5.25*i,face,2.34,.84,'sofa',velvet);
-  detail(8.62,5.76*i,face,2.48,1.62,'picture',i>0?0x526b56:'palace');
-  place(8.62,3.87*i,face,.78,.78,stand,i>0);
+  place(8.62,12.25*i,face,2.34,.84,'sofa',velvet);
+  detail(8.62,12.76*i,face,2.48,1.62,'picture',i>0?0x526b56:'palace');
+  place(8.62,10.87*i,face,.78,.78,stand,i>0);
   place(11.58,2.02*i,'W',.77,.77,'armchair',velvet);
 }
 place(2.22,-5.18,'S',1.03,.94,'stove',0xb7c9b9);
 place(2.24,5.34,'N',1.23,.61,clock);
-for(const s of [-4,0,4]) detail(12.29,s,'W',s?1.59:1.85,0,'drapes',0x6e827d);
+for(const s of [-3.714,0,3.714]) detail(14.74,s,'W',s?1.59:1.85,0,'drapes',0x6e827d);
 detail(6.9,0,'S',4.25,7.7,'rug',0x65524b,true);
 detail(6.9,0,'S',0,0,lustre);

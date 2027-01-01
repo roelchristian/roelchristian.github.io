@@ -1,3 +1,4 @@
+import {sideWells,mainWell} from './schemePlan.js';
 import {extensionFinishes} from './stateApartments.js';
 import {sash} from './palaceSash.js';
 import {wallSilk} from './jozefLight.js';
@@ -100,9 +101,10 @@ export const doorHeight=(w,upper=false)=>(w>=2.4?3.68:w>=1.64?3.24:w>=1.2?2.85:2
 
 export function buildPalaceRooms(plan=groundPlan) {
   const {walls,openings,columns,upper}=plan;
-  const rooms=upper?firstFinishes:groundFinishes;
-  const height=upper?5.6:4.95;
-  const point=(e,s,h)=>[s,palaceFloor+(upper?storey:0)+h,-11-e];
+  const rooms=plan.finishes??(upper?firstFinishes:groundFinishes);
+  const attic=plan.level===2,height=attic?2.86:upper?5.6:4.95;
+  const headroom=w=>attic?2.35:doorHeight(w,upper);
+  const point=(e,s,h)=>[s,palaceFloor+(attic?11.4:upper?storey:0)+h,-11-e];
   const roomAt=(e,s)=>rooms.find(rect=>contains(rect,e,s));
 
   function slab([l,t,r,b],y,colour) {
@@ -115,7 +117,8 @@ export function buildPalaceRooms(plan=groundPlan) {
   function pierced([l,t,r,b],y,colour) {
     // Only B and C continue below the ground floor and into the roof.
     const all=upper?y===0:y===height;
-    const cut=wells.find(([a,c,d,f],i)=>(all || i===1 || i===2) && a<r && c<b && d>l && f>t);
+    const holes=plan.finishes ? (attic?(y===0?sideWells:[]):all?[mainWell,...sideWells]:upper?[...sideWells,[-11,-45.8,-2.5,-23]]:sideWells.filter((_,i)=>i%2===0)) : wells;
+    const cut=holes.find(([a,c,d,f],i)=>(plan.finishes || all || i===1 || i===2) && a<r && c<b && d>l && f>t);
     if(!cut) return slab([l,t,r,b],y,colour);
     const [a,c,d,f]=cut;
     if(t<c) pierced([l,t,r,c],y,colour);
@@ -130,7 +133,7 @@ export function buildPalaceRooms(plan=groundPlan) {
     const axis=Number(side==='W'||side==='E'), sign='WN'.includes(side)?1:-1;
     const u=axis?s:e, edge=(axis?e:s)+sign*plan.thickness;
     const door=plan.outerDoors.some(([x,y])=>x===e && y===s);
-    const {sill,head:high,loggia}=door?{sill:0,head:s===0?4.32:3.44}:sash([e,s,side,w],upper);
+    const {sill,head:high,loggia}=door?{sill:0,head:s===0?4.32:3.44}:attic?{sill:1.04,head:2.39}:sash([e,s,side,w],upper);
     return {axis,edge,l:u-w/2,r:u+w/2,low:loggia?0:sill,high};
   });
   cuts.sort((a,b)=>a.l-b.l);
@@ -138,7 +141,7 @@ export function buildPalaceRooms(plan=groundPlan) {
     const blocks=walls.map(rect=>[...rect,0]);
     for(const [e,s,axis,w,d] of openings) {
       const a=(axis==='E'?w:d)/2,b=(axis==='E'?d:w)/2;
-      blocks.push([e-a,s-b,e+a,s+b,doorHeight(w,upper)]);
+      blocks.push([e-a,s-b,e+a,s+b,headroom(w)]);
     }
     for(const wall of blocks) for(const axis of [0,1]) for(const sign of [-1,1]) {
       const other=1-axis, from=wall[axis], to=wall[axis+2];
@@ -186,7 +189,7 @@ export function buildPalaceRooms(plan=groundPlan) {
         use(0);
         // A single tall wall at the state stair. The ordinary cornice
         // and skirting would project across the returning flights.
-        const well=axis===1 && mid< -13 && mid> -20.8 &&
+        const well=!plan.finishes && axis===1 && mid< -13 && mid> -20.8 &&
           ((edge>9 && edge<9.4 && sign<0) || (edge>1.45 && edge<1.6 && sign>0));
         if(well && upper) {
           strip(0,0,1.14,0,paint);
@@ -241,7 +244,7 @@ export function buildPalaceRooms(plan=groundPlan) {
 
   // Cases are built separately from the leaves, with lined reveals the full thickness of the wall.
   function doorway(e,s,axis,w,d) {
-    const h=doorHeight(w,upper), wide=w>=1.64, r=w/2, band=wide?.165:.108;
+    const h=headroom(w), wide=w>=1.64, r=w/2, band=wide?.165:.108;
     const oak=w<1.64 && (s< -10 || s>27), paint=oak?0x8f6647:ivory;
     const shade=oak?0x583d2e:shadow;
     const block=(u,y,t,width,rise,depth,col)=>{
@@ -300,7 +303,7 @@ export function buildPalaceRooms(plan=groundPlan) {
     use(0);
     pierced(room,height,0xfff5df);
   }
-  if(!upper) {
+  if(!upper&&!plan.finishes) {
     // Line the slab edge all round the double-height opening.
     const [l,t,r,b]=libraryWell;
     use(61);

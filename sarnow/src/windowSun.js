@@ -3,6 +3,7 @@ import {sash,projection,innerSetback} from './palaceSash.js';
 // A ray tests planes, never a loop over all the windows in the palace.
 const num=x=>x.toFixed(4);
 function nearest(row) {
+  if(!row.length)return 'vec4(0.,-1.,0.,0.)';
   if(row.length===1) return 'vec4('+row[0].map(num).join(',')+')';
   const i=row.length>>1, split=(row[i-1][0]+row[i][0])/2;
   return '(u<'+num(split)+'?'+nearest(row.slice(0,i))+':'+nearest(row.slice(i))+')';

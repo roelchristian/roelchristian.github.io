@@ -52,7 +52,7 @@ import {warning,warningDistance} from './valleyPlan.js';
 import {walkStair} from './belvedere.js';
 import {previousFinds,readVisit,rememberVisit,position,resumePosition,resumeClock} from './tourState.js';
 import {atticRise} from './backStairPlan.js';
-import {secondFloorViews} from './mapRooms.js';
+import {residenceViews,secondFloorViews} from './mapRooms.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
 import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
@@ -704,11 +704,6 @@ function step(dt,still) {
 
 // Survey metres east and south, then the direction of the view.
 // Use the same surveyed landing as the indoor directory for deep links.
-const addedViews=Object.fromEntries([false,true].flatMap(upper=>
-  extensionLabels(upper).map(([e,s,,title])=>[
-    title.toLowerCase().replaceAll('’','').replaceAll(' ','-'),
-    [e,s,e>0?Math.PI:0,-.12,upper]
-  ])));
 const palaceViews={
   'chapel-interior':[-44,95,0,-.06,false],
   'sacristy':[-33,95,Math.PI,-.1,false],
@@ -718,50 +713,10 @@ const palaceViews={
     .map(([e,x,,name])=>['pavilion-'+name.toLowerCase().replaceAll('’','').replaceAll(' ','-'),[e,x,Math.PI,-.12,upper]]))),
   'north-loggia':[-53,-101,Math.PI,-.19,true],
   'south-loggia':[-53,101,Math.PI,-.19,true],
-  ...addedViews,
-  'picture-gallery':[-5.37,-29.5,-1.47,.025,true],
-  'muniment-gallery':[-5.37,-29.5,-1.47,-.05],
-  'music-room':[-3.38,38.64,-1.78,-.08,true],
-  'billiard-room':[-3.1,29.2,2.02,-.15],
-  'saloon-lake':[-10.94,0,Math.PI,-.06,true],
-  'main-passage':[.04,1.92,1.55,.064,true],
-  'state-arms':armsView,
-  'state-landing':[5.595,-12.25,-Math.PI/2,-.18,true],
-  'tapestry':[7.62,7.3,1.53,.155,true],
-  'anteroom':[2.06,7.84,.015,-.04,true],
-  'retiring-room':[10.05,7.31,-.47,-.39,true],
-  'upper-hall':[5.55,-5.04,1.22,.075,true],
-  ...northViews,
   ...cellarViews,
   ...secondFloorViews,
-  'dormer':[-7.74,21.14,Math.PI,-.091,atticRise],
-  'south-service':[3.54,52.66,-1.8,-.24],
-  'south-wing':[2.67,15.24,-.54,-.14],
-  'count-study':[-7.07,50.54,-2.61,-.24],
-  'count-bedroom':[-8.14,55.3,-1.98,-.24],
-  'count-dressing':[-5.47,55.51,1.21,-.25],
-  'count-cabinet':[-5.15,51.8,-1.31,-.18],
-  'count-toilette':[-9.38,55.76,.57,-.25],
-  'countess-dressing':[-3.44,56.25,-.83,-.32,true],
-  'countess-boudoir':[-9.05,51.12,-1.96,-.28,true],
-  'countess-clock':[-3.12,11.87,-.16,-.27,true],
-  'wladyslaw-glasses':[18.04,-58.39,1.49,-.48,true],
-  'wladyslaw-bedroom':[29.82,-57.93,-1.71,-.19,true],
-  'jozef-dispatch':[-5.02,-60.12,1.75,-.4,true],
-  'great-dining-room':[7.98,10.94,2.07,-.095,true],
-  'countess':[-6.27,10.88,.89,-.095,true],
-  'morning-room':[-6.54,19.93,-.36,-.24,true],
-  'countess-bedroom':[-6.35,26.74,-.88,-.09,true],
-  'former-room':[25.12,53.13,-1.19,-.11,true],
-  'schoolroom':[32.43,59.16,-2.97,-.12,true],
-  'great-saloon':[-6.2,-8.44,1.62,.087,true],
-  'entrance-hall':[9.75,0,Math.PI,.053],
-  'cloakroom':[2.29,7.83,.09,-.08],
-  'garden-hall':[-2.96,0,2.3,.042],
-  'blue-room':[-6.3,10.69,1.019,-.14],
-  'small-dining-room':[-6.11,18.72,1.226,-.13],
-  'waiting-room':[7.71,21.92,1.93,-.12],
-  'table-linen':[12.4,53.31,-.91,-.08]
+  ...Object.fromEntries(Object.entries(northViews).filter(([key])=>/^(library-|map-|musicalia)/.test(key)).map(([key,[e,x,yaw,pitch]])=>[key,[e,x-(key.startsWith('map-')?38.12:17),yaw,pitch,storey]])),
+  ...residenceViews
 };
 
 const diagnosticKey='sarnow-last-graphics-error';
@@ -924,12 +879,9 @@ async function openTour(recovery,webgl,progress,recover) {
     passDoor(thresholds.find(site=>site.court));
     if(Object.hasOwn(palaceViews,entry)) {
       const [e,x,yaw,pitch,floor=0]=palaceViews[entry];
-      const palaceRise=floor===true?storey:floor;
+      const palaceRise=floor===true?storey:Number(floor);
       Object.assign(camera,{x,z:-11-e,yaw,pitch,palaceRise,y:palaceFloor+palaceRise+eyeHeight(false)});
     }
-    if(entry==='library') Object.assign(camera,{x:-11.44,z:-5.01,yaw:-1.19,pitch:.44});
-    if(entry==='map-room') Object.assign(camera,{x:-21.96,z:-5.26,yaw:-.97,pitch:-.14});
-    if(entry==='state-stair') Object.assign(camera,{x:-10.82,z:-16.595,yaw:-Math.PI/2,pitch:.27});
     if(entry==='first-floor') Object.assign(camera,{palaceRise:storey,y:palaceFloor+storey+eyeHeight(false)});
   }
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
@@ -1239,9 +1191,9 @@ async function openTour(recovery,webgl,progress,recover) {
   const angelus=createAngelus(camera),events=estateEvents(clock,angelus);
   const thunder=createThunder(walkSeed);
   function pose(label){
-    const indoor={'State staircase':[-10.82,-16.595,-Math.PI/2,.27,0],
-      Library:[-11.44,-5.01,-1.19,.44,0]};
-    const [e,z,heading,angle]=northViews['jozef-bedroom'];
+    const indoor={'State staircase':[0,-29.1,Math.PI,.27,0],
+      Library:[-24.38,-4.9,-1.46,.03,storey]};
+    const [e,z,heading,angle]=residenceViews['jozef-bedroom'];
     indoor['Józef']=[z,-11-e,heading,angle,storey];
     const room=indoor[label],mounted=label==='Forest ride';
     const [x,b,yaw,pitch,rise]=room||[];

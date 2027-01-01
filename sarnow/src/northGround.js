@@ -100,7 +100,7 @@ function stack(e,s,face,w,d,seed,rows=6) {
     build(max){fine=max;room.build();}});
 }
 
-function recordCase({B,p},w,d,seed,rows=6) {
+export function recordCase({B,p},w,d,seed,rows=6) {
   const f=d/2, bays=Math.round(w/.95), pitch=(w-.08)/bays;
   use(133);
   const cap=.177+rows*.39;
@@ -200,7 +200,7 @@ for(const [i,e] of [-10.46,-7.78,-5.16].entries())
 
 // A low double press beside the map-room axis. Both halves share a
 // single working top and a single footprint on the plan.
-function sortingTop({B,p,R},w,d) {
+export function sortingTop({B,p,R},w,d) {
   use(133);
   B(0,0,1.347,w-.026,d-.026,.032,dark);
   B(0,0,1.379,w,d,.048,oak);

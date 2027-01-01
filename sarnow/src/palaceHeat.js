@@ -2,6 +2,7 @@
 // Approximate occupied-house temperatures in °C, not historical measurements.
 // The ordinary day assumes the guest suite is shut and the saloons are
 // warmed in the afternoon. A deep masonry stove cools slowly overnight.
+import {roomAt} from './schemePlan.js';
 import {palaceRoom} from './indoorMap.js';
 import {palaceLevel} from './palaceAccess.js';
 
@@ -34,18 +35,13 @@ export function palaceTemperature(camera,outdoor,minutes=720) {
   if(floor<0) return 9+.17*(outdoor-9);
   const room=gallery?'8':palaceRoom(x,z,palaceRise).split(' ',1)[0];
   if(room==='T1' || room==='T2') return outdoor;
-  let day=(floor?first:ground)[room]??9;
-  if(floor===2) {
-    const n=parseInt(room,10);
-    if(!(n>=21 && n<=38)) return outdoor+.18*(16-outdoor);
-    // Stoves in family rooms are kept alight. Close the guest apartments
-    // between visits and admit a little warmth through the dressing doors.
-    day=n<=26?(room.endsWith('a')?9:11):n===33||n===34?18:n===31||n===32?16:14;
-  }
+  const space=roomAt(x,z,floor),kind=space?.[4];
+  if(floor===2&&kind!=='F')return outdoor+.18*(16-outdoor);
+  const day=kind?({F:18,J:17,W:13,T:10,P:10,B:15,G:11,S:16})[kind]??9:(floor?first:ground)[room]??9;
   const fired=unit((day-10)/6);
   const hour=minutes/60;
   // Ordinary firing at first light, later firing for the state rooms.
-  const state=floor===1 && (room==='2'||room==='4'||room==='37'||room==='40');
+  const state=floor===1&&kind==='S';
   const dawn=state?9:5;
   const elapsed=(hour-dawn+24)%24;
   const cool=1-unit(elapsed/(state?7:5))+unit((elapsed-(state?12:15))/(state?12:9));

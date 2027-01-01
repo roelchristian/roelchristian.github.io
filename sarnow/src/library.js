@@ -879,7 +879,7 @@ function rug(e,s,w,d) {
   }
   material(61);
 }
-export function buildLibrary() {
+export function buildLibrary(longRoom=false) {
   const random=randomStream(1895);
   rug(-4.21,-15.61,3.67,6.97);
   for(const item of cases) cabinet(item,random);
@@ -887,7 +887,7 @@ export function buildLibrary() {
   cabinet([-1.71,-18.21,3.79,4,'W','upper'],random);
   cabinet([-1.71,-14.2,1.12,1,'W','upper'],random);
   tables.forEach(table);
-  fittings();
+  if(longRoom) { ladder(); tiledStove(); writingSet(); portfolios(); chandelier(); pendant(-3.52,-24.62,2.84); } else fittings();
   chairs.forEach(chair);
   const {p}=frame(...stand);
   material(61);

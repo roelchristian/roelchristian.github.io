@@ -1,21 +1,12 @@
-import {count} from './southCount.js';
-import {countess} from './southCountess.js';
-import {familyPresses} from './northFamily.js';
-import {jozef} from './northJozef.js';
-import {fittings as loftFittings} from './atticPlan.js';
-import {atticRise} from './backStairPlan.js';
-import {faience} from './blueSalon.js';
-import {office,study} from './countFine.js';
+import {levels} from './schemePlan.js';
 // Fit small hardware to the same survey and hinges as the base joinery.
 // Locations remain in world metres until the palace shader applies its lift.
 import {quad,tri,ring,surface,TAU,localMesh} from './mesh.js';
-import {sash,projection,innerSetback} from './palaceSash.js';
+import {sash} from './palaceSash.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {firstPlan} from './palaceFirst.js';
-import {groundPlan} from './palacePlan.js';
 import {indoorRanges} from './indoorMesh.js';
-import {archivePress,archiveSites} from './northGround.js';
+import {archivePress} from './northGround.js';
 import {readingTables} from './library.js';
 
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]}, signs=[-1,1];
@@ -33,7 +24,7 @@ function screw(p,u,y,t,r,slope) {
 }
 function casement(site,upper,max) {
   const [e,s,side,w]=site, [a,b]=inward[side],{sill,jamb,rows,rise}=sash(site,upper);
-  const setback=innerSetback-projection(e,s,side)-.09;
+  const setback=-.045;
   const p=(u,y,t)=>[s+a*u+b*(setback+t),palaceFloor+(upper?storey:0)+y,-11-e+b*u-a*(setback+t)];
   const latch=sill+Math.min(1.04,(jamb-sill)*.47);
   surface(69,3);
@@ -75,7 +66,7 @@ function casement(site,upper,max) {
 }
 
 function table([e,s,w,d],max) {
-  const p=(x,z,y)=>[s+z,palaceFloor+y-(s> -20?.074:0),-11-e-x];
+  const p=(x,z,y)=>[s-(s< -20.8?38.12:17)+z,palaceFloor+storey+y-(s> -20?.074:0),-11-e-x];
   surface(69,3);
   for(const side of signs) {
     const x=side*(w/2-.145);
@@ -113,7 +104,7 @@ function table([e,s,w,d],max) {
 }
 
 function lustre(x,max) {
-  const z=-4.77;
+  const z=-5.37;
   surface(69,3);
   // Cut beads join the outer candle cups to the lower sprays of glass.
   for(const [n,r,h] of [[12,1.04,3.64],[8,.61,4.22]]) {
@@ -137,7 +128,7 @@ function lustre(x,max) {
 
 // Recessed brass label holders on the end panels of the double press.
 function pressHardware(max) {
-  const {e,s,w}=archivePress;
+  const {w}=archivePress,e=-3.90,s=-44.8;
   // Dovetails in the two sorting trays, with flush brass pulls.
   for(const x of [-.66,-.19]) for(const side of signs) {
     const point=(u,y,t)=>[s+side*(.254+t),palaceFloor+y,-11-e-x-u];
@@ -170,52 +161,22 @@ function pressHardware(max) {
 
 export function craftSites() {
   const list=[];
-  for(const {windows,upper} of [groundPlan,firstPlan]) for(const site of windows) {
-    const [e,s,side,w]=site,[a,b]=inward[side],offset=innerSetback-projection(e,s,side)+.08;
+  for(const {windows,upper} of levels.slice(0,2)) for(const site of windows) {
+    const [e,s,side,w]=site,[a,b]=inward[side],offset=.125;
     const {sill,jamb}=sash(site,upper),y=palaceFloor+(upper?storey:0);
     list.push({x:s+b*offset,y:y+(sill+jamb)/2,z:-11-e-a*offset,
       r:Math.hypot(w/2,(jamb-sill)/2)+.18,build:max=>casement(site,upper,max)});
   }
   for(const t of readingTables)
-    list.push({x:t[1],y:palaceFloor+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
+    list.push({x:t[1]-(t[1]< -20.8?38.12:17),y:palaceFloor+storey+.6,z:-11-t[0],r:2,build:max=>table(t,max)});
   for(const x of [-5.43,5.43])
-    list.push({x,y:palaceFloor+storey+3.7,z:-4.77,r:1.3,build:max=>lustre(x,max)});
-  list.push({x:archivePress.s,y:palaceFloor+1.034,z:-11-archivePress.e,r:1.08,build:pressHardware});
-  // Blue Room. Keep the nameboard screws, key blocks and wrest pins in
-  // one culled draw. The entire instrument remains in the base mesh.
-  list.push({x:15.30,y:palaceFloor+.83,z:-6.98,r:1.42,build(max){
-    const p=(u,y,t)=>[15.30-u,palaceFloor+y,-6.98-t];
-    surface(69,3);
-    for(const side of signs) {
-      for(const y of [.819,.857]) screw(p,.125*side,y,.951,.0036,y*side*9);
-      screw(p,.594*side,.74,1.115,.007,side*.84);
-      const x=.594*side;
-      for(const k of signs) {
-        const edge=(u,z)=>p(x+u*side,.778,1.026+z*k);
-        quad(edge(-.034,0),edge(0,.055),edge(.034,0),edge(0,.048),light);
-      }
-    }
-    if(max) {
-      // Raised collars on the staggered wrest pins, behind the music desk.
-      for(let i=0;i<78;i++) {
-        const n=i<9?1:i<27?2:3;
-        for(let k=0;k<n;k++) {
-          const x=(i-38.5)*.0153+(k-(n-1)/2)*.0042;
-          const t=.709+k*.023+(i%2)*.011;
-          const at=(u,v)=>p(x+u,.826,t+v);
-          quad(at(-.002,-.002),at(.002,-.002),at(.002,.002),at(-.002,.002),light);
-        }
-      }
-    }
-  }});
-  list.push({x:16.371,y:palaceFloor+2.094,z:-8.973,r:1.03,
-    build:max=>faience((u,t,h)=>[16.371+u,palaceFloor+h,-8.973+t],max)});
+    list.push({x,y:palaceFloor+storey+3.7,z:-5.37,r:1.3,build:max=>lustre(x,max)});
   return list;
 }
 
 // Dimensions and orientation come from the original joiner's placement.
 export function familyHardware() {
-  return [...count.presses,...countess.presses,...familyPresses,...jozef.presses].map(({p,w})=>{
+  return levels.slice(0,2).flatMap(p=>p.presses).map(({p,w})=>{
     const [x,y,z]=p(0,1.14,0);
     return {x,y,z,r:Math.hypot(w/2,1.11),reach:3.5,build(max) {
       surface(69,3);
@@ -282,44 +243,8 @@ function courtConsole(side,max) {
 
 export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
-  // Keep close metalwork and the mirror fittings out of distant room packs.
-  const floor=palaceFloor+atticRise;
-  for(const [kind,e,s,w,d,k] of loftFittings) {
-    const glass=kind==='toilet';
-    if(!glass&&kind!=='trunk'&&kind!=='chest') continue;
-    const p=(u,y,t)=>[s+t,floor+y,-11-e-u];
-    sites.push({x:s,y:floor+.74,z:-11-e,r:1,reach:3,build(max){
-      surface(0,3);
-      if(glass) {
-        const face=(x,y,t)=>p(x,y,t*k);
-        const at=(x,y)=>face(x,y,-.060);
-        quad(at(.39,1.074),at(.39,1.104),at(.503,1.17),at(.557,1.17),0xc4d1c7);
-        for(const i of signs) {
-          screw(face,.486+i*.121,1.018,-.074,.009,i*.53);
-          if(max) screw(face,.486+i*.121,.837,-.074,.006,i*.8);
-        }
-        for(const y of [.869,.882]) ring(...p(.136,y,-.071*k),.115,.005,.115,0x475875,16);
-      } else {
-        const t=d/2+.024;
-        for(const i of signs) {
-          screw(p,i*.038,.569,t,.009,.74*i);
-          screw(p,i*.038,.449,t,.009,.23*i);
-          if(max) for(const y of [.075,.496,.591]) screw(p,i*w*.34,y,t,.008,y*6);
-        }
-        const at=(x,y)=>p(x,y,t);
-        quad(at(-.009,.5),at(.009,.5),at(.005,.525),at(-.005,.525),0x31251c);
-        screw(p,0,.53,t,.012,1.55);
-      }
-      surface(0);
-    }});
-  }
   sites.push(...familyHardware());
-  for(const side of signs) sites.push({x:side*3.29,y:palaceFloor+2.21,z:-12.91,
-    r:1.68,reach:4,build:max=>courtConsole(side,max)});
-  sites.push(...archiveSites.map(site=>({...site,reach:5})));
-  // Separate batches for the court offices and the lake-side study and cabinet.
-  sites.push({x:15,y:palaceFloor+1.4,z:-16,r:6.2,build:office.build},
-    {x:49.2,y:palaceFloor+1.4,z:-3.4,r:3.7,build:study.build});
+  sites.push({x:-44.8,y:palaceFloor+1.034,z:-7.1,r:1.08,build:pressHardware});
   return (camera,visible)=>{
     if(!camera.detailed || !camera.inPalace) return;
     const max=!!camera.max;

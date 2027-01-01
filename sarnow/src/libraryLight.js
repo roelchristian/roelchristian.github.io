@@ -57,9 +57,9 @@ float planShade(vec2 q) {
 `;
 
 export const libraryLighting=`
-  if((!upper || pos.x> -20.8) && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77) {
-    bool maps=pos.x< -20.8;
-    vec3 p=vec3(pos.x,pos.y-22.,pos.z);
+  if(upper && !attic && ((pos.x< -27. && pos.x> -37.8) || (pos.x< -59. && pos.x> -66.)) && pos.z> -9.60 && pos.z< -2.77) {
+    bool maps=pos.x< -37.8;
+    vec3 p=vec3(pos.x+(maps?38.12:17.),pos.y-27.38,pos.z);
     vec3 V=normalize(view),ray=reflect(-V,N);
     float side=westBay(p.x,maps);
     vec3 window=vec3(side,p.y>5.1?8.26:2.66,side> -13.?.35:-2.65);

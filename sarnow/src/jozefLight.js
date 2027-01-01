@@ -2,20 +2,14 @@
 // ordinary colours, so the same geometry works in the software renderer.
 export const mirror=124,glaze=125,glass=126,linenWeave=127,quilted=128,wallSilk=129,carpetPile=130;
 
-// The private apartment occupies the north-west return, in the survey's
-// east/south coordinates. Keep the bedroom, cabinet and service lobby
-// exact rather than extending the old rectangular wash across other rooms.
+// Principal floor, southern lake pavilion.
 const privateRooms=[
-  [17,[-12,-42,.1,-38]],
-  [16,[-12,-38,-7.32,-34.04]],
-  [18,[-7.32,-38,-3.32,-34.04]],
-  [35,[-3.32,-38,.1,-36.18],[-3.32,-36.18,-1.25,-34.04]],
-  [15,[.1,-42,4.79,-36.18]],
-  [26,[-12,-34.04,-1.25,-28]]
+  [17,[-13,59,-5,66]], [18,[-5,62,.5,66]], [35,[-5,52,.5,56]],
+  [15,[-5,56,.5,59]], [26,[-13,52,-5,59]]
 ];
 const within=([l,t,r,b],e,s)=>e>=l && s>=t && e<r && s<b;
 export function privateRoomAt(e,s) {
-  return privateRooms.find(([, ...rects])=>rects.some(rect=>within(rect,e,s+20)))?.[0]??0;
+  return privateRooms.find(([, ...rects])=>rects.some(rect=>within(rect,e,s)))?.[0]??0;
 }
 const scalar=x=>Number.isInteger(x)?x+'.':String(x);
 const vec=(x,y)=>'vec2('+scalar(x)+','+scalar(y)+')';
@@ -36,15 +30,9 @@ vec2 nearerPrivate(vec2 p,vec2 a,vec2 b) {
   return dot(p-a,p-a)<dot(p-b,p-b)?a:b;
 }
 vec2 privateWindow(vec2 p,int chamber) {
-  if(chamber==16) return vec2(-11.29,-35.);
-  if(chamber==17) {
-    vec2 bay=vec2(-11.29,-39.52);
-    bay=nearerPrivate(p,bay,vec2(-9.56,-41.29));
-    bay=nearerPrivate(p,bay,vec2(-5.45,-41.29));
-    return nearerPrivate(p,bay,vec2(-1.32,-41.29));
-  }
-  if(chamber==26) return vec2(-11.29,-30.48);
-  return vec2(2.79,-41.29);
+  if(chamber==17) return nearerPrivate(p,vec2(-12.9,60.75),vec2(-12.9,64.25));
+  if(chamber==26) return nearerPrivate(p,vec2(-12.9,53.75),vec2(-12.9,57.25));
+  return vec2(-2.25,65.9);
 }
 float insetShade(vec2 p,vec2 halfSize,float blur) {
   return 1.-smoothstep(0.,blur,length(max(abs(p)-halfSize,vec2(0.))));
@@ -107,15 +95,15 @@ float tableShade(vec2 es,float h) {
 `;
 
 export const privateShading=`
-  if(upper && pos.x>= -62. && pos.x< -48. && pos.z>= -15.79 && pos.z< 1.) {
-    vec2 es=vec2(-11.-pos.z,pos.x+20.);
+  if(upper && !attic && pos.x>=52. && pos.x<66. && pos.z>= -11.5 && pos.z<2.) {
+    vec2 es=vec2(-11.-pos.z,pos.x);
     int chamber=privateRoom(es);
     if(chamber!=0) {
       vec3 at=vec3(es.y,h,pos.z), V=normalize(view), normal=normalize(N);
       bool bedroom=chamber==17, study=chamber==15,
         dressing=chamber==18, saloon=chamber==26, lobby=chamber==35;
-      vec2 lamp=bedroom?vec2(-.80,-38.85):chamber==16?vec2(-9.71,-34.56):
-        study?nearerPrivate(es,vec2(3.42,-40.53),vec2(3.87,-36.72)):vec2(-4.15,-28.84);
+      vec2 lamp=bedroom?vec2(-6.39,61.22):chamber==16?vec2(-9.71,-34.56):
+        study?nearerPrivate(es,vec2(-.18,57.5),vec2(-2.82,56.44)):vec2(-9.,54.05);
       vec3 L=vec3(lamp.y-es.y,1.29-h,es.x-lamp.x);
       float d2=dot(L,L);
       vec3 lampDir=L*inversesqrt(max(d2,.0001));

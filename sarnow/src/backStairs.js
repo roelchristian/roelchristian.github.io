@@ -5,7 +5,7 @@ import {atticRise,backWells,cellarRise,climbs} from './backStairPlan.js';
 const plaster=0xd6ceb9, iron=0x423d36, oak=0x895737, walnut=0x573824, brass=0xb88847;
 const stone=0xb8aa94, limestone=0xd7c9b3;
 
-function buildWell({side,east,length,run,lanes,inner,outer}) {
+function buildWell({side,east,length,run,lanes,inner,outer},short=false) {
   const centre=(inner+outer)/2, width=outer-inner;
   const p=(u,v,y)=>[side*v,palaceFloor+y,u-11-east];
   const block=(u,v,y,d,w,h,c)=>box(...p(u,v,y),w,h,d,c);
@@ -20,6 +20,7 @@ function buildWell({side,east,length,run,lanes,inner,outer}) {
 
   // A boarded store closes the bottom of the outer return. The actual
   // cellar route occupies this side one storey higher.
+  if(!short) {
   const [left,right]=lanes[1], middle=(left+right)/2;
   block(.08,(left+outer)/2,cellarRise,.16,outer-left,4,plaster);
   block(run/2,left+.04,cellarRise,run,.08,1.87,plaster);
@@ -35,8 +36,9 @@ function buildWell({side,east,length,run,lanes,inner,outer}) {
   }
   block(-.099,middle+.43,cellarRise+.92,.057,.107,.2,iron);
   block(-.145,middle+.385,cellarRise+1,.066,.188,.044,brass);
+  }
 
-  for(const [low,high,count,soffit] of climbs) {
+  for(const [low,high,count,soffit] of short?climbs.slice(1):climbs) {
     const timber=high===atticRise;
     const half=(high-low)/2, landing=low+half;
     const tread=timber?0xb28256:high===0?0xb7a48a:limestone;
@@ -108,8 +110,8 @@ function buildWell({side,east,length,run,lanes,inner,outer}) {
   }
 }
 
-export function buildBackStairs() {
+export function buildBackStairs(short=false) {
   surface(0,3);
-  backWells.forEach(buildWell);
+  backWells.forEach(w=>buildWell(w,short));
   surface(0);
 }

@@ -17,6 +17,12 @@ const draws=[];
 // x across, z forward, y above the parquet. Only standing pieces
 // contribute a footprint to the walking plan.
 function piece(e,s,face,draw,w=0,d=0) {
+  // Move the groups as complete pieces. Keep the original joinery and carving.
+  if(Math.abs(s)>9)s+=Math.sign(s)*7;
+  if(e< -8)e-=2.04;
+  else if(e> -2.5)e+=3.24;
+  else if(Math.abs(s)>16)e-=1;
+  else e+=.6;
   const [a,b]=({S:[1,0],N:[-1,0],E:[0,1],W:[0,-1]})[face];
   if(w) {
     const u=(a?w:d)/2,v=(a?d:w)/2;

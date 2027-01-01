@@ -1,5 +1,6 @@
+import {levels} from './schemePlan.js';
+import {relocate} from './schemeFixtures.js';
 import {buildE2Interior,buildE2Panes} from './e2Wings.js';
-import {buildApartments} from './stateApartments.js';
 import {loomGLSL} from './looms.js';
 import {upholsteryGLSL} from './upholstery.js';
 import {palaceTemperature} from './palaceHeat.js';
@@ -14,37 +15,31 @@ import {buildBackStairs} from './backStairs.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticPlan} from './atticPlan.js';
-import {buildAttic,atticFloorGLSL} from './attic.js';
+import {atticFloorGLSL} from './attic.js';
 import {buildCellars} from './cellars.js';
-import {buildGreatSaloon} from './greatSaloon.js';
-import {buildCentralRooms,centralLighting} from './centralRooms.js';
-import {buildMainPassage,passageLighting} from './mainPassage.js';
-import {buildUpperHall} from './upperHall.js';
+import {centralLighting} from './centralRooms.js';
+import {passageLighting} from './mainPassage.js';
 import {terraceDoor} from './terraceDoor.js';
-import {buildCourtSill} from './palacePorch.js';
-import {buildLibrary,libraryGLSL} from './library.js';
+import {libraryGLSL} from './library.js';
 import {box,quad,tri,surface} from './mesh.js';
-import {buildHalls} from './halls.js';
-import {buildSalons} from './salons.js';
-import {buildNorthWing,northLighting} from './northWing.js';
-import {buildSouthWing,southLighting} from './southWing.js';
+import {northLighting} from './northWing.js';
+import {southLighting} from './southWing.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
 import {buildPalaceRooms,palaceFloorGLSL} from './palaceRooms.js';
 import {storey,buildPalaceStairs} from './palaceStairs.js';
 
 // Inward normals in the coordinates of Plate XXXI.
 const inward={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]};
 function lining([e,s,side,w],door,plan,panes=false) {
-  const {upper,thickness}=plan, attic=plan===atticPlan;
+  const {upper,thickness}=plan, attic=plan.level===2;
   const [de,ds]=inward[side], half=w/2;
   const frame=0xf5e7cb, shade=0xb49f7d, oak=0x73422b;
-  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
+  const block=(u,y,t,b,h,d,c)=>box(s+de*u+ds*(thickness+t),palaceFloor+(attic?atticRise:upper?storey:0)+y,
     -11-e+ds*u-de*(thickness+t),de?b:d,h,de?d:b,c);
   const hall=s===0;
-  const light=attic||door?null:sash([e,s,side,w],upper);
-  const reveal=thickness+projection(e,s,side);
-  const offset=light?innerSetback-reveal-.09:0;
+  const light=attic?{rows:2,jamb:2.39}:door?null:sash([e,s,side,w],upper);
+  const reveal=plan.finishes?.18:thickness+projection(e,s,side);
+  const offset=plan.finishes?-.135:light?innerSetback-reveal-.09:0;
   const roomLight=palaceLight(s,-11-e,upper);
   const leaf=(u,y,t,b,h,d,c)=>block(u,y,offset+t,b,h,d,c);
   const sill=attic?1.04:door?0:light.sill;
@@ -93,7 +88,7 @@ function lining([e,s,side,w],door,plan,panes=false) {
   const transom=light?jamb:head-.63;
   // A timber box joins the two stops. Line the long reveal separately
   // so that the narrow dark rebate still reads from an oblique angle.
-  const P=(u,y,t)=>[s+de*u+ds*(thickness+t),palaceFloor+(upper?storey:0)+y,
+  const P=(u,y,t)=>[s+de*u+ds*(thickness+t),palaceFloor+(attic?atticRise:upper?storey:0)+y,
     -11-e+ds*u-de*(thickness+t)];
   const insert=light?.removable;
   if(light) {
@@ -205,11 +200,11 @@ function lining([e,s,side,w],door,plan,panes=false) {
 }
 
 function glazing(panes) {
-  for(const plan of [groundPlan,firstPlan]) {
+  for(const plan of levels) {
     for(const q of plan.windows) lining(q,false,plan,panes);
     for(const q of plan.outerDoors) lining(q,true,plan,panes);
   }
-  for(const q of atticPlan.windows) lining(q,false,atticPlan,panes);
+
   buildE2Panes(panes);
 }
 export const paneBounds=[];
@@ -219,26 +214,27 @@ export function buildPanes() {
   surface(0);
 }
 export function buildInterior() {
-  for(const plan of [groundPlan,firstPlan]) {
+  for(const plan of levels) {
     buildPalaceRooms(plan);
     for(const window of plan.windows) lining(window,false,plan);
     for(const door of plan.outerDoors) lining(door,true,plan);
   }
-  buildCourtSill();
-  buildPalaceStairs();
-  buildLibrary();
-  buildHalls();
-  buildGreatSaloon();
-  buildUpperHall();
-  buildCentralRooms();
-  buildMainPassage();
-  buildSalons();
-  buildSouthWing();
-  buildNorthWing();
-  buildApartments();
+  for(const plan of levels)plan.build();
+  relocate(([x,y,z])=>[z+16.35,y,-x-39.8],()=>buildPalaceStairs(true));
   buildBackStairs();
+  relocate(([x,y,z])=>[x+Math.sign(x)*4.4,y,z-9.5],()=>buildBackStairs(true));
   buildCellars();
-  buildAttic();
+  // Open book gallery. A solid oak curb and a low balustrade on three sides.
+  surface(61,3);
+  for(const [a,b,c,d] of levels[2].rails) {
+    const x=(b+d)/2,z=-11-(a+c)/2,y=palaceFloor+atticRise;
+    for(const h of [0,.92])box(x,y+h,z,d-b,.11,c-a,0x6e452a);
+    const count=Math.ceil(Math.max(c-a,d-b)/.21);
+    for(let i=0;i<=count;i++)box(d-b>.2?b+(d-b)*i/count:x,y,d-b>.2?z:-11-a-(c-a)*i/count,.055,.95,.055,0x80532e);
+  }
+  surface(0,3);
+  box(-34.4,palaceFloor+atticRise+2.86,-4.25,22.8,.1,8.5,0xf9efdf);
+  box(-34.4,palaceFloor+storey+5.6,.04,22.8,3.5,.18,0xe2d1ac);
   buildE2Interior();
   surface(0);
 }
@@ -279,7 +275,7 @@ export const washWidth=1024, washHeight=1792;
 export function floorLights() {
   const pixels=new Uint8Array(washWidth*washHeight*4);
   const row=512*4;
-  for(const [i,plan] of [groundPlan,firstPlan,cellarPlan,atticPlan].entries()) {
+  for(const [i,plan] of [levels[0],levels[1],cellarPlan,levels[2]].entries()) {
     const tile=lightMap(plan);
     for(let j=0;j<896;j++) pixels.set(tile.subarray(j*row,(j+1)*row),
       ((i%2*896+j)*2+(i>>1))*row);
@@ -306,7 +302,7 @@ float noise(vec2 p){return texture(grain,p/256.).r;}
 ${upholsteryGLSL}
 ${loomGLSL}
 ${privateLightGLSL}
-${palaceSun([groundPlan,firstPlan])}
+${palaceSun(levels.slice(0,2))}
 ${libraryFunctions}
 // Lamp positions, mirror elevations and floor finishes use survey heights.
 void shadePalace(vec3 pos, vec3 view) {
@@ -622,7 +618,7 @@ void shadePalace(vec3 pos, vec3 view) {
   vec3 light=irradiance.rgb;
   // The north wall of the state staircase spans both storeys. Keep
   // the edge shade at the real floor and soffit, off the shield.
-  bool landing=!attic && !cellar && pos.x< -19.68 && pos.x> -20.64 && pos.z< -12.54 && pos.z> -20.17;
+  bool landing=!attic && !cellar && pos.z> -20.12 && pos.z< -19.16 && pos.x<3.81 && pos.x> -3.82;
   if(landing) {
     float blend=smoothstep(4.25,6.5,pos.y-22.);
     vec2 q=(vec2(4.-pos.z,64.+pos.x)+vec2(-N.z,N.x)*.24)/vec2(146.285714,256.);
@@ -719,7 +715,7 @@ void shadePalace(vec3 pos, vec3 view) {
   ${libraryLighting}
   if(!upper && pos.x> -10. && pos.x<28.) {
     // Light pools under the lustres and the smaller cloakroom pendant.
-    float lamp=min(length(pos-vec3(0.,25.4,-17.97)),length(vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+4.77)));
+    float lamp=min(length(pos-vec3(0.,25.4,-17.97)),length(vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+5.37)));
     lamp=min(lamp,length(vec3(abs(pos.x)-2.264,pos.y-24.45,pos.z+22.87)));
     lamp=min(lamp,length(pos-vec3(7.99,25.5,-16.56)));
     lamp=min(lamp,length(pos-vec3(13.591,25.23,-6.243)));
@@ -745,7 +741,7 @@ void shadePalace(vec3 pos, vec3 view) {
   bool hall=abs(pos.x)<5.93 && pos.z< -12.33 && pos.z> -24.;
   if(upper && (hall || (abs(pos.x)<10. && pos.z> -9.75))) {
     // A single lustre in the hall, a pair over the saloon parquet stars.
-    vec3 ray=hall?pos-vec3(0.,31.16,-17.9):vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+4.77);
+    vec3 ray=hall?pos-vec3(0.,31.16,-17.9):vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+5.37);
     float pool=(.62-.38*dot(N,normalize(ray)))/(1.+.24*dot(ray,ray));
     lit+=base*vec3(1.,.78,.49)*(.22+1.52*dusk)*pool;
   }

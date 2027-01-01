@@ -22,7 +22,7 @@ function schedule(upper) {
     const north=sign<0;
     const rect=(l,t,r,b)=>[l,north?-b:t,r,north?-t:b];
     const wall=(...a)=>walls.push(rect(...a));
-    const label=(e,s,name)=>labels.push([e,s*sign,String(52+labels.length),name]);
+    const label=(e,s,name)=>labels.push([e,s*sign,String(78+labels.length),name]);
     function add(e,s,face,w,d,kind,colour) {
       const along=face==='N'||face==='S',a=along?w/2:d/2,b=along?d/2:w/2;
       const turned=north&&along?(face==='N'?'S':'N'):face;
@@ -155,6 +155,16 @@ function schedule(upper) {
       add(-38,110.9,'N',2.6,.83,'books');
       for(const x of [-39,-44])add(x,94.8,'E',0,0,'lamp');
     }
+    if(upper&&!north){
+      wall(-49.45,98.86,-43.9,99.14);
+      wall(-42.1,98.86,-36,99.14);
+      wall(-36.14,90.55,-35.86,99.14);
+      lintels.push(rect(-43.9,98.86,-42.1,99.14));
+      add(-39,91.24,'S',2.35,.75,'press');
+      add(-46,91.56,'S',2.72,.7,'books');
+      add(-46,96.4,'N',1.55,.85,'desk',fabric);
+      add(-46,95.3,'S',.6,.6,'chair',fabric);
+    }
     label(2.79,p-2,'Pavilion stair hall');
     label(-.36*d,p,upper?(north?'Collector’s anteroom':'China anteroom'):(north?'Music anteroom':'Summer anteroom'));
     label(-1.26*d,p,upper?(north?'Connoisseur’s cabinet':'Porcelain cabinet'):(north?'Garden music room':'Summer drawing room'));
@@ -219,7 +229,17 @@ function schedule(upper) {
     for(const s of [p+4.1,p+7.3])add(lake-1.72,s,'W',.78,.82,'chair',north?0x425551:0xb68459);
     add(lake-1.72,p+5.7,'E',.91,.8,'tea');
   }
-  if(!upper)labels.push([-44,95,'62','House chapel'],[-33,95,'63','Sacristy'],[-41,106,'64','Chaplain’s rooms']);
+  if(!upper)labels.push([-44,95,'88','House chapel'],[-33,95,'89','Sacristy'],[-41,106,'90','Chaplain’s rooms']);
+  if(upper)labels.push([-43,95,'91','Old store above the chapel']);
+  // Scheme I carries both main passages to the exterior wall at 66 m.
+  for(const list of [walls,floors,lintels])for(let i=list.length-1;i>=0;i--){
+    const r=list[i];
+    if(r[1]>=0)r[1]=Math.max(66,r[1]);
+    else r[3]=Math.min(-66,r[3]);
+    if(r[1]>=r[3])list.splice(i,1);
+  }
+  for(const list of [windows,items,furniture,lights])for(let i=list.length-1;i>=0;i--)
+    if(Math.abs(list[i][1])<66)list.splice(i,1);
   return {walls,labels,steps,floors,furniture,items,windows,lintels,lights};
 }
 const plans=[schedule(false),schedule(true)];
@@ -252,6 +272,7 @@ export function e2Room(x,z,upper=false) {
   if(!e2Inside(x,z,upper)) return null;
   const s=Math.abs(x),e=-11-z;
   const labels=e2Plan(upper).labels,base=x<0?0:5;
+  if(upper&&x>90&&x<99&&e<-36)return labels.at(-1);
   if(!upper&&x>0&&e< -30){
     if(s<99)return labels[e< -36?10:11];
     if(s>103)return labels[12];

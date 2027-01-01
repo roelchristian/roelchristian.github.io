@@ -3,16 +3,14 @@ import {e2Height,pavilionEnd,pavilionAxis} from './e2Plan.js';
 import {thresholds,openingAt,courtFoot} from './palaceThresholds.js';
 export {thresholds,palaceOnFoot} from './palaceThresholds.js';
 import {backStairRise,cellarRise,atticRise} from './backStairPlan.js';
-import {atticPlan} from './atticPlan.js';
 import {cellarPlan,cellarHeight} from './cellarPlan.js';
-import {libraryLevel,galleryStep} from './libraryGallery.js';
 import {clearDoorLeaves} from './palaceDoors.js';
-import {groundPlan,canWalkPalace} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
+import {canWalkPalace} from './palacePlan.js';
 import {storey,stairRise,stairBlocked} from './palaceStairs.js';
 
-export const insidePalace=(x,z)=>Math.abs(x)>=62 ? e2Height(x,z,false)===0 :
-  canWalkPalace(x,z) && clearDoorLeaves(x,z) && !stairBlocked(x,z);
+import {levels,floorClear} from './schemePlan.js';
+export const insidePalace=(x,z)=>Math.abs(x)>66 ? e2Height(x,z,false)===0 :
+  floorClear(x,z,levels[0]) && clearDoorLeaves(x,z) && !stairBlocked(-z-39.8,x-16.35);
 
 export const upstairs=rise=>rise>=storey/2;
 // The map changes at the half-landing. On overlapping flights the
@@ -20,7 +18,7 @@ export const upstairs=rise=>rise>=storey/2;
 export function palaceLevel(rise=0) {
   return rise<=cellarRise/2 ? -1 : rise>=(storey+atticRise)/2 ? 2 : Number(upstairs(rise));
 }
-const floors=[cellarPlan,groundPlan,firstPlan,atticPlan];
+
 // The opening belongs to the palace from the outer door plane inwards.
 // Only the position proposed by the walk is tested. A threshold never
 // changes the visitor's heading, pace or lateral position.
@@ -35,7 +33,7 @@ export function palacePassage(camera,x,z) {
 }
 
 export function palaceStep(camera,x,z) {
-  if(libraryLevel(x,z,camera.palaceRise)==='Library stair') return galleryStep(x,z,camera.palaceRise);
+
   const previous=camera.palaceRise??0;
   if(previous>=0 && previous<=.96) {
     // Accept saved positions on the former raised sill and restore them at grade.
@@ -45,24 +43,30 @@ export function palaceStep(camera,x,z) {
       return true;
     }
   }
-  if(previous===storey && z>=-.09) {
+  if(previous===storey && z>=1.99) {
     const deck=upperLoggia(x,z);
     if(deck!==undefined) return deck;
   }
-  if(Math.abs(x)>=62 && Math.abs(x)<=pavilionEnd && previous>=0 && previous<=storey) {
+  if(Math.abs(x)>66 && Math.abs(x)<=pavilionEnd && previous>=0 && previous<=storey) {
     const next=e2Height(x,z,upstairs(previous));
     if(next===null || Math.abs(next-previous)>.24) return false;
     camera.palaceRise=next;
     return true;
   }
+  const a=Math.abs(x);
   let rise=backStairRise(x,z,previous);
+  if(rise===undefined && previous>=0 && a>60.5 && z< -24.5) {
+    rise=backStairRise(x-Math.sign(x)*4.4,z+9.5,previous);
+    if(rise<0)return false;
+  }
   if(rise===undefined) {
     const level=palaceLevel(previous);
-    rise=level===-1?cellarHeight(x):level===2?atticRise:stairRise(x,z,previous);
+    rise=level===-1?cellarHeight(x):level===2?atticRise:
+      a<5&&z< -18&&z> -28?stairRise(-z-39.8,x-16.35,previous):level?storey:0;
   }
   if(rise===null || Math.abs(rise-previous)>.24) return false;
   const level=palaceLevel(rise);
-  if(!canWalkPalace(x,z,floors[1+level])) return false;
+  if(level===-1?!canWalkPalace(x,z,cellarPlan):!floorClear(x,z,levels[level]))return false;
   if((level===0 || level===1) && !clearDoorLeaves(x,z,level===1)) return false;
   camera.palaceRise=rise;
   return true;

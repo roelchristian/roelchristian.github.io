@@ -336,9 +336,10 @@ export function stairRise(x,z,previous) {
   return previous>storey-.24?storey:null;
 }
 
-export function buildPalaceStairs() {
+export function buildPalaceStairs(stateOnly=false) {
   surface(0,3);
   stair(0,runs[0],flights[0]);
+  if(stateOnly)return;
   surface(0,3);
   stair(3,runs[3],flights[3]);
   cellarHatch();

@@ -3,7 +3,7 @@ import {e2Plan} from './e2Plan.js';
 // Survey markers double as tested landing points. No floor mesh or
 // per-frame path search is required to open the directory.
 import {palaceFloors,rooms} from './indoorMap.js';
-import {firstRooms} from './palaceFirst.js';
+import {levels} from './schemePlan.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan,cellarHeight} from './cellarPlan.js';
 import {storey} from './palaceStairs.js';
@@ -21,6 +21,10 @@ const terms={
   'Family archive':'archives records archiwum archiv',
   'Józef’s private saloon':'Józef suite apartment salon sitting room apartament Józefa Wohngemächer Józefs',
   'Józef’s bedroom':'Józef lake view',
+  'Józef’s valet':'Maciek',
+  'Count’s bedroom':'Kazimierz',
+  'Countess’s bedroom':'Maria Theresia',
+  'Librarian’s room':'Jan Stanisław',
   'Władysław’s sitting room':'Władysław suite apartment salon apartament Władysława',
   'Count’s audience room':'count study audience',
   'Private study':'Count’s study count gabinet hrabiego Arbeitszimmer des Grafen',
@@ -39,14 +43,11 @@ const headings={
   'Józef’s reading room':2.16,'Józef’s anteroom':0,
   'Józef’s bedroom':-.32,'Józef’s private saloon':Math.PI,'Józef’s study and books':-1.4,
   'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':1.29,
-  'State staircase':-Math.PI/2,'North back stair':Math.PI,'South back stair':Math.PI,'Private stair':Math.PI
+  'State staircase':Math.PI,'North back stair':Math.PI,'South back stair':Math.PI,'Private stair':Math.PI
 };
 export const palaceDestinations=[];
 const ground=[...rooms,...e2Plan(false).labels];
-// Offer the public end, beside the map room, before the inner repositories.
-const entrance=ground.findLastIndex(r=>r[3]==='Family archive');
-ground.splice(ground.findIndex(r=>r[3]==='Family archive'),0,...ground.splice(entrance,1));
-for(const [index,entries] of [cellarPlan.rooms,ground,[...firstRooms,...e2Plan(true).labels,...deckLabels,[-5.64,-19.42,'8','Library gallery']],atticPlan.rooms].entries()) {
+for(const [index,entries] of [cellarPlan.rooms,ground,[...levels[1].labels,...e2Plan(true).labels,...deckLabels],levels[2].labels].entries()) {
   const floor=palaceFloors[index],occurrences=new Map();
   for(const [e,x,number,label] of entries) {
     const n=(occurrences.get(label)??0)+1;
@@ -75,3 +76,41 @@ for(const {x,z,level,number,label,yaw,pitch,palaceRise} of palaceDestinations) {
   if(label==='Boxroom') secondFloorViews['attic-boxroom']??=view;
   if(label==='Blue dressing room') secondFloorViews['attic-wardrobes']=view;
 }
+
+// Preserve bookmarks by subject when an apartment changes its address.
+export const residenceViews={};
+for(const {x,z,level,label,yaw,pitch,palaceRise} of palaceDestinations) {
+  if(level<0)continue;
+  const slug=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('ł','l').replaceAll('’','').replaceAll(' ','-');
+  residenceViews[slug]??=[-11-z,x,yaw,pitch,palaceRise];
+}
+for(const [name,keys] of Object.entries({
+  'jozefs-private-saloon':'jozef jozef-coffee lake-saloon jozef-lake-south',
+  'jozefs-bedroom':'jozef-west jozef-bedroom jozef-bedside jozef-lake jozef-reading',
+  'jozefs-dressing-room':'jozef-dressing jozef-washstand',
+  'jozefs-study-and-books':'jozef-study jozef-papers jozef-dispatch',
+  'jozefs-anteroom':'jozef-lobby jozef-entrance jozef-anteroom',
+  'counts-bedroom':'count-bedroom count-toilette','countesss-bedroom':'countess-bedroom countess-clock',
+  'private-drawing-room':'countess','boudoir':'countess-boudoir','private-study':'count-study count-cabinet',
+  'family-parlour':'morning-room blue-room blue-tea blue-windows billiard-room south-wing',
+  'family-dining-room':'small-dining-room','retiring':'retiring-room',
+  'music-room':'fortepiano music-cabinet','picture-gallery':'tapestry',
+  'family-archive':'archive archive-stacks muniment-gallery north-wing',
+  'waiting':'waiting-room','estate-office':'estate-papers audience-room',
+  'serving-pantry':'south-service','linen':'table-linen attic-linen',
+  'wladyslaws-bedroom':'wladyslaw-bedroom wladyslaw dormer',
+  'wladyslaws-study':'wladyslaw-glasses former-room','schoolroom':'attic second-floor',
+  'guest-i':'guest-bedroom','catalogue':'library-catalogue letter-books',
+  'boxes':'attic-boxroom','wardrobe':'attic-wardrobes','coats':'cloakroom',
+  'great-saloon':'saloon-lake','old-store-above-the-chapel':'old-store'
+}))for(const key of keys.split(' '))if(residenceViews[name])residenceViews[key]=residenceViews[name];
+for(const r of palaceDestinations.filter(r=>r.label==='Dressing room' && r.level===1))
+  residenceViews[r.x>38?'count-dressing':'countess-dressing']=[-11-r.z,r.x,Math.PI,-.12,storey];
+Object.assign(residenceViews,{
+  'state-stair':[18.1,0,Math.PI,.24,0],'state-landing':[17.54,2.44,Math.PI,-.19,storey],
+  'state-arms':[11.71,-.245,Math.PI,.5,storey*.5*4.14/5.69],
+  'main-passage':[2.93,0,1.57,0,storey],'library':[-6.1,-24.38,-1.46,.03,storey],
+  'jozef':[-6.02,55.63,-2.78,-.13,storey],'jozef-bedroom':[-10.68,63.48,-.34,-.15,storey],
+  'jozef-lake':[-10.88,64.25,Math.PI,-.055,storey],'jozef-lake-south':[-10.89,57.25,Math.PI,-.055,storey],
+  'library-gallery':[-1.25,-34.5,Math.PI,-.54,atticRise]
+});

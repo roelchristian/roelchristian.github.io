@@ -425,7 +425,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const nahujNearby=nearNahujChurch(x,z);
     if(nahujNearby && !iconRequested && typeof Image!=='undefined')loadIcons();
     if(parish===funeral && !requested) loadPanel();
-    if(inPalace && !plates && x< -6 && x> -32 && z> -14 && z<1) libraryPrints();
+    if(inPalace && !plates && x< -17 && x> -66 && z> -14 && z<1) libraryPrints();
     const threshold=doorwayView(camera);
     const shift=threshold?.service?threshold.y-threshold.insideY:0;
     const worldY=y+(service?shift:0),eyeLift=gradeLift(x,z),waterEye=worldY+eyeLift;

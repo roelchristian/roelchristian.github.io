@@ -825,3 +825,18 @@ function stoneBand(side) {
     quad(v(-.082,0),v(0,.067),v(.082,0),v(0,-.067),0x41524a);
   }
 }
+
+// The entrance range moved courtwards. Its fittings travel together,
+// independently of the palms and chairs on the garden side.
+export function hallGroups() {
+  for(const item of fittings) {
+    const [e,s,w,d,face,make]=item;
+    const east=e<0?e-.65:e+19;
+    fit([east,s,w,d,face,make]);
+  }
+  for(const i of sides)pendant(-6.88,i*5.43,8);
+  pendant(25.97,0,10);
+  pendant(24.56,7.99,0);
+  carveShield((u,v,d)=>point(20.1+d*.00044,u*.00046,4.34+v*.00046),
+    {rim:gold,fillet:bronze,field:0x752822,antler:gold,cross:ivory});
+}

@@ -1,15 +1,14 @@
+import {levels} from './schemePlan.js';
 import {e2Plan} from './e2Plan.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {indoorRanges} from './indoorMesh.js';
 import {localMesh} from './mesh.js';
-import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
 import {stairWells,storey} from './palaceStairs.js';
 import {buildInterior,floorLights,palaceFragment} from './palaceInterior.js';
 
 export function palaceLayout() {
-  return JSON.stringify([6,e2Plan(false),e2Plan(true),cellarPlan,atticPlan,groundPlan,firstPlan,groundFurniture,firstFurniture,stairWells,storey,palaceFragment]);
+  return JSON.stringify([7,e2Plan(false),e2Plan(true),cellarPlan,levels,stairWells,storey,palaceFragment]);
 }
 
 // Keep triangle order (including coplanar details) and bound consecutive

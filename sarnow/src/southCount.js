@@ -17,7 +17,7 @@ function frame({B,R,p},x=0,z=0,y=0) {
   return {block:move(B),turn:move(R),p:move(p)};
 }
 
-function bookcase(f,w,d,c) {
+export function bookcase(f,w,d,c) {
   const {B,p,use}=f, rand=randomStream(Math.round(w*1000)), layout=randomStream(435);
   pieces.shelf(f,w,d,c,'shelf');
   B(0,0,2.055,w+.054,d+.045,.025,dark);
@@ -36,7 +36,7 @@ function bookcase(f,w,d,c) {
   }
 }
 
-function writingDesk(f,w,d,c) {
+export function writingDesk(f,w,d,c) {
   const {B,use}=f;
   pieces.desk(f,w,d,c,'desk');
   B(0,0,.712,w-.022,d-.022,.014,dark);
@@ -53,7 +53,7 @@ function writingDesk(f,w,d,c) {
 const visitor=f=>seat(frame(f),false);
 
 // Day-book with red rules, a narrow money column and a ribbon marker.
-function ledger(f) {
+export function ledger(f) {
   const {B,R,p,use}=f;
   use(107);
   B(0,.08,.8,.55,.37,.012,oxblood);

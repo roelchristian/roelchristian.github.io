@@ -6,7 +6,7 @@ import {gardenSummer,setGardenDay} from './glassPlan.js';
 import {marketMask,setRouteMarket} from './market.js';
 import {pondDrop,pondRevision,setRoutePonds} from './pondClimate.js';
 import {ponds} from './ponds.js';
-import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
+import {levels} from './schemePlan.js';
 
 export function routePoint(p){
   const {x,z,label,slug,palaceRise,railRise,castleLevel,courtRise,inCastle,inPalace,
@@ -40,7 +40,7 @@ export function routeLayout(){
     add(width);add(line.length);
     for(const [x,z] of line){add(x);add(z);}
   }
-  for(const group of [groundPlan.walls,groundFurniture,firstFurniture])
+  for(const group of levels.map(p=>p.solids))
     for(const [a,b,c,d] of group){add(a);add(b);add(c);add(d);}
   return layout='navigation-1/'+views.length+'/'+roads.length+'/'+stamp;
 }

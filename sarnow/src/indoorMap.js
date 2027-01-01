@@ -7,8 +7,7 @@ const towerRooms=['Vaulted chamber','Count’s cabinet','Instrument room','Viewi
 import {sanitaryFittings} from './waterPlan.js';
 import {t} from './i18n.js';
 import {villageRooms,upper as upstairs,stair as apothecaryStair} from './villageRoomsPlan.js';
-import {openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
-import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
+import {court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
 import {orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
 import {glassRoom,palm,yardKinds,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
@@ -21,10 +20,8 @@ import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
 import {chapel,porch,sacristy,chapelRect} from './chapelPlan.js';
 import {chapelWalls,chapelCants,chapelFurniture} from './familyChapel.js';
-import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
-import {firstPlan,firstRooms} from './palaceFirst.js';
 import {cellarRise,atticRise} from './backStairPlan.js';
-import {stairWells,flights,runs,storey} from './palaceStairs.js';
+import {stairWells,flights,storey} from './palaceStairs.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticPlan} from './atticPlan.js';
 import {palaceLevel} from './palaceAccess.js';
@@ -41,56 +38,9 @@ export function placeName(label) {
 }
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
-import {extensionLabels} from './stateApartments.js';
-export const rooms=[
-  [7.18,0,'1','Entrance hall'],
-  [7.41,8.11,'2','Cloakroom'],
-  [-6.23,0,'3','Garden hall'],
-  [-5.2,13.52,'4','Blue room'],
-  [-2.58,22.64,'5','Small dining room'],
-  [7.78,24.69,'6','Waiting room'],
-  [13.37,31.02,'7','Table linen'],
-  [-5.21,-15.3,'8','Library'],
-  [-4.46,-24.24,'9','Map room'],
-  [-6.51,-39.17,'10','Family archive'],
-  [2.76,-39.12,'10','Family archive'],
-  [-1.13,-39.08,'10','Family archive'],
-  [5.2,-31.72,'10','Family archive'],
-  [-5.37,-30.93,'10','Family archive'],
-  [5.52,-24.33,'11','Librarian’s room'],
-  [5.68,14.53,'12','Business room'],
-  [5.22,19.24,'13','Secretary'],
-  [-9.16,30.67,'14','Private study'],
-  [-3.66,31.59,'15','Cabinet'],
-  [-8.34,36.36,'16','Bedroom'],
-  [-9.85,39.98,'16a','Count’s washroom and closet'],
-  [-4.69,36.39,'17','Dressing room'],
-  [-0.23,40.2,'18','Valet'],
-  [13.27,-30.86,'19','Steward'],
-  [17.98,-32.81,'20','Senior servants’ table'],
-  [18.93,-36.98,'21','Servants’ hall'],
-  [28.15,-30.05,'22','Duty footman'],
-  [25.46,31.07,'23','Housekeeper'],
-  [25.59,39.72,'24','Serving pantry'],
-  [17.06,39.17,'25','Silver and glass'],
-  [19.28,31.21,'26','Coffee room'],
-  [3.31,24.77,'27','Warming pantry'],
-  [32.15,-31.1,'28','Closets'],
-  [32.25,31.23,'28','Closets'],
-  [1.78,37.59,'29','Cellar entry'],
-  [31.69,39.37,'30','Head footman'],
-  [31.73,-39.63,'31','Corner bedroom'],
-  [27.21,-39.61,'32','Dressing room'],
-  [11.48,8.55,'33','Retiring room'],
-  [24.22,-31.19,'34','Boot room'],
-  [5.59,-11.45,'A','State staircase'],
-  [11.81,-38.71,'B','North back stair'],
-  [11.81,38.71,'C','South back stair'],
-  [-3.01,40.21,'D','Private stair'],
-];
+import {levels,roomAt,mainWell,sideWells,stairKeys} from './schemePlan.js';
+export const rooms=[...levels[0].labels];
 
-for(const room of rooms) if(Math.abs(room[1])>=28) room[1]+=20*Math.sign(room[1]);
-rooms.push(...extensionLabels(false));
 
 // Close only the door lines when assigning names. A narrow passage beside a
 // large room must not acquire its neighbour's label through the plaster.
@@ -126,23 +76,20 @@ function roomLabels({walls,openings},rooms) {
   return grid;
 }
 export function palaceRoom(x,z,rise=0) {
-  if(palaceLevel(rise)===1 && upperLoggia(x,z)) {
+  if(palaceLevel(rise)===1 && z>=1.99 && upperLoggia(x,z)) {
     const r=deckLabel(x,z);
     return r[2]+' · '+r[3];
   }
-  if(Math.abs(x)>=62 && (palaceLevel(rise)===0 || palaceLevel(rise)===1)) {
+  if(Math.abs(x)>66 && (palaceLevel(rise)===0 || palaceLevel(rise)===1)) {
     const r=e2Room(x,z,palaceLevel(rise)===1);
     if(r)return r[2]+' · '+r[3];
   }
-  const library=libraryLevel(x,z,rise);
-  if(library) return '8 · '+library;
   const level=palaceLevel(rise)+1;
-  // Walls close the label grid. In an open reveal, use the room on
-  // the inner side so that crossing a sill does not flash “Passage”.
-  const entry=level===1 && openingAt(x,z);
-  if(entry) {
-    x=entry.x-entry.dx*(entry.depth+.12);
-    z=entry.z-entry.dz*(entry.depth+.12);
+  if(level>0) {
+    const p=levels[level-1],r=roomAt(x,z,level-1);
+    if(Math.abs(x)>=56&&Math.abs(x)<=62&&z<=-21.6&&z>=-24.5)
+      return x<0?'B · North back stair':'C · South back stair';
+    return r?.[5]?(stairKeys[r[5]]??p.rooms.indexOf(r)+1)+' · '+r[5]:'Palace · Passage';
   }
   const plan=plans[level],keys=plan.rooms;
   labels[level]??=roomLabels(plan,keys);
@@ -150,37 +97,7 @@ export function palaceRoom(x,z,rise=0) {
   return room?room[2]+' · '+room[3]:'Palace · Passage';
 }
 
-const plans=[cellarPlan,{...groundPlan,rooms,furniture:groundFurniture},
-  {...firstPlan,rooms:firstRooms,furniture:firstFurniture},atticPlan];
-function galleryPlan(ctx,c,active,scale) {
-  ctx.save();
-  ctx.fillStyle=c.route;
-  ctx.globalAlpha=active?.61:.17;
-  for(const [e,s,u,v] of deck) ctx.fillRect(e,s,u-e,v-s);
-  ctx.globalAlpha=1;
-  ctx.strokeStyle=c.route;
-  ctx.lineWidth=Math.max(.09,.85/scale);
-  if(!active) ctx.setLineDash([.3,.19]);
-  ctx.beginPath();
-  for(const [e,s] of galleryEdge) ctx.lineTo(e,s);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  const {e,s,r,count}=librarySpiral;
-  ctx.beginPath();ctx.arc(e,s,r,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=c.halo;
-  ctx.lineWidth=.064;
-  for(let j=0;j<count;j+=scale<8?4:2) {
-    const a=j*2*Math.PI/count;
-    ctx.beginPath();ctx.moveTo(e,s);ctx.lineTo(e+r*Math.cos(a),s+r*Math.sin(a));ctx.stroke();
-  }
-  ctx.fillStyle=c.dot;
-  ctx.beginPath();ctx.arc(e,s,.17,0,Math.PI*2);ctx.fill();
-  const dir=active?1:-1, y=s-dir*1.11;
-  ctx.beginPath();ctx.moveTo(e-.58,y+dir*.35);
-  ctx.lineTo(e-.88,y-dir*.26);ctx.lineTo(e-.28,y-dir*.26);ctx.fill();
-  ctx.restore();
-}
-
+const plans=[cellarPlan,...levels.map(p=>({...p,rooms:p.labels}))];
 // Retain only a few rectangles for the occupied room. A room can wrap
 // round a stair or project into the return, so a bounding box is unsafe.
 const washes=new WeakMap();
@@ -212,7 +129,7 @@ function roomWash(ctx,c,plan,camera) {
 
 const apartmentNames={'Upper lake drawing room':'Lake salon','Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
 const principal=new Set(['Upper lake drawing room','Old schoolroom','Children’s playroom','School library',
-  'Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
+  'Family parlour','Count’s bedroom','Schoolroom','Library gallery','Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
   'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
   'Picture gallery','Music room','Billiard room','Muniment gallery','Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
 function annotations(ctx,c,keys,camera,scale,inset,caption) {
@@ -245,13 +162,13 @@ function annotations(ctx,c,keys,camera,scale,inset,caption) {
   }
   // Equipment has no room number or teleport target. Reserve space at
   // survey scale only, so the lettered stairs still read at wing scale.
-  if(!inset && scale>=18) {
+  if(!inset && scale>=18 && palaceLevel(camera.palaceRise)<0) {
     const level=palaceLevel(camera.palaceRise);
     for(const [storey,e,s,label] of sanitaryFittings)
       if(storey===level) write(e*scale,s*scale,t(label),c.route);
   }
   for(const rank of [0,1,2]) for(const [e,s,key,name] of keys) {
-    const stair=key>='A',major=principal.has(name);
+    const stair=key>='A'||/stair/i.test(name),major=principal.has(name);
     if(rank!==(stair?0:major?1:2)) continue;
     const x=e*scale,y=s*scale,room=caption && {x:s,z:-11-e,name,level:palaceLevel(camera.palaceRise)};
     if(!inset && (major || scale>=12) && (!written.has(name) || scale>=12)) {
@@ -275,10 +192,21 @@ function palace(ctx,c,camera,scale,inset,caption) {
   const level=palaceLevel(rise),upper=level===1;
   const {walls,windows,openings,outerDoors,columns,thickness:t,furniture,rooms:keys}=plans[1+level];
   ctx.fillStyle=c.halo;
-  ctx.fillRect(-9,-48,19,96);
-  ctx.fillRect(-12,-13,25,26);
-  for(const s of [-62,48]) ctx.fillRect(-12,s,12+(plans[level+1].eastLimit??49),14);
-  if(!camera.isFloorPreview && Math.abs(camera.x)<62 && camera.z<=1) roomWash(ctx,c,plans[level+1],camera);
+  if(level<0){
+    ctx.fillRect(-9,-48,19,96);
+    ctx.fillRect(-12,-13,25,26);
+    for(const s of [-62,48])ctx.fillRect(-12,s,61,14);
+    if(!camera.isFloorPreview)roomWash(ctx,c,plans[0],camera);
+  }else{
+    const focus=camera.isFloorPreview?null:roomAt(camera.x,camera.z,level);
+    for(const room of levels[level].rooms){
+      const [l,t,r,b]=room;
+      ctx.fillStyle=focus===room?c.stone:c.halo;
+      ctx.fillRect(t-11,l,b-t,r-l);
+    }
+    ctx.fillStyle=c.wall;
+    for(const [a,b,u,v] of levels[level].rails)ctx.fillRect(a,b,u-a,v-b);
+  }
   ctx.fillStyle=c.wall;
   for(const [a,b,u,v] of walls) ctx.fillRect(a,b,Math.max(.23,u-a),Math.max(.23,v-b));
   for(const [a,b] of columns) {
@@ -317,47 +245,10 @@ function palace(ctx,c,camera,scale,inset,caption) {
   }
   ctx.fillStyle=c.stone;
   for(const [e,s,u,v] of furniture) ctx.fillRect(e,s,u-e,v-s);
-  if(upper) {
-    const [l,b,r,t]=libraryWell;
-    ctx.fillStyle=c.stone;
-    ctx.fillRect(l,b,r-l,t-b);
-  }
-  if(level===0 || upper) galleryPlan(ctx,c,upper,scale);
-  // Give the flights that can be entered on this floor more contrast.
-  flights.forEach((group,i)=>{
-    const backStair=i===1 || i===2;
-    if(!backStair && (level<0 || level>1)) return;
-    const [,,east,south]=stairWells[i];
-    for(const [left,right,back] of group) {
-      const open=backStair?(back?level>-1:level<2):back===upper;
-      ctx.fillStyle=open?c.route:c.stone;
-      for(let j=0;j<9;j++) {
-        const u=(j+.5)*runs[i]/9;
-        if(i===0) ctx.fillRect(left,south-u,right-left,.18);
-        else ctx.fillRect(east-u,left,.18,right-left);
-      }
-    }
-  });
-  // Only show arrows on flights that can be taken from this landing.
-  // The upper and lower arrows describe the change of level.
-  if(scale>=3.4) {
-    ctx.save();
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='bold '+Math.max(9/scale,Math.min(1.9,14/scale))+'px sans-serif';
-    ctx.strokeStyle=c.halo;ctx.fillStyle=c.route;ctx.lineWidth=2.2/scale;
-    flights.forEach((group,i)=>{
-      const backStair=i===1 || i===2;
-      if(!backStair && (level<0 || level>1)) return;
-      const [,,east,south]=stairWells[i];
-      for(const [left,right,back] of group) {
-        if(backStair?(back?level===-1:level===2):back!==upper) continue;
-        const mid=(left+right)/2, x=i?east-runs[i]/2:mid, y=i?mid:south-runs[i]/2;
-        const mark=back?'↓':'↑';
-        ctx.strokeText(mark,x,y);
-        ctx.fillText(mark,x,y);
-      }
-    });
-    ctx.restore();
+  const wells=level<0?stairWells.slice(1,3):level===2?sideWells:[mainWell,...sideWells];
+  ctx.fillStyle=c.route;
+  for(const [a,b,u,v] of wells) {
+    for(let i=0;i<12;i++)ctx.fillRect(a+.4+(u-a-.5)*i/12,b,.13,v-b);
   }
   if(level===0||upper) {
     indoorWings(ctx,c,upper,scale);
@@ -543,7 +434,7 @@ export function indoorTitle(camera,survey) {
   if(yardPlans.has(camera.service)) return yardPlans.get(camera.service).label;
   if(camera.service) return camera.service==='kitchen'?(servicePlan(camera).attic?'Kitchen · Attic':servicePlan(camera).upper?'Kitchen · First floor':'Kitchen · Ground floor'):servicePlan(camera).attic?'Annexe · Attic':servicePlan(camera).upper?'Annexe · Women’s floor':'Annexe · Ground floor';
   if(camera.inSee) return camera.seeLevel===1?'Seehaus · Upper rooms':camera.seeLevel===-1?'Seehaus · Cellar':'Seehaus · Principal floor';
-  if(camera.inPalace) return libraryLevel(camera.x,camera.z,camera.palaceRise) || palaceFloors[palaceLevel(camera.palaceRise)+1];
+  if(camera.inPalace) return palaceFloors[palaceLevel(camera.palaceRise)+1];
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
@@ -622,7 +513,7 @@ export function indoorBounds(camera,survey) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }
-  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:5,width:135,height:298};
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:2,width:169,height:298};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};

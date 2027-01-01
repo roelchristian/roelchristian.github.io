@@ -1,18 +1,8 @@
-import {extensionLights} from './stateApartments.js';
-import {groundPlan} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
+import {levels} from './schemePlan.js';
 import {sash} from './palaceSash.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
 import {atticRise} from './backStairPlan.js';
-import {northGroundLights} from './northGround.js';
-import {northGuestLights} from './northGuests.js';
-import {northFamilyLights} from './northFamily.js';
-import {jozef} from './northJozef.js';
-import {count} from './southCount.js';
-import {countess} from './southCountess.js';
-import {household,school} from './southHouse.js';
-import {dining} from './southDining.js';
 import {CASTLE} from './castlePlan.js';
 import {crypt,vault} from './churchPlan.js';
 
@@ -32,22 +22,12 @@ function sources(plan) {
     const [e,s,face]=w,[a,b]=inward[face],{head,sill}=sash(w,upper);
     add(e+a*(plan.thickness+.04),s+b*(plan.thickness+.04),(head+sill)/2,1,.06,true);
   }
-  const pendants=upper?[...northGuestLights,...northFamilyLights,...jozef.lights,
-    ...countess.lights,...school.lights,...dining.lights]:[...northGroundLights,...count.lights,...household.lights];
-  for(const [e,s] of [...pendants,...extensionLights(upper)]) add(e,s,3.10,1,.23);
-  for(const e of [...(upper?[.04]:[-8,-1.5]),5,11.6,18.2,24.8,31.35]) add(e,-55.11,3.1,1,.23);
-  if(upper) {
-    for(let j=-6;j<=5;j++) add(.04,j*4.87,3.18,1,.31);
-    for(const e of [2.82,7.94,13.06,18.18,23.3,28.42,32.26]) add(e,55.11,3,1,.31);
-  } else for(const s of [-13,-19.3,-25.4,-51.1]) add(.04,s,3.1,1,.23);
-  // Central lustres and reading lamps, matching the room shaders.
-  const lamps=upper?[[0,3.78,-17.9],[-5.43,3.78,-4.77],[5.43,3.78,-4.77]]:
-    [[0,3.4,-17.97],[-5.43,3.4,-4.77],[5.43,3.4,-4.77],[-2.264,2.45,-22.87],[2.264,2.45,-22.87],
-     [7.99,3.5,-16.56],[13.591,3.23,-6.243],[22.6,3.23,-5.81],[24.646,3.23,-18.47],
-     [-24.62,3.07,-7.48],[-15.64,5.48,-5.72],[-27.32,1.585,-7.76],[-16.09,1.315,-6.93],[-17.83,1.204,-3.84]];
+  for(const [e,s] of plan.lights)add(e,s,3.1,1,.23);
+  const lamps=upper?[[0,3.78,-36.45],[-5.43,3.78,-5.37],[5.43,3.78,-5.37],
+    [-62.74,3.07,-7.48],[-32.64,5.48,-5.72],[-65.44,1.585,-7.76],[-33.09,1.315,-6.93],[-34.83,1.204,-3.84],
+    [61.22,1.29,-4.61],[54.05,1.29,-2.],[32.07,3.1,-38],[35.93,3.1,-38]]:
+    [[0,3.4,-36.97],[-5.43,3.4,-4.12],[5.43,3.4,-4.12],[7.99,3.5,-35.56]];
   for(const [x,h,z] of lamps) add(-11-z,x,h,1,h<2?2.94:.25);
-  if(upper) for(const [e,s] of [[-.8,-38.85],[-9.71,-34.56],[3.42,-40.53],[3.87,-36.72],[-4.15,-28.84]])
-    add(e,s-20,1.29,1,3.15);
   floors.set(plan,list);
   return list;
 }
@@ -91,7 +71,7 @@ export function roomLight(camera,light) {
   // for exposure, irrespective of how many panes make up a bay.
   let sky=0,heat=0,day=0,warm=0;
   const window=[0,0,0],lamp=[0,0,0];
-  for(const p of sources(upper?firstPlan:groundPlan)) {
+  for(const p of sources(levels[+upper])) {
     const de=p.e-e,ds=p.s-s,d2=de*de+ds*ds;
     if(d2>=p.r2 || blocked(e,s,de,ds,p.walls)) continue;
     const k=p.power*(1-d2/p.r2)/(1+p.decay*(d2+(p.h+y-floor-1.25)**2));

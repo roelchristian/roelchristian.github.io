@@ -6,7 +6,7 @@ import {railHeight,railStep} from './railFloors.js';
 import {toEdge} from './forestPlan.js';
 import {courtStep} from './courtPlan.js';
 import {palaceFloor} from './palaceThresholds.js';
-import {windLibrary} from './libraryGallery.js';
+
 import {servicePassage,serviceStep,serviceBase} from './servicePlan.js';
 import {house} from './grounds.js';
 import {seeStep,seePassage} from './seeAccess.js';
@@ -141,13 +141,6 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
       const x=camera.x+dx*step,z=camera.z+dz*step;
       if(camera.inCastle && enterCastleStair(camera,dx,dz)) return;
       if(camera.parish===latin && enterTower(camera,dx,dz)) return;
-      if(camera.inPalace && windLibrary(camera,dx,dz,dt/n)) {
-        // The next substep follows the new tangent even at running pace.
-        const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
-        dx=(c*right+s*forward)*dt/n;
-        dz=(s*right-c*forward)*dt/n;
-        continue;
-      }
       if(camera.parish===family && enterLoftStair(camera,dx,dz)) return;
       if(!riding && !camera.service && !camera.inSee && !camera.inChurch && !camera.inPalace && enterStair(camera,dx,dz)) return;
       if(dx && clear(x,camera.z)) camera.x=x;

@@ -1,30 +1,25 @@
 import {roomCraft} from './roomCraft.js';
-import {jozefFine} from './northJozef.js';
-import {localMesh} from './mesh.js';
 import {arcadeEnd,upperLoggia} from './loggiaPlan.js';
 import {thresholds,palaceFloor,pavilionAxis} from './palaceThresholds.js';
 import {paneBounds} from './palaceInterior.js';
-import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
-import {indoorDrawer,indoorRanges,wallVisibility} from './indoorMesh.js';
-import {libraryWell} from './libraryGallery.js';
+import {indoorDrawer,wallVisibility} from './indoorMesh.js';
 import {palaceGeometry,palaceLayout} from './palaceGeometry.js';
 import {palaceDoors} from './palaceDoors.js';
-import {groundPlan} from './palacePlan.js';
-import {firstPlan} from './palaceFirst.js';
 import {stairWells,storey} from './palaceStairs.js';
 
 // The plan already splits partitions around every doorway and arch.
 // Only opaque wall segments cast a visibility shadow. Never use door
 // angles, a room number, or a distance cut-off to close an enfilade.
-const wells=[...stairWells,libraryWell];
+import {levels,mainWell,sideWells} from './schemePlan.js';
+const wells=[mainWell,...sideWells,[-11,-45.8,-2.5,-23]];
 const partitions=[];
-for(const [plan,b,t] of [[groundPlan,palaceFloor,palaceFloor+4.95],[firstPlan,palaceFloor+storey,palaceFloor+storey+5.6],
-  [cellarPlan,palaceFloor+cellarRise-.36,palaceFloor-.42],[atticPlan,palaceFloor+atticRise,palaceFloor+atticRise+2.74]]) {
+for(const [plan,b,t] of [[levels[0],palaceFloor,palaceFloor+4.95],[levels[1],palaceFloor+storey,palaceFloor+storey+5.6],
+  [cellarPlan,palaceFloor+cellarRise-.36,palaceFloor-.42],[levels[2],palaceFloor+atticRise,palaceFloor+atticRise+2.74]]) {
   for(const [e,s,u,v] of plan.walls.slice(plan.outerWallCount)) {
     // Exclude low verges and thick eaves with dormer recesses.
-    if(plan===atticPlan && Math.min(v-s,u-e)>.3) continue;
+    if(plan===levels[2] && Math.min(v-s,u-e)>.3) continue;
     const across=v-s<u-e;
     const plane=across?(s+v)/2:-11-(e+u)/2;
     const low=across?-11-u:s,high=across?-11-e:v;
@@ -52,7 +47,7 @@ function behindFloor({x,y,z},box,floor,wells) {
 export function palaceVisibility(camera,seen) {
   const inView=box=>(camera.inPalace!==false || box.b<palaceFloor+atticRise) && seen(box) &&
     !behindFloor(camera,box,palaceFloor+storey,wells) &&
-    !behindFloor(camera,box,palaceFloor,serviceWells) && !behindFloor(camera,box,palaceFloor+atticRise,serviceWells);
+    !behindFloor(camera,box,palaceFloor,serviceWells) && !behindFloor(camera,box,palaceFloor+atticRise,wells);
   return wallVisibility(camera,inView,partitions);
 }
 
@@ -151,24 +146,17 @@ export function preparePalace(gl,upload,commands=gl,preload=true) {
     scene=null;
     while(next<parts.length) upload(parts[next++]);
     const drawPart=indoorDrawer(gl,commands);
-    let model,fine;
+    let model;
+    const drawCraft=roomCraft(gl,upload,drawPart);
     const doors=palaceDoors(upload,(leaf,matrix)=>{
       gl.uniformMatrix4fv(model,false,matrix);
       gl.bindVertexArray(leaf.vao);
       commands.drawArrays(gl.TRIANGLES,0,leaf.count);
     });
-    const drawCraft=roomCraft(gl,upload,drawPart);
+
     function draw(camera,still,seen,uniform) {
       const visible=palaceVisibility(camera,seen);
       for(const part of parts) drawPart(part,visible);
-      if(camera.detailed && camera.inPalace && Math.abs(camera.palaceRise-storey)<.3 && camera.x< -24 && camera.z> -20) {
-        if(!fine) {
-          fine=localMesh(jozefFine.build);
-          Object.assign(fine,indoorRanges(fine.data));
-          upload(fine);
-        }
-        drawPart(fine,visible);
-      }
       drawCraft(camera,visible);
       model=uniform;
       doors(camera.walker?.x??camera.x,camera.walker?.z??camera.z,still,camera.inPalace?camera.palaceRise:-1,visible,!!camera.inPalace);

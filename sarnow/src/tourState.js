@@ -225,7 +225,7 @@ export function resumePosition(saved) {
     if(!palaceStep(step,x,z)) {
       // A pre-B visit in a displaced room can now be in a wall or the void.
       if(x< -42 || x> -10 || z< -25 || z>1 || step.palaceRise<0 || step.palaceRise>5.38) return;
-      return resumePosition({...saved,x:-11.44,z:-5.01,palaceRise:0,yaw:-1.19,pitch:.25});
+      return resumePosition({...saved,x:-24.38,z:-4.9,palaceRise:5.38,yaw:-1.46,pitch:.03});
     }
     palaceRise=step.palaceRise;
     y=palaceFloor+palaceRise+eyeHeight(false);

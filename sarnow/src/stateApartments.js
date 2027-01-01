@@ -91,7 +91,7 @@ export function buildApartments() {
 // Small fittings retain the joinery and textiles of the adjoining rooms.
 // Repeated cabinets and cases use a shallow relief in place of hidden interiors.
 const oak=0x74452d, ebony=0x362424, gilt=0xc6a15e, flax=0xeadab6;
-function display({B,R,use},w,d,kind) {
+export function display({B,R,use},w,d,kind) {
   const china=kind==='china', music=kind==='piano', archive=kind==='archive';
   const h=music?1.37:china?2.35:2.68, timber=music?ebony:oak;
   B(0,0,.04,w,d,h-.12,timber);
