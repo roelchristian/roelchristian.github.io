@@ -1,3 +1,4 @@
+import {register} from './exteriorDetail.js';
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
 import {box,quad,surface,tri,sceneLayer} from './mesh.js';
@@ -80,18 +81,115 @@ function roofSlab(x,y,z,w,h,d,colour,walk=false) {
   if(!walk) panel(l,b,r,f,11);
   else if(w>d) {
     // The central 34.86 m passes under the mansard.
-    panel(-17.43,b,17.43,f,17);
-    for(const [a,c] of [[l,-17.43],[17.43,r]]) {
-      panel(a,b,c,b+.4,238);
-      panel(a,b+.4,c,f-.4,239);
-      panel(a,f-.4,c,f,238);
-    }
-  } else {
-    panel(l,b,l+.54,f,238);
-    panel(l+.54,b,r-.54,f,239);
-    panel(r-.54,b,r,f,238);
-  }
+    boarding(-17.43,17.43,b,f,true,true);
+    boarding(l,-17.43,b,f,true);
+    boarding(17.43,r,b,f,true);
+  } else boarding(l,r,b,f,false);
   surface(16);
+}
+// Boards run with the walk. Retain the snow bands at the two margins,
+// including the return onto each stair. Joints lie in the wearing surface.
+function boarding(l,r,b,f,along,covered=false){
+  const start=along?l:b,end=along?r:f,edge=along?b:l;
+  const rows=along?12:16,step=((along?f:r)-edge)/rows;
+  const wood=covered?[0xa48059,0xa9845c,0xb18c64]:[0xb2a089,0xbba88e,0xb6a58f,0xbfad96];
+  const p=(u,v)=>along?[u,deck,v]:[v,deck,u];
+  for(let i=0;i<rows;i++){
+    const a=edge+i*step,c=a+step;
+    surface(covered?17:i<2 || i>=rows-2?238:239);
+    const strip=(u,v,z,t,col)=>along?quad(p(u,z),p(v,z),p(v,t),p(u,t),col):quad(p(u,z),p(u,t),p(v,t),p(v,z),col);
+    strip(start,end,a,a+.008,0x665646);
+    let u=start;
+    for(let j=0;u<end;j++){
+      let v=u+(j?4.8:1.2*(1+i%4));
+      if(v>end-.8)v=end;
+      strip(u,v-.009,a+.008,c,wood[(i*3+j*5+Math.floor(i/3))%wood.length]);
+      strip(v-.009,v,a+.008,c,0x715f4e);
+      u=v;
+    }
+  }
+}
+
+const lead=0x737876,bronze=0x987345;
+function railing(s,z,length){
+  const mid=s*(17+length/2);
+  surface(16);
+  box(mid,deck,z,length,.085,.164,C.plinth);
+  box(mid,deck+.085,z,length,.035,.18,lead);
+  for(const h of [.16,.88,1.024])box(mid,deck+h,z,length,.04,.048,C.iron);
+  box(mid,deck+1.064,z,length,.05,.082,C.oak);
+  // Folded lining and a narrow open drain inside the kerb.
+  const drain=z+(z===lakeWalk.front?-.16:.16);
+  box(mid,deck,drain,length,.012,.145,lead);
+  box(mid,deck+.012,drain,length,.005,.075,0x464847);
+  const bays=Math.ceil(length/2.5),span=length/bays;
+  for(let i=0;i<=bays;i++){
+    const x=s*(17+i*span);
+    box(x,deck+.12,z,.081,1.03,.081,C.iron);
+    box(x,deck+1.15,z,.112,.038,.112,bronze);
+    if(i===bays)break;
+    const centre=x+s*span/2;
+    const band=(u,y,v,h,w,col)=>{
+      const k=w*.5/Math.hypot(v-u,h-y),dx=(h-y)*k,dy=(u-v)*k;
+      const p=(a,b,d)=>[centre+a+dx*d,deck+b+dy*d,z];
+      quad(p(u,y,-1),p(u,y,1),p(v,h,1),p(v,h,-1),col);
+    };
+    for(let k=-5;k<=5;k++){
+      const u=k*span/12;
+      if(Math.abs(k)>1)band(u,.18,u,1.024,.024,C.iron);
+    }
+    for(const a of [-1,1])for(const b of [-1,1])
+      band(0,.53+a*.35,b*span/6,.53,.032,C.iron);
+    register([centre,deck+.54,z],1.6,()=>{
+      surface(16);
+      for(const h of [.15,.84,1.005])box(x,deck+h,z,.112,.043,.112,bronze);
+      box(centre,deck+.47,z,.12,.12,.055,bronze);
+      for(const a of [-1,1])band(a*span/6,.53,a*.05,.53,.024,C.iron);
+      if(i%3===1)for(let k=-4;k<=4;k++)
+        box(centre+k*.034,deck+.018,drain,.017,.009,.134,C.iron);
+    },()=>{
+      surface(16);
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/6,b=a+Math.PI/6;
+        band(.21*Math.cos(a),.53+.21*Math.sin(a),.21*Math.cos(b),.53+.21*Math.sin(b),.019,C.iron);
+      }
+    });
+  }
+}
+
+function coveredWalk(){
+  surface(16);
+  box(0,deck+2.62,-2.86,34.86,.16,2.86,C.plaster);
+  for(const s of [-1,1]){
+    const wall=(x,h,d,w,t,b,col)=>box(x,deck+h,-2.86+s*(1.2-d),w,t,b,col);
+    wall(0,-.1,-.08,34.8,2.94,.16,C.stone);
+    wall(0,0,.018,34.8,.91,.044,0x776049);
+    wall(0,0,.046,34.8,.13,.064,C.oak);
+    wall(0,.9,.05,34.8,.065,.08,C.oak);
+    wall(0,2.43,.054,34.8,.12,.116,C.ivory);
+    wall(0,2.55,.087,34.8,.07,.18,shade);
+    for(let i=-7;i<=7;i++){
+      const x=i*2.4;
+      wall(x,0,.078,.16,2.6,.09,C.ivory);
+      if(s===1)box(x,deck+2.5,-2.86,.18,.12,2.4,C.ivory);
+      if(i===7)continue;
+      for(const a of [.66,1.74])wall(x+a,.2,.045,.96,.61,.025,0x917455);
+      register([x+1.2,deck+1.25,-2.86+s],1.85,()=>{
+        surface(16);
+        for(const a of [.66,1.74]){
+          for(const h of [.21,.79])wall(x+a,h,.061,.96,.025,.022,0xa78961);
+          for(const d of [-.46,.46])wall(x+a+d,.21,.061,.025,.58,.022,0xa78961);
+        }
+        wall(x+1.2,2.405,.071,2.26,.027,.09,shade);
+      });
+      if((i+7)%4===(s===1?0:2)){
+        wall(x+1.2,1.71,.045,.18,.47,.096,C.iron);
+        wall(x+1.2,1.78,.151,.172,.308,.14,0xead6a5);
+        for(const h of [1.74,2.085])wall(x+1.2,h,.147,.235,.041,.204,bronze);
+        for(const d of [-.085,.085])wall(x+1.2+d,1.78,.22,.017,.306,.018,C.iron);
+      }
+    }
+  }
 }
 function stair(s){
   surface(16);
@@ -114,8 +212,8 @@ function stair(s){
       quad(point(-1,0,-1),point(1,0,-1),point(1,0,1),point(-1,0,1),C.stone);
       quad(point(-1,0,-1),point(1,0,-1),point(1,-5.5/32,-1),point(-1,-5.5/32,-1),shade);
       if(j%2===0)for(const a of [-1,1]){
-        const rail=(v,d)=>[s*(x+a*1.21),Y+.055+top+v,z+d];
-        quad(rail(0,-.031),rail(0,.031),rail(1.1,.031),rail(1.1,-.031),C.iron);
+        const rail=(v,d)=>[s*(x+4+a*1.21),Y+.055+top+v,z+d];
+        quad(rail(0,-.031),rail(0,.031),rail(1.16,.031),rail(1.16,-.031),C.iron);
       }
     }
     for(const a of [-1,1]){
@@ -131,7 +229,12 @@ function stair(s){
   slab(46,16.5,-14,2.8,1.04,.16,C.stone);
   slab(44.51,16.5,-19,.17,1.03,10.2,C.stone);
   roofSlab(48.5*s,deck-.22,-9.53,3,.22,10.94,C.stone,true);
-  for(const x of [43.14,45.86])slab(x,16.5,-5.59,.18,1.06,11.05,C.stone);
+  for(const x of [43.14,45.86]){
+    slab(x,16.5,-5.59,.18,1.06,11.05,C.stone);
+    slab(x,17.46,-5.59,.225,.05,11.05,shade);
+    slab(x,17.56,-5.59,.27,.09,11.05,C.ivory);
+    for(let i=0;i<8;i++)slab(x,17.65,-10.43+i*1.38,.274,.014,1.365,lead);
+  }
   for(const x of [42.03,46.97])slab(x,16.5,-11,2.02,1.04,.19,C.stone);
   for(const x of [41.5,47])roofSlab((x+4)*s,deck-.21,-9.53,2,.18,11,C.slate);
   slab(46,16.5,-25.4,2.8,1.06,.18,C.stone);
@@ -139,32 +242,15 @@ function stair(s){
 function promenade(){
   surface(16);
   roofSlab(0,deck-.24,-2.86,104,.24,2.4,0xb9a07c,true);
-  for(let i=1;i<12;i++){
-    const z=-4.06+i*.2;
-    surface(17);
-    box(0,deck-.001,z,34.86,.004,.009,0x795c40);
-    surface(i>2 && i<10?239:238);
-    for(const s of [-1,1])box(s*34.715,deck-.001,z,34.57,.004,.009,0x795c40);
-  }
-  surface(16);
+  coveredWalk();
   for(const s of [-1,1]){
-    for(const z of [-1.66,-4.06]) {
-      const length=z===-1.66?35:30;
-      const mid=s*(17+length/2);
-      for(const h of [.1,.89,1.026])box(mid,deck+h,z,length,.048,.054,C.iron);
-      for(let i=0;i<=length*2;i++){
-        const x=s*(17+i*.5);
-        if(i%8===0)box(x,deck,z,.097,1.13,.097,C.iron);
-        else quad([x-.02,deck,z],[x+.02,deck,z],[x+.02,deck+1.06,z],[x-.02,deck+1.06,z],C.iron);
-      }
-    }
+    railing(s,lakeWalk.front,35);
+    railing(s,lakeWalk.back,30);
     box(51.89*s,deck,-2.86,.18,1.16,2.41,C.stone);
+    box(51.89*s,deck+1.16,-2.86,.29,.08,2.51,C.ivory);
     box(50.98*s,deck,-4.06,2.03,1.07,.16,C.stone);
-    // A covered through passage beneath the central mansard.
-    box(0,deck-.1,-2.86+s*1.28,34.8,2.94,.16,C.stone);
-    for(let i=-7;i<=7;i++)box(i*2.4,deck,-2.86+s*1.17,.21,2.69,.08,C.ivory);
+    box(50.98*s,deck+1.07,-4.06,2.03,.08,.27,C.ivory);
   }
-  box(0,deck+2.62,-2.86,34.86,.16,2.86,C.plaster);
 }
 function innerCourt(face,x,s){
   surface(14);
