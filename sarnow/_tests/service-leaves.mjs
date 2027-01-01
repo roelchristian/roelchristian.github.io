@@ -1,7 +1,7 @@
 import {buildVillageGrowth} from '../src/villageGrowth.js';
 import assert from 'node:assert/strict';
 import {serviceLeaves} from '../src/serviceLeaves.js';
-import {terrain} from '../src/estate.js';
+import {terrain,canStand} from '../src/estate.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {buildings} from '../src/grounds.js';
@@ -16,10 +16,24 @@ import {buildVillageRooms} from '../src/villageRooms.js';
 import {villageRooms} from '../src/villageRoomsPlan.js';
 import {yardPlans} from '../src/yardPlan.js';
 import {roomGeometry} from '../src/roomGeometry.js';
-import {serviceDoors} from '../src/servicePlan.js';
+import {serviceDoors,crossService,serviceStep,serviceDoor} from '../src/servicePlan.js';
 
 const leaves=serviceLeaves(terrain);
 assert.equal(leaves.length,serviceDoors.length);
+// A clear centreline can conceal a chest or stock rack just inside
+// a wide opening. Trace both wheel lines through to the arrival point,
+// leaving the walker's normal clearance at narrow door jambs.
+for(const d of serviceDoors) if(yardPlans.has(d.service)){
+  const inside=crossService({},d),outside=crossService(inside,d);
+  assert.equal(serviceDoor(inside),d);
+  assert.equal(serviceDoor(outside),d);
+  assert(canStand(outside.x,outside.z),d.label);
+  const edge=Math.min(d.width/2-.26,d.width*.4);
+  for(const offset of [-edge,0,edge]) for(let j=-14;j<=14;j++){
+    const x=d.x+d.dx*j/10+d.dz*offset,z=d.z+d.dz*j/10-d.dx*offset;
+    assert(j<=0?serviceStep(inside,x,z):canStand(x,z),d.service+' passage at '+[x,z]);
+  }
+}
 // Cast a horizontal ray through the static mesh along the approach. Use
 // barycentric weights in the plane of the opening to reconstruct depth.
 function check({xyz,bytes,count},doors,inside) {

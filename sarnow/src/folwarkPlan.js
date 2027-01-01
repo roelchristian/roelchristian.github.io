@@ -74,7 +74,7 @@ function plan([x,z,w,d,kind]) {
         item('tub',s*W/4+1.55*s,-2.72,.96,.96);
         item('bellows',s*W/4,2.36,1.4,2.1);
         for(const t of signs) {
-          item(s<0?'iron':'boards',s*22.7,t*6.75,6.8,2.05);
+          item(s<0?'iron':'boards',s*23.5,t*6.75,5.3,2.05);
           item(t<0?'tools':'wheels',s*10,t*7.72,9,1.45);
           item(t<0?'coal':'casks',s*23,t*1.95,4.1,2);
           item('work',s*7.65,t*4.5,2.08,1.1);

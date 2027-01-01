@@ -530,7 +530,12 @@ function structure(p,f,L,D) {
   const {block,P}=f;
   const boxes=['stable','carriage','workhorses'].includes(p.id),h=p.h;
   const n=Math.round(L/3.75);
-  const face=s=>(p.d>p.w?'x':'z')+((p.id==='coach'?-s:s)>0?'+':'-');
+  // Read the actual local +v direction, including rotated ranges.
+  // The plan lists entrances in visiting order, not along the wall.
+  const [x,,z]=f.P(0,0,1);
+  const axis=p.d>p.w?'x':'z',forward=axis==='x'?x-p.x:z-p.z;
+  const face=s=>axis+(forward*s>0?'+':'-');
+  const doors=p.doors.slice().sort((a,b)=>a[1]-b[1]);
   surface(112);
   for(let i=0;i<n;i++){
     const u=L*((i+.5)/n-.5);
@@ -549,7 +554,7 @@ function structure(p,f,L,D) {
     const plinth=end=>{
       if(end>start) block((start+end)/2,.018,v,end-start,.28,.155,walnut);
     };
-    for(const [side,u,w] of p.doors) if(side===face(s)){
+    for(const [side,u,w] of doors) if(side===face(s)){
       plinth(u-w/2-.06);
       start=u+w/2+.06;
     }

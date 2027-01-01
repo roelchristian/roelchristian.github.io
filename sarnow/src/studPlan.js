@@ -50,7 +50,7 @@ const both=[-1,1];
     for(const v of [.1,5.3])item('pillar',s*10.5,v,.28,.28);
     for(const u of [6,16])light(s*u,3.9);
   }
-  for(const k of both)item('coachChest',k*18.8,9.45,1.76,.98);
+  for(const k of both)item('coachChest',k*19.65,9.45,1.76,.98);
   room('Coach house',0,0,48,21);
 }
 for(const work of [false,true]){
