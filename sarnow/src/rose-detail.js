@@ -3,7 +3,7 @@
 import {box,ring,tri,quad,randomStream,tint,surface,TAU,unit,cross} from './mesh.js';
 import {buildRoseMargins} from './parkFlora.js';
 import {roses} from './grounds.js';
-import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
+import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
 import {trees,terrain} from './estate.js';
 
 const iron=0x30453f;
@@ -189,7 +189,7 @@ function shrub(x,z,tall,colours,rng,far) {
 // of visible earth beneath the taller, more spreading roses.
 function underplant(x,z,a,rng) {
   for(let i=0;i<8;i++) {
-    const t=a+.223*(rng()-.5),d=2.105+.104*rng()-.22*cos(6*t);
+    const t=a+.223*(rng()-.5),d=2.955+.104*rng()-.22*cos(6*t);
     const base=[x+d*cos(t),ground+.096,z+d*sin(t)];
     const b=rng()*TAU,h=.28+.28*rng();
     const p=f=>along(base,[.142*cos(b),h,.142*sin(b)],f);
@@ -207,8 +207,8 @@ function underplant(x,z,a,rng) {
 function mulch(x,z,colours) {
   const rand=randomStream(8743*x+z*219);
   for(let i=0;i<224;i++) {
-    const a=rand()*TAU,r=Math.sqrt(rand())*(2.32-.22*cos(6*a));
-    const h=ground+.136-r*.0165;
+    const a=rand()*TAU,r=Math.sqrt(rand())*(3.17-.22*cos(6*a));
+    const h=ground+.136-r*.012;
     const root=[x+r*cos(a),h,z+r*sin(a)];
     const q=TAU*rand(),u=[cos(q),0,sin(q)],v=[-sin(q),0,cos(q)];
     if(i%7===0) {
@@ -229,8 +229,8 @@ function mulch(x,z,colours) {
   // A loose ground layer of cranesbill in the gaps between the stools.
   for(let j=0;j<6;j++) {
     const angle=j*TAU/6+.13*(rand()-.5);
-    for(let k=0;k<19;k++) {
-      const a=angle+.34*(rand()-.5),r=1.04+rand()*1.1;
+    for(let k=0;k<16;k++) {
+      const a=angle+.34*(rand()-.5),r=1.29+rand()*1.55;
       const p=[x+r*cos(a),ground+.091,z+r*sin(a)];
       const t=rand()*TAU;
       surface(93);
@@ -242,7 +242,7 @@ function mulch(x,z,colours) {
 
 function bed(x,z,colours,rng) {
   const section=i=>{
-    const a=i*TAU/48, r=2.8-.22*cos(6*a);
+    const a=i*TAU/48, r=3.65-.22*cos(6*a);
     const p=(dr,h)=>[x+(r+dr)*cos(a),ground+h,z+(r+dr)*sin(a)];
     const top=.345+rng()*.027;
     return [p(0,0),p(0,.105),p(-.095,.105),p(-.12,top-.05),p(-.16,top),
@@ -265,7 +265,7 @@ function bed(x,z,colours,rng) {
     const drift=a+.32;
     for(let k=-1;k<=1;k++) if(!k || rng()>.46) underplant(x,z,drift+k*.176,rng);
   }
-  trees.push([x,z,3]);
+  trees.push([x,z,3.78]);
 }
 
 // Only the western bench is shaded. The three uprights are set behind
@@ -359,14 +359,14 @@ function margins(point,start,end,side) {
 // the enclosure. Courses radiate from the centre of the terrace bend.
 function gardenPaving() {
   const rng=randomStream(188542);
-  const along=(s,t)=>[s,42-t],across=(s,t)=>[roseAxis+t,s];
+  const along=(s,t)=>[s,roseCross-t],across=(s,t)=>[roseAxis+t,s];
 
   surface(16);
   function course(point,a,b,lo,hi,colour,lift) {
     const p=(s,t)=>{
       const [x,z]=point(s,t);
       // The enclosed beds and the chapel square are level terraces.
-      const h=x>=52.5 && x<=69.5 && z>=roseGate && z<=65?ground:terrain(x,z);
+      const h=x>=roseLeft && x<=roseRight && z>=roseGate && z<=roseEnd?ground:terrain(x,z);
       return [x,h+lift,z];
     };
     quad(p(a,lo),p(b,lo),p(b,hi),p(a,hi),colour);
@@ -389,32 +389,32 @@ function gardenPaving() {
       }
     }
   }
-  flags(rosePoint,-.81,approachLength,.99,66,3);
-  flags(along,49,52.5,.99,8,3);
-  flags(along,69.5,76,.99,16,3);
+  flags(rosePoint,-.81,approachLength,.99,68,3);
+  flags(along,49,roseLeft,.99,35,3);
+  flags(along,roseRight,100,.99,10,3);
   // Carry the two routes from the house into the chapel walk. Leave
   // the return towards the lake in buff gravel between the two sills.
   const half=1, width=.91;
-  flags(across,roseGate,42-half,width,20,2);
-  flags(across,42+half,44.55,width,2,2);
-  flags(across,63.45,65,width,2,2);
-  flags(along,52.5,roseAxis-half,width,17,2);
-  flags(along,roseAxis+half,69.5,width,17,2);
+  flags(across,roseGate,roseCross-half,width,31,2);
+  flags(across,roseCross+half,roseCross+2.55,width,2,2);
+  flags(across,roseEnd-1.55,roseEnd,width,2,2);
+  flags(along,roseLeft,roseAxis-half,width,18,2);
+  flags(along,roseAxis+half,roseRight,width,18,2);
   flags(along,roseAxis-half,roseAxis+half,half,3,3);
   for(const side of [-1,1]) {
     // Flush dark string courses stop short of the wicket mouldings.
     const edge=(s,t)=>[roseAxis+side*.953+t,s];
-    course(edge,roseGate+.15,41,-.043,.043,0xa89b86,.041);
-    const rim=(s,t)=>[s,42+side*.953-t];
-    course(rim,52.65,roseAxis-1,-.043,.043,0xa89b86,.041);
-    course(rim,roseAxis+1,69.35,-.043,.043,0xa89b86,.041);
+    course(edge,roseGate+.15,roseCross-1,-.043,.043,0xa89b86,.041);
+    const rim=(s,t)=>[s,roseCross+side*.953-t];
+    course(rim,roseLeft+.15,roseAxis-1,-.043,.043,0xa89b86,.041);
+    course(rim,roseAxis+1,roseRight-.15,-.043,.043,0xa89b86,.041);
     const sideX=roseAxis+side*.818;
     for(const sign of [-1,1]) {
-      const sideZ=42+sign*.818;
-      course(along,sideX-.17,sideX+.17,42-sideZ-.17,42-sideZ+.17,0xa18e71,.046);
+      const sideZ=roseCross+sign*.818;
+      course(along,sideX-.17,sideX+.17,roseCross-sideZ-.17,roseCross-sideZ+.17,0xa18e71,.046);
     }
   }
-  flags((s,t)=>[61+t,s],121.6,124,.99,4,3);
+  flags((s,t)=>[roseAxis+t,s],148.6,151,.99,4,3);
 }
 
 function walks() {
@@ -435,14 +435,14 @@ function walks() {
     }
   }
   surface(35);
-  box(roseAxis,ground+.014,42,17,.016,roseWidth,0xdcc6a1);
+  box(roseAxis,ground+.014,roseCross,roseRight-roseLeft,.016,roseWidth,0xdcc6a1);
   for(const side of [-1,1]) {
-    const edge=42+side*half;
-    const end=side<0?roseGate:65;
+    const edge=roseCross+side*half;
+    const end=side<0?roseGate:roseEnd;
     surface(35);
     box(roseAxis,ground+.003,(edge+end)/2,roseWidth,.027,Math.abs(edge-end),0xdcc6a1);
     surface(16);
-    for(const [a,b] of [[52.78,roseAxis-half-cornerRadius],[roseAxis+half+cornerRadius,69.22]])
+    for(const [a,b] of [[roseLeft+.28,roseAxis-half-cornerRadius],[roseAxis+half+cornerRadius,roseRight-.28]])
       box((a+b)/2,ground+.007,edge,b-a,.033,.087,0xb69470);
     const seat=roseSeats[side===-1?0:1];
     for(const sign of [-1,1]) {
@@ -452,12 +452,18 @@ function walks() {
       for(const [l,r] of runs)
         box(roseAxis+sign*half,ground-.014,(l+r)/2,.087,.054,r-l,0xb69470);
     }
-    margins((x,d)=>[x,42+d],49,52.22,side);
-    margins((x,d)=>[x,42+d],69.78,76,side);
-    if(side===-1) margins(rosePoint,-1,approachLength-.28,side);
+    // Break the setts at the 2.6 m flower promenade.
+    margins((x,d)=>[x,roseCross+d],49,58.6,side);
+    margins((x,d)=>[x,roseCross+d],61.4,roseLeft-.28,side);
+    margins((x,d)=>[x,roseCross+d],roseRight+.28,100,side);
+    if(side===-1) {
+      margins(rosePoint,-1,approachLength-5.25,side);
+      margins(rosePoint,approachLength-2.75,approachLength-.28,side);
+    }
     else {
-      margins(rosePoint,-1,4.6,side);
-      margins(rosePoint,10.65,approachLength-.28,side);
+      margins(rosePoint,-1,13.1,side);
+      margins(rosePoint,16.9,approachLength-6,side);
+      margins(rosePoint,approachLength-4.3,approachLength-.28,side);
     }
   }
   surface(0);
@@ -466,12 +472,12 @@ function walks() {
 // A light iron arch just inside the south wicket. Leave the full opening
 // below the springing clear for the route to the chapel.
 function arch(rng) {
-  const p=(x,t,r=1.53)=>[x,ground+2.07+r*sin(t),42+r*cos(t)];
-  const xs=[67.9,68.94];
+  const p=(x,t,r=1.53)=>[x,ground+2.07+r*sin(t),roseCross+r*cos(t)];
+  const xs=[roseRight-1.6,roseRight-.56];
   surface(0);
   for(const x of xs) {
     for(const s of [-1,1]) {
-      const z=42+s*1.53;
+      const z=roseCross+s*1.53;
       surface(16);
       box(x,ground,z,.29,.23,.29,0xcab69a);
       surface(0);
@@ -484,12 +490,12 @@ function arch(rng) {
   for(let j=0;j<=12;j++) rod(p(xs[0],TAU*j/24),p(xs[1],TAU*j/24),.019,iron);
   for(const s of [-1,1]) {
     surface(0);
-    for(let j=0;j<6;j++) box(68.42,ground+.32+j*.285,42+s*1.53,1.05,.022,.025,iron);
+    for(let j=0;j<6;j++) box(roseRight-1.08,ground+.32+j*.285,roseCross+s*1.53,1.05,.022,.025,iron);
     for(const [k,x] of xs.entries()) {
-      let prev=[x+(k?.22:-.22),ground,42+s*1.53];
+      let prev=[x+(k?.22:-.22),ground,roseCross+s*1.53];
       for(let j=1;j<=20;j++) {
         const t=(j-10)*.148, radius=1.56+.057*sin(j*1.94);
-        const q=[x+(j===1?(k?.2:-.2):.15*sin(j*.91+k)),ground+2.07+(t<0?t*1.4:radius*sin(t)),42+s*radius*cos(Math.max(t,0))];
+        const q=[x+(j===1?(k?.2:-.2):.15*sin(j*.91+k)),ground+2.07+(t<0?t*1.4:radius*sin(t)),roseCross+s*radius*cos(Math.max(t,0))];
         surface(0);
         rod(prev,q,.019,0x68502e,3);
         const a=rng()*TAU;
@@ -606,23 +612,25 @@ export function rosePlantings(make) {
     const id=i<4?i:7-i;
     for(let j=0;j<6;j++) {
       const a=(j+.5)*TAU/6+.097*(rand()-.5);
-      add(x+1.7*cos(a),z+1.7*sin(a),rand()*TAU,id,
+      add(x+2.27*cos(a),z+2.27*sin(a),rand()*TAU,id,
         (rng,far)=>shrub(0,0,false,varieties[id],rng,far),1.28);
     }
     add(x,z,rand()*TAU,id+4,(rng,far)=>shrub(0,0,true,centres[id],rng,far),1.36);
   }
-  for(const side of [-1,1]) for(const [i,z] of [29.33,34,38.67,45.75,51.25,62.25].entries())
-    add(side>0?52.5:69.5,z,side>0?0:Math.PI,8+i%2,
+  // Three trained bays on each half wall. The second bay carries the
+  // overhanging ramblers instead. Keep the same number of instanced plants.
+  for(const side of [-1,1]) for(const [i,z] of [36.75,47.75,53.25,60.75,71.75,77.25].entries())
+    add(side>0?roseLeft:roseRight,z,side>0?0:Math.PI,8+i%2,
       (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
-  for(const [x,z,a,col] of [[66.2,65,-1,2],[69.5,45.4,0,3],[69.5,32,0,2],[69.5,59,0,3],
-    [52.5,32,0,3],[52.5,47,2,2],[52.5,57,2,3],[57.2,roseGate,1,2],[65,roseGate,1,3],
-    [54.6,roseGate,-1,3],[55,65,-1,2],[57.6,65,1,2]])
+  for(const [x,z,a,col] of [[90,roseEnd,-1,2],[roseRight,66.25,0,3],[roseRight,42.25,0,2],[roseRight,74,0,3],
+    [roseLeft,42.25,0,3],[roseLeft,50,2,2],[roseLeft,66.25,2,3],[78,roseGate,1,2],[86,roseGate,1,3],
+    [73,roseGate,-1,3],[73,roseEnd,-1,2],[78,roseEnd,1,2]])
     add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
 
   // Vary the changeover per plant. A rider keeps the fine petal folds
   // nearby, and only the silhouette of the far side of the enclosure.
   return (x,z,test,draw,coarse=false)=>{
-    if(Math.abs(x-61)>185 || Math.abs(z-42)>195) return;
+    if(Math.abs(x-roseAxis)>185 || Math.abs(z-roseCross)>195) return;
     for(const plant of plants) {
       const d=Math.hypot(x-plant.x,z-plant.z);
       if(d>165 || !test(plant)) continue;

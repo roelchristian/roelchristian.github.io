@@ -185,30 +185,42 @@ walk(2.05,[[-74,180],[-61,185],[-49,192],grottoWalk[0]],true);
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [89.4,-26.6,5.8,14],[89.4,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[61,124,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [89.4,-26.6,5.8,14],[89.4,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[82,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
-export const limeSeat=[56,122.5,56,125.5];
+export const limeSeat=[77,149.5,77,152.5];
 export const rectoryHedges=[
-  [82.6,97,82.6,117],[99.4,97,99.4,117],
-  [82.6,97,89.75,97],[92.25,97,99.4,97],
-  [82.6,117,89.75,117],[92.25,117,99.4,117]
+  [113.6,126,113.6,146],[130.4,126,130.4,146],
+  [113.6,126,120.75,126],[123.25,126,130.4,126],
+  [113.6,146,120.75,146],[123.25,146,130.4,146]
 ];
-// The church and the private lawn are both reached without crossing the turf.
-walk(roseWidth,[[49,42],[76,42]]);
-const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,65]]);
-walk(2,[[61,65],[61,68],[61,98]]);
-walk(1.8,[[49,68],[61,68],[72,68],[85,58]]);
-walk(2,[[61,98],[56,100],[51,104],[50,114],[51,123],[53,128],[56,130],[61,129],[67,130],[69,127],[69,121],[69,111],[67,103],[61,98]],true);
-walk(2,[[61,121.6],[61,129],[58,155],[53,172],[48,189]]);
-walk(1.6,[[55.25,107.5],[55.25,104],[51,104]]);
-walk(1.8,[rosePoint(6.4),[72,9],[80,13],[85,19],[85,34]],true);
-walk(1.6,[[79,26.5],[85,26.5]]);
-walk(1.6,[[91,99.5],[91,97],[96,77],[100.4,46],[95,24],[94,8],[114,-10],[114,-50.5]],true);
-walk(1.8,[[85,58],[92,59],[99,59],[105,62],fromPlate([558,1298])],true);
-const sacristyWalk=walk(1.65,[[91,114.5],[91,117],[86,123],[78,125],[69,121]]);
-walk(1.75,[[78,125],[86,130],[102,129],[108,136],fromPlate([231,1257])],true);
-// The gravel oval around the breakfast table connects all four approaches.
-walk(1.55,Array.from({length:41},(_,i)=>[85+8.6*Math.cos(i*Math.PI/20),46+11.5*Math.sin(i*Math.PI/20)]));
+import {breakfastLoop} from './playLawn.js';
+import {southDrive} from './parkroads.js';
+// Use actual carriage nodes so the last few metres can be walked from the step.
+function haltAt(x,z) {
+  const gap=([a,b])=>(a-x)**2+(b-z)**2;
+  return southDrive.reduce((a,b)=>gap(a)<gap(b)?a:b);
+}
+export const gardenHalt=haltAt(165,55),chapelHalt=haltAt(150,154);
+const gardenStart=paths.length;
+walk(roseWidth,[[49,57],[60,57],[70,57],[82,57],[94,57],[100,57]]);
+walk(1.9,[[100,57],[102,51],[105,46]],true);
+const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,80]]);
+walk(2,[[82,80],[82,83],[82,125]]);
+walk(2.6,[[53,25],[59,34],[60,57],[58,76],[59,91],[49,104]],true);
+walk(1.8,[[49,83],[58,83],[82,83],[105,83],[128,82],[132,74],[132,65],[118,60]],true);
+walk(2,[[82,125],[77,127],[72,131],[71,141],[72,150],[74,155],[77,157],[82,156],[88,157],[90,154],[90,148],[90,138],[88,130],[82,125]],true);
+walk(2,[[82,148.6],[82,156],[76,162],[66,166],[53,172],[48,189]],true);
+walk(1.6,[[76.25,134.5],[76.25,131],[72,131]]);
+walk(1.8,[rosePoint(15),[90,10],[108,12],[118,16],[118,23],[118,32]],true);
+walk(1.6,[[82,30],[88,26],[97,23],[103,23],[118,23],[125,23]]);
+walk(1.6,[[122,128.5],[122,126],[122,122],[136,114],[139,85],[138,46],[132,22],[125,8],[114,-10],[114,-50.5]],true);
+walk(1.8,[[118,60],[132,65],[143,59],gardenHalt],true);
+walk(1.65,[[131,46],[134,46],[138,46]]);
+const sacristyWalk=walk(1.65,[[122,143.5],[122,146],[116,152],[99,152],[90,148]]);
+walk(1.75,[[116,152],[125,156],[138,155],chapelHalt],true);
+walk(1.6,[[105,83],[107,93],[106,115],[109,139],[113,149],[116,152]],true);
+walk(1.55,breakfastLoop);
+for(const [line] of paths.slice(gardenStart))privateWalks.add(line);
 // Office side
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
 // The yard turn follows the relocated riding and carriage ranges.
@@ -254,7 +266,7 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 // Paths are narrower than the carriage threshold and join the old
 // grotto and lakeside walking circuits at their surveyed forks.
 for(const side of [-1,1]) {
-  walk(2.25,[25,42,42.2,60,68,77.8,95,101,104].map(z=>[49*side,z]));
+  walk(2.25,[25,42.2,57,60,77.8,83,95,101,104].map(z=>[49*side,z]));
   walk(2,[[0,101],[43*side,101],[49*side,101]]);
   walk(2,[[49*side,104],[41*side,106.5],[41*side,145],[0,145]]);
   walk(2,[[0,106.5],[41*side,106.5]]);
@@ -263,7 +275,7 @@ for(const side of [-1,1]) {
   walk(1.9,[[0,17.2],[18*side,14.05],[35*side,14.05],[41*side,18.3],
     [45.7*side,22.3],[49*side,25]]);
   walk(1.8,[[53*side,24.45],[53*side,25]]);
-  if(side===1) walk(1.8,[[49,25],[53,25],[56,25],[61,25]]);
+  if(side===1) walk(1.8,[[49,25],[53,25],[62,28],[82,30]]);
 }
 
 walk(2.1,[[41,145],[44,166],[48,189]],true);
@@ -314,10 +326,10 @@ function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);
 // The four openings on XLV. The unit vector (u,v) runs along the wall.
 // A positive turn opens towards its left normal, into the garden.
 export const wickets=[
-  [52.5,42,0,1,-1,1],[69.5,42,0,1,1,1],
-  [61,roseGate,1,0,1,1.4],[61,65,1,0,-1,1.4]
+  [70,57,0,1,-1,1],[94,57,0,1,1,1],
+  [82,roseGate,1,0,1,1.4],[82,80,1,0,-1,1.4]
 ].map(([x,z,u,v,turn,gap])=>{
-  const half=u?8.5:23;
+  const half=u?12:23;
   const post=s=>[x+s*u,z+s*v];
   wall(...post(u?-half:roseGate-z),...post(-gap),1.88,'rose');
   wall(...post(gap),...post(half),1.88,'rose');
@@ -359,7 +371,7 @@ wall(157,-108,157,-157,1.65);wall(157,-157,195,-157,1.65);
 export const crossings=[[82,-28,3,22],[89.75,-37.5,12.5,3],
   [103.125,-50.5,6.4,2.4],[105.125,-48.15,2.2,2.3],[101.125,-52.85,2.2,2.3]];
 export const roses=[];
-for(const x of [56.3,65.7]) for(const z of [31,37.5,48,59]) roses.push([x,z]);
+for(const x of [75.5,88.5]) for(const z of [40,50.5,63.5,74]) roses.push([x,z]);
 
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.
@@ -433,7 +445,7 @@ const aprons=forkAprons(roads);
 // at the two stone sills towards the lake, in the plan and on the ground.
 export const surfacedRoads=roads.flatMap(route=>{
   if(route[0]!==roseSpine) return [route];
-  const a=[roseAxis,44.55],b=[roseAxis,63.45];
+  const a=[roseAxis,59.55],b=[roseAxis,78.45];
   const strips=[[...roseApproach,a],[a,b],[b,roseSpine.at(-1)]];
   return strips.map((line,i)=>{
     designate(line,i===1?'garden':'flags');

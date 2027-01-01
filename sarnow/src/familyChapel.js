@@ -30,7 +30,7 @@ const chapelFurnitureLocal=[
 ];
 
 export function canWalkChapel(x,z) {
-  x+=20; z-=81;
+  x-=1; z-=108;
   const d=Math.abs(x-81), r=.19;
   if(!((d<=3.45-r && z<=37.45 && z>=24.55+r && d*1.5+24.55-1.7*1.5+r*1.81<=z) ||
     (d<=1.17-r && z>=37.45 && z<=39.45-r) ||
@@ -46,7 +46,7 @@ export function canWalkChapel(x,z) {
 // Rise over the low sanctuary threshold and onto the two altar steps.
 const ramp=t=>Math.max(0,Math.min(1,t));
 export function chapelRise(x,z) {
-  x+=20; z-=81;
+  x-=1; z-=108;
   const edge=Math.abs(x-81);
   return .14*ramp((29.39-z)/.46)*ramp((x-77.2)/.48)+
     .14*ramp(Math.min(26.99-z,1.91-edge)/.19)+.14*ramp(Math.min(26.69-z,1.76-edge)/.19);
@@ -331,12 +331,12 @@ function loft() {
 // the organ. Leave a radial opening in the handrail on both landings.
 export const loftHeight=2.96;
 export function onLoft(x,z) {
-  x+=20; z-=81;
+  x-=1; z-=108;
   return x>=79.54 && x<=84.19 && z>=35.81 && z<=37.21 &&
     (x>82.69 || z<36.32);
 }
 export function enterLoftStair(camera,dx,dz) {
-  if(camera.x<59.53 || dx>=-.55*Math.hypot(dx,dz) || camera.x+dx>59.64 || Math.abs(camera.z+dz-117.51)>.36) return false;
+  if(camera.x<80.53 || dx>=-.55*Math.hypot(dx,dz) || camera.x+dx>80.64 || Math.abs(camera.z+dz-144.51)>.36) return false;
   const {x,y,z,yaw,pitch}=camera;
   camera.stair={chapel:true,down:!!camera.loft,from:{x,y,z,yaw,pitch},time:0};
   return true;
@@ -347,9 +347,9 @@ export function walkLoftStair(camera,dt,eye,skip=false) {
   const t=skip?1:Math.min(1,trip.time/4.8);
   const u=Math.max(0,Math.min(1,(t-.126)/.748));
   const a=TAU*(trip.down?1-u:u);
-  const target={x:58.52+.527*Math.cos(a),z:117.51+.527*Math.sin(a),
+  const target={x:79.52+.527*Math.cos(a),z:144.51+.527*Math.sin(a),
     y:22+eye+loftHeight*(trip.down?1-u:u),yaw:a+(trip.down?0:Math.PI),pitch:trip.down?-.49:.12};
-  const end={x:trip.down?59.98:59.95,z:trip.down?117.51:117.27,y:target.y,
+  const end={x:trip.down?80.98:80.95,z:trip.down?144.51:144.27,y:target.y,
     yaw:trip.down?Math.PI/2:.13,pitch:trip.down?-.04:-.29};
   const blend=(from,to,k)=>{
     const f=k*k*(3-2*k);

@@ -133,13 +133,13 @@ for(const [i,{x,z,u,v}] of wickets.entries()) {
 for(const {x,z,dx,dz,swing,span} of wicketLeaves) {
   const u=x-dz*swing*span*.77,v=z+dx*swing*span*.77;
   assert.ok(!canStand(u,v),'Open leaf must be solid');
-  assert.ok(u>52.5 && u<69.5 && v>19 && v<65,'Gate should open inwards');
+  assert.ok(u>70 && u<94 && v>34 && v<80,'Gate should open inwards');
 }
 
 for(const [x,z] of roses) assert.ok(!canStand(x,z));
 for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
-  assert.ok(canStand(61,z) && canStand(61,z,true));
+  assert.ok(canStand(82,z) && canStand(82,z,true));
 }
 for(const s of [-1,1]) for(const z of [-35.5,-43.5,-51.5,-59.5]) assert.ok(!canStand(s*39,z));
 for(const side of [-1,1]) for(const [x,z] of [[26.8,-33.2],[26.8,-58.5]]) {
@@ -153,13 +153,13 @@ for(let i=0;i<360;i++) {
   }
 }
 // Ride and walk through both wickets, including the 1.28 m look-ahead
-// used by the horse. Test the exact heading at the Rose garden viewpoint.
+// used by the horse. Follow the cross walk to the breakfast garden.
 for(const mounted of [false,true]) {
-  const camera={x:50,y:ground(50,42)+eyeHeight(mounted),z:42,yaw:1.58};
+  const camera={x:50,y:ground(50,57)+eyeHeight(mounted),z:57,yaw:Math.PI/2};
   const motion={};
-  for(let i=0;i<600 && camera.x<75;i++)
+  for(let i=0;i<1300 && camera.x<99;i++)
     travel(camera,1/30,{f:1,still:true,mounted},motion);
-  assert.ok(camera.x>=75 && Math.abs(camera.z-42)<.4,'Failed to reach the breakfast garden');
+  assert.ok(camera.x>=99 && Math.abs(camera.z-57)<.4,'Failed to reach the breakfast garden');
   assert.ok(Number.isFinite(camera.y));
 }
 console.log('Court, rose walk and chapel passed on foot and horseback.');

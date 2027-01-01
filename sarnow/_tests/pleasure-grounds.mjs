@@ -24,7 +24,7 @@ test('Garden additions fit the static vertex budget and leave the garden arrival
     close+=mesh.data.count;
   }
   assert.ok(cells.length>=3 && close>0 && close<1800);
-  for(const [u,v] of [[-7,641],[-240,488],[3,632],[291,536],[85,46],[96,96],[0,0]]){
+  for(const [u,v] of [[-7,641],[-240,488],[3,632],[291,536],[118,46],[96,96],[0,0]]){
     for(const r of [1,2.5,8,36]){
       const expected=trees.some(([x,z])=>(x-u)**2+(z-v)**2<r*r);
       assert.equal(treeWithin(u,v,r),expected);
@@ -46,14 +46,14 @@ test('Garden additions fit the static vertex budget and leave the garden arrival
       const tag=bytes[i*20+15]-256;
       if(bytes[i*20+19]!==24 || tag> -64 || tag< -94)continue;
       const x=xyz[i*5],z=xyz[i*5+2];
-      if(Math.abs(x-85.86)<1.7 && Math.abs(z-45.01)<1.7 && xyz[i*5+1]>23){
+      if(Math.abs(x-118.86)<1.7 && Math.abs(z-45.01)<1.7 && xyz[i*5+1]>23){
         const bit=1<<(-64-tag);
         assert.ok((bit&noon) && !(bit&morning) && !(bit&wet) && !(bit&night));
         found.add('shade');
         continue;
       }
-      if(Math.abs(x-85)<.65 && Math.abs(z-46)<.65)found.add('porcelain');
-      else if(Math.abs(x-75)<.1 && Math.abs(z-137)<.1)found.add('hoop');
+      if(Math.abs(x-118)<.65 && Math.abs(z-46)<.65)found.add('porcelain');
+      else if(Math.abs(x-105.5)<.1 && Math.abs(z-69)<.1)found.add('hoop');
       else continue;
       const bit=1<<(-64-tag);
       assert.ok((bit&morning) && !(bit&wet) && !(bit&night));
@@ -91,10 +91,10 @@ test('Pedestrian diversions rejoin the lakeside drive above water',()=>{
 });
 
 test('The breakfast furniture sits level and the croquet green drains towards the west',()=>{
-  for(let x=81.5;x<=88.5;x+=.5)for(let z=43.5;z<=48.5;z+=.5)
+  for(let x=114.5;x<=121.5;x+=.5)for(let z=43.5;z<=48.5;z+=.5)
     assert.ok(Math.abs(terrain(x,z)-21.11)<1e-6);
-  for(let x=71;x<=101;x+=.5)for(let z=133;z<=153;z+=.5){
-    assert.ok(Math.abs(terrain(x,z)-(18.24-.002*(z-143)))<1e-6,[x,z].join(','));
+  for(let x=102;x<=125;x+=.5)for(let z=67;z<=77;z+=.5){
+    assert.ok(Math.abs(terrain(x,z)-(21.11-.002*(z-72)))<1e-6,[x,z].join(','));
     assert.ok(canStand(x,z),[x,z].join(','));
   }
 });

@@ -1,30 +1,71 @@
-// Keep the south garden, chapel steps and croquet court on separate
-// benches. On the rose walk the entire rise is taken up before the apse.
-export const croquet=[86,143,30,20];
+// The four entrances stay on the cardinal points of the breakfast walk.
+// Ease the bays between them to follow the lilacs and the old limes.
+export const breakfast=[118,46,13,14],croquet=[113.5,72,23,10];
+export function breakfastRadius(t){
+  return 1+Math.sin(2*t)**2*(.046+.079*Math.cos(3*t+.2));
+}
+export const breakfastLoop=Array.from({length:49},(_,i)=>{
+  const [x,z,a,b]=breakfast,t=(i%48)*Math.PI/24,r=breakfastRadius(t);
+  return [x+a*r*Math.cos(t),z+b*r*Math.sin(t)];
+});
+
 const blend=t=>t<=0?1:t>=1?0:1-t*t*(3-2*t);
 export function lawnGrade(x,z,h){
-  if(x<45 || x>118 || z<14 || z>186) return h;
-  function bench(y,a,b,c,d,margin){
-    const f=blend(Math.max(a-x,x-b,c-z,z-d)/margin);
-    h+=f*(y-h);
-  }
-  if(z>=27 && x>=52.5)bench(20.72,52.5,69.5,27,67,3.5);
-  bench(21.11,77,94,34,58,7);
-  bench(21.45,76,82,22,31,5);
-  bench(20.72+1.08*(1-blend((z-67)/35)),53,69,67,103,7);
-  bench(21.8,52,70,103,127,7);
-  bench(20.62,84,98,98,116,9);
-  bench(18.24-.002*(z-143),71,102,133,154,6);
-  // Carry the terrace to the crest of the path. Ease the descent to
-  // the evening walk over 47 metres, leaving the croquet drain intact.
-  if(z>=119 && x>49 && x<71){
-    const v=Math.max(0,z-130);
-    const weight=blend((z-166)/18)*blend((x-65)/6)*blend((53-x)/4)*blend((127-z)/8);
-    h+=(21.8-.112*v-h)*weight;
-  }
-  if(x>49 && x<52.5 && z>65 && z<=96){
-    const f=blend((x-49)/3.5)*blend((67-z)/2)*blend((z-76)/20);
-    h+=(20.3-h)*f;
+  if(x<30 || x>162 || z<4 || z>206)return h;
+  // Fixed masonry datums at the chapel and the chaplain’s house.
+  if(z>=128 && z<=155 && x>=71 && x<=93)return 21.8;
+  if(z>=126 && z<=146 && x>=113 && x<=131)return 20.62;
+  if(x>47 && z<192)h=terraces(x,z,h);
+  if(z>148 && x<96){
+    // Both returning walks meet at the same contour. Spread the
+    // descent across the full bank rather than dropping at the fork.
+    const across=blend((40-x)/10)*blend((x-75)/21);
+    const along=blend((166-z)/(10+8*blend((x-49)/21)))*blend((z-190)/16);
+    const grade=13.4+.15*(189-z)+.1015*Math.max(0,x-48);
+    h+=(grade-h)*across*along;
   }
   return h;
+}
+function terraces(x,z,h){
+  // Join the three terraces with broad banks. Separate narrow cuts
+  // around individual buildings would leave hollows across the walks.
+  const chapel=1-blend((z-83)/40);
+  const crest=20.72+1.08*chapel;
+  const lawn=20.3-.03*Math.max(0,z-102);
+  let level=crest+(lawn-crest)*blend((x-49)/21);
+  // The loggia walk rises to meet the end of the sweep. Preserve
+  // the survey under the curved flags themselves.
+  let entrance=blend((23-z)/10);
+  if(z<34){
+    const south=1-blend((x-58)/18);
+    entrance+=south*(blend((27-z)/12)-entrance);
+    level+=.48*south*blend((z-24)/10);
+  }
+  if(x>84){
+    // The reading walk meets the lawn from the side, with a small
+    // drop to the turf and a 1:500 crossfall towards the court drain.
+    const porch=blend((z-26)/4);
+    let family=21.11+.34*porch-.49*chapel;
+    if(z>62 && z<82)family-=.002*(z-72)*blend(Math.max(66-z,z-78)/4);
+    const start=94-10*porch;
+    const arrival=1-blend((x-start)/(8+10*chapel+10*porch));
+    level+=arrival*(family-level);
+    const bank=blend((20-z)/16);
+    entrance+=arrival*(bank-entrance);
+  }
+  // The lawn meets the two edges of the curved flags at the same
+  // station on the 18 m arc. A blend by z alone tilts the path.
+  if(z<28 && x>64 && x<87){
+    const offset=Math.abs(Math.hypot(x-64,Math.max(0,22.8-z))-18);
+    entrance*=1-blend((offset-1.2)/3.5)*blend((z-22.8)/5.2);
+  }
+  // Taper into the carriage road without altering its camber. Let
+  // the west terrace fall away to the lawn beneath the two limes.
+  const width=15*blend((z-60)/48)+16*(1-blend((z-132)/37));
+  // Start the descending walk just outside the hedge, so the last few
+  // metres before the chapel halt are level with the wheels.
+  const inset=9*(1-blend((z-147)/8));
+  const southEdge=blend((x-131+inset)/(10+width+inset));
+  const west=blend((z-156)/36);
+  return h+(level-h)*blend((49-x)/2)*entrance*southEdge*west;
 }

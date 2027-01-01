@@ -3,7 +3,8 @@ import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
 import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
-import {guestHalt,guestSweep,seeBranch,cartRoad} from './grounds.js';
+import {gardenTransfers} from './gardenPlaces.js';
+import {gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad} from './grounds.js';
 import {erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
@@ -137,7 +138,21 @@ function longSpan(){
 // Keep the lake tour independent and measure the guest trip on demand.
 const guestBase=2**28;
 let guestTrip;
+// Measure the short southern branch only if the visitor asks to arrive by
+// carriage. Keep both dismounts on the through drive and off the rose walk.
+const gardenBase=2**29;
+let gardenTrip;
+function gardenSpan(kind){
+  if(!gardenTrip){
+    const road=[drive.at(-1),...cartRoad.slice(0,junction(cartRoad,southDrive[0])),
+      ...southDrive.slice(0,junction(southDrive,chapelHalt)+1)];
+    gardenTrip=measureCoach(road,gardenBase,[drive.at(-1),gardenHalt,chapelHalt],
+      [cartRoad[0],southDrive[0]]);
+  }
+  return [gardenBase,gardenTrip.halts[kind==='south-garden'?1:2].s];
+}
 export function lakeSpan(kind=true){
+  if(gardenTransfers[kind])return gardenSpan(kind);
   if(kind==='guest'){
     if(!guestTrip){
       const approach=drive.slice(junction(drive,seeBranch[0])+1).reverse();
@@ -170,7 +185,7 @@ export function lakeSpan(kind=true){
   }
   return [lakeBase,excursion.end];
 }
-const tripAt=s=>s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
+const tripAt=s=>s>gardenBase-128?gardenTrip:s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
 function centre(s,round) {
   if(s>lakeBase-128)return tripAt(s).sample(s);
   if(s>32000)return district.sample(s);
@@ -465,7 +480,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const lakeName=kind=>kind==='guest'?({pl:'Dom nad jeziorem',de:'Seehaus',en:'Lake house'}[language()]||'Lake house'):kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
+  const lakeName=kind=>gardenTransfers[kind]?
+    placeText[gardenTransfers[kind]][language()==='pl'?0:language()==='de'?1:-1]??gardenTransfers[kind]:
+    kind==='guest'?({pl:'Dom nad jeziorem',de:'Seehaus',en:'Lake house'}[language()]||'Lake house'):kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
   const places=boardingPoints.map((_,i)=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(i,automatic,true);

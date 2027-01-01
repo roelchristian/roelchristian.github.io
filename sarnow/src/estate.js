@@ -550,7 +550,7 @@ export function canStand(x,z,mounted=false) {
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
   if(!insideBoundary(x,z) || nearby(x,z,mounted?1.45:1.17) || hitsTrunk(x,z,mounted)) return false;
   // Follow the canted east end as well as the two side passages.
-  if(x>52 && x<98 && z>98 && z<122)
+  if(x>73 && x<129 && z>128 && z<149)
     for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
   const access=hallAccess(x,z);
   if(access!==null) return access;
@@ -598,7 +598,7 @@ export function canStand(x,z,mounted=false) {
     if(farm?farm.blocked(u,v,mounted):Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
   // The gates are fully open within 3.5 m. Keep clear of the folded leaves.
-  if(x>51 && x<71 && z>18 && z<66) for(const leaf of wicketLeaves) {
+  if(x>68 && x<96 && z>32 && z<82) for(const leaf of wicketLeaves) {
     const u=x-leaf.x,v=z-leaf.z;
     const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
     if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
@@ -612,7 +612,7 @@ export function canStand(x,z,mounted=false) {
   for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
-import {gardenPlaces,gardenAdditions} from './gardenPlaces.js';
+import {gardenPlaces,gardenAdditions,flowerView} from './gardenPlaces.js';
 export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
   const d=i===1?1.6:1.25;
   return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
@@ -626,9 +626,9 @@ export const views=[
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
   {label:'Orangery',x:-50,z:60,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:61,z:30,yaw:3.14,pitch:-.075},
+  {label:'Rose garden',x:82,z:37,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
-  {label:'Chapel',x:61,z:129,yaw:0,pitch:.27},
+  {label:'Chapel',x:82,z:156,yaw:0,pitch:.27},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
@@ -717,4 +717,4 @@ export const roadViews=[
   return {x,z,label,yaw:Math.atan2(u-a,b-v),pitch:.06,
     slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
 });
-views.push(...roadViews,woodlandPier,...gardenAdditions);
+views.push(...roadViews,woodlandPier,...gardenAdditions,flowerView);

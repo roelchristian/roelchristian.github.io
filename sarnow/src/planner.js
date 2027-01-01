@@ -2,6 +2,7 @@ import {medNames} from './medPlan.js';
 import {northStationViews} from './northStations.js';
 import {districtViews,luzekViews} from './districtVillages.js';
 import {planRoute} from './mapRoutes.js';
+import {gardenTransfer,gardenTransfers} from './gardenPlaces.js';
 import {ground} from './estate.js';
 import {boardingPoints as stages,carriagePoint,boardingRadius,coachSpan,lakeSpan,roadLoad,roadSpeed} from './carriage.js';
 import {t} from './i18n.js';
@@ -67,6 +68,17 @@ export function itinerary(camera,target,mode,lakeRide=false) {
     return {...leg,minutes:leg.metres/travelSpeed(camera,mode)/60};
   }
   const first=access(camera),from=first.i;
+  // Outbound palace rides stop at the nearest garden entrance. Retain
+  // the selected walking destination through dismount and auto-routing.
+  const branch=!lakeRide && from===0 && !first.bearing && (camera.z<=7.2 || camera.inPalace) && gardenTransfer(target);
+  if(branch){
+    const [start,end]=lakeSpan(branch),drive=end-start,approach=first.metres;
+    const last=measure(carriagePoint(end,1),target),onward=last.metres;
+    const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+
+      driveSeconds(camera,start,end)+onward/travelSpeed(camera,'foot');
+    return {from,to:0,lake:branch,approach,drive,onward,metres:drive+approach+onward,
+      minutes:seconds/60,bearing:!!(first.bearing||last.bearing)};
+  }
   if(lakeRide && from===0){
     const [start,end]=lakeSpan(lakeRide),drive=end-start,approach=first.metres;
     const seconds=approach/travelSpeed(camera,camera.mounted?'horse':'foot')+driveSeconds(camera,start,end);
@@ -118,13 +130,13 @@ export function planner(card,camera,close) {
     begin.disabled=localTrip;
     const mins=Math.max(1,Math.ceil(leg.minutes));
     const estimate=metres(leg.metres)+' · ≈ '+mins+' min';
-    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',leg.lake?[t('Court'),t(leg.lake==='guest'?'Lake house':leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
+    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',gardenTransfers[leg.lake]?[t('Court'),t(gardenTransfers[leg.lake])].join(' → '):leg.lake?[t('Court'),t(leg.lake==='guest'?'Lake house':leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
       leg.onward>4?t('On foot')+' '+metres(leg.onward):'']:[];
     summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
       [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');
     begin.onclick=()=>{
       try { localStorage.setItem('sarnow.journey.auto',guided?'1':'0'); } catch {}
-      emit('beginjourney',{target:leg.lake?stops[0]:target,mode,auto:guided,...leg});
+      emit('beginjourney',{target:leg.lake&&!gardenTransfers[leg.lake]?stops[0]:target,mode,auto:guided,...leg});
       close();
     };
   }

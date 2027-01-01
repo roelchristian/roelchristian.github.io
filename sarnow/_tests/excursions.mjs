@@ -38,7 +38,7 @@ test('Three arrivals and ten excursions use passable ground and connected stops'
     if(id==='promenade'){
       assert.deepEqual([a.x,a.z],[start.x,start.z]);
       const circuit=lakeCircuit.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
-      assert.ok(circuit>2075 && circuit<2076 && Math.abs(d-circuit)<.01);
+      assert.ok(circuit>2079 && circuit<2080 && Math.abs(d-circuit)<.01);
     }
     if(id==='evening-gardens'){
       assert.deepEqual([a.x,a.z],[start.x,start.z]);

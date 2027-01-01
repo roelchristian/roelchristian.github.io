@@ -220,11 +220,11 @@ function* meadow() {
       if((u> -55 && u< -32 && v>17 && v<85) ||
          (u> -107 && u< -94 && v>12 && v<88) ||
          (u> -99 && u< -74 && v>76 && v<88)) return true;
-      if(Math.abs(u-85)<10 && Math.abs(v-46)<14)return true;
+      if(Math.abs(u-118)<16 && Math.abs(v-46)<17)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
-      if((u>37 && u<74 && v>1 && v<28) || (u> -59 && u< -49 && v>18 && v<28) ||
-         (v>36 && v<48 && (u>46 && u<54 || u>65 && u<81))) return 3;
+      if((u>49 && u<87 && v>1 && v<35) || (u> -59 && u< -49 && v>18 && v<28) ||
+         (v>53 && v<61 && (u>65 && u<74 || u>91 && u<104))) return 3;
       if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
           (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
       if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
@@ -404,8 +404,8 @@ function tree(x,z,h,detail=false,colour,kind) {
       perch('lake'+z,x,x,fork,z,h,r,-Math.sign(x),0);
     if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
     // The two trees flanking the new chapel approach face one another across the grass.
-    if(x===74 && (z===70 || z===86))
-      perch('chapel',z-78,x,fork,z,h,r,0,-Math.sign(z-78));
+    if((x===94 && z===155) || (x===98 && z===139))
+      perch('chapel',z-147,x,fork,z,h,r,0,-Math.sign(z-147));
     if(x===-814.7 || (x===-815 && z===-60))
       perch('churchyard',z+70,x,fork,z,h,r,0,-Math.sign(z+70));
   }
@@ -424,7 +424,7 @@ function tree(x,z,h,detail=false,colour,kind) {
       }
     }
     // Woodruff in the shade of the old lime behind the chapel seat.
-    if(x===53.5 && z===121) {
+    if(x===74.5 && z===148) {
       surface(3);
       for(let i=0;i<128;i++) {
         const a=i*2.4, r=.43+foliage()*.96;
@@ -602,7 +602,7 @@ function woodland() {
 
 // Plate XLV. The lime shades a seat facing the chapel forecourt.
 function chapelGrounds() {
-  tree(53.5,121,16,true,0x70863e,'lime');
+  tree(74.5,148,16,true,0x70863e,'lime');
   const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
   surface(16);
   for(const z of [start+.49,end-.49]) {
@@ -611,14 +611,13 @@ function chapelGrounds() {
     box(seat,level+.155,z,.39,.164,.23,0xb69f82);
     box(seat,level+.319,z,.545,.067,.29,limestone);
   }
-  box(seat,level+.386,124,.636,.074,end-start-.07,0xc3ae92);
-  box(seat,level+.46,124,.677,.059,end-start,limestone);
+  box(seat,level+.386,151,.636,.074,end-start-.07,0xc3ae92);
+  box(seat,level+.46,151,.677,.059,end-start,limestone);
   // The porch now opens on a balustraded terrace by the lake lawn.
   surface(0);
-  for(const [x,z] of [[74,70],[74,76],[71,74],[74,86],[87,63],[102,21],
-      [101,16],[108,18],[106,23],[68.8,1],[70,-21],[70,-30],[71,-44],[73,-59]])
+  for(const [x,z] of [[94,155],[98,139],[68.8,1],[70,-21],[70,-30],[71,-44],[73,-59]])
     tree(x,z,10+rng()*4,true);
-  for(const [x,z] of [[80,60],[84,65],[91,62],[94,55],[71,0],[71,-5],
+  for(const [x,z] of [[71,0],[71,-5],
       [66.8,-6.8],[103,-21],[106,-26]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.

@@ -1,10 +1,10 @@
 // The enclosure stands on the level rose terrace. Only the bays behind
 // the climbing roses show the old, limewashed brickwork.
-import {roseGate} from './roseWalk.js';
+import {roseGate,roseEnd,roseLeft,roseRight,roseLevel} from './roseWalk.js';
 import {walls,wickets,wicketLeaves} from './grounds.js';
 import {box,quad,tri,ring,surface,TAU,tint} from './mesh.js';
 
-const floor=20.72, chalk=0xeae0c9, stone=0xd4c4a8, shade=0xb5a389;
+const floor=roseLevel, chalk=0xeae0c9, stone=0xd4c4a8, shade=0xb5a389;
 const iron=0x213832, brass=0xb49356;
 export const firstLeaf=80;
 
@@ -154,19 +154,19 @@ export function buildRoseWall(frame,finial) {
   const piers=new Set();
   for(const [a,b,c,d,,kind] of walls) {
     if(kind!=='rose') continue;
-    const angle=Math.atan2(d-b,c-a),n=a===c?(b===roseGate?3:4):2,width=Math.hypot(c-a,d-b)/n;
+    const angle=Math.atan2(d-b,c-a),n=a===c?4:2,width=Math.hypot(c-a,d-b)/n;
     const point=t=>[a+(c-a)*t/n,b+(d-b)*t/n];
-    const inside=a===c?(a===52.5?-1:1):(b===roseGate?1:-1);
+    const inside=a===c?(a===roseLeft?-1:1):(b===roseGate?1:-1);
     for(let i=0;i<n;i++) {
       const [x,z]=point(i+.5);
-      const trained=a===c && z!==56.75;
+      const trained=a===c && i!==1;
       panel(frame(x,floor,z,angle),width,inside,trained,.5+.5*Math.sin(x*3.49+z*1.82));
     }
     for(let i=0;i<=n;i++) {
       const [x,z]=point(i),key=x+','+z;
       if(piers.has(key)) continue;
       piers.add(key);
-      pier(x,z,(i===0||i===n) && !(Math.abs(x-61)===8.5 && (z===roseGate || z===65)),finial);
+      pier(x,z,(i===0||i===n) && !((x===roseLeft || x===roseRight) && (z===roseGate || z===roseEnd)),finial);
     }
   }
   wicketLeaves.forEach(leaf);

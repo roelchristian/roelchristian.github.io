@@ -17,7 +17,7 @@ const cryptFurnitureLocal=[
   [80,25.2,82,25.82], [82.49,27.68,83.4,28.72] // candle shelf and stair
 ];
 export function canWalkCrypt(x,z) {
-  x+=20; z-=81;
+  x-=1; z-=108;
   const r=.22;
   return x>=78.6+r && x<=83.4-r && z>=25.2+r && z<=30-r &&
     !cryptFurnitureLocal.some(([a,b,c,d])=>x>a-r && x<c+r && z>b-r && z<d+r);

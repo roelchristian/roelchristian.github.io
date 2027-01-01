@@ -1016,7 +1016,7 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
   }
   if(entry==='old-roses' || entry==='stag') {
-    const [x,z,yaw,pitch]=entry==='old-roses'?[60.6,36.95,-1.59,-.303]:[-1.56,64.69,.324,.175];
+    const [x,z,yaw,pitch]=entry==='old-roses'?[81.6,50.5,-1.59,-.303]:[-1.56,64.69,.324,.175];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='fountain') {

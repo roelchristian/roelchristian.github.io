@@ -12,7 +12,7 @@ export const outings=[
   ['arrival',['Arrival by carriage','Przyjazd powozem','Ankunft im Wagen'],['Inn','Main park gate','Court']],
   ['residence',['At the residence','W pałacu','Am Schloss'],['Terrace']],
   ['walk',['A walk in the park','Spacer po parku','Spaziergang im Park'],['Lake house','Marian grotto','Landing']],
-  ['morning-walk',['The Countess’s morning walk','Poranny spacer hrabiny','Morgenspaziergang der Gräfin'],['South terrace prospect','Countess’s peonies','Rose garden','Breakfast garden','Croquet lawn']],
+  ['morning-walk',['The Countess’s morning walk','Poranny spacer hrabiny','Morgenspaziergang der Gräfin'],['South terrace prospect','Countess’s peonies','Flower promenade','Rose garden','Reading arbour','Breakfast garden','Croquet lawn']],
   ['glasshouses',['The formal gardens','Ogrody ozdobne','Die Ziergärten'],['Parterre','Orangery','Palm house','Winter galleries','Carpet bed','Tree nursery trials']],
   ['devotions',['Chapel and grotto','Kaplica i grota','Kapelle und Grotte'],['Chapel','Rose garden','Marian grotto']],
   ['promenade',['Round the Great Lake','Wokół Wielkiego Jeziora','Um den Großen See'],['Great Lake','First weir','Great Lake']],

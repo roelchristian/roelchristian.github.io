@@ -158,21 +158,22 @@ console.log('Village lots, churchyards, street, bridges, inn passage, mill path 
 // Plates XLV–XLVII. The old return is open. Keep the new east end
 // polygonal so that the walk can pass close to the sanctuary.
 assert.ok(canStand(25,-31));
-for(const [x,z] of [[61,120],[61,114],[61,105.25],[55.2,110],[91,107],[56,124],[86,97]])
+for(const [x,z] of [[82,147],[82,141],[82,132.25],[76.2,137],[122,136],[77,151],[117,126]])
   assert.ok(!canStand(x,z),'Missing chapel grounds obstacle at '+x+', '+z);
-for(const [x,z] of [[57,106],[61,121.6],[55.2,107.5],[91,97],[91,117],[61,88]])
+for(const [x,z] of [[78,133],[82,148.6],[76.2,134.5],[122,126],[122,146],[82,112]])
   assert.ok(canStand(x,z),'Blocked chapel approach at '+x+', '+z);
-for(let x=49;x<=75;x+=.125) assert.ok(canStand(x,42),'Blocked rose walk at '+x);
+for(let x=49;x<=99;x+=.125) assert.ok(canStand(x,57),'Blocked rose walk at '+x);
 assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
 // XXIX and XXX. Spot heights are in metres above sea level.
 // The coal-store barrow turn now raises the former spot at (-89, 6).
+// The widened rose enclosure now places (88, 55) on its level beds.
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
 for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,368.72],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[153,-75,371.08],[87,-165,369.5],
-    [58,-224,369.2],[88,-276,371.2],[88,55,369.11],[150,-172,370.2],
+    [58,-224,369.2],[88,-276,371.2],[88,55,368.72],[150,-172,370.2],
     [208,-44,372.3],[178,-312,372.54]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }

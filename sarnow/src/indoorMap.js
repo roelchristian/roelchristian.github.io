@@ -19,7 +19,7 @@ import {house} from './grounds.js';
 import {seeMap} from './seeAccess.js';
 import {atBelvedere,centre,benches,spiral} from './belvedere.js';
 import {shedFloor} from './boathouse.js';
-import {chapel,porch,sacristy} from './chapelPlan.js';
+import {chapel,porch,sacristy,chapelRect} from './chapelPlan.js';
 import {chapelWalls,chapelCants,chapelFurniture} from './familyChapel.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan,firstRooms} from './palaceFirst.js';
@@ -375,7 +375,7 @@ function burialMap(ctx,c,site) {
   ctx.fillStyle=c.stone;
   (below?cryptFurniture:site===vault?vaultFurniture:funeralFurniture).forEach(rect);
   ctx.fillStyle=c.route;
-  if(below) rect([82.5,27.74,83.4,28.66]);
+  if(below) rect(chapelRect([82.5,27.74,83.4,28.66]));
   else {
     rect(vaultStair);
     if(site===funeral) rect([-.82,4.08,.82,4.5]);
@@ -397,8 +397,8 @@ function chapelMap(ctx,c,loft) {
   chapelCants.forEach(shape);
   ctx.fillStyle=c.stone;
   if(loft) {
-    rect([59.54,117.54,62.46,118.45]);
-    rect([57.55,116.45,64.45,116.61]);
+    rect([80.54,144.54,83.46,145.45]);
+    rect([78.55,143.45,85.45,143.61]);
   } else chapelFurniture.forEach(rect);
   ctx.fillStyle=c.route;
   ctx.beginPath();ctx.arc(-4.51,-2.48,.83,0,Math.PI*2);ctx.fill();
@@ -411,7 +411,7 @@ function chapelMap(ctx,c,loft) {
   }
   if(loft) return;
   ctx.fillStyle=c.route;
-  rect([62.73,108.74,63.87,109.66]);
+  rect([83.73,135.74,84.87,136.66]);
   for(const {x,z,sign} of chapelDoors) {
     const r=sign>0?.82:.53;
     ctx.fillRect(family.z-z-(sign<0?.55:0),x-family.x-r,.55,2*r);
@@ -540,7 +540,7 @@ export function indoorTitle(camera,survey) {
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
-    if(camera.x<57.3) return 'Sacristy';
+    if(camera.x<78.3) return 'Sacristy';
   }
   if(camera.stair?.tower) return 'Belfry stair';
   if(camera.belfry) return 'Latin church · Belfry';
@@ -620,7 +620,7 @@ export function indoorBounds(camera,survey) {
   }
   if(camera.parish===crypt) return {title,x:crypt.x,z:crypt.z,width:5.5,height:5.5};
   if(camera.parish===funeral || camera.parish===vault) return {title,x:funeral.x,z:funeral.z,width:9,height:6};
-  if(camera.parish===family) return {title,x:59.25,z:113,width:16,height:11.5};
+  if(camera.parish===family) return {title,x:80.25,z:140,width:16,height:11.5};
   if(camera.belfry || camera.stair?.tower) return {title,x:latin.x,z:latin.z+14.2,width:6.6,height:7.6};
   if(camera.inChurch) {
     const {x,z,door}=camera.parish;

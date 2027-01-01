@@ -33,8 +33,8 @@ export function parishPlace({x,z}) {
 
 // Both outside doors lead to the same interior. In the sacristy the
 // direction of approach is reversed, with the garden to the east.
-export const family={label:'Family chapel',x:61,z:113};
-export const crypt={label:'Sarnowski crypt',x:61,z:108.6};
+export const family={label:'Family chapel',x:82,z:140};
+export const crypt={label:'Sarnowski crypt',x:82,z:135.6};
 export const hatch={name:'family crypt',upper:family};
 export const funeral={label:'Sarnowski chapel',name:'funerary chapel',x:funeralLot[0],z:funeralLot[1],floor:.4};
 export const vault={label:'Sarnowski vault',x:funeral.x,z:funeral.z,floor:funeral.floor-vaultDepth};
@@ -42,8 +42,8 @@ export const vaultHatch={name:'family vault',upper:funeral};
 export const funeralSteps=(x,z)=>Math.abs(x-funeral.x)<1.55 && z>funeral.z+4.5 && z<funeral.z+5.68;
 export const funeralSite=terrain=>({...funeral,y:terrain(funeral.x,funeral.z)+funeral.floor});
 export const chapelDoors=[
-  {chapel:true,name:'family chapel',x:61,z:121,sign:1,inset:3.6,outset:2.7,width:1.45},
-  {chapel:true,name:'sacristy',x:55.25,z:108,sign:-1,inset:1.4,outset:2.2,width:.93}
+  {chapel:true,name:'family chapel',x:82,z:148,sign:1,inset:3.6,outset:2.7,width:1.45},
+  {chapel:true,name:'sacristy',x:76.25,z:135,sign:-1,inset:1.4,outset:2.2,width:.93}
 ];
 // Each door's plane is the outside face of its wall. Clearances allow
 // room for both the open leaves and a walker at the jamb. Keep the
@@ -84,8 +84,8 @@ export function churchApproachHeight(x,z,terrain) {
     const d=z-greekZ+greek.door;
     if(d>=0 && d<1.165) return terrain(greekX,greekZ)+(d<.29?.5:d<.765?.33:.14);
   }
-  if(Math.abs(x-61)<1.67 && z>=121 && z<121.59) return z<121.28?22.057:21.931;
-  if(Math.abs(x-55.25)<.86 && z<=108 && z>107.46) return 21.942;
+  if(Math.abs(x-82)<1.67 && z>=148 && z<148.59) return z<148.28?22.057:21.931;
+  if(Math.abs(x-76.25)<.86 && z<=135 && z>134.46) return 21.942;
   return null;
 }
 
@@ -102,8 +102,8 @@ export function churchDoor({x,z,inChurch,parish,loft,stair,belfry},survey=false)
   const dx=Math.abs(x-funeral.x),dz=z-funeral.z;
   if(parish===vault) return dx<.82 && dz> -2.34 && dz< -1.2?vaultHatch:null;
   if(parish===funeral && dx<1.1 && Math.abs(dz)<1.72) return vaultHatch;
-  if(parish===crypt) return x>61.7 && Math.abs(z-109.2)<.75?hatch:null;
-  if(parish===family && x>61.55 && z>108.23 && z<109.78) return hatch;
+  if(parish===crypt) return x>82.7 && Math.abs(z-136.2)<.75?hatch:null;
+  if(parish===family && x>82.55 && z>135.23 && z<136.78) return hatch;
   if(!inChurch || parish===funeral) {
     const d=z-funeral.z-4.5;
     if(Math.abs(x-funeral.x)<1.22 && (inChurch?d<0 && d> -1.23:d>0 && d<3.6)) return funeral;
@@ -125,8 +125,8 @@ export function crossThreshold(entering,site=latin) {
     ? {inChurch:true,parish:vault,x:vault.x+.26,z:vault.z-1.95,yaw:-Math.PI/2,pitch:-.32}
     : {inChurch:true,parish:funeral,x:funeral.x,z:funeral.z+1.49,yaw:Math.PI,pitch:0};
   if(site===hatch) return entering
-    ? {inChurch:true,parish:crypt,x:62.05,z:109.2,yaw:-.46,pitch:-.115}
-    : {inChurch:true,parish:family,x:62.2,z:109.2,yaw:-Math.PI/2,pitch:0};
+    ? {inChurch:true,parish:crypt,x:83.05,z:136.2,yaw:-.46,pitch:-.115}
+    : {inChurch:true,parish:family,x:83.2,z:136.2,yaw:-Math.PI/2,pitch:0};
   if(site===funeral) return {inChurch:entering,parish:entering?site:null,x:site.x,
     z:site.z+(entering?3.18:7.55),yaw:entering?0:Math.PI,pitch:entering?.06:0};
   if(site.chapel) return {inChurch:entering,parish:entering?family:null,x:site.x,

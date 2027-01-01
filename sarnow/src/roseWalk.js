@@ -1,43 +1,33 @@
-// The four wickets stay on XLV. The short bend outside the east wicket
-// turns from the end of the terrace into the long axis of the enclosure.
+// The walk turns from the south loggia into the long axis of the enclosure.
 import {palaceFloor} from './palaceThresholds.js';
 
-export const roseLevel=20.72,roseAxis=61,roseWidth=2.1;
-export const roseGate=27;
-export const roseSeats=[33.5,52.4].map(z=>({x:58.95,z}));
+export const roseLevel=20.72,roseAxis=82,roseWidth=2.1;
+export const roseGate=34,roseEnd=80,roseCross=57,roseLeft=70,roseRight=94;
+export const roseSeats=[45,69].map(z=>({x:roseAxis-2.05,z}));
 // A small splay at each corner gives room to turn towards the chapel
 // without cutting across the turf. The plan uses the same kerb lines.
 export const cornerRadius=2.45;
 export const roseCorners=[];
 for(const sx of [-1,1]) for(const sz of [-1,1]) {
-  const x=roseAxis+sx*roseWidth/2,z=42+sz*roseWidth/2;
+  const x=roseAxis+sx*roseWidth/2,z=roseCross+sz*roseWidth/2;
   const arc=Array.from({length:13},(_,i)=>{
     const a=i*Math.PI/24;
     return [x+sx*cornerRadius*(1-Math.cos(a)),z+sz*cornerRadius*(1-Math.sin(a))];
   });
   roseCorners.push([[x,z],...arc]);
 }
-// Two quarter circles separated by a tangent pass the loggia, then
-// a reverse bend arrives square to the relocated rose wicket. Keep the
-// branch for the private garden on the first turn.
-const r=4.1,cx=64,cz=4.8+r,arc=r*Math.PI/2;
-const tangent=roseGate-19,second=cz+tangent,join=second+r+3;
-const elbow=2*arc+tangent,run=elbow+3*Math.PI/2;
-export const approachLength=run+roseGate-join;
+// A single broad sweep crosses the loggia lawn. The private walk branches
+// at 15 m and the promenade joins the tangent 4 m before the first wicket.
+const cx=64,r=roseAxis-cx,cz=4.8+r,arc=r*Math.PI/2;
+export const approachLength=arc+roseGate-cz;
 export function rosePoint(s,offset=0) {
   if(s<=0) return [cx+s,4.8-offset];
-  if(s<=arc) return [cx+(r+offset)*Math.sin(s/r),cz-(r+offset)*Math.cos(s/r)];
-  if(s<=arc+tangent) return [cx+r+offset,cz+s-arc];
-  if(s<=elbow) {
-    const a=(s-tangent)/r;
-    return [cx+(r+offset)*Math.sin(a),second-(r+offset)*Math.cos(a)];
-  }
-  if(s<run) return [roseAxis+3-(3-offset)*Math.sin((s-elbow)/3),join-(3-offset)*Math.cos((s-elbow)/3)];
-  return [roseAxis+offset,join+s-run];
+  if(s<arc) return [cx+(r+offset)*Math.sin(s/r),cz-(r+offset)*Math.cos(s/r)];
+  return [roseAxis+offset,cz+s-arc];
 }
-const bend=(start,length)=>Array.from({length:13},(_,i)=>rosePoint(start+length*i/12));
-export const roseApproach=[rosePoint(-2),...bend(0,arc),...bend(arc+tangent,arc),
-  ...bend(elbow,run-elbow).slice(1),[roseAxis,roseGate]];
+export const roseApproach=[rosePoint(-2),
+  ...Array.from({length:16},(_,i)=>rosePoint(i)),...Array.from({length:14},(_,i)=>rosePoint(15+(i+1)*(arc-15)/14)),
+  [roseAxis,30],[roseAxis,roseGate]];
 
 // Constant intermediate gradient with a short easing into each landing.
 function ramp(d,length,ease) {
@@ -50,32 +40,20 @@ function fade(a,b,x) {
   return t*t*(3-2*t);
 }
 export function roseGrade(h,x,z) {
-  if(z>0 && z<roseGate && x>52 && x<73) {
-    let s,d;
-    if(x>=cx && z<=cz) {
-      s=r*Math.atan2(x-cx,cz-z);
-      d=Math.hypot(x-cx,z-cz)-r;
-    } else if(x>=cx && z<=second) {
-      s=arc+z-cz;
-      d=x-cx-r;
-    } else if(x>=cx) {
-      s=tangent+r*Math.atan2(x-cx,second-z);
-      d=Math.hypot(x-cx,z-second)-r;
-    } else if(z<cz) {
-      s=x-cx;
-      d=4.8-z;
-    } else if(z<join) {
-      s=elbow+3*Math.atan2(cx-x,join-z);
-      d=3-Math.hypot(cx-x,join-z);
-    } else {
-      s=run+z-join;
-      d=x-roseAxis;
-    }
-    const grade=palaceFloor-(palaceFloor-roseLevel)*ramp(s,approachLength-.45,2.35);
-    const weight=fade(4.1,1.42,Math.abs(d))*fade(49,53,x)*fade(roseGate,roseGate-.45,z);
-    h+=(grade-h)*weight;
+  if(z<=0 || z>=roseGate || x<=52 || x>=roseAxis+4.1) return h;
+  let s,d;
+  if(x<=cx) {
+    s=x-cx;
+    d=4.8-z;
+  } else if(z<cz) {
+    s=r*Math.atan2(x-cx,cz-z);
+    d=Math.hypot(x-cx,z-cz)-r;
+  } else {
+    s=arc+z-cz;
+    d=x-roseAxis;
   }
-  if(x>=49 && x<52.5 && z>=roseGate && z<=65)
-    h+=(20.3+.42*ramp(x-49,3.5,.4)-h)*fade(10,3,Math.abs(z-42));
-  return h;
+  if(Math.abs(d)>=4.1)return h;
+  const grade=palaceFloor-(palaceFloor-roseLevel)*ramp(s,approachLength-.45,2.35);
+  const weight=fade(4.1,1.42,Math.abs(d))*fade(52,55,x)*fade(roseGate,roseGate-.45,z);
+  return h+(grade-h)*weight;
 }

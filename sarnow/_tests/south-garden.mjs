@@ -17,10 +17,10 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
   assert.equal(family.x,roseAxis);
   for(const [x,z] of [...chapel,...porch,...sacristy])assert.equal(terrain(x,z),21.8);
   for(const [x,z] of rectory)assert.equal(terrain(x,z),20.62);
-  for(let z=24;z<104;z+=.2)assert(canStand(roseAxis,z),'Rose axis '+z);
+  for(let z=24;z<131;z+=.2)assert(canStand(roseAxis,z),'Rose axis '+z);
   for(const {x,z,sign} of chapelDoors)assert(canStand(x,z+sign*1.6));
-  for(const [x,z] of [[61,113],[91,107],[56,124],[66,124],[79,23.65]])assert(!canStand(x,z));
-  for(const [x,z] of [[61,98],[61,121.6],[55.25,107.5],[91,114.5],[91,99.5],[61,65],[49,68]]){
+  for(const [x,z] of [[82,140],[122,136],[77,151],[87,151],[110,24.3]])assert(!canStand(x,z));
+  for(const [x,z] of [[82,125],[82,148.6],[76.25,134.5],[122,143.5],[122,128.5],[82,80],[49,83],[53,25],[105,83],[116,152]]){
     const [line]=roads.find(([[[u,v]]])=>u===x&&v===z);
     for(let i=1;i<line.length;i++){
       const [a,b]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-a,v-b)*3);
@@ -28,6 +28,34 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
         const X=a+(u-a)*k/n,Z=b+(v-b)*k/n;
         assert(canStand(X,Z),'Obstructed path '+[X,Z]);
       }
+    }
+  }
+});
+
+import {views} from '../src/estate.js';
+import {itinerary,stops} from '../src/planner.js';
+import {lakeSpan,carriagePoint} from '../src/carriage.js';
+import {gardenHalt,chapelHalt} from '../src/grounds.js';
+import {planRoute} from '../src/mapRoutes.js';
+
+test('Palace carriages use the south drive and leave a connected walk to every garden destination',()=>{
+  for(const [kind,halt,places] of [
+    ['south-garden',gardenHalt,['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']],
+    ['south-chapel',chapelHalt,['Chapel','Rectory']]
+  ]){
+    const [start,end]=lakeSpan(kind),step=carriagePoint(end,1);
+    assert.ok(Math.hypot(step.x-halt[0],step.z-halt[1])<.1);
+    for(let s=start;s<end;s+=.5){
+      const {x,z}=carriagePoint(s,1);
+      if(z>0)assert.ok(x>140 && canStand(x,z),kind+' at '+[x,z]);
+    }
+    for(const label of places){
+      const target=views.find(v=>v.label===label),leg=itinerary(stops[0],target,'coach');
+      assert.equal(leg.lake,kind);
+      assert.ok(leg.drive>0 && leg.onward>0 && !leg.bearing,label);
+      const {via,points}=planRoute(step,target);
+      assert.equal(via,null,label);
+      assert.ok(points.length>1 && points.every(([x,z])=>canStand(x,z)),label);
     }
   }
 });
