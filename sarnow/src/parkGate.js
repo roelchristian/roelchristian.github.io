@@ -6,7 +6,7 @@ import {huntFigure} from './gateSculpture.js';
 
 export const gateX=-467, gateZ=-35.5, halfSpan=6.7/2, pierWidth=2.42;
 export const pierOffset=halfSpan+pierWidth/2, hinge=halfSpan-.19;
-const iron=0x26312e, edge=0x445049, bronze=0x98713d, brass=0xd0a35c;
+const iron=0x172422, edge=0x445049, bronze=0x98713d, brass=0xd0a35c;
 const stone=0xe3d3b6, light=0xf4e5c7, shade=0xb8a98e;
 
 // At walking distance the leaves are fully back, even at the fastest pace.
@@ -30,12 +30,12 @@ const apronEdge=[[-515,-46,3],[-502,-39.7,5],[-496,-38.55,8],[-490,-37.75,10],
 export const gateApron=[...apronEdge.map(([x,z,r])=>[x,z-r]),
   ...apronEdge.map(([x,z,r])=>[x,z+r]).reverse()];
 export const gateFurniture=[-1,1].flatMap(s=>[
-  [-474,-36+s*9.5,.55],[-470.1,-35.7+s*8.6,.30],[-490,-37.75+s*10.27,.30]
+  [-496,-38.55+s*8.7,.55],[-474,-36+s*9.5,.55],[-470.1,-35.7+s*8.6,.30],[-490,-37.75+s*10.27,.30]
 ]);
 
 export function gateBlocked(x,z,mounted=false) {
   const u=x-gateX,v=Math.abs(z-gateZ);
-  if(v>27 || u< -24 || u>8) return false;
+  if(v>27 || u< -30 || u>8) return false;
   const margin=mounted?.58:.25;
   if(Math.abs(u)<1.31+margin && Math.abs(v-pierOffset)<1.31+margin)return true;
   if(u>-.15 && u<hinge+.33 && Math.abs(v-hinge)<.11+margin)return true;
@@ -47,6 +47,7 @@ export function gateBlocked(x,z,mounted=false) {
   if(v<7) return false;
   for(let i=1;i<quadrant.length;i++){
     const [a,b]=quadrant[i-1],[c,d]=quadrant[i],dx=c-a,dz=d-b;
+    if(i>1 && i%4===1 && Math.max(Math.abs(u-a),Math.abs(v-b))<.39+margin)return true;
     const t=Math.max(0,Math.min(1,((u-a)*dx+(v-b)*dz)/(dx*dx+dz*dz)));
     if((u-a-t*dx)**2+(v-b-t*dz)**2<(.27+margin)**2)return true;
   }
@@ -74,7 +75,15 @@ function screen(points,y) {
       const f=j/bars;
       const x=a+(c-a)*f,z=b+(d-b)*f,post=f===0&&i%4===1;
       const w=post?.075:.032;
-      if(post){
+      if(post && i>1){
+        // Intermediate dies break up the long curve of the railings.
+        box(x,y-.28,z,.78,1.12,.78,shade);
+        box(x,y+.84,z,.65,1.89,.65,stone);
+        box(x,y+2.73,z,.76,.12,.76,shade);
+        box(x,y+2.85,z,.87,.13,.87,light);
+        ring(x,y+2.98,z,.125,.24,.27,stone,8);
+        ring(x,y+3.22,z,.27,.22,.068,light,8);
+      }else if(post){
         box(x,y+.75,z,w,1.6,w,iron);
         box(x,y+2.25,z,.11,.085,.11,bronze);
         spear(x,y+2.35,z,.063,.16,edge);
@@ -154,7 +163,16 @@ function pier(y,z) {
     garland(point);
     carveShield((u,v,d)=>point(u*.0012,3.22+v*.0012,d*.001));
   }
-  huntFigure(gateX,y+6.95,z,z<gateZ?-1:1);
+  // A high square die brings the hunters clear of the lodge roofs.
+  course(6.95,.13,1.86,shade);
+  course(7.08,.69,1.64,stone);
+  for(const s of [-1,1]){
+    box(gateX+s*.825,y+7.16,z,.04,.52,1.34,shade);
+    box(gateX+s*.85,y+7.21,z,.03,.42,1.23,light);
+  }
+  course(7.77,.09,1.77,shade);
+  course(7.86,.14,1.95,light);
+  huntFigure(gateX,y+8,z,z<gateZ?-1:1);
 }
 
 // Stone wicket posts with ball finials. The fixed-open leaves are
@@ -206,7 +224,7 @@ function leaf(y,side) {
   const x=gateX, pivot=gateZ+side*hinge, span=hinge-.053;
   const p=(u,v,d=0)=>[x+d,y+v,pivot-side*u];
   const bar=(u,v,w,h,d,col=iron)=>box(...p(u,v),d,h,w,col);
-  const top=t=>3.28+1.61*(1-t)**2;
+  const top=t=>4.18+1.49*(1-t)**2;
   const path=(n,fn)=>Array.from({length:n+1},(_,j)=>fn(j/n));
   // The vertex shader rotates each complete leaf about its pintles.
   surface(side<0 ? 8 : 9);
@@ -215,13 +233,13 @@ function leaf(y,side) {
     strap(path(14,t=>p(span*t,top(t)+h)),.055,.072,iron);
   for(let i=0;i<=14;i++) {
     const t=i/14,u=t*span,h=top(t),end=i===0||i===14;
-    const w=end ? .072 : .028;
+    const w=end ? .09 : .041;
     bar(u,.19,w,h-.14,w);
     bar(u,h-.025,w+.014,.053,w+.014,edge);
     if(end) {
       ring(...p(u,h+.04),.043,.078,.042,bronze,8);
       ring(...p(u,h+.118),.042,.083,.008,brass,8);
-    } else spear(...p(u,h+.025),.055,.188,edge);
+    } else if(i<12)spear(...p(u,h+.025),.07,.245,bronze);
     if(i%2) {
       // Seven elongated ovals under the lock rail, with little gilt florets.
       strap(path(16,t=>p(u+.205*Math.cos(TAU*t),1.145+.676*Math.sin(TAU*t),.027)),.023,.032,edge);
@@ -248,13 +266,20 @@ function leaf(y,side) {
     for(const h of [.39,1.84,2.24,top(t)-.16])
       bar(u,h-.009,.063,.067,.092,h===1.84?bronze:edge);
   }
+  // The paired gilt lances part with the leaves. Nothing spans the drive.
+  for(let j=0;j<3;j++){
+    const u=span-j*span/14, h=top(u/span), rise=.86-.28*j;
+    bar(u,h,.047,rise,.047);
+    ring(...p(u,h+rise-.05),.079,.082,.063,bronze,8);
+    spear(...p(u,h+rise),.108,.36,brass);
+  }
   bar(span-.076,1.42,.201,.39,.123,iron);
   for(const sign of [-1,1]) {
     box(...p(span-.076,1.45,sign*.068),.021,.32,.113,bronze);
     box(...p(span-.113,1.615,sign*.103),.058,.043,.185,brass);
   }
   surface(0);
-  for(const h of [.35,2.24,4.48]) {
+  for(const h of [.35,2.24,5.35]) {
     box(x-.072,y+h-.07,pivot+side*.16,.144,.145,.32,iron);
     ring(x,y+h-.103,pivot,.078,.206,.078,edge,10);
     ring(x,y+h+.103,pivot,.061,.039,.05,bronze,10);

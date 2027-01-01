@@ -12,6 +12,7 @@ export const porters=lodges.slice(0,2).map(([x,z],i)=>{
   add('cupboard',-.04,-5.78,1.54,.56);
   add('chest',-5.81,-5.72,1.64,.64);
   if(!i){
+    add('files',2.48,-5.76,2.32,.63);
     add('ledger',4.96,-5.46,2.09,.87);
     add('seat',4.99,-4.62,1.19,.41);
     add('supper',5.42,-1.49,1.72,.9);
@@ -23,6 +24,7 @@ export const porters=lodges.slice(0,2).map(([x,z],i)=>{
     add('cupboard',5.78,2.03,1.32,.66);
     add('seat',4.1,4.63,1.31,.39);
   }else{
+    add('seat',-4.84,-2.49,2.54,.51);
     add('seat',4.1,-5.73,2.29,.49);
     add('supper',3.8,-4.31,1.86,.92);
     add('seat',3.8,-3.47,1.73,.44);
@@ -34,6 +36,7 @@ export const porters=lodges.slice(0,2).map(([x,z],i)=>{
     add('bed',5.9,3.73,1.12,2.16);
     add('chest',1.02,3.94,1.4,.69);
   }
+  add('wash',i?1.29:-5.85,5.63,1.52,.71);
   return {x,z,sign,fit,centre:0,seed:i?8:6,W:7.36,D:6.36,kind:'porter'};
 });
 export function lodgeDoors(terrain){

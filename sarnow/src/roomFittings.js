@@ -109,6 +109,24 @@ function contents(room,p,block,H,close){
         }else if(i<2)box(0,h+.061,0,b-.16,.434,t-.04,cloth);
         else for(const x of [-.4,0,.4])drum(x,h+.061,0,.12,.23,.093,i===2?linen:fired);
       }break;
+    case 'wash':{
+      table(.82);
+      const china=0xf2eedb,blue=0x435971;
+      drum(-.17,.82,0,.15,.18,.29,china,12);
+      drum(-.17,1,0,.29,.021,.29,blue,12);
+      drum(-.17,1.021,0,.26,.003,.26,0xbecacd,12);
+      drum(.41,.82,0,.085,.16,.15,china,10);
+      drum(.41,.98,0,.15,.13,.075,china,10);
+      drum(.41,1.11,0,.075,.07,.094,blue,10);
+      detail(()=>{
+        box(-.55,.82,0,.21,.018,.69,linen);
+        box(-.55,.49,-.36,.21,.35,.025,linen);
+        box(-.55,.53,-.375,.21,.018,.012,blue);
+        box(.56,.974,0,.045,.17,.04,china);
+        for(const h of [.974,1.12])box(.49,h,0,.155,.024,.04,china);
+      });
+      break;
+    }
     case 'pans':
       table(.85);
       for(const x of [-.89,0,.89]){

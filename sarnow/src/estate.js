@@ -11,6 +11,7 @@ import {retreatsBlocked,retreatFloor,retreatSites} from './hillRetreats.js';
 import {railNear,railWalk,railwayViews} from './lembergLine.js';
 import {groundworks,onStage,stageY} from './longPond.js';
 import {growthViews} from './villageGrowthPlan.js';
+import {porters} from './lodgePlan.js';
 import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
@@ -980,3 +981,9 @@ views.push(
   {label:'North meadow',slug:'north-meadow',x:northEastHalt[0],z:northEastHalt[1],yaw:2.26,pitch:.04,aliases:'northern park łąka północna Nordwiese'},
   {label:'Mill lane',slug:'mill-lane',x:-467,z:30,yaw:1.39,pitch:.04,aliases:'lower mill access droga młyńska Mühlweg'}
 );
+
+views.push(...porters.map(({x,z,sign},i)=>({
+  label:i?'Waiting lodge':'Porter’s lodge',slug:i?'waiting-lodge':'porter-lodge',
+  aliases:'park gate lodge brama stróżówka Pförtnerhaus '+(i?'poczekalnia Wartehaus':'portiernia'),
+  x:x-3,z:z-sign*3.94,yaw:Math.atan2(3,-sign*4),pitch:.08
+})));

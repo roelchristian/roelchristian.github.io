@@ -90,16 +90,18 @@ export function buildApproach(tree,terrain) {
     let next=0;
     for(let i=1;i<road.length;i++) {
       const [x,z]=road[i],[a,b]=road[i-1],dx=x-a,dz=z-b,d=Math.hypot(dx,dz);
-      if(x< -561 || !d) continue;
+      if(x< -583 || !d) continue;
       next-=d;
       if(next>0) continue;
-      const off=side*(8.9+rng()*.8);
+      const off=side*(8.1+.013*(x+583));
       const u=x-off*dz/d,v=z+off*dx/d;
       if(u> -508 || (side>0 && Math.abs(u-millFork[0])<9)) continue;
-      tree(u,v,11+rng()*4,i%4===0,side>0?0x617934:0x6c823b);
+      // Matched standards on the bend, opening out at the mill fork.
+      tree(u,v,16+Math.cos(i*.4),true,0x536c39);
       next=9.1;
     }
-    tree(-485,-37.4+side*13.8,12,true,0x617934);
+    tree(-502,-39.7+side*12,15,true,0x536c39);
+    tree(-485,-37.4+side*17,13,true,0x455e32);
     // Low wheel guards marking the approaches to the stone bridge.
     for(const end of [-1,1]) {
       const [x,z]=bridgePoint(end*11,side*3.9);

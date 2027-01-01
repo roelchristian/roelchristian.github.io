@@ -76,6 +76,20 @@ export function lodgeCraft(r,y){
       last=right;
       if(door){
         fanlight(at,b,u,2.91,w/2,true);
+        // Deep projecting hood, with a hanging light over the upper tread.
+        for(const k of pair){
+          b(u+k*.91,3.33,.14,.16,.42,.34,stone);
+          b(u+k*.91,3.61,.27,.22,.14,.56,cream);
+        }
+        b(u,3.75,.32,2.34,.14,.85,cream);
+        b(u,3.89,.34,2.46,.065,.91,green);
+        b(u,3.42,.61,.045,.33,.045,ink);
+        b(u,3.36,.61,.35,.07,.35,ink);
+        surface(0,lantern(at(u,3.17,.61),.18));
+        b(u,3,.61,.254,.36,.254,0xffdf9c);
+        surface(0);
+        b(u,2.95,.61,.31,.05,.31,ink);
+        for(const k of pair)for(const j of pair)b(u+k*.13,3,.61+j*.13,.024,.36,.024,ink);
         b(u,2.73,-.08,1.64,.18,.48,cream);
         for(const k of pair)b(u+k*.683,.24,-.14,.06,2.53,.35,oak);
         continue;
@@ -191,6 +205,32 @@ export function lodgeCraft(r,y){
   B(-1.59,.84,-6.005,.472,1.19,.142,sign>0?0x414940:0x51453e);
   B(-1.59,1.92,-6.005,.583,.095,.193,0x3d3932);
   for(const k of pair)B(-1.59+k*.225,1.36,-5.89,.109,.58,.087,0x3d3932);
+  // The porter sorts deliveries. The opposite house keeps a rail for
+  // travellers' wraps and a pair of leather cases at the end of the bench.
+  if(sign>0){
+    B(4.25,1.52,1.29,2.22,.86,.15,oak);
+    for(let j=0;j<3;j++)B(4.25,1.51+j*.42,1.155,2.24,.045,.31,wood);
+    for(let j=0;j<5;j++)B(3.15+j*.55,1.51,1.155,.04,.86,.31,wood);
+    register(p(4.25,1.9,1.13),1.6,()=>{
+      for(let i=0;i<7;i++){
+        const u=3.425+i%4*.55,h=1.555+Math.floor(i/4)*.42;
+        B(u,h,1.12,.42,.12+i%3*.063,.28,i%2?0xbaa177:cream);
+        B(u,h,1.115,.023,.124+i%3*.063,.284,oak);
+      }
+    });
+  }else{
+    B(4.73,2.07,1.318,2.84,.16,.11,oak);
+    for(let i=0;i<6;i++)B(3.57+i*.46,2.11,1.19,.05,.06,.22,brass);
+    for(const [u,c] of [[5.78,0x634537],[5.29,0x364447]]){
+      B(u,.96,1.12,.41,1.15,.12,c);
+      B(u,1.87,1.08,.47,.15,.16,c);
+    }
+    for(const u of [-5.52,-4.73]){
+      B(u,.69,-2.49,.69,.39,.37,oak);
+      for(const k of pair)B(u+k*.21,.69,-2.49,.039,.397,.381,wood);
+      B(u,1.085,-2.49,.18,.041,.09,brass);
+    }
+  }
   // Registered key board and pendulum clock flank the inner doorcases.
   B(-1.15,1.51,1.335,1.02,.91,.086,oak);
   B(-1.15,1.57,1.285,.91,.79,.023,wood);

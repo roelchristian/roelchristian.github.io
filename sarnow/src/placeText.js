@@ -291,6 +291,8 @@ export const placeText={
   'North wood':['Las północny','Nordholz'],
   'North meadow':['Łąka północna','Nordwiese'],
   'Mill lane':['Droga młyńska','Mühlweg'],
+  'Porter’s lodge':['Stróżówka','Pförtnerhaus'],
+  'Waiting lodge':['Poczekalnia przy bramie','Wartehaus am Tor'],
   'Main park gate':['Główna brama parku','Haupttor zum Park'],
   'Upper mill site':['Miejsce po górnym młynie','Standort der oberen Mühle'],
   'Upper mill':['Górny młyn','Obere Mühle'],

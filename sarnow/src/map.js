@@ -83,6 +83,7 @@ import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,pa
 import {woodlandPier,woodlandDeck} from './landing.js';
 import {seePier,seeDeck,seeArcadePlan,seeArcadeRoof} from './seeWalk.js';
 import {islandWalk,islandPier} from './island.js';
+import {porters,doorWidth as lodgeWidth,rear as lodgeRear} from './lodgePlan.js';
 import {gateX,gateZ,wicketPier,pierOffset,pierWidth,gateScreens,gateApron,gateFurniture} from './parkGate.js';
 import {demesne} from './demesne.js';
 
@@ -2071,6 +2072,17 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     // At walking scale distinguish loading platforms and equipment from roofs.
     const fitting=lots===farmBuildings && z< -450 && Math.max(a,b)<8;
     if(!fitting || walking)rect(x-a/2,z-b/2,a,b,fitting?stone:house);
+  }
+  if(walking && here(-452.5,-35.5,55))for(const {x,z,sign,fit} of porters){
+    const v=d=>z+sign*d;
+    if(scale>3){
+      rect(x-7.2,z-6.2,14.4,12.4,gravel);
+      for(const [a,b] of [[-7.2,-2.85],[-1.51,1.51],[2.85,7.2]])
+        line([[x+a,v(lodgeRear)],[x+b,v(lodgeRear)]],ink,Math.max(1,.19*scale));
+      line([[x,v(lodgeRear)],[x,v(6.2)]],ink,Math.max(1,.19*scale));
+      for(const f of fit)rect(x+f.u-f.b/2,v(f.v)-f.t/2,f.b,f.t,stone);
+    }
+    line([[x-3,v(-7.3)],[x-3,v(-6)]],gravel,Math.max(2,lodgeWidth*scale));
   }
   if(close && here(-180,-596,175))for(const {x,z,dx,dz,width} of yardDoors) {
     if(z>=-450 || !here(x,z,width))continue;
