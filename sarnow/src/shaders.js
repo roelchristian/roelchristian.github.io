@@ -569,9 +569,80 @@ const palaceGlass=`
     if(!fanlight) discard;
   }`;
 
+// Shared by the lake plane and the graded river meshes. Keep the mirror,
+// hull wash and ice sheet local to the impoundment.
+const waterWaves=`
+  float fetch=smoothstep(.4,26.,bank);
+  float wind=2.21*breeze.z;
+  // Advect both wave trains in world space. A change of bearing
+  // changes the slope and travel, without rotating the entire lake.
+  vec2 down=breeze.xy,across=vec2(-down.y,down.x);
+  float gust=noise((q-.19*advection)*vec2(.052,.12));
+  vec2 broad=q-.083*advection;
+  float swell=sin(dot(broad,vec2(.62,2.28))+2.2*gust)*abs(down.y)
+    +sin(dot(broad,vec2(2.28,-.62))+2.2*gust)*abs(down.x);
+  float a=noise((q-.048*advection)*vec2(.7,3.8)+.24*swell);
+  float b=noise((q-.026*advection)*vec2(5.2,1.4));
+  vec2 ripple=(across*.61*(a-b)+down*(a+b-1.))*(.49+.63*gust);
+  ripple+=down*.14*swell*(1.-smoothstep(35.,165.,d));
+  // Short chop dies away behind the island and among the sedges.
+  float streak=noise((q-.085*advection)*vec2(.085,.59)+.16*swell);
+  ripple*=wind*(.48+.58*fetch)*(.69+.62*streak);
+  // The two short trains meet at an angle, breaking the reflected
+  // tree line into small glints rather than uniform horizontal bands.
+  vec2 shear=mat2(.87,.49,-.49,.87)*(q-.019*advection);
+  float chop=noise(shear*vec2(3.6,11.3));
+  float capillary=noise((q-.012*advection)*vec2(14.3,6.1));
+  ripple+=(across*(chop-capillary)+down*(chop+capillary-1.))*wind*.32*(1.-smoothstep(14.,68.,d));
+  float lap=sin(4.65*bank-clock*2.39+2.3*gust+.61*swell);
+  ripple.y+=.083*(1.-smoothstep(0.,4.,bank))*lap*wind;
+  vec3 drops=rainRings(q,d);`;
+const waterOptics=`
+  float shallow=1.-smoothstep(.15,6.2,bank+.74*(gust-.5));
+  float sediment=noise(q*.065+.19*gust);
+  vec3 depth=mix(vec3(.092,.226,.224),vec3(.175,.344,.304),sediment);
+  depth=mix(depth,vec3(.337,.359,.229)+.083*(sediment-.5),shallow);
+  depth=mix(depth,vec3(.158,.262,.303),cycle.w*.83);
+  vec3 normal=normalize(vec3(ripple*.254,1.).xzy);
+  float facing=clamp(dot(-ray,normal),0.,1.);
+  float fresnel=.15+.775*pow(1.-facing,4.2);
+  float gleam=clamp(dot(reflect(ray,normal),sun),0.,1.);
+  // The distance to the bank approximates the depth of the shelf.
+  // A low eye looks through a longer column of water than a high one.
+  float column=min(6.,bank*.27/max(.23,facing));
+  vec3 clarity=exp(-column*vec3(.47,.23,.29));
+  depth=mix(vec3(.079,.191,.197),depth,.48+.52*clarity);
+  if(craftLevel>0 && shallow>.001 && d<27. && ice<.98) {
+    // A refracted shingle bed underneath the surface. In a shower the
+    // dispersed light and broken wave fronts obscure the smallest stones.
+    vec2 bottom=q+.039*ripple+.047*ray.xz*column;
+    vec2 gravel=mat2(.91,.41,-.41,.91)*bottom*vec2(7.5,10.);
+    float seed=noise(floor(gravel)+.5);
+    vec2 delta=fract(gravel)-.5+.19*vec2(seed-.5,fract(seed*19.)-.5);
+    float radius=.11+.29*seed;
+    float shape=length(delta);
+    float edge=.03+.008*d;
+    float stone=1.-smoothstep(radius-edge,radius+edge,shape);
+    float shine=clamp(.37+dot(delta,sun.xz)/radius,0.,1.);
+    vec3 pebbles=mix(vec3(.19,.219,.133),vec3(.481,.403,.274),seed)+.092*shine;
+    float bed=shallow*stone*(1.-smoothstep(8.,27.,d))*(1.-.7*front.y);
+    depth=mix(depth,pebbles,bed*.74*clarity);
+    if(craftLevel>1) {
+      float focus=noise(bottom*vec2(2.1,3.7)+ripple*.091+.08*swell);
+      float net=1.-smoothstep(.008,.087,abs(focus-.51));
+      depth+=vec3(.088,.097,.061)*net*max(0.,sun.y)*shallow*(1.-front.x)*(1.-smoothstep(8.,27.,d));
+    }
+  }
+  vec3 water=mix(depth*ambientTint,reflection,min(.99,fresnel+.07*front.x));
+  water+=vec3(.111,.141,.148)*(chop+.73*capillary-.865)*ambientTint*wind;
+  water+=ambientTint*(.235*drops.z+.064*drops.x);`;
+const waterGlint=`
+  float glint=1.31*pow(gleam,218.)+.16*pow(gleam,31.);
+  water+=.051*ripple.y*ambientTint+beam*glint*(1.-grazing);`;
+
 // Project the current along the bed. Cross-stream shear is local, so the
 // narrow bank eddies cannot wind up the surface after a long visit.
-const currentGLSL=`
+const currentGLSL=rainGLSL+`
 uniform float pondIce;
 vec3 stillWater(vec3 tint,vec3 p,vec3 view) {
   vec2 q=p.xz;
@@ -591,7 +662,7 @@ vec3 stillWater(vec3 tint,vec3 p,vec3 view) {
   vec3 frozen=mix(vec3(.63,.73,.74),vec3(.91,.92,.9),cycle.w)+.13*(grainy-.5);
   return mix(water,frozen,smoothstep(.0,1.,pondIce+.45*(grainy-.5)*pondIce*(1.-pondIce)));
 }
-vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
+vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race,float shadow,int craftLevel) {
   float side=abs(uv.y);
   float speed=race?1.78:.83;
   float s=uv.x-clock*speed;
@@ -600,10 +671,10 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
   float bend=noise(vec2(s*(race?.73:.75),t*1.84))-.5;
   float back=noise(vec2((uv.x-clock*speed*.44)*(race?1.6:1.625),t*3.3))-.5;
   float eddy=smoothstep(.47,1.,side);
-  vec2 q=vec2(s+.14*bend+.21*back,t+.16*bend+.11*eddy*back);
-  float crest=noise(q*vec2(4.5,2.8))-.5;
-  float ribbon=noise(q*vec2(race?1.38:1.375,11.))-.5;
-  float broken=noise(q*vec2(11.,23.))-.5;
+  vec2 channel=vec2(s+.14*bend+.21*back,t+.16*bend+.11*eddy*back);
+  float crest=noise(channel*vec2(4.5,2.8))-.5;
+  float ribbon=noise(channel*vec2(race?1.38:1.375,11.))-.5;
+  float broken=noise(channel*vec2(11.,23.))-.5;
   float wake=0.;
   float pulse=0.;
   if(race) {
@@ -618,25 +689,34 @@ vec3 runningWater(vec2 uv,vec3 p,vec3 view,bool race) {
     wake=(1.-smoothstep(.73,.99,side))*(cut*(.69+.5*pulse)+runout*(.48+.38*pulse)+.71*spill)+overfall;
   }
   float rough=mix(crest,back,eddy*.67)+.43*bend+.17*broken;
-  float gloss=pow(1.-clamp(abs(normalize(view).y)+.19*rough,.01,1.),3.);
-  vec3 shade=mix(vec3(.14,.32,.293),vec3(.49,.64,.698),.21+.62*gloss);
-  shade*=1.-.23*eddy;
-  shade+=(.178*rough+.103*ribbon+.115*broken*wake)*(1.+front.y*.38);
-  // Gravel stays fixed in world space beneath the drifting surface.
-  // At grazing angles reflection hides the bed. Fade the grain before
-  // it shrinks to a pixel, without another render pass or depth texture.
-  if(!race && side>.27 && dot(view,view)<324.) {
-    float shallow=smoothstep(.27,.78,side)*(1.-gloss)*(1.-smoothstep(5.,18.,length(view)));
-    float grain=noise(p.xz*12.+vec2(crest,bend)*.27);
-    vec3 shingle=mix(vec3(.18,.204,.156),vec3(.55,.49,.35),smoothstep(.21,.79,grain));
-    shade=mix(shade,shingle,.61*shallow);
-  }
+  vec2 q=p.xz;
+  float d=length(view);
+  vec3 ray=-view/max(d,.001);
+  // The ribbon supplies a transverse coordinate, not a lake distance field.
+  float bank=max(0.,1.-side)*(race?2.:6.);
+  const float ice=0.;
+  ${waterWaves}
+  float detail=1.-smoothstep(30.,125.,d);
+  ripple+=.66*drops.xy+vec2(rough,ribbon)*detail*(.38+.26*wake);
+  ripple*=1.-smoothstep(90.,320.,d);
+  // The lake mirror is projected at y=0. Reflect the sky on sloping reaches.
+  vec3 reflected=reflect(ray,normalize(vec3(ripple*.254,1.).xzy));
+#ifdef RIVER_LIGHT
+  vec3 sky=vec3(.65,.76,.86)*ambientTint;
+#else
+  vec3 sky=mix(horizonColour(reflected),vec3(.65,.76,.86)*ambientTint,.62+.33*front.x);
+#endif
+  vec3 reflection=mix(vec3(.14,.22,.18)*ambientTint,sky,
+    smoothstep(-.06,.13+.23*eddy,reflected.y));
+  ${waterOptics}
+  water*=.76+.24*shadow;
+  float grazing=1.-shadow;
+  ${waterGlint}
   float lace=.42*ribbon+.23*broken+.23*bend+.15*crest;
   float foam=smoothstep(.18,.54,lace+.39*min(1.28,wake)+.055*eddy);
-  float capillary=noise(q*vec2(18.,8.)+vec2(.42*clock,.6*bend))-.5;
-  float sparkle=smoothstep(.36,.64,rough+.43*ribbon+.65*capillary);
-  shade+=.084*capillary+.05*broken;
-  return mix(shade,vec3(.82,.891,.825)+.19*broken+.12*crest,foam*.92)+.21*sparkle+.29*hoofRipples(p.xz,crest);
+  water+=ambientTint*(detail*(.077*rough+.055*ribbon)+.24*hoofRipples(q,a));
+  return mix(water,(vec3(.82,.891,.825)+.19*broken+.12*crest)*ambientTint,
+    foam*.92*max(detail,min(1.,wake)));
 }
 `;
 // The eaves, courses and brick stacks follow the axes of each holding.
@@ -730,7 +810,7 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
 // Both graphics levels use the same roof pitches and hollows in the roads.
 // Wetness survives the shower. Only the fine disturbances on standing water
 // follow the instantaneous rain rate.
-const surfaceWeather=waterEdgeGLSL+turfGLSL+rainGLSL+`
+const surfaceWeather=waterEdgeGLSL+turfGLSL+`
 bool roofMaterial(float t) {
   return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68. || t==238. || t==239.;
 }
@@ -1135,7 +1215,7 @@ vec3 cellarLight(vec2 p,float height,vec3 N,vec3 base,float material) {
 }
 `;
 
-export const lightFragment=leafMask+scene+'uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+currentGLSL+`
+export const lightFragment=leafMask+scene+'uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+'\n#define RIVER_LIGHT\n'+currentGLSL+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -1236,7 +1316,6 @@ void main(){
   else if(t==5. || t==35. || t==14. || t==28.) {snow=.4;road=1.;}
   else if(t==2. || t==15. || t==22. || t==56.) base=mix(base,vec3(.69,.8,.89),.38);
   else if(t==253.) base=stillWater(pigment.rgb,pos,view);
-  else if(t==7. || t==251.) base=runningWater(pictureUV,pos,view,t==251.);
   else if(t==20. || t==21.) base+=.17*(noise(pos.xz*vec2(1.,5.)+clock*.5)-.5);
   if(t==69. && room<-.5) snow=.69*smoothstep(.67,1.24,foliage+.42*grit);
   if(t==5. || t==35. || t==28.) base+=flint(pos.xz,length(view));
@@ -1265,6 +1344,7 @@ void main(){
   if(t==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(t,N,view,length(view),grit,direct);
   vec3 lit=base*((.68+.09*N.y)*ambientTint+beam*direct)+finish;
+  if(t==7. || t==251.) lit=runningWater(pictureUV,pos,view,t==251.,shadow,0);
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
@@ -1683,9 +1763,6 @@ void main(){
     }
   }else if(type==253.){
     base=stillWater(pigment.rgb,pos,view);
-    direct*=.69;
-  }else if(type==7. || type==251.){
-    base=runningWater(pictureUV,pos,view,type==251.);
     direct*=.69;
   }else if(type==22.){ // Glazing of the Seehaus, orangery and forcing houses
     vec3 ray=-normalize(view);
@@ -2207,6 +2284,7 @@ void main(){
   if(type==1. && interior.w==0.) base*=groundContact(pos.xz);
   vec3 finish=surfaceReflection(type,N,view,d,tex,direct);
   vec3 lit=base*(ambient*ambientTint+beam*direct)+finish;
+  if(type==7. || type==251.) lit=runningWater(pictureUV,pos,view,type==251.,shadow,craftLevel);
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(pools>0.) {
     float grazing=1.-clamp(normalize(view).y,0.,1.);
@@ -2412,31 +2490,7 @@ void main(){
   // to dry land. Clamp the sheet at the mill end to avoid wrapping it.
   vec2 shoreUV=lakeUV(q);
   float bank=127.5*textureLod(grain,shoreUV,0.).g;
-  float fetch=smoothstep(.4,26.,bank);
-  float wind=2.21*breeze.z;
-  // Advect both wave trains in world space. A change of bearing
-  // changes the slope and travel, without rotating the entire lake.
-  vec2 down=breeze.xy,across=vec2(-down.y,down.x);
-  float gust=noise((q-.19*advection)*vec2(.052,.12));
-  vec2 broad=q-.083*advection;
-  float swell=sin(dot(broad,vec2(.62,2.28))+2.2*gust)*abs(down.y)
-    +sin(dot(broad,vec2(2.28,-.62))+2.2*gust)*abs(down.x);
-  float a=noise((q-.048*advection)*vec2(.7,3.8)+.24*swell);
-  float b=noise((q-.026*advection)*vec2(5.2,1.4));
-  vec2 ripple=(across*.61*(a-b)+down*(a+b-1.))*(.49+.63*gust);
-  ripple+=down*.14*swell*(1.-smoothstep(35.,165.,d));
-  // Short chop dies away behind the island and among the sedges.
-  float streak=noise((q-.085*advection)*vec2(.085,.59)+.16*swell);
-  ripple*=wind*(.48+.58*fetch)*(.69+.62*streak);
-  // The two short trains meet at an angle, breaking the reflected
-  // tree line into small glints rather than uniform horizontal bands.
-  vec2 shear=mat2(.87,.49,-.49,.87)*(q-.019*advection);
-  float chop=noise(shear*vec2(3.6,11.3));
-  float capillary=noise((q-.012*advection)*vec2(14.3,6.1));
-  ripple+=(across*(chop-capillary)+down*(chop+capillary-1.))*wind*.32*(1.-smoothstep(14.,68.,d));
-  float lap=sin(4.65*bank-clock*2.39+2.3*gust+.61*swell);
-  ripple.y+=.083*(1.-smoothstep(0.,4.,bank))*lap*wind;
-  vec3 drops=rainRings(q,d);
+  ${waterWaves}
   vec3 wash=hullWash(q,.8*(chop-capillary)+.4*ripple.x);
   ripple+=.66*drops.xy+wash.xy;
   // At a distance individual ripples and the reflected shore are narrower
@@ -2463,50 +2517,12 @@ void main(){
     mirror=mix(texture(reflected,uv).rgb,mirror,distantWater);
   }
   ripple*=1.-distantWater;
-  float shallow=1.-smoothstep(.15,6.2,bank+.74*(gust-.5));
-  float sediment=noise(q*.065+.19*gust);
-  vec3 depth=mix(vec3(.092,.226,.224),vec3(.175,.344,.304),sediment);
-  depth=mix(depth,vec3(.337,.359,.229)+.083*(sediment-.5),shallow);
-  depth=mix(depth,vec3(.158,.262,.303),cycle.w*.83);
-  vec3 normal=normalize(vec3(ripple*.254,1.).xzy);
-  float facing=clamp(dot(-ray,normal),0.,1.);
-  float fresnel=.15+.775*pow(1.-facing,4.2);
-  float gleam=clamp(dot(reflect(ray,normal),sun),0.,1.);
-  // The distance to the bank approximates the depth of the shelf.
-  // A low eye looks through a longer column of water than a high one.
-  float column=min(6.,bank*.27/max(.23,facing));
-  vec3 clarity=exp(-column*vec3(.47,.23,.29));
-  depth=mix(vec3(.079,.191,.197),depth,.48+.52*clarity);
-  if(craftLevel>0 && shallow>.001 && d<27. && ice<.98) {
-    // A refracted shingle bed underneath the surface. In a shower the
-    // dispersed light and broken wave fronts obscure the smallest stones.
-    vec2 bottom=q+.039*ripple+.047*ray.xz*column;
-    vec2 gravel=mat2(.91,.41,-.41,.91)*bottom*vec2(7.5,10.);
-    float seed=noise(floor(gravel)+.5);
-    vec2 delta=fract(gravel)-.5+.19*vec2(seed-.5,fract(seed*19.)-.5);
-    float radius=.11+.29*seed;
-    float shape=length(delta);
-    float edge=.03+.008*d;
-    float stone=1.-smoothstep(radius-edge,radius+edge,shape);
-    float shine=clamp(.37+dot(delta,sun.xz)/radius,0.,1.);
-    vec3 pebbles=mix(vec3(.19,.219,.133),vec3(.481,.403,.274),seed)+.092*shine;
-    float bed=shallow*stone*(1.-smoothstep(8.,27.,d))*(1.-.7*front.y);
-    depth=mix(depth,pebbles,bed*.74*clarity);
-    if(craftLevel>1) {
-      float focus=noise(bottom*vec2(2.1,3.7)+ripple*.091+.08*swell);
-      float net=1.-smoothstep(.008,.087,abs(focus-.51));
-      depth+=vec3(.088,.097,.061)*net*max(0.,sun.y)*shallow*(1.-front.x)*(1.-smoothstep(8.,27.,d));
-    }
-  }
-  vec3 water=mix(depth*ambientTint,reflection,min(.99,fresnel+.07*front.x));
-  water+=vec3(.111,.141,.148)*(chop+.73*capillary-.865)*ambientTint*wind;
-  water+=ambientTint*(.235*drops.z+.064*drops.x);
+  ${waterOptics}
   // An oblique path of light breaks into short, wind-driven facets.
   // The reflected skyline masks direct glitter when the Sun slips
   // behind the western woods, well before the geometric sunset.
   float grazing=sunBand.z*smoothstep(-.011,.012,solar.y);
-  float glint=1.31*pow(gleam,218.)+.16*pow(gleam,31.);
-  water+=.051*ripple.y*ambientTint+beam*glint*(1.-grazing);
+  ${waterGlint}
   if(grazing>.001 && distantWater<1. && dot(ray.xz,solar.xz)>.75) {
     vec3 source=vec3(solar.x,-solar.y-sunBand.x,solar.z);
     vec2 uv=.5+.5*lens*vec2(dot(source,mirrorRight),dot(source,mirrorUp))
