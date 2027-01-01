@@ -33,12 +33,15 @@ export function unpackRoom(buffer,layout,release,decoder) {
   const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,n)));
   if(meta.release!==release || meta.layout!==layout || meta.parts<1 ||
     meta.parts>128 || meta.sizes.length!==meta.parts+Number(meta.wash)+Number(meta.lights)) return null;
+  // Only the surveyed, multi-part palace includes the two-storey
+  // library. Retain the smaller bound for all other interiors.
+  const limit=(meta.palace && meta.parts>1 && meta.lights && !meta.wash?104:96)*1024*1024;
   let cursor=n+4,total=0,index=0;
   function read(stride) {
     const [size,count,length]=meta.sizes[index++];
     total+=count*stride;
     if(size!==stride || !Number.isSafeInteger(count) || count<=0 || !Number.isSafeInteger(length) ||
-       length<=0 || total>96*1024*1024 || cursor+length>buffer.byteLength) throw new RangeError('Invalid room pack');
+       length<=0 || total>limit || cursor+length>buffer.byteLength) throw new RangeError('Invalid room pack');
     const bytes=new Uint8Array(count*stride);
     decoder.decodeVertexBuffer(bytes,count,stride,new Uint8Array(buffer,cursor,length));
     cursor+=length;

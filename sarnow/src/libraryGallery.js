@@ -242,78 +242,142 @@ export function buildGallery() {
 // Surveyed long room. The two oak flights share a half-landing entirely
 // inside the book well. The north flight starts at the reading-room floor.
 import {atticRise} from './backStairPlan.js';
-export const bookStair=[-8.2,-45.6,-2.5,-43.2];
+export const bookStair=[-8.90,-45.62,-2.50,-42.82];
 const [westEnd,northSide,mouth,southSide]=bookStair;
-const middle=(northSide+southSide)/2,run=4.5,turnEnd=mouth-run;
+const middle=(northSide+southSide)/2,width=middle-northSide;
+// Each landing supplies the eighteenth step. The nosings, plan and
+// uninterrupted walking gradient are set out from the same 17 goings.
+export const bookGoings=17,bookGoing=.288;
+const run=bookGoing*bookGoings,turnEnd=mouth-run,depth=turnEnd-westEnd;
 const halfRise=(atticRise-storey)/2;
-export const stairLine=[middle-.6,middle+.6].flatMap((s,i)=>{
-  const line=[[s,-11-mouth-.61],[s,-11-turnEnd+.6]];
+export const stairLine=[middle-width/2,middle+width/2].flatMap((s,i)=>{
+  const line=[[s,-11-mouth-.61],[s,-11-turnEnd+depth/3]];
   return i?line.reverse():line;
 });
 
 export function bookStairRise(x,z,previous) {
   const e=-11-z;
   if(previous<storey || e<westEnd-.22 || e>mouth+.22 || x<northSide-.22 || x>southSide+.22)return;
-  if(e<westEnd+.24 || x<northSide+.24 || x>southSide-.24)return null;
-  if(e<=turnEnd-.24)return storey+halfRise;
-  if(Math.abs(x-middle)<.24)return null;
+  if(e<westEnd+.30 || x<northSide+.30 || x>southSide-.30)return null;
+  if(e<=turnEnd-.30)return storey+halfRise;
+  if(Math.abs(x-middle)<.30)return null;
   const rise=halfRise*Math.min(1,Math.max(0,(mouth-e)/run));
   return x<middle?storey+rise:atticRise-rise;
 }
 
 export function buildBookStair() {
-  const count=17,going=run/count,rise=halfRise/count,land=storey+halfRise;
-  const c=0x683d24;
+  const rise=halfRise/(bookGoings+1),land=storey+halfRise;
+  const c=0x683d24,highlight=0x99613a,shadow=0x392018,pad=.092;
+  const back=westEnd+pad,north=northSide+pad,south=southSide-pad;
   function post(e,s,h) {
     paint(61);
     block(e,s,h,.135,.135,.98,walnut);
-    for(const y of [0,.83,.965])block(e,s,h+y,.176,.176,.058,oak);
+    for(const y of [0,.145,.83,.965])block(e,s,h+y,.176,.176,.058,oak);
+    for(const sign of [-1,1]) {
+      block(e,s+sign*.07,h+.245,.066,.01,.53,c);
+      block(e+sign*.07,s,h+.245,.01,.066,.53,c);
+    }
     paint(69);
     turn(e,s,h+1.023,.058,.046,.036,bronze,8);
     turn(e,s,h+1.069,.036,.053,.067,gilt,8);
     turn(e,s,h+1.122,.067,.07,.014,bronze,8);
   }
-  function guard(a,b,n) {
+  function guard(a,b,n,length=.96) {
+    const low=([e,s,h],d)=>[e,s,h-d];
     paint(61);
-    rod(a,b,.046,walnut,8);
+    rod(a,b,.048,walnut,8);
+    rod(low(a,.045),low(b,.045),.031,highlight);
+    paint(0);
+    rod(low(a,.846),low(b,.846),.022,iron,4);
     for(let i=1;i<n;i++) {
       const [e,s,h]=a.map((v,k)=>v+(b[k]-v)*i/n);
       paint(0);
-      turn(e,s,h-1.06,.017,1.06,.017,iron,6);
+      ring(...point(e,s,h-length),.017,length-.04,.017,iron,6,1,false);
       paint(69);
-      turn(e,s,h-.56,.036,.065,.028,bronze,6);
+      ring(...point(e,s,h-.523),.02,.055,.036,bronze,4,1,false);
+      ring(...point(e,s,h-.468),.036,.055,.02,gilt,4,1,false);
     }
+  }
+
+  // Fielded doors and a shallow drawer for unbound numbers. Keep the
+  // ironmongery inside the plinth line on all three exposed faces.
+  function cupboard(e,s,face,w,h) {
+    const panel=(x,z,y,a,b,d,col)=>face===0?
+      block(e-z,s+x,storey+y,d,a,b,col):block(e+x,s+face*z,storey+y,a,d,b,col);
+    paint(61);
+    panel(0,.008,.12,w-.024,h-.12,.02,oak);
+    for(const sign of [-1,1]) {
+      const x=sign*w/4;
+      panel(x,.024,.155,w/2-.027,h-.438,.018,walnut);
+      panel(x,.035,.219,w/2-.124,h-.566,.014,c);
+      paint(69);
+      panel(sign*.042,.055,h*.47,.039,.072,.033,bronze);
+      paint(61);
+    }
+    panel(0,.024,h-.253,w-.072,.212,.014,c);
+    paint(69);
+    panel(0,.037,h-.19,.138,.066,.018,bronze);
+    panel(0,.047,h-.179,.11,.044,.004,0xead2a1);
   }
   paint(61);
-  block(turnEnd-.6,middle,land-.25,1.2,2.4,.25,c);
-  // Panel the enclosed base beneath the half-landing and the lower run.
-  block(turnEnd-.6,middle,storey,1.17,2.34,halfRise-.25,walnut);
-  for(const s of [middle-.85,middle,middle+.85]) {
-    block(westEnd,s,storey+.2,.045,.66,halfRise-.62,oak);
-    block(westEnd-.024,s,storey+.27,.024,.56,halfRise-.76,c);
-  }
-  for(const s of [northSide+.06,southSide-.06]) {
-    post(westEnd+.07,s,land);
-    guard([westEnd+.07,s,land+.96],[turnEnd,s,land+.96],8);
-  }
-  guard([westEnd+.07,northSide+.06,land+.96],[westEnd+.07,southSide-.06,land+.96],16);
+  const top=land-.25;
+  block(westEnd+depth/2,middle,top,depth,2*width,.195,c);
+  block(westEnd+depth/2,middle,land-.055,depth,2*width,.055,oak);
+  block(westEnd+depth/2,middle,storey,depth-.16,2*width-.16,top-storey,walnut);
+  block(westEnd+depth/2,middle,storey,depth,2*width,.12,c);
+  for(let i=-1;i<=1;i++)cupboard(westEnd+.08,middle+i*.86,0,.86,2.62);
   for(const side of [-1,1]) {
-    const centre=middle+side*.6,base=land+side*halfRise;
-    for(let j=0;j<count;j++) {
-      const e=mouth-(j+.5)*going,h=base-side*rise*(side<0?j+1:j);
-      paint(61);
-      const foot=side<0?storey:h-rise-.16;
-      block(e,centre,foot,going,1.15,h-foot-.04,c);
-      block(e,centre,h-.04,going+.026,1.2,.04,oak);
-      paint(69);
-      block(e-side*(going/2-.015),centre,h,.013,1.04,.002,bronze);
+    cupboard(westEnd+depth/2,middle+side*(width-.08),side,depth-.18,2.62);
+    const s=side<0?north:south;
+    post(back,s,land);
+    guard([back,s,land+.96],[turnEnd,s,land+.96],10);
+  }
+  guard([back,north,land+.96],[back,south,land+.96],18);
+
+  // The underside of the rising return is seen through the balusters.
+  // Keep it open above the press cornice, with a boarded sloping soffit.
+  for(const side of [-1,1]) {
+    const centre=middle+side*width/2,base=land+side*halfRise;
+    paint(61);
+    block(mouth-run/2,centre,storey,run,width,.12,c);
+    if(side>0) {
+      block(mouth-run/2,centre,storey,run,width-.16,2.64,walnut);
+      block(mouth-run/2,centre,storey+2.64,run,width-.05,.057,oak);
+      const rake=(j,s,h)=>point(mouth-j*run,s,atticRise-j*halfRise+h);
+      const l=middle+.02,r=southSide-.02;
+      quad(rake(0,l,-.35),rake(0,r,-.35),rake(1,r,-.35),rake(1,l,-.35),c);
+      for(const s of [l,r]) {
+        quad(rake(0,s,-.35),rake(1,s,-.35),rake(1,s,-.12),rake(0,s,-.12),walnut);
+        rod([mouth-.04,s,atticRise-.312],[turnEnd,s,land-.338],.015,highlight);
+      }
     }
-    for(const s of [centre-.54,centre+.54]) {
+    for(let j=0;j<bookGoings;j++) {
+      const e=mouth-(j+.5)*bookGoing,h=base-side*rise*(j+1);
       paint(61);
-      rod([mouth,s,base-.065],[turnEnd,s,land-.065],.094,walnut,8);
-      post(mouth,s,base);
+      const foot=side<0?storey:h-rise-.016;
+      block(e,centre,foot,bookGoing,width-.16,h-foot-.043,walnut);
+      block(e,centre,h-.043,bookGoing,width,.043,oak);
+      paint(69);
+      block(e-side*(bookGoing/2-.025),centre,h,.013,width-.28,.002,bronze);
+    }
+    paint(61);
+    // The landing and gallery edge each provide the final riser.
+    if(side>0)block(mouth-.012,centre,atticRise-rise,.024,width,rise,c);
+    const bays=6,span=run/bays;
+    for(let j=0;j<bays;j++) {
+      const h=side>0?2.61:j*halfRise/bays-.218;
+      if(h>.69)cupboard(mouth-(j+.5)*span,middle+side*(width-.08),side,span,h);
+    }
+    for(const s of [centre-width/2+pad,centre+width/2-pad]) {
+      const foot=mouth-pad;
+      paint(61);
+      const offset=side<0?.072:-.13;
+      rod([foot,s,base+offset],[turnEnd,s,land+offset],.078,walnut,8);
+      rod([foot,s,base+offset+.062],[turnEnd,s,land+offset+.062],.028,highlight);
+      if(side>0)block(foot,s,base-rise,.172,.172,rise,c);
+      post(foot,s,base);
       post(turnEnd,s,land);
-      guard([mouth,s,base+.96],[turnEnd,s,land+.96],count*2);
+      guard([foot,s,base+.96],[turnEnd,s,land+.96],bookGoings*2,side>0?1.09:.96);
     }
   }
   paint(0);

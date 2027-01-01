@@ -1,3 +1,4 @@
+import {bookHall} from './bookHall.js';
 import {buildBookStair} from './libraryGallery.js';
 import {levels} from './schemePlan.js';
 import {relocate} from './schemeFixtures.js';
@@ -226,17 +227,7 @@ export function buildInterior() {
   relocate(([x,y,z])=>[x+Math.sign(x)*4.4,y,z-9.5],()=>buildBackStairs(true));
   buildCellars();
   buildBookStair();
-  // Open book gallery. A solid oak curb and a low balustrade on three sides.
-  surface(61,3);
-  for(const [a,b,c,d] of levels[2].rails) {
-    const x=(b+d)/2,z=-11-(a+c)/2,y=palaceFloor+atticRise;
-    for(const h of [0,.92])box(x,y+h,z,d-b,.11,c-a,0x6e452a);
-    const count=Math.ceil(Math.max(c-a,d-b)/.21);
-    for(let i=0;i<=count;i++)box(d-b>.2?b+(d-b)*i/count:x,y,d-b>.2?z:-11-a-(c-a)*i/count,.055,.95,.055,0x80532e);
-  }
-  surface(0,3);
-  box(-34.4,palaceFloor+atticRise+2.86,-4.25,22.8,.1,8.5,0xf9efdf);
-  box(-34.4,palaceFloor+storey+5.6,.04,22.8,3.5,.18,0xe2d1ac);
+  bookHall(levels[2].rails);
   buildE2Interior();
   surface(0);
 }

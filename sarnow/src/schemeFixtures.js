@@ -13,7 +13,7 @@ import {peonies,bath} from './southCountess.js';
 import {suite,nightPot,waterCloset} from './southFittings.js';
 import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
-import {longFurniture,buildLongRoom,libraryPress} from './library.js';
+import {longFurniture,buildLongRoom,libraryPress,tallLadderSite,tallLadder} from './library.js';
 import {cards,buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
 import {scroll} from './libraryCraft.js';
 import {quad,tri,filterTriangles} from './mesh.js';
@@ -219,17 +219,17 @@ function readingRooms({place,detail,rug,lamp,furniture},name) {
       detail(-8.72,-41.47,'W',ledger);
       place(-9.62,-41.47,'E',.58,.58,'chair',green);
       // Paired presses with a common back leave a passage to the hearth.
-      for(const x of [-40.96]) {
-        place(-4.88,x,'S',4.38,.56,libraryPress,6);
-        place(-4.88,x-.63,'N',4.38,.56,libraryPress,6);
+      for(const x of [-40.80,-38.25,-27.92]) {
+        place(-4.88,x,'S',4.38,.56,libraryPress,7);
+        place(-4.88,x-.63,'N',4.38,.56,libraryPress,7);
         // Panel the exposed ends and tie both halves to a common base.
         detail(-4.88,x-.315,'S',({B,use})=>{
           B(0,0,0,4.42,1.20,.076,0x43291e);
-          B(0,0,.076,4.38,.071,2.034,0x43291e);
+          B(0,0,.076,4.38,.071,2.224,0x43291e);
           for(const side of [-1,1]) {
-            B(side*2.20,0,.076,.028,1.19,1.98,0x644028);
-            for(const z of [-.49,0,.49]) B(side*2.22,z,.13,.021,.067,1.86,0x835337);
-            for(const y of [.13,1.92]) B(side*2.22,0,y,.021,1.05,.07,0x835337);
+            B(side*2.20,0,.076,.028,1.19,2.17,0x644028);
+            for(const z of [-.49,0,.49]) B(side*2.22,z,.13,.021,.067,2.05,0x835337);
+            for(const y of [.13,2.11]) B(side*2.22,0,y,.021,1.05,.07,0x835337);
             use(69);
             B(side*2.235,0,1.49,.022,.23,.098,0xba9054);
             use(61);
@@ -239,7 +239,9 @@ function readingRooms({place,detail,rug,lamp,furniture},name) {
       }
       // Stop short of the entrance and the tall run with its ladder.
       for(const x of [-45.62,-42.72,-31.46,-28.56,-25.66,-22.76])
-        place(.14,x,'W',2.76,.54,libraryPress,12);
+        place(.14,x,'W',2.76,.54,libraryPress,16);
+      const site=tallLadderSite(.14,-30.76);
+      place(site[0],site[1],'S',site[2],site[3],()=>relocate(([x,y,z])=>[x,y+storey,z],()=>tallLadder(site)));
       return true;
     default:return false;
   }
@@ -248,20 +250,9 @@ function readingRooms({place,detail,rug,lamp,furniture},name) {
 // The gallery is only three metres across. Two consultation tables stand
 // on the solid deck inside the rail, opposite the runs of panelled presses.
 function upperReadingRooms({place,detail,rug},name) {
-  const oak=0x71442b, green=0x36584c, wine=0x733d32;
+  const green=0x36584c, wine=0x733d32;
   function press(e,s,face,w) {
-    place(e,s,face,w,.45,bookcase,oak);
-    detail(e,s,face,({B,use})=>{
-      B(0,0,0,w-.1,.418,.072,0x43291e);
-      for(const side of [-1,1]) {
-        B(side*w/6,.206,.154,.052,.048,1.83,oak);
-        B(side*w/6,.234,.196,.021,.01,1.744,0x976137);
-      }
-      use(69);
-      B(0,.243,1.987,.205,.022,.06,0xc09b59);
-      use(61);
-      B(0,.255,1.995,.171,.004,.044,0x473022);
-    });
+    place(e,s,face,w,.45,libraryPress,8);
   }
   if(name==='Library gallery') {
     const centres=[-44,-40.9,-37.8,-31,-27.9,-24.8];

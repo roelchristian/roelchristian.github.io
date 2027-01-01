@@ -1373,7 +1373,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens),6):landscape;
         for(const b of blocks) {
           if(!b.vao) continue;
-          if(camera.inPalace && !reflect && !visibleFromPalace(b)) continue;
+          if(camera.inPalace && !reflect && !visibleFromPalace(b,camera)) continue;
           drawVisible(b,visibleLand,eye,pixel);
         }
       }

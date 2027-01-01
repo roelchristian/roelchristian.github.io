@@ -38,7 +38,7 @@ import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from '.
 import {groundFurniture,firstFurniture} from './palacePlan.js';
 import {atticPlan} from './atticPlan.js';
 import {cellarPlan} from './cellarPlan.js';
-import {doors,upperDoors} from './palaceDoors.js';
+import {doorsByLevel} from './palaceDoors.js';
 import {palaceLevel,thresholds} from './palaceAccess.js';
 import {openingAt,court,courtOval,gardenAxis} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
@@ -88,7 +88,7 @@ function floorSheet(level) {
   for(const r of plan.furniture??(level===1?firstFurniture:groundFurniture)) block(...r.slice(0,4));
   for(const [a,b] of plan.columns) block(a,b,a,b,.70);
   for(const r of (level<0?stairWells.slice(1,3):level===2?sideWells:[mainWell,...sideWells])) block(...r,.231);
-  for(const door of level===0?doors:level===1?upperDoors:[]) {
+  for(const door of doorsByLevel[level]??[]) {
     const {e,s,east,w,offset,span,swing}=door;
     const a=offset,b=a+swing*(span-.04),lo=Math.min(a,b),hi=Math.max(a,b);
     for(const side of door.hinges) {

@@ -1,7 +1,14 @@
 // Coordinates in metres south and west of the cross passage. The existing
 // apartment survey is independent of the outward shift of the two wings.
 export const courtLayer='inner-court';
-export const visibleFromPalace=block=>block.layer!==courtLayer;
+export const libraryRoofLayer='library-roof';
+// The apron and bridge cheek enclose the roof promenade outdoors. Inside
+// the double-height book room their backs cross the ceiling and north
+// return, even before the viewer is high enough for the attic cutaway.
+// Retain the exterior for other windows, reflections and the roof walk.
+export const visibleFromPalace=(block,camera)=>block.layer!==courtLayer &&
+  !(block.layer===libraryRoofLayer && camera?.palaceRise>0 &&
+    camera.x>=-48 && camera.x<=-20.8 && camera.z>=-11.5 && camera.z<=0);
 export const courtWell={inner:17,outer:45,back:-31,front:-15,gate:31,half:1.75};
 export const lakeWalk={height:16.5,back:-4.06,front:-1.66,end:52,stair:48.5};
 export const courtStairPath=[

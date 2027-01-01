@@ -586,7 +586,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     function drawLand(cutCellar,throughGlass) {
       const colours=standard(throughWindow||seen,weather,minutes,seconds,still);
       if(colours) draw(colours,null,false,throughGlass);
-      for(const cell of land) if((!inPalace || visibleFromPalace(cell)) && seen(cell.bounds))
+      for(const cell of land) if((!inPalace || visibleFromPalace(cell,camera)) && seen(cell.bounds))
         for(const mesh of cell.parts) draw(mesh,null,cutCellar,throughGlass);
     }
     function draw(mesh,matrix,cutCellar=false,throughGlass=false,roomView=false) {

@@ -38,20 +38,26 @@ function compile({rooms,doors},level) {
     edge(0,t,l,r,'W',kind);edge(0,b,l,r,'E',kind);
   }
   for(const {v,k,spans} of lines.values()) {
+    // The two returns are part of the same gallery, with uninterrupted
+    // parquet across the walk and a rail only along the edge of the well.
+    const galleryReturn=level===2 && v && (k===-23 || k===-45.8);
     const ends=[...new Set(spans.flatMap(s=>[s.a,s.b]))].sort((a,b)=>a-b);
     const rect=(a,b)=>v?[a-11,k-.09,b-11,k+.09]:[k-11.09,a,k-10.91,b];
     const coords=u=>v?[u-11,k]:[k-11,u];
     const cuts=[];
     for(const [x,y,axis,w] of gates) {
-      if(axis!==v || (v?x:y)!==k)continue;
+      if(axis!==v || (v?x:y)!==k || galleryReturn)continue;
       const u=v?y:x;
       if(cuts.some(([a,b])=>u>=a&&u<=b))continue;
       const touching=spans.filter(s=>s.a<=u && s.b>=u);
       if(!touching.length)continue;
       cuts.push([u-w/2,u+w/2]);
       const outside=touching.length===1&&!(v&&Math.abs(k)===66&&y<15);
-      const open=outside||touching.every(s=>'PT'.includes(s.kind))||level===2||w>2.7;
-      openings.push([...coords(u),v?'E':'S',w,.18,open?'-':v?'S':'E']);
+      const open=outside||touching.every(s=>'PT'.includes(s.kind))||w>2.7;
+      // Open the four gallery doors away from the walk and the stair.
+      const gallery=v && x===-48 && y===7.94?'N':v && x===-20.8 && y===5.75?'S':
+        !v && y===11.5 && (x===-46.9 || x===-34.4)?'E':'-';
+      openings.push([...coords(u),v?'E':'S',w,.18,open?'-':level===2?gallery:v?'S':'E']);
       if(outside)outerDoors.push([...coords(u),touching[0].side,w]);
     }
     for(let i=1;i<ends.length;i++) {
@@ -59,11 +65,11 @@ function compile({rooms,doors},level) {
       const active=spans.filter(s=>s.a<u&&s.b>u);
       if(!active.length)continue;
       if(!v&&k===21.6)continue;
-      if(level===2 && ((!v&&k===8.5) || (v&&[-23,-45.8].includes(k)&&b<=8.5))) {
+      if(level===2 && ((!v&&k===8.5) || galleryReturn)) {
         if(!v && k===8.5) {
           const [,n,,s]=bookStair;
           rails.push(rect(a,(n+s)/2),rect(s,b));
-        } else rails.push(rect(a,b));
+        } else if(b<=8.5)rails.push(rect(a,b));
         continue;
       }
       const gaps=cuts.slice();
@@ -95,9 +101,10 @@ function compile({rooms,doors},level) {
   })];
   const finishes=rooms.map(([l,t,r,b,k,name])=>{
     const stone='PT'.includes(k)||/hall|lobby/i.test(name);
-    const paint=({S:0xdecba9,F:0xb4b9a2,J:0xabbab8,B:0x9da996,W:0xd6cebd,G:0xc8bda6})[k]??0xece0c9;
+    const bookRoom=k==='B' && level>0 && b<=11.5 && l>=-66 && r<=-17;
+    const paint=bookRoom?0x593922:({S:0xdecba9,F:0xb4b9a2,J:0xabbab8,B:0x9da996,W:0xd6cebd,G:0xc8bda6})[k]??0xece0c9;
     return [t-11,l,b-11,r,paint,stone?0xe5d6ba:0xa3754d,stone?64:65,
-      !stone&&'SJF'.includes(k)?0xe6d6b7:undefined];
+      !stone&&'SJF'.includes(k)?0xe6d6b7:undefined,bookRoom];
   });
   const plan={finishes,level,rooms,walls,windows,openings,outerDoors,rails,furniture,solids,
     lights:fixtures.lights,presses:fixtures.presses,columns:[],thickness:.09,outerWallCount:0,upper:level===1,build:fixtures.build};

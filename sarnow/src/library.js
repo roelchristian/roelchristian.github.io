@@ -4,6 +4,8 @@ import {glaze as ceramic,glass} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {musicShelf} from './musicalia.js';
 import {buildGallery,galleryHeight} from './libraryGallery.js';
+import {atticRise} from './backStairPlan.js';
+import {carveShield,paintedArms} from './sarnRelief.js';
 // Plate XXXI, rooms 8 and 9. Metres east and south, as in palacePlan.
 // Each case faces away from the wall. The atlas gives the cross-wall
 // cases. The long runs, working furniture and fittings are interpretations.
@@ -136,7 +138,10 @@ function packedRow(p,left,right,y,front,space,rand,folio) {
     const plate=(folio?12+Math.floor(rand()*4):Math.floor(rand()*16))*16+leather;
     material(0);
     quad(p(x,back,top),p(x,z,top),p(end,z,top),p(end,back,top),tint(paper,.65+.23*rand()));
-    for(const u of [x,end])quad(p(u,z,y),p(u,z,top),p(u,back,top),p(u,back,y),tint(bindings[leather],.67));
+    // Only the end boards face an aisle. The adjacent volumes cover
+    // the intervening boards. Keep the page heads visible from above.
+    for(const u of [x,end])if(u===left || u===right)
+      quad(p(u,z,y),p(u,z,top),p(u,back,top),p(u,back,y),tint(bindings[leather],.67));
     material(67);
     for(let i=0;i<count;i++) {
       const n=count===1?0:i+1, l=x+i*size,r=l+size;
@@ -150,13 +155,52 @@ function packedRow(p,left,right,y,front,space,rand,folio) {
   material(61);
 }
 
+// The second campaign of building retained the original cornice and
+// placed four shallow shelves for small editions above the ladder bar.
+const barHeight=3.876, projection=.131;
+function upperPress({p,B},w,d,bays,pitch,stile) {
+  const f=d/2,rand=randomStream(Math.round(6553*p(0,0,0)[0]));
+  const walnut=0x543320,base=3.93,cap=4.94;
+  material(61);
+  B(0,-f+.02,base,w,.04,cap-base,0x261914);
+  for(let i=0;i<=bays;i++) {
+    const x=(i-bays/2)*pitch;
+    B(x,0,base,stile,d,cap-base,walnut);
+    B(x,f+.008,base,.031,.016,cap-base,0x916344);
+    B(x,f+.069,barHeight,stile,.138,.033,walnut);
+    if(i===bays)continue;
+    const a=x+stile/2,b=x+pitch-stile/2;
+    for(let j=0;j<4;j++) {
+      const y=base+(cap-base)*j/4;
+      board(p,a,b,f,y,.023);
+      packedRow(p,a+.002,b-.002,y+.023,f,(cap-base)/4-.023,rand,false);
+    }
+  }
+  B(0,0,cap,w,d,.082,walnut);
+  B(0,0,5.022,w+.024,d+.04,.036,edge);
+  B(0,0,5.058,w+.048,d+.072,.042,dark);
+  material(69);
+  B(0,f+.005,cap+.042,w,.011,.009,0xb88c53);
+  B(0,f+projection,barHeight,w,.035,.035,brass);
+  material(61);
+}
+
 // Tall wall presses, lower double stacks and the gallery use the same
 // graduated joinery. The bottom shelves take folios, the upper ones octavos.
+// Continuous shelf between two stiles, let into the back. The front
+// and two horizontal faces are the only visible planes.
+function board(p,l,r,f,y,t) {
+  const z=-f+.044,h=y+t;
+  for(const a of [y,h])quad(p(l,z,a),p(r,z,a),p(r,f,a),p(l,f,a),oak);
+  quad(p(l,f,y),p(r,f,y),p(r,f,h),p(l,f,h),oak);
+  quad(p(l,f+.001,h-.013),p(r,f+.001,h-.013),p(r,f+.001,h),p(l,f+.001,h),edge);
+}
 export function libraryPress({p,B},w,d,rows) {
   const [s,,z]=p(0,0,0),rand=randomStream(Math.round(987*s+7913*z));
   const bays=Math.round(w), pitch=(w-.064)/bays, f=d/2;
-  const h=rows===12?3.93:rows===8?2.62:2.11;
-  const base=.14, crown=h-.16, spacing=(crown-base-.1)/rows;
+  const h=rows>=12?3.93:rows===8?2.62:rows===7?2.30:2.11;
+  const base=.14, crown=h-.16,tiers=Math.min(12,rows);
+  const spacing=(crown-base-.1)/tiers;
   material(61);
   B(0,-f+.022,base,w,.044,crown-base,0x321f16);
   B(0,0,0,w,d,base-.025,dark);
@@ -177,13 +221,15 @@ export function libraryPress({p,B},w,d,rows) {
     B(u,f+.006,crown+.004,.154,.014,.077,brass);
     print(p(u-.063,f+.014,crown+.072),p(u+.063,f+.014,crown+.072),
       p(u+.063,f+.014,crown+.013),p(u-.063,f+.014,crown+.013),106,j);
-    for(let k=0;k<rows;k++){
-      const y=base+spacing*k+.1*Math.min(1,k/2),rise=spacing+(k<2?.05:0);
-      B(u,0,y,span,d,.028,oak);
-      B(u,f+.005,y+.015,span,.01,.013,edge);
+    let y=base;
+    for(let k=0;k<tiers;k++){
+      const rise=rows===16?[.45,.39,.32,.32,.31,.31,.28,.27,.25,.25,.24,.24][k]:spacing+(k<2?.05:0);
+      board(p,u-span/2,u+span/2,f,y,.028);
       packedRow(p,u-span/2+.002,u+span/2-.002,y+.028,f,rise-.028,rand,k===0);
+      y+=rise;
     }
   }
+  if(rows===16)upperPress({p,B},w,d,bays,pitch,.064);
 }
 
 // Mitred stringing, a quartered veneer and a small turned brass pull.
@@ -227,7 +273,7 @@ function cabinet([e,s,w,n,face,kind],random) {
     B(0,f+.025,h-.211,w+.03,.08,.042,edge);
     for(let k=.05;k<w;k+=.086) B(k-w/2,f+.032,h-.244,.046,.047,.039,oak);
     // The ladder hooks onto the rail, clear of the book spines.
-    if(!folio) {
+    if(!folio && kind!=='extended') {
       for(let j=0;j<=n;j++) B((j-n/2)*bay,f+.064,3.064,.042,.127,.032,brass);
       material(69);
       B(0,f+.131,3.064,w,.035,.035,brass);
@@ -314,6 +360,7 @@ function cabinet([e,s,w,n,face,kind],random) {
       books(music?null:p,left+skip,width-.012-skip,y+.034,step-.034,random,folio,layout);
     }
   }
+  if(kind==='extended')upperPress({p,B},w,d,n,bay,.08);
 }
 
 function light(x,s,h,small=false) {
@@ -588,23 +635,87 @@ function mapFrame({p},w,h,y,z) {
   }
 }
 
-// North wall, from west to east: Franciszek Antoni, Stanisław (1662),
-// Franciszek Ksawery. A narrow gilt slip stands proud of the ebonised rail.
-function founders() {
-  for(const [i,e] of [-8.42,-5.6,-2.06].entries()) {
-    const {p,block:B}=frame(e,-47.88);
-    const w=i===1?.928:.784,h=w*1.25,y=5.075-h;
-    material(61);
-    B(0,.018,y-.085,w+.17,.056,h+.17,0x34211a);
-    for(const [gap,t,z,c] of [[.064,.037,.063,0xa77938],[.038,.026,.071,0x4a2c1d],[.016,.018,.084,0xd8ac60]]) {
-      for(const sign of sides){
-        B(sign*(w/2+gap),z,y-gap,t,.032,h+2*gap,c);
-        B(0,z,y+h/2+sign*(h/2+gap)-t/2,w+2*gap+t,.032,t,c);
-      }
+// Both north walls share the centre line of the lower door. The opening
+// off the upper return is further east, leaving three bays for the family.
+function northJoinery(upper) {
+  const {p,block:B}=frame(-5.25,-47.91,'S',upper?atticRise-galleryHeight:0);
+  const door=upper?2.19:0,head=upper?2.35:2.85,H=upper?2.86:5.6;
+  const walnut=0x52311f,bronze=0xab8044;
+  material(61);
+  // Fielded panels with mitred mouldings and a shadow around the raised field.
+  function field(x,y,w,h) {
+    let last;
+    for(const [r,z,c] of [[0,.053],[.02,.078,edge],[.036,.066,oak],
+      [.051,.054,0x342016],[.082,.069,oak]]) {
+      const rim=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p(x+i*(w/2-r),z,y+j*(h/2-r)));
+      if(last)for(let i=0;i<4;i++)quad(last[i],last[(i+1)%4],rim[(i+1)%4],rim[i],c);
+      last=rim;
     }
+    quad(...last,0x603b25);
+  }
+  for(const side of sides) {
+    const jamb=door+side*.76,width=5.655-side*jamb,x=jamb+side*width/2;
+    B(x,.026,0,width,.054,head,walnut);
+    B(x,.045,0,width,.083,.16,dark);
+    B(x,.05,.16,width,.094,.043,edge);
+    // Stepped bases, fluted pilasters and capitals outside the leaf sweep.
+    const u=jamb+side*.228;
+    B(u,.081,0,.192,.094,head,oak);
+    for(let i=-1;i<=1;i++)B(u+i*.048,.13,.38,.018,.01,head-.63,inset);
+    for(const [y,w,h,c] of [[0,.277,.24,dark],[.24,.258,.067,edge],
+      [.307,.226,.05,oak],[head-.205,.216,.04,edge],[head-.165,.248,.12,dark],
+      [head-.045,.284,.045,edge]])B(u,.096,y,w,.117,h,c);
+    if(upper) {
+      B(x,.065,.874,width,.067,.058,dark);
+      B(x,.093,.932,width,.038,.016,bronze);
+    }
+  }
+  B(0,.026,head,11.31,.054,H-head);
+  B(door,.094,head,2.34,.13,.12,dark);
+  B(door,.13,head+.12,2.41,.106,.052,edge);
+  B(door,.164,head+.076,2.30,.012,.011,bronze);
+  // Project the crown beyond the room cornice. Alternating lozenges
+  // are flush inlays across the frieze, sharing its timber backing.
+  B(0,.055,H-.37,11.31,.098,.226,walnut);
+  B(0,.088,H-.388,11.31,.094,.039,edge);
+  B(0,.08,H-.18,11.31,.22,.097,dark);
+  B(0,.105,H-.083,11.31,.213,.083,oak);
+  for(let i=-17;i<=17;i++) {
+    if(upper && Math.abs(i*.318-door)<1.26)continue;
+    const x=i*.318,y=H-.266;
+    quad(p(x-.117,.106,y),p(x,.106,y+.058),p(x+.117,.106,y),p(x,.106,y-.058),bronze);
+    quad(p(x-.084,.108,y),p(x,.108,y+.039),p(x+.084,.108,y),p(x,.108,y-.039),dark);
+  }
+  if(!upper) {
+    // The old presses stop below a band of carved panels. The central
+    // panel carries the Sarnowski arms above the engraved elevation.
+    for(const sign of sides) {
+      field(sign*5.29,2.04,.57,3.52);
+      field(sign*1.27,2.04,.265,3.52);
+      for(let i=0;i<4;i++)field(sign*(1.89+i*1.055),4.58,.99,1.13);
+      B(sign*3.44,.066,3.94,4.40,.048,.045,edge);
+    }
+    field(0,4.58,2.54,1.15);
+    material(0);
+    carveShield((x,y,d)=>p(x*.000704,.071+d*.00047,4.59+y*.000704),paintedArms);
+    material(61);
+    return;
+  }
+  // West to east: Franciszek Antoni, Stanisław (1662), Franciszek
+  // Ksawery. The centre canvas is slightly larger, on the same eye line.
+  for(const [x,w] of [[-5,.99],[-3.85,1.18],[-2.4,1.32],[-1,1.32],[.4,1.32],[3.87,1.05],[5,1.05]]) {
+    field(x,.532,w,.57);
+    field(x,1.73,w,1.47);
+  }
+  for(const [i,x] of [-2.4,-1,.4].entries()) {
+    const w=i===1?1.032:.884,h=w*1.25,y=1.73;
+    B(x,.083,y-h/2-.075,w+.15,.035,h+.15,0x312018);
+    mapFrame({p:(u,z,v)=>p(x+u,z,v)},w/2,h/2,y,.105);
+    print(p(x-w/2,.105,y+h/2),p(x+w/2,.105,y+h/2),
+      p(x+w/2,.105,y-h/2),p(x-w/2,.105,y-h/2),185+i);
     material(69);
-    B(0,.088,y-.069,.236,.018,.045,brass);
-    print(p(-w/2,.06,y+h),p(w/2,.06,y+h),p(w/2,.06,y),p(-w/2,.06,y),185+i);
+    B(x,.141,y-h/2-.053,.235,.018,.043,brass);
+    material(61);
   }
 }
 
@@ -729,25 +840,30 @@ function curtains(s,mapRoom) {
   material(61);
 }
 
-function ladder([e,s]=steps) {
+// Keep the ladder foot, collision rectangle and the two bent hooks
+// registered to the rail on both the old and the newer presses.
+export const tallLadderSite=(e,s,d=.54)=>[e-d/2-projection-.525,s,1.24,.56];
+export const tallLadder=site=>ladder(site,true);
+function ladder([e,s]=steps,tall=false) {
   const {p,block:B}=frame(e,s,'W');
-  const depth=h=>.455-h*.283;
+  const top=tall?barHeight+.09:3.19,foot=tall?.55:.455;
+  const depth=h=>foot-h*(tall?(foot+.456)/top:.283);
   material(61);
   for(const side of sides) {
     const x=.245*side;
     // Raked side rails with square feet and hooks over the fixed bar.
     const end=(i,j,h)=>p(x+i*.024,depth(h)+.043*j,h);
     for(const i of sides) {
-      quad(end(i,1,0),end(i,-1,0),end(i,-1,3.19),end(i,1,3.19),oak);
-      quad(end(1,i,0),end(-1,i,0),end(-1,i,3.19),end(1,i,3.19),edge);
+      quad(end(i,1,0),end(i,-1,0),end(i,-1,top),end(i,1,top),oak);
+      quad(end(1,i,0),end(-1,i,0),end(-1,i,top),end(1,i,top),edge);
     }
-    B(x,.444,0,.058,.098,.071,dark);
+    B(x,foot-.011,0,.058,.098,.071,dark);
     material(69);
-    B(x,-.467,3.133,.058,.163,.062,brass);
-    B(x,-.536,3.039,.057,.029,.125,brass);
+    B(x,tall?-.49:-.467,tall?barHeight+.035:3.133,.058,.163,.062,brass);
+    B(x,tall?-.562:-.536,tall?barHeight-.06:3.039,.057,.029,.125,brass);
     material(61);
   }
-  for(let j=1;j<=10;j++) {
+  for(let j=1;j<=(tall?13:10);j++) {
     const h=j*.277;
     B(0,depth(h),h,.458,.119,.034,oak);
     B(0,depth(h)+.06,h+.018,.457,.009,.016,edge);
@@ -1009,9 +1125,9 @@ const presses=[
   [-10.24,-47.61,.72,1,'S'],[-6.64,-47.61,.72,1,'S'],
   [-2.06,-47.68,3.36,3,'S'],
   [-8.42,-21.12,3.36,3,'N','music'],[-2.06,-21.12,3.36,3,'N'],
-  [.18,-38.66,4.94,5,'W']
+  [.18,-38.66,4.94,5,'W','extended']
 ];
-const ladderSite=[-.68,-39.5,1.04,.56], stoveSite=[-10.43,-32.457,.92,.94];
+const ladderSite=tallLadderSite(.18,-39.5,.46), stoveSite=[-10.43,-32.457,.92,.94];
 const medalSite=[-9.8,-28.63,.74,2.30];
 const readingOffset=[-1.18,-18.43];
 // The map room has four windows and a central east door. The low files
@@ -1039,11 +1155,12 @@ export function buildLongRoom(relocate) {
   medalCabinet(frame(medalSite[0],medalSite[1],'E'));
   const random=randomStream(1895);
   for(const item of presses) cabinet(item,random);
-  ladder(ladderSite);
+  tallLadder(ladderSite);
   tiledStove(stoveSite);
-  founders();
+  northJoinery(false);
+  northJoinery(true);
   // Hang the elevation above the new oak door head.
-  relocate(([x,y,z])=>[x,y+.19,z],()=>elevationPrint(-5.25,-47.87));
+  relocate(([x,y,z])=>[x,y+.19,z],()=>elevationPrint(-5.25,-47.803));
   chandelier(.044,-5.25,-34.4);
   const group=([de,ds],draw)=>relocate(([x,y,z])=>[x+ds,y,z-de],draw);
   group(readingOffset,()=>{

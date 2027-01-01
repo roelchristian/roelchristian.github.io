@@ -1,24 +1,24 @@
 import {palaceFloor} from './palaceThresholds.js';
 import {box,ring,quad,tri,TAU,surface,localMesh} from './mesh.js';
 import {storey} from './palaceStairs.js';
+import {atticRise} from './backStairPlan.js';
 import {doorHeight} from './palaceRooms.js';
+import {levels} from './schemePlan.js';
 
-function fitDoors(gaps,codes,upper) {
-  return gaps.flatMap(([e,s,axis,w,d],i)=>{
-    // The added apartments specify their own swing with the partition.
-    const code=gaps[i][5]??codes[i];
+function fitDoors({openings:gaps,level}) {
+  const upper=level===1,rise=level===2?atticRise:upper?storey:0;
+  return gaps.flatMap(([e,s,axis,w,d,code])=>{
     if(code==='-') return [];
     const paired=code.length===1, east=axis==='E';
     const swing='ES'.includes(code[0])?1:-1;
     const span=paired?w/2:w;
     const oak=w<1.64 && (s< -10 || s>27);
-    return [{e,s,east,w,span,oak,upper,swing,offset:(d/2-.055)*swing,
+    return [{e,s,east,w,span,oak,upper,level,rise,swing,offset:(d/2-.055)*swing,
       hinges:paired?[-1,1]:['ES'.includes(code[1])?1:-1]}];
   });
 }
-import {levels} from './schemePlan.js';
-export const doors=fitDoors(levels[0].openings,[],false);
-export const upperDoors=fitDoors(levels[1].openings,[],true);
+export const doorsByLevel=levels.map(fitDoors);
+export const [doors,upperDoors,galleryDoors]=doorsByLevel;
 export const southDoors=upperDoors.filter(d=>d.s>=17);
 export const northDoors=upperDoors.filter(d=>d.s<=-17);
 export const saloonDoors=upperDoors.filter(d=>Math.abs(d.s)<17);
@@ -124,11 +124,11 @@ export function doorAngle(door,x,z,still=false) {
   return rightAngle*ease((start-dist)/(start-.42));
 }
 
-const allDoors=[...doors,...upperDoors];
+const allDoors=doorsByLevel.flat();
 // A short approach may still be on the other side of a partition in
 // the private rooms. Test the segment to the opening in plan coordinates.
 function clearApproach(door,de,ds) {
-  const plan=levels[Number(door.upper)];
+  const plan=levels[door.level];
   for(const [l,n,r,f] of plan.walls) {
     const a=(l-door.e)/(de||1e-9),b=(r-door.e)/(de||1e-9);
     const c=(n-door.s)/(ds||1e-9),d=(f-door.s)/(ds||1e-9);
@@ -152,7 +152,7 @@ export function doorMotion() {
     if(!inside || still || (!reset && !step)) return angles;
     let next,nextAngle,nearest=Infinity;
     for(const door of allDoors) {
-      if(Math.abs(rise-(door.upper?storey:0))>.65) {angles.delete(door);continue;}
+      if(Math.abs(rise-door.rise)>.65) {angles.delete(door);continue;}
       const de=-11-z-door.e,ds=x-door.s;
       const across=door.east?de:ds,along=(door.east?ds:de)-door.offset;
       const gap=Math.max(0,Math.abs(across)-door.w/2);
@@ -184,7 +184,7 @@ export function palaceDoors(upload,draw) {
   matrix[5]=matrix[15]=1;
   const motion=doorMotion();
   const leaves=allDoors.map(door=>{
-    const h=doorHeight(door.w,door.upper), key=h+(door.oak?' oak':' ivory');
+    const h=door.level===2?2.35:doorHeight(door.w,door.upper), key=h+(door.oak?' oak':' ivory');
     if(!models.has(key)) {
       models.set(key,[false,true].map(near=>{
         const mesh=localMesh(()=>leaf(h,door.oak,near));
@@ -192,7 +192,7 @@ export function palaceDoors(upload,draw) {
         return mesh;
       }));
     }
-    const floor=palaceFloor+(door.upper?storey:0);
+    const floor=palaceFloor+door.rise;
     // Entire sweep of both leaves and projecting handles, in world metres.
     const dx=(door.east?Math.abs(door.offset)+door.span:door.w/2)+.22;
     const dz=(door.east?door.w/2:Math.abs(door.offset)+door.span)+.22;
@@ -203,11 +203,17 @@ export function palaceDoors(upload,draw) {
     const angles=motion(x,z,rise,still,inside);
     for(const [door,model,bounds] of leaves) {
       if(visible && !visible(bounds)) continue;
-      if(door.upper && rise===0) continue;
-      if(!door.upper && rise>=storey) continue;
+      if(door.level && rise===0) continue;
+      if(!door.level && rise>=storey) continue;
+      // From the reading floor only a view up the well can show the
+      // high doors. Plan-only callers have no through-floor visibility.
+      if(door.level===2 && rise<=storey && (!visible || rise<storey))continue;
       matrix[13]=bounds.b;
       const {e,s,east,w,offset,span,swing,hinges}=door;
-      const angle=still?rightAngle:angles.get(door)||0;
+      // Reduced motion uses an instantaneous opening at the threshold.
+      // Keep distant gallery leaves closed even when seen from below.
+      const angle=still?(door.level!==2 || Math.abs(rise-door.rise)<.65 &&
+        doorAngle(door,x,z)>0?rightAngle:0):angles.get(door)||0;
       for(const side of hinges) {
         const a=-side*Math.cos(angle),b=swing*Math.sin(angle);
         const dx=east?b:a,dz=east?-a:-b;
@@ -226,8 +232,8 @@ export function palaceDoors(upload,draw) {
 
 // Within reach of a leaf it has already turned through ninety degrees.
 // Keep the folded panel solid even when approaching it from the side.
-export function clearDoorLeaves(x,z,upper=false) {
-  for(const {e,s,east,w,span,offset,swing,hinges} of (upper?upperDoors:doors)) {
+export function clearDoorLeaves(x,z,level=0) {
+  for(const {e,s,east,w,span,offset,swing,hinges} of doorsByLevel[Number(level)]) {
     const de=-11-z-e,ds=x-s;
     if(Math.abs(de)>2 || Math.abs(ds)>2) continue;
     const along=((east?ds:de)-offset)*swing;

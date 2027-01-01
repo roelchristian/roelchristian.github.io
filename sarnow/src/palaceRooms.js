@@ -187,6 +187,54 @@ export function buildPalaceRooms(plan=groundPlan) {
           }
           draw(at,b,h,k);
         }
+        if(room[8]===true) {
+          // Full-height oak, with rails stopped at door heads and panels
+          // dimensioned from each actual pier, leaving the glazing clear.
+          const foot=wall[4]||0;
+          use(61);
+          strip(foot,0,height,0,room[4]);
+          if(!foot){
+            strip(0,.035,.176,.035,0x39241b);
+            strip(.176,.035,.21,0,0x915d39);
+            strip(.992,0,1.017,.046,0x41281c);
+            strip(1.017,.046,1.061,.046,0x966139);
+            strip(1.061,.046,1.08,0,0x69442a);
+          }
+          const band=(l,r,y,h)=>{
+            if(r-l<.35 || h-y<.29)return;
+            const n=Math.max(1,Math.round((r-l)/1.06));
+            for(let i=0;i<n;i++) {
+              const x=l+i*(r-l)/n+.055,z=l+(i+1)*(r-l)/n-.055;
+              const rect=(m,t)=>[p(x+m,y+m,t),p(z-m,y+m,t),p(z-m,h-m,t),p(x+m,h-m,t)];
+              let row=rect(0,.003);
+              for(const [m,t,c] of [[.029,.028,0x986539],[.052,.028,0x6a4029],[.083,.008,0x39241b]]){
+                const next=rect(m,t);
+                for(let j=0;j<4;j++)quad(row[j],row[(j+1)%4],next[(j+1)%4],next[j],c);
+                row=next;
+              }
+              quad(...row,i%2?0x72462a:0x774a2f);
+            }
+          };
+          if(!foot)band(a,b,.25,.954);
+          let edgeAt=a;
+          const pier=(l,r)=>{
+            if(upper && !foot) {
+              band(l,r,1.16,3.97);
+              band(l,r,4.05,height-.285);
+            }else band(l,r,Math.max(foot+.15,1.155),height-.25);
+          };
+          for(const q of windows){
+            pier(edgeAt,Math.min(q.l-.07,b));
+            band(Math.max(q.l,a),Math.min(q.r,b),q.high+.12,height-.25);
+            edgeAt=Math.max(edgeAt,q.r+.07);
+          }
+          pier(edgeAt,b);
+          strip(height-.215,0,height-.16,.076,0x43271b);
+          strip(height-.16,.076,height-.144,.076,0xbb8846);
+          strip(height-.144,.076,height-.06,.147,0x835231);
+          strip(height-.06,.147,height,.147,0x3b251c);
+          return;
+        }
         const paint=room[4], skirting=room[6]===65?umber:0xa29480;
         use(0);
         // A single tall wall at the state stair. The ordinary cornice

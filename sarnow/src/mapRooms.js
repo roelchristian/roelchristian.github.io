@@ -115,7 +115,13 @@ for(const r of palaceDestinations.filter(r=>r.label==='Dressing room' && r.level
 Object.assign(residenceViews,{
   'state-stair':[18.1,0,Math.PI,.24,0],'state-landing':[17.54,2.44,Math.PI,-.19,storey],
   'state-arms':[11.71,-.245,Math.PI,.5,storey*.5*4.14/5.69],
-  'main-passage':[2.93,0,1.57,0,storey],'library':[-6.1,-24.38,-1.46,.03,storey],
+  'main-passage':[2.93,0,1.57,0,storey],'library':[-7.62,-25.74,-1.33,.245,storey],
+  'library-portraits':[-6.25,-46.16,-Math.PI/2,.06,atticRise],
+  'library-stair':[-1.96,-42.09,-2.7,.4,storey],
+  'library-table':[-6.62,-31.12,-1.09,-.15,storey],
+  'library-bindings':[-4.5,-39.86,Math.PI/2,-.09,storey],
+  'library-catalogue':[-4.05,-25.4,2.42,-.47,storey],
+  'library-chair':[-7.45,-35.54,-2.57,-.36,storey],
   'jozef':[-6.02,55.63,-2.78,-.13,storey],'jozef-bedroom':[-10.68,63.48,-.34,-.15,storey],
   'jozef-lake':[-10.88,64.25,Math.PI,-.055,storey],'jozef-lake-south':[-10.89,57.25,Math.PI,-.055,storey],
   'library-gallery':[-1,-34.4,-Math.PI/2,-.08,atticRise]

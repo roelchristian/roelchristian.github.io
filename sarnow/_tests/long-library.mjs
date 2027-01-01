@@ -23,8 +23,8 @@ test('Library entrance, reading aisles and hearth remain connected',()=>{
   walk(destination(1,'Library'));
   walk([1,-34.4],[-2,-34.4],[-2,-27],[-6.8,-27],[-6.8,-22],[-5.25,-22],[-5.25,-20.4]);
   walk([-2,-34.4],[-2,-46.1],[-5.6,-46.1]);
-  walk([-2,-38.9],[-7.7,-38.9],[-7.7,-42.7],[-8.62,-42.7],[-8.62,-46.1]);
-  walk([-6.8,-27],[-6.8,-38.9]);
+  walk([-2,-39.84],[-7.7,-39.84],[-7.7,-42.52],[-9.55,-42.52],[-9.55,-46.1]);
+  walk([-7.56,-27],[-7.56,-39.84]);
 });
 
 test('Library joinery meets the parquet and lamps reach both ceilings',()=>{
@@ -39,7 +39,7 @@ test('Library joinery meets the parquet and lamps reach both ceilings',()=>{
     const kind=data.bytes[i*4+19];
     if(kind>=185&&kind<=187) {
       portraits[kind-185]++;
-      assert.ok(s< -47.79 && s> -47.9 && h>3.89 && h<5.08);
+      assert.ok(s< -47.79 && s> -47.9 && h>7.10 && h<8.40 && e> -8.10 && e< -4.40);
     }
     if(Math.abs(h)<.001) {
       const j=supports.findIndex(([a,b,c,d])=>e>=a-.001&&s>=b-.001&&e<=c+.001&&s<=d+.001);

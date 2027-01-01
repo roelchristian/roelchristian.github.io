@@ -74,7 +74,7 @@ export function palaceStep(camera,x,z) {
   if(rise===null || Math.abs(rise-previous)>.24) return false;
   const level=palaceLevel(rise);
   if(level===-1?!canWalkPalace(x,z,cellarPlan):!floorClear(x,z,levels[level]))return false;
-  if((level===0 || level===1) && !clearDoorLeaves(x,z,level===1)) return false;
+  if(level>=0 && !clearDoorLeaves(x,z,level)) return false;
   camera.palaceRise=rise;
   return true;
 }

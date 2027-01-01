@@ -2,7 +2,8 @@ import {vents} from './waterworks.js';
 import {recordOpening} from './palaceWeather.js';
 import {seams,dormerTrim,register} from './exteriorDetail.js';
 import {palaceFloor as base} from './palaceThresholds.js';
-import {box,ring,quad,tri,surface,tint,hip} from './mesh.js';
+import {box,ring,quad,tri,surface,tint,hip,sceneLayer} from './mesh.js';
+import {libraryRoofLayer} from './courtPlan.js';
 import {palette as C} from './palacePalette.js';
 
 const eave=11.8, wingRidge=18.32;
@@ -549,8 +550,12 @@ export function buildRoofs(face) {
     pavilion(face,x,-70,14,14);
     const east=face(sign*32.5,-42,Math.PI),west=face(sign*34.5,0,0);
     const slope=range(east,39,6.06,18.57,sign);
-    promenadeRange(sign,west);
-    for(const s of [19,25,30,35,42,49]) dormer(west,sign*(s-34.5));
+    const promenade=()=>{
+      promenadeRange(sign,west);
+      for(const s of [19,25,30,35,42,49]) dormer(west,sign*(s-34.5));
+    };
+    if(sign<0) sceneLayer(libraryRoofLayer,-34.5,-7,promenade);
+    else promenade();
     for(const s of [15,21,27,34,41,49]) dormer(east,-sign*(s-32.5),eave,slope);
     // Turn the pitch back into the two inner courts. The new hip
     // retreats over 3 m from the wall at ridge height on the short side.

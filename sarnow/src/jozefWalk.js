@@ -4,7 +4,8 @@ import {trainFloor} from './stationPlan.js';
 import {localMesh,quad,tri,tint,surface,unit,cross} from './mesh.js';
 import {canStand,ground,clamp} from './estate.js';
 import {eyeHeight} from './travel.js';
-import {doors,upperDoors} from './palaceDoors.js';
+import {doors,upperDoors,galleryDoors} from './palaceDoors.js';
+import {atticRise} from './backStairPlan.js';
 import {storey} from './palaceStairs.js';
 import {palaceStep,palacePassage} from './palaceAccess.js';
 import {serviceStep} from './servicePlan.js';
@@ -69,9 +70,11 @@ export function walkingCamera() {
     let limit=max;
     // Navigation assumes that a leaf will open on approach. A camera
     // backing through the same opening has no such assurance.
-    if(c.inPalace && !still) {
+    // Distant gallery leaves stay closed under reduced motion as well.
+    if(c.inPalace && (!still || Math.abs(c.palaceRise-atticRise)<.65)) {
       const rise=c.palaceRise??0;
-      const leaves=Math.abs(rise)<.65?doors:Math.abs(rise-storey)<.65?upperDoors:[];
+      const leaves=Math.abs(rise)<.65?doors:Math.abs(rise-storey)<.65?upperDoors:
+        Math.abs(rise-atticRise)<.65?galleryDoors:[];
       for(const door of leaves) {
         const de=-11-z-door.e,ds=x-door.s;
         const along=(door.east?ds:de)-door.offset;
