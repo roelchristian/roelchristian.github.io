@@ -19,9 +19,15 @@ export function esplanadeFloor(x,z) {
   if(z<(a>66?innerEdge(a):0) || z>(a<6.45?westTop:outerEdge(a)))return;
   return palaceFloor;
 }
+// Lake-facing seats in the lee of the house, with a bay tree at each end.
+export const seatBays=[17.25,38.8], seatZ=8.1, tubOffset=2.04;
 export function esplanadeRail(x,z) {
   const a=Math.abs(x);
   if(z<6||z>high+.45||a>end+.35)return false;
+  if(Math.abs(z-seatZ)<.69)for(const centre of seatBays){
+    const d=Math.abs(a-centre);
+    if(d<1.52 || Math.hypot(d-tubOffset,z-seatZ)<.69)return true;
+  }
   if(a>65.8 && Math.abs(z-innerEdge(a))<.84)return true;
   if(a>6.1 && Math.abs(z-outerEdge(a))<(a>elbow-.45?.89:.64))return true;
   return z>westTop-.31&&z<18&&Math.abs(a-6.45)<.49;
