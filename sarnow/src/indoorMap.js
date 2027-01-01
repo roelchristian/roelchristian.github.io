@@ -215,7 +215,7 @@ const principal=new Set(['Upper lake drawing room','Old schoolroom','Children’
   'Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
   'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
   'Picture gallery','Music room','Billiard room','Muniment gallery','Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
-function annotations(ctx,c,keys,camera,scale,inset) {
+function annotations(ctx,c,keys,camera,scale,inset,caption) {
   if(inset && scale<5.5 || !inset && scale<2.1) return;
   // Work in CSS pixels so key numbers stay legible on a fitted phone plan.
   // The small map is cached and may rotate, so it carries only the keys.
@@ -233,13 +233,14 @@ function annotations(ctx,c,keys,camera,scale,inset) {
   ctx.lineJoin='round';
   ctx.lineWidth=3;
   ctx.strokeStyle=c.halo;
-  function write(x,y,text,colour) {
+  function write(x,y,text,colour,room) {
     const w=ctx.measureText(text).width/2+3,h=size/2+2;
     if(used.some(([a,b,r,d])=>x+w>a && y+h>b && x-w<r && y-h<d)) return false;
     used.push([x-w,y-h,x+w,y+h]);
     ctx.fillStyle=colour;
     ctx.strokeText(text,x,y);
     ctx.fillText(text,x,y);
+    if(room && caption) caption(room,x,y,w,h);
     return true;
   }
   // Equipment has no room number or teleport target. Reserve space at
@@ -252,24 +253,24 @@ function annotations(ctx,c,keys,camera,scale,inset) {
   for(const rank of [0,1,2]) for(const [e,s,key,name] of keys) {
     const stair=key>='A',major=principal.has(name);
     if(rank!==(stair?0:major?1:2)) continue;
-    const x=e*scale,y=s*scale;
+    const x=e*scale,y=s*scale,room=caption && {x:s,z:-11-e,name,level:palaceLevel(camera.palaceRise)};
     if(!inset && (major || scale>=12) && (!written.has(name) || scale>=12)) {
       // At wing scale show the occupants instead of long room names.
       const title=t(scale<12 && apartmentNames[name] || name);
       if(ctx.measureText(title).width<=Math.max(78,scale*8.5) &&
-         (write(x,y,title,c.dot) || (major && scale>=3 && !camera.isFloorPreview &&
+         (write(x,y,title,c.dot,room) || (major && scale>=3 && !camera.isFloorPreview &&
            Math.hypot(x+(11+camera.z)*scale,y-camera.x*scale)<18 &&
-           write(x,y+(y<camera.x*scale?-1:1)*(size+7),title,c.dot)))) {
+           write(x,y+(y<camera.x*scale?-1:1)*(size+7),title,c.dot,room)))) {
         written.add(name);
         continue;
       }
     }
-    if(stair || scale>=7 || major && scale>=5.5 && !written.has(name)) write(x,y,key,stair?c.route:c.dot);
+    if(stair || scale>=7 || major && scale>=5.5 && !written.has(name)) write(x,y,key,stair?c.route:c.dot,room);
   }
   ctx.restore();
 }
 
-function palace(ctx,c,camera,scale,inset) {
+function palace(ctx,c,camera,scale,inset,caption) {
   const rise=camera.palaceRise;
   const level=palaceLevel(rise),upper=level===1;
   const {walls,windows,openings,outerDoors,columns,thickness:t,furniture,rooms:keys}=plans[1+level];
@@ -360,8 +361,8 @@ function palace(ctx,c,camera,scale,inset) {
   }
   if(level===0||upper) {
     indoorWings(ctx,c,upper,scale);
-    annotations(ctx,c,[...keys,...e2Plan(upper).labels,...(upper?terraceLabels:[])],camera,scale,inset);
-  } else annotations(ctx,c,keys,camera,scale,inset);
+    annotations(ctx,c,[...keys,...e2Plan(upper).labels,...(upper?terraceLabels:[])],camera,scale,inset,caption);
+  } else annotations(ctx,c,keys,camera,scale,inset,caption);
 }
 
 function burialMap(ctx,c,site) {
@@ -685,7 +686,7 @@ export function gardenFrontage(ctx,c,camera,scale) {
 
 // The caller places the origin at the visitor on either canvas. The
 // floor and its contents then use the same metres as the surrounding map.
-export function indoorMap(ctx,camera,c,scale,inset=false) {
+export function indoorMap(ctx,camera,c,scale,inset=false,caption) {
   const site=camera.parish;
   ctx.save();
   ctx.scale(scale,scale);
@@ -703,7 +704,7 @@ export function indoorMap(ctx,camera,c,scale,inset=false) {
   const southOrigin=island?centre.x:camera.inPalace?0:site?.x??-31;
   ctx.translate(camera.z-eastOrigin,southOrigin-camera.x);
   if(island) belvedere(ctx,c,camera.gallery);
-  else if(camera.inPalace) palace(ctx,c,camera,scale,inset);
+  else if(camera.inPalace) palace(ctx,c,camera,scale,inset,caption);
   else if(site===crypt || site===funeral || site===vault) burialMap(ctx,c,site);
   else if(site===family) chapelMap(ctx,c,camera.loft);
   else if(camera.belfry || camera.stair?.tower) tower(ctx,c);

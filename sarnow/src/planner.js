@@ -113,7 +113,8 @@ export function planner(card,camera,close) {
   nav.setAttribute('aria-describedby',hint.id);
   actions.className='plan-actions';
   begin.id='begin-journey';
-  actions.append(begin,jump);
+  actions.append(begin);
+  card.querySelector('strong').before(jump);
   nav.before(modes,summary);
   nav.after(hint,actions);
   const buttons={},labels={foot:'On foot',horse:'Horseback',coach:'Carriage'};
@@ -124,7 +125,13 @@ export function planner(card,camera,close) {
     b.onclick=()=>{mode=key;render();};
     modes.append(b);
   }
+  let pending=0;
+  function cancel(){
+    cancelAnimationFrame(pending);
+    pending=0;
+  }
   function render() {
+    cancel();
     const leg=cache[mode]??=itinerary(camera,target,mode,lakeRide);
     for(const [key,b] of Object.entries(buttons)) b.setAttribute('aria-pressed',String(key===mode));
     const localTrip=mode==='coach' && !leg.lake && leg.from===leg.to;
@@ -152,18 +159,18 @@ export function planner(card,camera,close) {
   }
   own.onclick=()=>{automatic=false;render();};
   auto.onclick=()=>{automatic=true;render();};
-  return (v,preferred,lastSurvey,custom,lake=false)=>{
+  function prepare(v,preferred,lastSurvey,custom,lake=false,station=false){
     lakeRide=lake;
     try {automatic=localStorage.getItem('sarnow.journey.auto')==='1';} catch {}
     target=v;
     cache={};
     survey=lastSurvey;
-    const locked=!!v.y || !!camera.carriage;
+    const locked=station || !!v.y || !!camera.carriage;
     nav.setAttribute('aria-label',t('Route guidance'));
     own.textContent=t('Follow');
     auto.textContent=t('Auto');
     jump.hidden=custom;
-    jump.textContent=local('Go instantly','Przenieś się','Sofort hin');
+    jump.textContent=t('Go there');
     begin.textContent=local('Begin journey','W drogę','Reise starten');
     modes.hidden=summary.hidden=nav.hidden=hint.hidden=begin.hidden=locked;
     if(locked) return jump;
@@ -173,7 +180,15 @@ export function planner(card,camera,close) {
     buttons.horse.disabled=!!(survey||camera.boat||camera.inCastle||camera.inPalace||camera.inChurch||camera.inSee||camera.service||camera.footOnly);
     buttons.coach.disabled=!!(camera.boat||survey);
     mode=buttons[preferred] && !buttons[preferred].disabled?preferred:camera.mounted?'horse':'foot';
-    render();
+    // Let the name and the instant jump paint before finding a path.
+    // A different selection, closing the card or changing mode cancels it.
+    for(const [key,b] of Object.entries(buttons)) b.setAttribute('aria-pressed',String(key===mode));
+    begin.disabled=true;
+    nav.hidden=hint.hidden=true;
+    summary.textContent=local('Finding route…','Wyznaczanie trasy…','Route wird berechnet…');
+    pending=requestAnimationFrame(()=>{pending=requestAnimationFrame(render);});
     return buttons[mode];
-  };
+  }
+  prepare.cancel=cancel;
+  return prepare;
 }
