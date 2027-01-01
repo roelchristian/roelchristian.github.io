@@ -1,7 +1,7 @@
 // Working strips in the upper valley. Keep low straw and tools in the
 // ordinary terrain batches, so the existing distance tests apply to them.
 import {terrain,trees} from './estate.js';
-import {cropStrips,meadows,woods} from './landPlan.js';
+import {cropStrips,hayParcels,meadows,woods} from './landPlan.js';
 import {tri,quad,box,surface,tint,randomStream,TAU} from './mesh.js';
 import {drying,sheaves,stubble} from './harvestSeason.js';
 
@@ -104,7 +104,7 @@ export function harvest(clear,reserve,inside) {
     for(const offset of [3.5,6.1]) swath(x-1,z+offset,hay,clear);
   }
   // Broken lengths of freshly raked hay between the standing cocks.
-  for(const poly of meadows) {
+  for(const poly of hayParcels) {
     const xx=poly.map(p=>p[0]),zz=poly.map(p=>p[1]),x0=Math.min(...xx),z0=Math.min(...zz);
     for(let j=0;j<38;j++) {
       const x=x0+(Math.max(...xx)-x0)*rng(),z=z0+(Math.max(...zz)-z0)*rng();

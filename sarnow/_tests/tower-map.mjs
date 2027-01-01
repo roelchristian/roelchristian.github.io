@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import {CASTLE,observingLevel} from '../src/castlePlan.js';
+import {CASTLE,observingLevel,observingFloor} from '../src/castlePlan.js';
 import {castleMap,enterCastleStair} from '../src/castleTower.js';
 
 // Check that every marked landing actually triggers the indicated flight,
 // including the stepped-in lantern where the two widths differ.
 const palette={route:'blue',halo:'white',stone:'ochre',wall:'black'};
+assert.deepEqual([CASTLE.x,CASTLE.z,348+CASTLE.y+observingFloor],[1044,-16,553.4]);
 for(let level=0;level<=observingLevel;level++) {
   const c={...CASTLE,castleLevel:level,inCastle:true};
   const starts=[];

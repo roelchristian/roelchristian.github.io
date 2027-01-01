@@ -173,8 +173,7 @@ export function buildHill(tree) {
   // Reserve the cart tracks and the turning place for the returning rider.
   function plant(x,z) {
     if(oldGround(x,z) || castleClearing(x,z) || x<360 || z< -376 || z>133 || hillDistance(x,z)<3.2 || Math.hypot(x-X,z-Z)<14) return;
-    if(z< -331 && (x>810 || x<590)) return;
-    if(x>837 && z< -337+.92*(x-920)) return;
+    if(z< -331 && (x>848 || x<590)) return;
     const height=Math.min(10+rng()*14,headroom(x,z));
     if(height<5 || !canStand(x,z) || treeWithin(x,z,5)) return;
     if(rng()<.14) fir(x,z,height);
@@ -182,7 +181,7 @@ export function buildHill(tree) {
   }
   for(let i=0;i<450;i++) {
     const a=rng()*TAU,r=Math.sqrt(rng());
-    plant(711+268*r*Math.cos(a),-135+211*r*Math.sin(a));
+    plant(813+342*r*Math.cos(a),-93+236*r*Math.sin(a));
   }
   for(const line of [bridleway,hillFootpath]) {
     const ride=line===bridleway;
@@ -272,13 +271,13 @@ function promenadePlanting(tree) {
   const pasture=['oak','lime','cherry'], coppice=['beech','hornbeam','maple'];
   const hollow=['fir','beech','hornbeam'], ledge=['maple','cherry','hornbeam'];
   const groups=[
-    [66,-1,pasture],[117,1,pasture],[188,-1,coppice],
+    [66,-1,pasture],[117,1,pasture],[154,-1,coppice],
     [31,1,coppice],[68,-1,hollow],[87,1,hollow],[128,1,coppice],
     [192,-1,ledge],[221,-1,hollow],[274,1,coppice],[361,1,coppice],
     [410,-1,ledge],[531,-1,coppice],[609,1,coppice],[661,-1,hollow],
     [728,-1,hollow],[788,1,coppice],[867,-1,hollow],[915,1,hollow],[979,-1,coppice],
     [1076,1,ledge],[1152,-1,coppice],[1214,1,coppice],[1308,-1,ledge],
-    [1406,1,ledge],[1492,-1,ledge],[1573,1,ledge],[1665,-1,ledge],[1758,1,ledge]
+    [1357,1,ledge],[1392,-1,ledge],[1411,1,ledge]
   ];
   for(const [index,[station,side,kinds]] of groups.entries()) {
     const path=index<3?southernPromenade:woodlandWalk;

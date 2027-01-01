@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {ground,canStand,terrain} from '../src/estate.js';
 import {bereznicaPlots,fieldHay,fieldTracks,fieldViews,fieldTint,nearField,southernGlade} from '../src/bereznicaPlan.js';
+import {southRoad,brookRide,pondDrive} from '../src/valleyPlan.js';
+import {roadAt} from '../src/roadFollow.js';
 import {outCentres} from '../src/outfarmPlan.js';
 import {roads,villageLots} from '../src/grounds.js';
 import {fringeCover} from '../src/forestPlan.js';
@@ -64,4 +66,23 @@ for(const [start,end] of [[a,b],[b,a]]){
     s+=dir*(gate?.25:2);
   }
 }
+// The post carriage takes the broad pass round the spur. The old bridge
+// remains available to a rider from either end of the new field road.
+const joins=(line,point)=>line.some(([a,b])=>a===point[0] && b===point[1]);
+for(const point of [pondDrive[0],pondDrive.at(-1),brookRide[0],fieldTracks[0][0].at(-1)])
+  assert(joins(southRoad,point));
+assert(joins(fieldTracks[0][0],brookRide.at(-1)));
+const [from,to]=coachSpan(0,stop(outCentres[2]));
+assert.deepEqual(coachSpan(stop(outCentres[2]),0),[to,from]);
+let crest=-Infinity;
+for(let s=from;s<to;s++){
+  const {x,z,heading}=carriagePoint(s,1);
+  if(x<1400)continue;
+  assert(roadAt(x,z));
+  for(const side of [-1,1])assert(canStand(x+side*Math.cos(heading),z+side*Math.sin(heading),true));
+  const h=ground(x,z),q=carriagePoint(s-1,1);
+  assert(Math.abs(h-ground(q.x,q.z))<.09,'Pass grade at '+[x,z]);
+  if(Math.hypot(x-1880,z-195)<10)crest=Math.max(crest,h+348);
+}
+assert(Math.abs(crest-440)<.5,'Coach missed the 440 m pass');
 console.log('Bereźnica field boundaries, field crops, gallops and coach gate passed.');

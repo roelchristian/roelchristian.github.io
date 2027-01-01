@@ -4,7 +4,7 @@ import {register} from './exteriorDetail.js';
 import {box,quad,tri,tint,surface,randomStream} from './mesh.js';
 
 // Former approach beside the ride and shaded hollow off the woodland walk.
-export const gateSite=[853,-72],springSite=[595.1,-218.02],middleBlocks=[];
+export const gateSite=[850,-68],springSite=[595.1,-218.02],middleBlocks=[];
 const ashlar=0xb9aa8f,rubble=0x988975,iron=0x453e34;
 
 function frame([x,z],yaw){

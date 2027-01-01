@@ -22,6 +22,7 @@ import {setupJourney} from './journey.js';
 import {travelModes} from './travelModes.js';
 import {carriageControls} from './carriage.js';
 import {hillStops as summitStops} from './hillWalk.js';
+import {obeliskView} from './belweder.js';
 import {surveyProspects,towerProspects} from './belwederProspects.js';
 const hillStops={...summitStops,...towerProspects};
 import {benchmark} from './benchmark.js';
@@ -917,8 +918,8 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.49,pitch:.311});
   }
   if(entry==='obelisk') {
-    const x=772.522,z=-285.69045;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:3.095612,pitch:-.82});
+    const pose=obeliskView();
+    Object.assign(camera,pose,{y:ground(pose.x,pose.z)+eyeHeight(camera.mounted)});
   }
   if(entry==='millrace') {
     const x=-459.52,z=234.82;

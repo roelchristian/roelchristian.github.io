@@ -2,7 +2,7 @@ import {fieldTint,fieldHay,fieldTracks,fieldViews} from './bereznicaPlan.js';
 import {pondPost} from './pondFieldPlan.js';
 import {buildPondFields} from './pondFields.js';
 import {buildPondVerges} from './pondVerges.js';
-import {pondLink,pondDrive,pondPath,keeperWalk} from './valleyPlan.js';
+import {pondLink,pondDrive,pondPath,keeperWalk,brookRide} from './valleyPlan.js';
 import {keeper,skiff,section} from './longPond.js';
 import {growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksLots,worksRoads} from './economyWorksPlan.js';
@@ -47,7 +47,7 @@ function inside(p,x,z) {
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
 const newRides=new Set([...fieldTracks,...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels].map(([p])=>p));
-for(const line of [pondLink,pondDrive,pondPath,keeperWalk]) newRides.add(line);
+for(const line of [pondLink,pondDrive,pondPath,keeperWalk,brookRide]) newRides.add(line);
 const workLots=new Set([...fieldHay,keeper,skiff,...growthLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
   const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
@@ -249,7 +249,7 @@ export function buildValleyLand() {
   const rng=randomStream(250001895),{clear,reserve,cut}=clearance();
   function plant(x,z,h,wood,waterside=false) {
     if(!clear(x,z)) return;
-    if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
+    if(x>260 && x<1470 && z<380 && z> -850) [x,z,h]=hillTree(x,z,h);
     if(castleClearing(x,z)) return;
     const fir=(wood===0 || wood===5 || wood===6) && rng()<.61;
     const choice=rng(),shape=rng();
@@ -260,7 +260,7 @@ export function buildValleyLand() {
     const y=terrain(x,z);
     // Keep surveyed summit clearances and the pollarded stream banks.
     // Trees on field divisions are generally younger than forest trees.
-    if(!waterside && !(x>265 && x<1085 && z<155 && z> -435)) {
+    if(!waterside && !(x>255 && x<1475 && z<385 && z> -855)) {
       const growth=standGrowth(x,z);
       const crown=kind==='hornbeam'?.72:kind==='oak'?.93:1.04;
       h*=crown*(1+(growth-1)*(h<14?.4:1));

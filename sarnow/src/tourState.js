@@ -1,5 +1,6 @@
 import {woodlandPier} from './landing.js';
 import {CASTLE,towerFloors} from './castlePlan.js';
+import {BELWEDER} from './hillPlan.js';
 import {castleStep,enterCastleStair,walkCastleStair} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
 import {insideBoundary} from './forestPlan.js';
@@ -70,7 +71,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || camera.inSee || camera.inCastle)));
-  return {serviceNorth:96,palaceSpan:124,galleryLength,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+  return {serviceNorth:96,palaceSpan:124,galleryLength,summitX:BELWEDER.x,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
@@ -105,6 +106,16 @@ export function resumePosition(saved) {
     const x=saved.x-1820,z=saved.z-980;
     const old=Math.abs(x)<40 && Math.abs(z)<40;
     saved={...saved,label:'Belweder',x:old?CASTLE.x+x:saved.x,z:old?CASTLE.z+z:saved.z};
+  }
+  // Move visitors with the old summit buildings. Only the terrace turned
+  // towards the house, so keep the stair landings in the tower's own axes.
+  if(saved.summitX==null && !saved.survey && [saved.x,saved.z,saved.yaw].every(Number.isFinite)) {
+    const dx=saved.x-770,dz=saved.z+287;
+    if(Math.hypot(dx-14,dz-14)<40) {
+      const turn=Math.hypot(dx,dz)<5?BELWEDER.yaw-Math.atan2(-770,-287):0;
+      const c=Math.cos(turn),s=Math.sin(turn);
+      saved={...saved,x:BELWEDER.x+c*dx-s*dz,z:BELWEDER.z+s*dx+c*dz,yaw:saved.yaw+turn};
+    }
   }
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;

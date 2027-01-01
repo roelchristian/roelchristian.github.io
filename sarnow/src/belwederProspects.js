@@ -15,9 +15,9 @@ const [sx,sz]=retreatCentres[1];
 const openings=[
   ['meadow-tower',southernPromenade,40,lantern,1.1],
   ['village-bend',woodlandWalk,157,village,2.4],
-  ['shelter-approach',woodlandWalk,470,[sx,sz,0],2.5],
-  ['upper-lake',woodlandWalk,911,lake,4.6],
-  ['lantern-bend',woodlandWalk,1586,lantern,2.2]
+  ['shelter-approach',woodlandWalk,367,[sx,sz,0],2.5],
+  ['upper-lake',woodlandWalk,522,lake,4.6],
+  ['lantern-bend',woodlandWalk,1410,lantern,2.2]
 ];
 export const towerProspects={},sightTargets={};
 const cuts=[];
@@ -63,7 +63,7 @@ export function surveyProspects(terrain) {
   }
 }
 export function crownHeight(x,y,z,h) {
-  if(x< -780||x>810||z>550||z< -305||h<2)return h;
+  if(x< -780||x>1090||z>550||z< -365||h<2)return h;
   const local=cells.get(cell(Math.floor(x/48),Math.floor(z/48)));
   if(!local)return h;
   for(const r of local) {

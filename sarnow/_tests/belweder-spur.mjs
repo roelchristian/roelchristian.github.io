@@ -4,21 +4,25 @@ import {watercourse,valleyChannels} from '../src/valleyWater.js';
 import {hillStops} from '../src/hillWalk.js';
 
 const height=(x,z)=>348+terrain(x,z);
-assert.equal(height(770,-287),580);
-// Check the lower contours in the cross-section through the summit.
-// The 400 m contour used to turn back before z=130.
-assert.ok(height(770,200)>400 && height(770,350)<400);
-assert.ok(height(770,-450)>470);
-for(let z=85;z<=305;z+=5) {
-  const fall=height(770,z)-height(770,z+5);
-  assert.ok(fall>=0 && fall<1.35,'Western bank at '+z);
-}
-// The saddle remains connected to the lower ridge, whose toe now
-// turns south-west towards the brook.
-for(const [x,z,min,max] of [[1000,-150,470,500],[1156,-108,460,490],
-    [1140,162,440,465],[1303,284,425,450],[1412,366,395,420]]) {
+assert.equal(height(1030,-30),534);
+// The old summit is now the NE shoulder. Follow the additional ENE nose,
+// the SW shoulder, the road cut in the pass and both outer branches.
+for(const [x,z,target,tolerance] of [
+  [770,-287,482,1],[848,-540,438,1],[1275,70,488,1],
+  [1879,191,440,1],[2020,380,448,1],[1700,1370,437,1]
+]) {
   const h=height(x,z);
-  assert.ok(h>=min && h<=max,'Ridge at '+[x,z,h]);
+  assert.ok(Math.abs(h-target)<tolerance,'Ridge at '+[x,z,h]);
+}
+// Both sides of the NE shoulder fall away from the summit. Check broad
+// intervals so a local cut or rock beside the stair does not set the grade.
+for(const line of [
+  [[1030,-30],[900,-30],[800,-30],[700,-30],[600,-30],[500,-30],[400,-30]],
+  [[1030,-30],[770,-287],[848,-540],[848,-700]],
+  [[1030,-30],[1275,70],[1500,70],[1700,70],[1880,195]]
+]) for(let i=1;i<line.length;i++) {
+  const [x,z]=line[i-1],[a,b]=line[i],drop=height(x,z)-height(a,b);
+  assert.ok(drop>0 && drop<.32*Math.hypot(a-x,b-z),'Broad slope at '+[a,b,drop]);
 }
 const brook=valleyChannels[2][0];
 for(let i=2;i<brook.length;i++){
@@ -30,3 +34,13 @@ for(let i=2;i<brook.length;i++){
 }
 const {x,z}=hillStops['south-west-spur'];
 assert.ok(canStand(x,z));
+
+// Both renderers sample the same fixed-size path texture. No part of a
+// walk may be clipped or project into the reserved castle inset.
+import {hillSheet,hillRoads,inset} from '../src/hillWalk.js';
+for(const [path,width] of hillRoads) for(const [u,v] of path) {
+  const a=(u-hillSheet.x)/hillSheet.span+.5,b=(v-hillSheet.z)/hillSheet.span+.5;
+  const pad=(width/2+2)/hillSheet.span;
+  assert(Math.min(a,b,1-a,1-b)>pad,'Path outside texture at '+[u,v]);
+  assert(a>inset.side+pad || b<1-inset.side-pad,'Inset overlap at '+[u,v]);
+}

@@ -5,7 +5,7 @@ import {sward,flowers,bush} from './botany.js';
 // belongs to the existing terrain cells and uses their distance thinning.
 import {grassWind,flowerWind,reedWind,sedgeWind} from './herbs.js';
 import {lake,shore} from './estate.js';
-import {meadows,park} from './landPlan.js';
+import {hayParcels,park} from './landPlan.js';
 import {roads,villageLots} from './grounds.js';
 import {outCentres} from './outfarmPlan.js';
 import {bank} from './waterways.js';
@@ -132,7 +132,7 @@ function hayMeadows(ground,onPath) {
       else tuft(a,y,b,h*(1.2-.54*d/r),rng);
     }
   }
-  for(const [i,poly] of meadows.entries()) {
+  for(const [i,poly] of hayParcels.entries()) {
     const rng=randomStream(19375+i),xx=poly.map(p=>p[0]),zz=poly.map(p=>p[1]);
     const x0=Math.min(...xx),z0=Math.min(...zz),w=Math.max(...xx)-x0,d=Math.max(...zz)-z0;
     for(let j=0;j<56;j++) {

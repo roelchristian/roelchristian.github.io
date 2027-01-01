@@ -4,7 +4,8 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 // the position of the gravel, planting clearances, map and riding guide.
 import {woodlandPromenades,grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
-import {southRoad,timberRoad,fieldLane,pondLink,pondDrive} from './valleyPlan.js';
+import {southRoad,timberRoad,fieldLane,pondLink,pondDrive,brookRide} from './valleyPlan.js';
+import {fieldTracks} from './bereznicaPlan.js';
 import {hillTracks,outRoads,outCentres} from './outfarmPlan.js';
 
 import {eastDrive,eastService} from './eastPark.js';
@@ -195,6 +196,16 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       q.weight=1;
     }
   }
+  // Set the inside wheel and the leading pair on the same surface as
+  // they turn from the pond lane and the Bereźnica fields onto the pass.
+  if(line===pondDrive || line.at(-1)===fieldTracks[0][0].at(-1)) {
+    const level=bed(cells.get(key(x,z)),x,z,stations.at(-1).h);
+    const start=stations.find(p=>p.s>=length-95);
+    for(const p of stations) if(p.s>=start.s) {
+      p.y=level+(start.y-level)*(length-p.s)/(length-start.s);
+      p.weight=1;
+    }
+  }
   // Keep the cutting and the shore in separate layers. On a path
   // between two banks, a nearest-road switch would introduce a step.
   const grid=line===inlandArc?arcBed:line===northDrive || line===southDrive?spurBed:cells;
@@ -292,10 +303,12 @@ export function setGrades(survey,margin) {
   const forkLevel=survey(...outCentres[1])+10.5;
   const southSurvey=(x,z)=>Math.min(survey(x,z),forkLevel+.09*Math.hypot(x-526,z+449));
   grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>1290))],2.2,.093,southSurvey,margin);
-  // Ease the descent from the cultivated knoll before the brook crossing.
-  grade(southRoad.filter(([x,z])=>x>1350 && z> -290 && z<310),2.2,.092,survey,margin);
-  // Beyond the brook the forest road climbs the valley shoulder.
-  grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
+  // The carriage road rounds the outer spur, leaving the steeper
+  // descent to the timber bridge for the bridleway.
+  grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1310)),2.2,.08,survey,margin);
+  const approach=fieldTracks[0][0];
+  grade(approach.slice(approach.findIndex(([x])=>x>=1090)),2.1,.085,survey,margin);
+  grade(brookRide,1.65,.098,survey,margin);
   // The southern fork must already have its finished height when
   // the public cart road is joined to it.
   grade(outerCart,2.4,.084,survey,margin);

@@ -1,4 +1,4 @@
-import {BELWEDER,bridleway} from './hillPlan.js';
+import {BELWEDER,bridleway,hillDistance} from './hillPlan.js';
 
 // The keep stands behind the western end of the Belweder terrace.
 // Both telescopes share one summit and the same turning place.
@@ -46,7 +46,7 @@ export const gableSeat=at(-13,15);
 export const hitchAngle=-Math.atan(.375);
 const hc=Math.cos(hitchAngle),hs=Math.sin(hitchAngle);
 export const bay=(along,across)=>at(9+hc*along-hs*across,-17.3+hs*along+hc*across);
-const standing=bends([bridleway.at(-16),bay(4.4,-3.4),bay(4,-.92),bay(2,0),
+export const hitchWalk=bends([bridleway.at(-16),bay(4.4,-3.4),bay(4,-.92),bay(2,0),
   bay(-2,0),bay(-4,-.7),bay(-5,-3.36),bridleway.at(-12)]);
 export const summitWalks=[
   [castlePath,2.25],[[terrace,arrival],2.44],[lower,1.54],[gate,1.62],[across,1.36],
@@ -54,7 +54,7 @@ export const summitWalks=[
   [[court,at(-11.5,7)],1.24],
   [bends([court,at(-5.11,8.86),at(-8.52,8.77),at(-9.68,11.92),at(-14.96,12.12)]),1.04],
   [wicketWalk,1.22],[bends([orchard,at(-2.07,12.61),at(-2.64,10.14),court]),1.24],
-  [seatWalk,1.16],[standing,3.76],
+  [seatWalk,1.16],[hitchWalk,3.76],
   // The terrace gravel flares out on the side away from the horses.
   [bends([arrival,at(-9.26,-13.38),at(-8.25,-11.53),lower[4]]),3.46]
 ];
@@ -84,15 +84,22 @@ export function castleClearing(x,z) {
 export function castleRelief(x,z,h) {
   const a=x-X,b=z-Z;
   if(Math.abs(a)>46 || b< -26 || b>48) return h;
-  if(a>0 && a<18 && b< -8) {
+  if(a> -2 && a<20 && b< -8) {
     const l=(a-9)*hc+(b+17.3)*hs,k=(b+17.3)*hc-(a-9)*hs;
-    const pad=ease((7.8-Math.abs(l))/4.2)*ease((5.8-Math.abs(k))/3.25);
-    h+=(CASTLE.y-1.02-.072*l-.017*k-h)*pad;
+    // Carry the last pitch into the lay-by, easing the gradient across
+    // the gravel to the tying rail without pushing up the carriage road.
+    const pad=ease((9.5-Math.abs(l))/4)*ease((k+4.3)/1.75)*ease((5.8-k)/3.25);
+    const grade=.143-.056*ease((k+3.4)/4.9);
+    h+=(CASTLE.y-1.48-grade*l+.01*k-h)*pad;
   }
   if(b< -15) return h;
   // Protect the original bridleway, the downhill parapet and its sightlines.
   const back=ease((b+15)/7)*ease((a+18)/10)*ease((Math.hypot(x-BELWEDER.x,z-BELWEDER.z)-7)/4);
-  const shelf=Math.max(back,ease((b+5)/12)*ease((a+36)/14));
+  // The last traverse now skirts the outer bank. Fade the earthworks
+  // into its cutting and leave the full carriage width at road grade.
+  const outer=Math.max(a-18,b-19,-a-24);
+  const bankWeight=outer>0?1-ease(outer/7)*(1-ease((hillDistance(x,z)-2)/8)):1;
+  const shelf=Math.max(back,ease((b+5)/12)*ease((a+36)/14))*bankWeight;
   const r=Math.hypot((a+4)/27,(b-6)/23);
   const crown=CASTLE.y-ease((r-.46)/.62)*(.61+.12*Math.cos(a*.42));
   h+=(crown-h)*ease((1.68-r)/.83)*shelf;

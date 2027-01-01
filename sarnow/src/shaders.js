@@ -13,6 +13,7 @@ import {wearGLSL} from './roadWear.js';
 import {strokes} from './current.js';
 import {court,courtFoot,courtOval,pavilionEnd,palaceFloor,palaceLift,westTop,westFoot,westGoing,riser} from './palaceThresholds.js';
 import {inn} from './innPlan.js';
+import {BELWEDER} from './hillPlan.js';
 import {hillSheet,inset} from './hillWalk.js';
 const hillTrack=`
   vec2 uvHill=(pos.xz-vec2(${hillSheet.x}.,${hillSheet.z}.))/${hillSheet.span}.+.5;
@@ -25,7 +26,7 @@ const hillTrack=`
     float edge=(noise(pos.xz*3.6)-.5)*.31;
     hill=smoothstep(.02,.98,hill+edge);
 
-  } else if(uvHill.y<${1-inset.side-.001} && all(lessThan(abs(uvHill-.5),vec2(.5)))) hill=texture(woodFloor,uvHill).g;
+  } else if((uvHill.x>${inset.side+.001} || uvHill.y<${1-inset.side-.001}) && all(lessThan(abs(uvHill-.5),vec2(.5)))) hill=texture(woodFloor,uvHill).g;
 `;
 import {firstJoint,joints,maxHorses} from './studMotion.js';
 import {driveSheet} from './avenue.js';
@@ -2011,9 +2012,9 @@ void main(){
     }
     vec2 wood=rail?vec2(v,u):vec2(u,v);
     if(abs(pos.x-61.)<.6 && pos.z>23. && pos.z<56.) wood=vec2(abs(N.y)>.7?pos.x:pos.y,pos.z);
-    if(length(pos.xz-vec2(770.,-287.))<5.) {
-      vec2 offset=pos.xz-vec2(770.,-287.);
-      float angle=dot(offset,vec2(-.349,-.937))<0.?-2.167:-1.737;
+    if(length(pos.xz-vec2(${BELWEDER.x.toFixed(1)},${BELWEDER.z.toFixed(1)}))<5.) {
+      vec2 offset=pos.xz-vec2(${BELWEDER.x.toFixed(1)},${BELWEDER.z.toFixed(1)});
+      float angle=dot(offset,vec2(${Math.cos(BELWEDER.yaw).toFixed(6)},${Math.sin(BELWEDER.yaw).toFixed(6)}))<0.?${(BELWEDER.yaw-.24).toFixed(6)}:${(BELWEDER.yaw+.19).toFixed(6)};
       wood=vec2(abs(N.y)>.6?dot(offset,vec2(-sin(angle),cos(angle))):pos.y,
         dot(offset,vec2(cos(angle),sin(angle))));
     }

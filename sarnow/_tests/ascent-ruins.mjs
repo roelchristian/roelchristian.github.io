@@ -13,7 +13,7 @@ for(const {rects} of ascentSites)for(const {x,z} of rects){
   assert(!canStand(x,z,true));
 }
 for(const cell of cells) for(const build of [...cell.parts,...cell.finish])localMesh(build);
-for(const [path,width] of hillRoads.slice(0,2).concat(hillRoads.slice(-2))){
+for(const [path,width] of hillRoads){
   for(let i=1;i<path.length;i++){
     const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z;
     const n=Math.ceil(Math.hypot(dx,dz)*4);

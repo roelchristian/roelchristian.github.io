@@ -4,7 +4,7 @@ import {ground,terrain,canStand} from '../src/estate.js';
 import {approachRoads} from '../src/approach.js';
 import {roads,stableApproach,cartRoad} from '../src/grounds.js';
 import {lakeCircuit,millRoad,timberApproach,southLane,farmLane,orchardRoad,southWalk,millWalk,leatWalk,seeTurn,serviceTurn,limeDrive} from '../src/parkroads.js';
-import {fieldLane,timberRoad,southRoad} from '../src/valleyPlan.js';
+import {fieldLane,timberRoad,southRoad,brookRide} from '../src/valleyPlan.js';
 import {highRoad} from '../src/villagePlan.js';
 import {outRoads} from '../src/outfarmPlan.js';
 import {travel,eyeHeight} from '../src/travel.js';
@@ -47,7 +47,7 @@ function route(points) {
 // A carriage length plus a team. This includes the actual bridge decks.
 for(const [points,limit] of [[lakeCircuit,.12],[millRoad,.125],[timberApproach,.10],
   [southWalk,.145],[leatWalk,.13],[millWalk,.105],[timberRoad,.105],
-  [southLane,.115],[southRoad,.125],[fieldLane,.10],[cart,.12],
+  [southLane,.115],[southRoad,.125],[brookRide,.125],[fieldLane,.10],[cart,.12],
   ...[1,2,5,6].map(i=>[outRoads[i][0],.125])]) {
   const {at,length}=route(points);
   for(let d=0;d+12<length;d++) {
@@ -95,9 +95,9 @@ for(let z=284;z<=300;z++) {
 }
 // Gallop through both joins of XVI with II, across the brook and past
 // both farm turnings. Commence just clear of the initial junction.
-const south=[...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>1650))];
+const south=[...southLane,...southRoad.slice(1,southRoad.findIndex(([x,z])=>x===2030 && z===1178))];
 const timber=[...timberApproach.slice().reverse(),...timberRoad.slice(1,40)];
-for(const points of [south,timber,cart,fieldLane,millRoad]) for(const dir of [1,-1]) {
+for(const points of [south,brookRide,timber,cart,fieldLane,millRoad]) for(const dir of [1,-1]) {
   const {at,length}=route(dir===1?points:points.slice().reverse());
   const [x,z]=at(6),[u,v]=at(7);
   const camera={x,z,y:ground(x,z)+eyeHeight(true),yaw:Math.atan2(u-x,z-v)},motion={speed:16};

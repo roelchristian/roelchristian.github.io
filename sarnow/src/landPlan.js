@@ -41,7 +41,7 @@ export const ridgeWoods=[
 export const woods=[...valleyWoods,...ridgeWoods];
 
 // Gradient of the long strips within each arable parcel.
-const slopes=[0.31,-0.37,-0.5,0.12,-0.31,0.32,-0.24,-0.52,0.35,-0.25,0.28,-0.36,-0.33,-0.51,0.21,-.27,.19];
+const slopes=[0.31,-0.37,-0.5,0.12,-0.31,0.32,-0.24,-0.52,0.35,-0.25,0.28,-0.36,-0.33,-0.51,0.21];
 export const valleyFields=[
   '-1724,-1732 -931,-1087 -1238,-1011 -1350,-905 -2010,-1077',
   '-680,-1190 -183,-1210 264,-1050 444,-895 310,-808 -12,-785 -370,-942',
@@ -61,20 +61,22 @@ export const valleyFields=[
   '-276,450 124,288 203,206 277,334 18,411 -123,571 -259,590'
 ].map(plot);
 
-// Leave grass along the cart road and on the lip of the western hollow.
+// Both fields on the western face are rough grazing. Their steep banks
+// carry grass to the headlands, with neither plough strips nor hayricks.
 export const ridgeFields=[
   [[1312,192],[1356,163],[1388,89],[1403,106],[1431,210],[1403,224],[1363,213],[1310,204]],
   [[689,278],[757,267],[826,283],[901,298],[953,315],[946,362],[847,344],[807,350],[742,365]]
 ];
-export const fields=[...valleyFields,...ridgeFields];
+export const fields=valleyFields;
 
-export const meadows=[
+export const hayParcels=[
   '-2150,1050 -1480,629 -966,529 -715,561 -1176,779 -1490,1040 -2120,1552',
   '-916,-344 -539,-521 -255,-760 -171,-673 -244,-514 -539,-391',
   '413,-597 699,-677 1010,-646 1247,-510 1100,-469 760,-532 450,-489',
   '-195,-487 -42,-544 94,-603 151,-527 140,-415 -1,-469',
   '129,186 358,229 284,374 142,301 -3,367'
 ].map(plot);
+export const meadows=[...hayParcels,...ridgeFields];
 
 // Use the unsplit line through the two gate openings for the crop
 // exclusion. The drives and the meadows share this sward in both views.

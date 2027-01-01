@@ -14,6 +14,12 @@ const seats=[[-2.27,-.23,-.24],[2.26,.32,.19]];
 const memorial=[-3.06,1.6,-1.26];
 const radius=4.5, arc=(a,r,h)=>point(Math.sin(a)*r,h,-Math.cos(a)*r);
 
+// Stand one metre out from the centre of the inscribed face.
+export function obeliskView() {
+  const [x,,z]=frame(memorial).p(0,0,1);
+  return {x,z,yaw:yaw+memorial[2],pitch:-.82};
+}
+
 export function belwederFloor(x,z) {
   const dx=x-X,dz=z-Z;
   if(Math.abs(dx)>5 || Math.abs(dz)>5) return;
@@ -295,7 +301,8 @@ function brass() {
     tri(q(...l),q(...tip),q(-.303,0),ink);
     tri(q(...r),q(...tip),q(-.303,0),0x8e743f);
     if(!(i%12)) {
-      const [x,z]=ray(a,.177);
+      // Palace and village now straddle north. Keep the N clear of both pointers.
+      const [x,z]=ray(a,i?.177:.193);
       capitals(q,'NESW'[i/12],x,z-.016,.031,ink);
     }
   }
@@ -303,8 +310,8 @@ function brass() {
   const sites=[['WYSPA',-98,450],['PAŁAC',0,0],['WIEŚ',-687,-102]];
   for(const [i,[name,x,z]] of sites.entries()) {
     const dx=x-X,dz=z-Z,h=.115-i*.134;
-    const [a,b]=bearing(dx,dz,.148),[u,v]=bearing(dx,dz,.189);
-    tri(q(a-.007,b),q(a+.007,b),q(u,v),ink);
+    const [a,b]=bearing(dx,dz,.14),[u,v]=bearing(dx,dz,.171);
+    tri(q(a-.004,b),q(a+.004,b),q(u,v),ink);
     capitals(q,name,.094,h,.04,ink);
     capitals(q,Math.round(Math.hypot(dx,dz)/10)*10+' M',.365,h,.04,ink);
   }

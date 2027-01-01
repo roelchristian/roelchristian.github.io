@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import {hillSheds,hillRicks,hillTracks,outRoads,slopeRails} from '../src/outfarmPlan.js';
+import {meadows,ridgeFields,hayParcels,cropStrips} from '../src/landPlan.js';
 import {canStand,terrain} from '../src/estate.js';
 import {villageLots,roads,fences} from '../src/grounds.js';
 import {buildOutfarms} from '../src/outfarms.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
+
+// Leave the steep western banks open for grazing in the field mask,
+// on the map and during harvest.
+const crops=cropStrips();
+for(const plot of ridgeFields) {
+  assert(meadows.includes(plot) && !hayParcels.includes(plot));
+  assert(!crops.some(p=>p.points===plot));
+}
 
 let cells;
 const {data}=localMesh(()=>{cells=collectExteriors(()=>buildOutfarms());});

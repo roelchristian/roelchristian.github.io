@@ -168,7 +168,8 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
   if(Math.max(Math.abs(x-inset.x),Math.abs(z-inset.z))<inset.span/2-1) {
     const n=1024*inset.side,k=n/inset.span;
     alpha=Math.max(alpha,coverage(hill,1024,n/2-.5+(x-inset.x)*k,1023.5-n/2+(z-inset.z)*k));
-  } else if(x>270 && x<1070 && z> -526 && z< hillSheet.z+hillSheet.span*(.5-inset.side)-1)
+  } else if(Math.abs(x-hillSheet.x)<hillSheet.span*.5 && Math.abs(z-hillSheet.z)<hillSheet.span*.5 &&
+    (x>hillSheet.x+hillSheet.span*(inset.side-.5)+1 || z<hillSheet.z+hillSheet.span*(.5-inset.side)-1))
     alpha=Math.max(alpha,coverage(hill,1024,511.5+(x-hillSheet.x)*1024/hillSheet.span,511.5+(z-hillSheet.z)*1024/hillSheet.span));
   return alpha;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CASTLE,castlePath,castleClearing,blockedRuin,castleRelief} from '../src/castlePlan.js';
+import {CASTLE,castlePath,castleClearing,blockedRuin,castleRelief,hitchWalk} from '../src/castlePlan.js';
 import {castleHill} from '../src/castleHill.js';
 import {terrain,canStand} from '../src/estate.js';
 import {southRoad} from '../src/valleyPlan.js';
@@ -49,4 +49,20 @@ test('Belweder postern, guardroom and open flank remain accessible on foot',()=>
   for(let i=80;i<=130;i++) assert.ok(canStand(x+i/10,z+6.85));
   for(let i=150;i<=250;i++) assert.ok(canStand(x-4,z+i/10));
   assert.ok(canStand(x-8,z+9.2));
+});
+
+test('the last traverse and the lay-by at the tying rail keep a riding gradient',()=>{
+  for(const line of [bridleway,hitchWalk]) {
+    for(let i=1;i<line.length;i++) {
+      const [a,b]=line[i-1],[x,z]=line[i];
+      if(Math.hypot(a-CASTLE.x,b-CASTLE.z)>65) continue;
+      const d=Math.hypot(x-a,z-b),n=Math.ceil(d/.2);
+      let h=terrain(a,b);
+      for(let j=1;j<=n;j++) {
+        const u=a+(x-a)*j/n,v=b+(z-b)*j/n,y=terrain(u,v);
+        assert(Math.abs(y-h)<.16*d/n,[u,v,(y-h)*n/d].join());
+        h=y;
+      }
+    }
+  }
 });

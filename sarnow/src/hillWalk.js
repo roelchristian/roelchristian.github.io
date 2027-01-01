@@ -1,5 +1,6 @@
+import {rawLift as lift} from './eminence.js';
 import {CASTLE,summitWalks} from './castlePlan.js';
-import {bridgePoint,bridgeFrame,southernPromenade,woodlandWalk,BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
+import {spurWalks,bridgePoint,bridgeFrame,southernPromenade,woodlandWalk,BELWEDER,bridleway,hillFootpath,hillDistance} from './hillPlan.js';
 
 const {x,z,yaw}=BELWEDER;
 const [a,b]=bridleway[0],[u,v]=bridleway[2];
@@ -7,21 +8,21 @@ const d=Math.hypot(u-a,v-b);
 const [fx,fz,dx,dz]=along(hillFootpath,5);
 // Stand clear of the cart road so that road-following takes the uphill fork.
 export const hillViews=[
-  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory Castle Hill Zamczysko Stara Baszta Góra Zamkowa Schlossberg Sternwarte Obserwatorium watchtower ruins astronomical refractor 1805 viewpoint obelisk telescope brass 580',
-    x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:Math.atan2(28-BELWEDER.y-1.73,Math.hypot(x,z))},
+  {label:'Belweder',slug:'belweder',aliases:'hill summit Aussichtspunkt Aussichtsplatz panorama observatory Castle Hill Zamczysko Stara Baszta Góra Zamkowa Schlossberg Sternwarte Obserwatorium watchtower ruins astronomical refractor 1805 viewpoint obelisk telescope brass 534',
+    x:x+1.48*Math.sin(yaw)-.32*Math.cos(yaw),z:z-1.48*Math.cos(yaw)-.32*Math.sin(yaw),yaw,pitch:Math.atan2(28+lift(0,0)-BELWEDER.y-1.73,Math.hypot(x,z))},
   {label:'Bridleway',slug:'bridleway',aliases:'hill ascent ride climb trail',
     x:a+6*(u-a)/d,z:b+6*(v-b)/d,yaw:Math.atan2(u-a,b-v),pitch:.045},
   {label:'Hill footpath',slug:'footpath',aliases:'walk climb steps',
     x:fx,z:fz,yaw:Math.atan2(dx,-dz),pitch:.035}
 ];
-export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],...summitWalks,[southernPromenade,2.25],[woodlandWalk,1.95]];
+export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],...summitWalks,...spurWalks.map(path=>[path,1.65]),[southernPromenade,2.25],[woodlandWalk,1.95]];
 
 // The valley-wide road sheet is too coarse for a narrow woodland path.
 // Use the spare channel of the forest mask with an independent local scale.
 export const summitTurn=[x-7.5*Math.sin(yaw),z+7.5*Math.cos(yaw),6.6,4.7,yaw+Math.PI/2];
-export const hillSheet={x:670,z:-126,span:800};
-// The ascent ends well before the last quarter of the sheet. Reuse its
-// lower left corner for the 64 m court at four samples per metre.
+export const hillSheet={x:860,z:-230,span:1220};
+// Only the north-west corner of the sheet is clear of paths. Reserve
+// that square for the 64 m court at four samples per metre.
 export const inset={x:CASTLE.x,z:CASTLE.z,span:64,side:.25};
 export function hillMask(size,forest) {
   const canvas=document.createElement('canvas');
@@ -70,7 +71,7 @@ export function along(line,d) {
     d-=span;
   }
 }
-export const flights=[[125,23,1],[228,27,-1],[511,17,-1],[792,24,-1]].map(([start,n,side])=>{
+export const flights=[[177,23,1],[210,27,1],[377,17,-1],[837,24,-1]].map(([start,n,side])=>{
   const treads=Array.from({length:n},(_,i)=>along(hillFootpath,start+i*.49));
   const [x,z]=treads[n>>1];
   return {x,z,side,treads};
@@ -86,7 +87,7 @@ export function stairSurface(x,z,terrain) {
     const [t,w]=bridgeFrame(x,z);
     if(t>=-1 && t<=5.5 && Math.abs(w)<=1.4) return bridgeLevel(t,w,terrain);
   }
-  if(x<450 || x>800 || z< -390 || z> -230) return;
+  if(x<450 || x>1010 || z< -390 || z> -120) return;
   for(const f of flights) {
     if(Math.abs(x-f.x)>9 || Math.abs(z-f.z)>9) continue;
     for(const [u,v,c,s] of f.treads) {
@@ -138,7 +139,7 @@ export function indexAscent(blocks,point,names) {
     z0:Math.min(...zs)-pad,z1:Math.max(...zs)+pad});
 }
 export function blockedByRock(x,z,mounted) {
-  if(x<385 || x>1040 || z< -406 || z>110) return false;
+  if(x<385 || x>1190 || z< -406 || z>190) return false;
   const margin=mounted?.44:.19;
   for(const site of ascentSites) {
     if(x<site.x0||x>site.x1||z<site.z0||z>site.z1)continue;
@@ -162,13 +163,13 @@ function lookout(u,v,targetX,targetZ,height) {
   return {x:a,z:b,yaw:Math.atan2(targetX-a,b-targetZ),
     pitch:Math.atan2(height-BELWEDER.y-1.73,Math.hypot(targetX-a,targetZ-b))};
 }
-const [stepX,stepZ,stepU,stepV]=along(hillFootpath,126);
+const [stepX,stepZ,stepU,stepV]=along(hillFootpath,178);
 export const hillStops={
-  'south-west-spur':lookout(0,6.1,1156,-108,143),
+  'south-west-spur':lookout(0,6.1,1275,70,140),
   'hill-steps':{x:stepX,z:stepZ,yaw:Math.atan2(stepU,-stepV)+.43,pitch:.115},
   'lake-prospect':lookout(-1.82,-2.63,-91,436,4),
   'village-prospect':lookout(2.97,-1.49,-698,-96,6),
-  'palace-prospect':lookout(-.83,-3.26,0,-10,28),
+  'palace-prospect':lookout(-.83,-3.26,0,-10,28+lift(0,0)),
   'castle-walk':lookout(1.32,2.28,CASTLE.x+2,CASTLE.z-3,CASTLE.y+3.8),
   'belweder-approach':lookout(0,6.1,x,z,BELWEDER.y-.18)
 };

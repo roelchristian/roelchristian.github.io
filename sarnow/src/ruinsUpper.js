@@ -6,7 +6,7 @@ import {estateTree} from './estateTrees.js';
 import {register} from './exteriorDetail.js';
 import {box,quad,tri,randomStream,surface,tint} from './mesh.js';
 
-export const courtSite=[794,-164],towerSite=[854,-248];
+export const courtSite=[794,-164],towerSite=[869,-239];
 export const upperBlocks=[];
 const stone=0xa89980;
 

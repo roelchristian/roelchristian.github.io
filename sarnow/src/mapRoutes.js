@@ -24,7 +24,7 @@ import {northPaths} from './northWalk.js';
 import {esplanadeWalk} from './garden-detail.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
-import {bridleway,hillFootpath,woodlandWalk,southernPromenade} from './hillPlan.js';
+import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from './hillPlan.js';
 import {groundPlan,groundFurniture,firstFurniture} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {atticPlan} from './atticPlan.js';
@@ -295,8 +295,8 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([hillFootpath,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
-const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade]);
+const onFoot=new Set([hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map();

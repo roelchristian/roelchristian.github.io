@@ -4,13 +4,14 @@ import {t} from './i18n.js';
 import {prospect} from './carpathians.js';
 import {groups,centre,daylight,inSeason} from './airGroups.js';
 import {BELWEDER as hill} from './hillPlan.js';
+import {rawLift} from './eminence.js';
 
 // The eyepiece is just right of the direction plate. Sight from the pivot
 // so changing bearings does not move the observer or the rider's horse.
 const s=Math.sin(hill.yaw),c=Math.cos(hill.yaw);
 export const mount={x:hill.x+1.48*c+2.96*s,z:hill.z+1.48*s-2.96*c,y:hill.y+1.60};
 const sights=[
-  [0,-10,33],       // centre of the palace roof
+  [0,-10,33+rawLift(0,-10)], // centre of the palace roof above the raised terrace
   [-91,436,4],      // island, Great Lake
   [-698,-96,5]      // village street between the two churches
 ];

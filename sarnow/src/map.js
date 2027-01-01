@@ -559,7 +559,9 @@ function context(canvas) {
 }
 
 // Only the approach furniture uses this extent. Contours cover the survey.
-const hillSheet={x:250,z:-1300,size:2000};
+const hillSheet={x:250,z:-1410,length:2400,width:3200};
+const hillStations=[[770,-287],[848,-540],[1275,70],
+  [1879,191],[2020,380],[1700,1370]];
 let miniSurvey;
 export const contourBand=scale=>scale<.024?50:scale<.06?20:scale<.24?10:scale<1.2?5:1;
 export function mapHeight(x,z) {
@@ -675,6 +677,13 @@ function drawHeights(ctx,centre,scale,w,h,full,camera) {
   }
   if(scale>=.022) mark(BELWEDER.x,BELWEDER.z,Math.round(348+BELWEDER.y),true);
   if(scale>=.24) mark(51,446,348,true,true);
+  // Give the shoulders and the carriage pass precedence over sampled
+  // high points. Share the same height and label budget as the summit.
+  if(scale>=.16) for(const [x,z] of hillStations) {
+    if(full && heightBoxes.length>=limit) break;
+    if(Math.abs(x-centre.x)*scale<h/2 && Math.abs(z-centre.z)*scale<w/2)
+      mark(x,z,mapHeight(x,z),true);
+  }
   if(full) {
     for(const p of lines.spots) {
       if(heightBoxes.length>=3) break;
@@ -1474,9 +1483,9 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     (full?sheetRelief:paintRelief)(ctx,w,h,centre,dark);
     drawContours(ctx,centre,scale,w,h,full);
   }
-  const half=hillSheet.size/2;
-  const hillInFrame=scale>.15 && Math.abs(centre.x-hillSheet.x-half)<half+h/(2*scale) &&
-    Math.abs(centre.z-hillSheet.z-half)<half+w/(2*scale);
+  const halfX=hillSheet.length/2,halfZ=hillSheet.width/2;
+  const hillInFrame=scale>.15 && Math.abs(centre.x-hillSheet.x-halfX)<halfX+h/(2*scale) &&
+    Math.abs(centre.z-hillSheet.z-halfZ)<halfZ+w/(2*scale);
 
   if(detail) {
     for(let i=0;i<9;i++) for(let j=0;j<9;j++)

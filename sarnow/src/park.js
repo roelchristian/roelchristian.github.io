@@ -237,7 +237,7 @@ function* meadow() {
           (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
       if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
       // Keep the narrow graded approach on the lower spur flush with the gravel.
-      if(u>1350 && u<1515 && v> -150 && v<325 && nearBed(u,v,r)) return 4;
+      if(u>1350 && u<1950 && v> -310 && v<1060 && nearBed(u,v,r)) return 6;
       // Resolve the graded lane through the wood, including the narrow
       // strips beside it. Leave the surrounding 24 m pasture grid alone.
       if(u>2180 && u<2660 && v> -660 && v< -300 &&
@@ -279,7 +279,7 @@ function* meadow() {
       const dx=x-coords[i-1],dz=z-coords[j-1];
       const ditch=fine[j][i]===2;
       const garden=fine[j][i]===3;
-      const summit=(Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<60) ||
+      const summit=(Math.abs(x-dx/2-BELWEDER.x)<dx/2+7 && Math.abs(z-dz/2-BELWEDER.z)<dz/2+7) ||
         (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
       const water=fine[j][i]===5;
       const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
@@ -486,7 +486,7 @@ function woodland() {
        (x< -420 && z>126 && z<293) || Math.hypot(x+27,z-255)<10 ||
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
-    if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
+    if(x>260 && x<1470 && z<380 && z> -850) [x,z,h]=hillTree(x,z,h);
     if((Math.abs(x)<68 && z<14 && z> -72) || (x>61 && x<103 && z<0 && z> -67)) return;
     if(castleClearing(x,z) || pondMargin(x,z)<1.7) return;
     tree(x,z,h,detail,color);

@@ -1,5 +1,6 @@
 import {CASTLE,observingFloor,observingLevel} from './castlePlan.js';
 import {prospect} from './carpathians.js';
+import {rawLift} from './eminence.js';
 
 const degree=Math.PI/180,eye=CASTLE.y+observingFloor+1.69;
 // Sight from the open bays, just clear of the sloping apron below the sill.
@@ -13,7 +14,7 @@ export function windowView(view){
   view.y=eye;
 }
 const sights=[
-  [0,-10,32,4],[-91,436,5,3],[-698,-96,14,5],[-15+CASTLE.x,CASTLE.z+11.8,CASTLE.y+1,1]
+  [0,-10,32+rawLift(0,-10),4],[-91,436,5,3],[-698,-96,14,5],[-15+CASTLE.x,CASTLE.z+11.8,CASTLE.y+1,1]
 ];
 export function towerSight(i){
   if(i===4) return {...prospect,zoom:3};

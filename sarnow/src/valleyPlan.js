@@ -50,14 +50,16 @@ track(4.5,lowerRoad[3],[-390,-778],[-302,-765],[-183,-750],[-65,-742],eastFork,[
 track(4.3,eastFork,[149,-605],[184,-465]);
 
 // Skirt the eastern shoulder of the Belweder instead of cutting through
-// the steep face. Pass outside the level farmyard and approach the brook
-// squarely on the original bridge bearing. The far woodland ride stays put.
+// the steep face. Between the pond and the head of the brook, swing
+// round the foot of the long south-west spur before turning west.
 const fieldFork=[1240,-635];
 export const southRoad=track(4.2,[465/1.1,-309/1.1],[431,-330],[467,-405],[526,-449],
   [551,-526],[578,-623],[632,-697],[708,-750],[784,-782],
   [852,-789],[918,-778],[976,-756],[1072,-700],[1154,-656],fieldFork,
-  [1335,-578],[1380,-471],[1410,-296],[1478,-123],[1512,75],[1484,221],[1480,263],
-  [1513,333.2],[1550,380],[1630,520],[1750,770],[1797,925],[1910,1040],[2030,1178]);
+  [1335,-578],[1380,-471],[1410,-296],[1470,-252],[1550,-207],[1630,-198],
+  [1710,-165],[1810,-100],[1855,-49],[1864,6],[1862,59],[1874,122],
+  [1880,184],[1862,288],[1857,388],[1854,460],[1850,579],[1867,682],
+  [1885,770],[1886,801],[1893,923],[1910,1040],[2030,1178]);
 // A short cross-field lane meets the eastern cart road at right angles.
 export const fieldLane=track(3.7,fieldFork,[1257,-753],[1291,-906],[1277,-1082],fieldEnd);
 
@@ -67,8 +69,8 @@ export const forestRoads=[];
 function extend(i,end,...bends) {
   const [line,width]=valleyRoads[i];
   if(end) line.push(end);
-  // The final straight still passes the original southern wayside find.
-  const start=line===southRoad?[1750,770]:line.at(-2);
+  // Set the southern wayside find back on the last forest straight.
+  const start=line===southRoad?[1910,1040]:line.at(-2);
   forestRoads.push([[start,line.at(-1),...bends],width]);
   line.push(...bends);
 }
@@ -79,7 +81,9 @@ extend(3,[-2300,-1690],[-2460,-1775],[-2600,-1825],[-2797,-1962]);
 // Keep the forest ride endpoints, splitting its long straight at the lower village turn.
 valleyRoads[3][0].splice(valleyRoads[3][0].length-4,0,forestJoin);
 extend(4,[2310,-1720],[2450,-1830],[2600,-1880],[2764,-1979]);
-extend(6,[2310,1586],[2400,1690],[2560,1740],[2773,1862]);
+// Ease the last descent across the face of the wooded divide.
+extend(6,[2310,1586],[2400,1690],[2448,1722],[2461,1727],[2474,1726],
+  [2566,1703],[2579,1704],[2591,1709],[2773,1862]);
 const [[,,[x,z],[u,v]]]=forestRoads[2];
 export const woodView={label:'Forest ride',x,z,yaw:Math.atan2(u-x,z-v),pitch:.03};
 
@@ -94,8 +98,7 @@ export const pondDrive=track(3.85,[1380,-471],[1430,-466],[1515,-435],
   // One short chord on each arm holds a true side turning at the dam.
   [2090,-394],barTurn,[2109,-387],
   [2127,-354],[2139,-312],[2131,-266],[2106,-239],[2067,-212],
-  [2011,-183],[1930,-156],[1860,-165],[1775,-193],[1710,-179],
-  [1630,-198],[1545,-252],[1470,-276],[1410,-296]);
+  [2011,-183],[1930,-156],[1860,-165],[1790,-204],[1740,-202],[1710,-165]);
 export const pondPath=track(1.35,reedHead,[1755,-411],[1793,-426],
   [1820,-430],[1856,-440],[1886,-435],[1915,-410],[1948,-392],
   [1985,-382],[2022,-394],[2051,-398],spillEnd);
@@ -104,3 +107,9 @@ export const keeperWalk=track(1.24,[1858,-315.5],[1852,-324],[1860,-341],[1865,-
 // Leave the return bend beyond the dam and square up to the Bar road.
 export const pondLink=track(3.85,barTurn,[2148,-420],[2206,-417],[2260,-393],
   [2335,-410],[2420,-486],[2495,-537],[2560,-562],[2610,-568],[2670,-560]);
+
+// Keep a bridleway from the pass to the Bereźnica fields. The last bend
+// above the brook sets the rider squarely on the old timber deck.
+export const brookRide=track(3.1,[1862,288],[1822,263],[1770,241],[1700,246],
+  [1640,258],[1590,279],[1540,301],[1512,314],[1508,322],[1513,333.2],
+  [1521,343.32],[1544,372.41],[1550,380],[1610,491],[1650,569],[1750,770]);
