@@ -5,6 +5,10 @@ import {furMap} from './animalTextures.js';
 // muzzle length in radii, ear and tail lengths, then the coat palettes
 // (flank, dorsal stripe, belly, stockings).
 const builds={
+  rabbit:[.148,.334,.106,.091,.089,.073,.063,.69,.084,.055,
+    [0x98806a,0x715d49,0xeee2ce,0x97775a]],
+  squirrel:[.104,.212,.056,.044,.067,.056,.045,.88,.038,.206,
+    [0xb45424,0x893715,0xf1dfc3,0x8a3f21]],
   roe: [.55,.89,.165,.128,.31,.195,.092,1.49,.15,0,
     [0xac693c,0x865338,0xe3c6a0,0x71462e],[0x946343,0x76523d,0xdac29f,0x654635]],
   boar:[.49,1.05,.264,.205,.013,.232,.164,1.55,.102,.243,
@@ -25,7 +29,7 @@ const body=0,neck=1,head=2,tail=3,legs=4;
 function model(kind,lod,variant,fine,buck){
   const [h,l,d,w,rise,reach,r,snout,ear,length,...coats]=builds[kind];
   const [fur,back,bib,sock]=coats[variant];
-  const roe=kind==='roe',boar=kind==='boar',hare=kind==='hare',cat=kind==='cat',fox=kind==='fox';
+  const roe=kind==='roe',boar=kind==='boar',hare=kind==='hare'||kind==='rabbit'||kind==='squirrel',cat=kind==='cat',fox=kind==='fox';
   const near=lod===0,far=lod===2,n=fine?(near?14:9):near?10:far?4:6,k=fine?(near?8:5):near?6:4;
   const points=[],faces=[],ends=[],pin=[],eyes=[];
   function point(x,y,z){points.push(x,y,z);return points.length-3;}
@@ -113,16 +117,17 @@ function model(kind,lod,variant,fine,buck){
   }
   ends[head]=points.length;
   if(length){
-    const thick=length*(fox?.16:hare?.46:boar?.037:cat?.055:.085);
-    const upright=cat||boar;
-    const path=cat?[[0,0],[-.2,.33],[-.3,.78],[-.26,.96],[-.19,1]]:
+    const squirrel=kind==='squirrel';
+    const thick=length*(squirrel?.21:fox?.16:hare?.46:boar?.037:cat?.055:.085);
+    const upright=cat||boar||squirrel;
+    const path=squirrel?[[0,0],[-.32,.24],[-.38,.66],[-.1,.91],[.22,.96]]:cat?[[0,0],[-.2,.33],[-.3,.78],[-.26,.96],[-.19,1]]:
       boar?[[0,0],[-.16,-.22],[-.21,-.72],[-.29,-.91],[-.33,-1]]:
       hare?[[0,0],[-.34,.14],[-.69,.25],[-.88,.43],[-1,.59]]:
       fox?[[0,0],[-.28,-.22],[-.63,-.41],[-.84,-.44],[-.93,-.42]]:
       [[0,0],[-.27,-.01],[-.62,.1],[-.81,.3],[-.9,.46]];
     const rows=path.map(([z,y],j)=>{
       const t=thick*[0,.77,1,.57,0][j];
-      return [-l*.413+z*length,h+d*.43+y*length,t,t,j>=3&&(hare||fox)?cream:j===4?back:fur];
+      return [-l*.413+z*length,h+d*.43+y*length,t,t,j>=3&&!squirrel&&(hare||fox)?cream:j===4?back:fur];
     });
     if(far)rows.splice(3,1);
     skin(rows,k,null,upright);
@@ -157,7 +162,7 @@ export function drawMammal(tri,a,lod){
   const index=variant*12+lod+(fine?3:0)+(buck?6:0);
   const {p,v,faces,map,pin,eyes,r,ends,span,pivot,angle,h,l,d}=levels[index]??=model(kind,lod,variant,fine,buck);
   const co=scale*Math.cos(yaw),si=scale*Math.sin(yaw);
-  const moving=Math.min(1,speed*2.8),hare=kind==='hare';
+  const moving=Math.min(1,speed*2.8),hare=kind==='hare'||kind==='rabbit'||kind==='squirrel';
   const idle=time+(seed%8191)*1.671;
   const breath=fine?.014*Math.sin(2.04*idle+.19*Math.sin(idle*.63))*(1-moving):0;
   const blink=fine?Math.max(0,1-Math.abs((idle%4.87)-2.2)*7):0;

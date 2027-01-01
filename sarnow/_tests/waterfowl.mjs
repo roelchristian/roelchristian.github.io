@@ -4,7 +4,7 @@ import {canStand,terrain,lakeMargin} from '../src/estate.js';
 import {boardBoat,createBoat,stepBoat} from '../src/rowing.js';
 import {localMesh} from '../src/mesh.js';
 
-const birds=createWaterfowl(1),landing={x:-9,z:342},farm={x:140,z:-276},all={scope:true};
+const birds=createWaterfowl(1),landing={x:-9,z:342},farm={x:-182,z:-595},all={scope:true};
 function sample(t,day=219,ice=0,camera=all,minutes=900,still=false) {
   const out=[];
   birds(t,camera,minutes,{day,ice},still,b=>out.push({...b}));
@@ -12,15 +12,16 @@ function sample(t,day=219,ice=0,camera=all,minutes=900,still=false) {
 }
 const count=(arr,kind)=>arr.filter(b=>b.kind===kind).length;
 const summer=sample(0);
-assert.equal(summer.length,38);
-assert.equal(count(summer,'drake')+count(summer,'hen'),26);
-assert.equal(count(summer,'swan'),2);
-assert.equal(sample(0,219,0,landing).length,28);
+assert.equal(summer.length,64);
+assert.equal(count(summer,'coot'),9);
+assert.equal(count(summer,'drake')+count(summer,'hen'),41);
+assert.equal(count(summer,'swan'),4);
+assert.equal(sample(0,219,0,landing).length,33);
 assert.equal(sample(0,219,0,farm).length,10);
 assert.equal(sample(0,219,0,farm,600).length,6);
-assert.equal(sample(0,219,0,landing,600).length,32);
+assert.equal(sample(0,219,0,landing,600).length,37);
 assert.equal(sample(0,219,0,{x:1,z:0}).length,0);
-assert.equal(sample(0,10,0,landing).length,17);
+assert.equal(sample(0,10,0,landing).length,21);
 assert.equal(sample(0,10,.65,landing).length,2);
 assert.equal(sample(0,10,1,landing).length,0);
 assert.equal(sample(0,10,1,farm).length,10);

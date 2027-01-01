@@ -466,12 +466,9 @@ function tree(x,z,h,detail=false,colour,kind) {
   const close=detail && ((x> -90 && x<110 && z> -81 && z<90) || (Math.abs(x-BELWEDER.x)<12 && Math.abs(z-BELWEDER.z)<12));
   if(detail) {
     const fork=y+Math.max(2.02,h*.307-.72),r=h*.32;
-    if((z===105 || z===165 || z===269 || z===304) && Math.abs(x)<21)
-      perch('lake'+z,x,x,fork,z,h,r,-Math.sign(x),0);
+    if((z===269 || z===304 || (z===297 && x<0)) && Math.abs(x)<21)
+      perch('lake'+(z===297?304:z),x,x,fork,z,h,r,-Math.sign(x),0);
     if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
-    // The two trees flanking the new chapel approach face one another across the grass.
-    if((x===94 && z===155) || (x===98 && z===139))
-      perch('chapel',z-147,x,fork,z,h,r,0,-Math.sign(z-147));
     if(x===-814.7 || (x===-815 && z===-60))
       perch('churchyard',z+70,x,fork,z,h,r,0,-Math.sign(z+70));
   }
@@ -733,7 +730,16 @@ export function* parkSteps() {
 
   buildGardenFittings(renderedGround);
   yield 53;
-  woodland(); yield 54;
+  woodland();
+  // Two small limes by the chapel walk. The former trees at z=147
+  // have given way to the gardens. Keep this planting off the park RNG.
+  for(const side of [-1,1]) {
+    const x=98+side*6,z=55,y=terrain(x,z);
+    trees.push([x,z,.56]);
+    estateTree(x,y,z,8.4,.19,'lime',true,0x758c4d);
+    perch('chapel',side,x,y+2.25,z,8.4,2.6,-side,0);
+  }
+  yield 54;
   buildFollies();
   buildBridges(); buildFootbridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;

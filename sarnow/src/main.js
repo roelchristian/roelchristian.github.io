@@ -1143,7 +1143,7 @@ async function openTour(recovery,webgl,progress,recover) {
   if(!restored && entry==='swans' && !clock.weather.frozen && !clock.weather.ice) {
     const boat=camera.boats[0];
     createWaterfowl(walkSeed)(0,camera,clock.minutes,clock.weather,settings.reducedMotion,b=>{
-      if(b.kind!=='swan' || b.index!==0) return;
+      if(b.kind!=='swan' || b.group!==5 || b.index!==0) return;
       const x=b.x-8,z=b.z-2;
       if(!boatClear(boat,x,z) || !boardBoat(boat)) return;
       Object.assign(boat,{x,z,yaw:0});

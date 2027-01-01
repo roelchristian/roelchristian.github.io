@@ -1,16 +1,6 @@
 name: Sarnów rendering checks and assets
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - 'sarnow/src/**'
-      - 'sarnow/index.html'
-      - 'sarnow/tools/build-room-packs.mjs'
-      - 'sarnow/_tests/**'
-      - 'sarnow/tools/**'
-      - 'sarnow/*.webp'
-      - '.github/workflows/sarnow-packs.yml'
 permissions:
   contents: read
 

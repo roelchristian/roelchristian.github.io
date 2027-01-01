@@ -31,8 +31,8 @@ const reaches=[
   [7,334,4.3,2.7,.065,1,393],       // Seehalle
   [-90.5,393.5,2.2,2.8,.099,-32,397], // island pier
   [-58,372,7.5,5.3,.064,-41,383],  // crossing
-  [-111,355,7.5,35,.024,6,420],     // mute pair
-  [144,-276,3.3,1.9,.065],          // home farm
+  [-111,355,11,35,.021,6,420],     // mute pair
+  [-182,-595,2.6,1.9,.065],          // home farm
   [13,347,4,3.3,.074]               // grazing flock's occasional bathing place
 ];
 const offsets=[[0,0],[1.5,1.15],[-1.75,.46],[-1.27,-1.68],[1.22,-1.14],[-2.52,1.91]];
@@ -136,6 +136,12 @@ function pose(b,t,night,still,dt) {
   if(still) b.speed=0;
 }
 
+// The two arms, fishery, Seehaus and woodland landing. Keep the
+// original seed sequence for the palace birds and their broods.
+const outer=[
+  [-46,637,4,3,.071], [181,588,3,3,.079], [-340,380,4,2,.068],
+  [382,503,6,3,.056], [-145,564,2,2,.08], [-25,608,16,22,.018], [3,361,3,2,.082]
+];
 export function createWaterfowl(seed=1895) {
   const random=randomStream(seed),birds=[],leaders=[],phases=reaches.map(()=>TAU*random());
   function add(kind,g,j) {
@@ -147,10 +153,16 @@ export function createWaterfowl(seed=1895) {
   add('swan',5,0);add('swan',5,1);
   for(let i=0;i<10;i++) add(i%3===1?'grey':'goose',6,i);
   for(const group of [1,3]) for(let i=0;i<5;i++) add('duckling',group,i);
+  for(let i=0;i<outer.length;i++) {
+    phases.push(random()*TAU);
+    const coot=i===1 || i===3 || i===6;
+    for(let j=0;j<(i===5?2:coot?3:5);j++)
+      add(i===5?'swan':coot?'coot':j%2?'drake':'hen',8+i,j);
+  }
   return (seconds,camera,minutes,weather,still,emit)=>{
     const x=camera.x,z=camera.z;
-    const lake=camera.scope || (z>65 && z<780 && x> -370 && x<265);
-    const farm=camera.scope || (z< -91 && z> -461 && x> -81 && x<289);
+    const lake=camera.scope || (z>65 && z<780 && x> -550 && x<570);
+    const farm=camera.scope || (z< -225 && z> -965 && x> -552 && x<188);
     if(!lake && !farm) return;
     const {day,ice=0}=weather,night=minutes<300 || minutes>1190;
     const t=still?0:seconds, boat=!still && camera.boat;
@@ -165,7 +177,12 @@ export function createWaterfowl(seed=1895) {
     for(const b of birds) {
       const j=b.index,g=b.group===6 && bath && j<4?7:b.group;
       if(!(g===6?farm:lake)) continue;
-      const chick=b.kind==='duckling',swan=g===5;
+      const chick=b.kind==='duckling',swan=b.kind==='swan';
+      if(g>=8) {
+        const [cx,cz]=outer[g-8];
+        if(!camera.scope && (x-cx)**2+(z-cz)**2>(swan?405:180)**2) continue;
+        if(ice>.36 || (winter && !swan && j>1)) continue;
+      }
       if(g!==6 && (ice>.79 || ice>.6 && !swan)) continue;
       if(g<5 && (winter && j>2 || ice>.44 && j>0)) continue;
       const hatch=g===1?121:132;
@@ -207,7 +224,7 @@ export function createWaterfowl(seed=1895) {
       }
       const courting=spring && j<2 && g<=5 &&
         ((g!==1 && g!==3) || day<hatch-28);
-      const r=reaches[g],pair=swan || courting;
+      const r=g>=8?outer[g-8]:reaches[g],pair=swan || courting;
       const p=pair?leaders[g].phase:b.phase;
       const phase=phases[g]+r[4]*t;
       // Periodic slack in the stroke gives each bird time to dabble
@@ -215,8 +232,8 @@ export function createWaterfowl(seed=1895) {
       const slack=Math.min(2.25*r[4],.39/Math.max(r[2],r[3]));
       const a=phase+slack*Math.sin(.34*t+p);
       const w=r[4]+slack*.34*Math.cos(.34*t+p);
-      const ox=swan?j*2.13:g>=6?yard[j][0]:offsets[j][0];
-      let oz=swan?j*1.53:g>=6?yard[j][1]:offsets[j][1];
+      const ox=swan?j*2.13:(g===6||g===7)?yard[j][0]:offsets[j][0];
+      let oz=swan?j*1.53:(g===6||g===7)?yard[j][1]:offsets[j][1];
       // Leave the hen a clear strip of water to turn her brood in.
       if((g===1 || g===3) && day>=hatch && day<=hatch+47 && j) oz+=g===1?4.34:-4.34;
       const merge=g<5?autumn:0;

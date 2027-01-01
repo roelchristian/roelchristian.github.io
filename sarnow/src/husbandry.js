@@ -12,7 +12,7 @@ export {drawHusbandry} from './husbandryModels.js';
 // Yards use the actual railed offsets of the seven byres in outfarmPlan.
 const pens=[-63,-66,-60,-65,-62,-61,-66];
 const yards=outCentres.map(([x,z],j)=>[x,z+pens[j],['ox','sheep','cow','pig','cow','ox','ox'][j]]);
-const runs=stations.filter(s=>s[0]==='run');
+const runs=[...stations.filter(s=>s[0]==='run'),['run',-181,-580,.2],['run',-192,-610,1.4]];
 const tasks=[[-37,-533,'book'],[-356,-1468,'barrel'],[-300,-668,'bundle'],[-1723,-1311,'bundle'],[-438,1580,'milk'],[-92,-623,'bundle']];
 const meadows=[[-582,-611,'cow',10],[-457,1542,'cow',8],[420,-705,'sheep',11],[657,1104,'cow',8]];
 const fields=[[-205,-882],[-871,-386],[1188,-578],[706,-601],[-665,705]];
