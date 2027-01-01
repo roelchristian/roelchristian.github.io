@@ -1317,7 +1317,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
-      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:13,z:59},30);
+      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:15,z:-23},30);
       const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
       if(glasshouses || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
         gl.useProgram(land.p);

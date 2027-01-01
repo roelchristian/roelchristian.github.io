@@ -100,7 +100,7 @@ for(const [day,out] of [[134,false],[135,true],[278,true],[279,false]]) {
   const ctx={save(){},restore(){},scale(){},translate(){},beginPath(){},fill(){},stroke(){},
     fillRect(...p){slabs.push(p);},arc(x,z){circles.push([-x,z]);}};
   gardenFrontage(ctx,{},visitor,.7);
-  assert.deepEqual(slabs,[[-65.4,perron.x,10.8,landingDepth],[-63.2,perron.x+landingDepth,6.4,.8]]);
+  assert.deepEqual(slabs,[[18.6,perron.x,10.8,landingDepth],[20.8,perron.x+landingDepth,6.4,.8]]);
   slabs.length=0;
   indoorMap(ctx,visitor,{},8,true);
   const drawn=(x,z)=>circles.some(([a,b])=>a===z && b===x);

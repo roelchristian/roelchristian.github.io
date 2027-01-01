@@ -23,12 +23,12 @@ export const parkFixtures=[
   fixture('tea',[109.42,187.42],0,.79,.86),
   fixture('croquet',[lawnEdge+1.5,croquet[1]-1.4],-1.44,.54,.57),
   fixture('croquet',[lawnEdge+1.39,croquet[1]-.39],-1.74,.54,.57),
-  fixture('gallery',[-164.93,78.3],1.37,.54,.57),
-  fixture('gallery',[-164.95,79.3],1.76,.54,.57)
+  fixture('gallery',[-272.93,-5.7],1.37,.54,.57),
+  fixture('gallery',[-272.95,-4.7],1.76,.54,.57)
 ];
 
 export function parkAmenityBlocked(x,z,mounted=false){
-  if(z< -320||z>840||x< -168||x>282)return false;
+  if(z< -320||z>840||x< -275||x>282)return false;
   const pad=mounted?.58:.25;
   for(const f of parkFixtures){
     const dx=x-f.x,dz=z-f.z;
@@ -291,7 +291,7 @@ export function buildParkAmenities(terrain){
     else if(f===hut)shelter(local);
     else bench(local,f.kind);
   }
-  tray(-134,terrain(-134,106)+.771,106,false);
+  tray(-134,terrain(-134,121)+.771,121,false);
   cove(terrain);
   fernery(terrain);
   countingRoom(terrain);

@@ -7,7 +7,7 @@ import {localMesh} from '../src/mesh.js';
 import {roads} from '../src/grounds.js';
 import {family,chapelDoors} from '../src/churchPlan.js';
 import {chapel,rectory,sacristy,porch} from '../src/chapelPlan.js';
-import {roseAxis,roseGate,roseCross,roseEnd,approachLength} from '../src/roseWalk.js';
+import {roseAxis,roseCentre,roseGate,roseCross,roseEnd,approachLength} from '../src/roseWalk.js';
 
 test('Rose axis, terrace openings, sacristy and private paths',()=>{
   const {data,radius}=localMesh(buildPrivateGarden);
@@ -16,14 +16,15 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
   localMesh(buildRoseGarden);
   assert.equal(family.x,roseAxis);
   assert.equal(chapelDoors[0].x,roseAxis);
-  for(const label of ['Rose garden','Chapel'])assert.equal(views.find(v=>v.label===label).x,roseAxis);
+  assert.equal(views.find(v=>v.label==='Rose garden').x,roseCentre);
+  assert.equal(views.find(v=>v.label==='Chapel').x,roseAxis);
   for(const [x,z] of [...chapel,...porch,...sacristy])assert.equal(terrain(x,z),21.8);
   for(const [x,z] of rectory)assert.equal(terrain(x,z),20.62);
-  for(let z=roseGate-approachLength;z<131;z+=.2)assert(canStand(roseAxis,z),'Rose axis '+z);
+  for(let z=roseGate-approachLength;z<roseEnd+2;z+=.2)assert(canStand(roseCentre,z),'Rose axis '+z);
   for(const {x,z,sign} of chapelDoors)assert(canStand(x,z+sign*1.6));
   for(const [x,z] of [[84,140],[122,136],[79,151],[89,151],[121.25,24.32]])assert(!canStand(x,z));
-  for(const [x,z] of [[84,125],[84,148.6],[78.25,134.5],[122,143.5],[122,128.5],[roseAxis,roseGate-approachLength],[roseAxis,roseEnd],
-    [49,roseCross],[53,25],[100,roseCross],[101,68],[115,23],[116,152]]){
+  for(const [x,z] of [[84,125],[84,148.6],[78.25,134.5],[122,143.5],[122,128.5],[roseCentre,85.5],[roseAxis,85.5],
+    [149,116],[204,roseCross],[222,125],[67,133],[115,23],[116,152]]){
     const lines=roads.filter(([[[u,v]]])=>u===x&&v===z);
     assert(lines.length,'Missing walk from '+[x,z]);
     for(const [line] of lines)for(let i=1;i<line.length;i++){

@@ -11,9 +11,9 @@ export const northTrees=[
   // The Seehaus bend, the far side of the nursery and the final rise.
   [-238,162,23.8,'beech'],[-245,157,27.8,'beech'],[-253,148,21.9,'beech'],
   [-231,153,23.7,'hornbeam'],[-241,148,22.9,'hornbeam'],
-  [-231,-34,20.5,'oak'],[-224,-44,19.3,'oak'],[-217,-51,20.6,'beech'],[-218,-35,20.8,'hornbeam'],
-  [-200,-128,17.9,'oak'],[-202,-137,26.2,'beech'],[-207,-149,22.2,'beech'],
-  [-193,-142,20,'beech'],[-190,-135,21.3,'hornbeam'],
+  [-332,3,20.5,'oak'],[-329,-6,19.3,'oak'],[-325,-13,20.6,'beech'],[-338,-8,20.8,'hornbeam'],
+  [-261,-119,17.9,'oak'],[-266,-128,26.2,'beech'],[-268,-137,22.2,'beech'],
+  [-276,-135,20,'beech'],[-274,-126,21.3,'hornbeam'],
 
   // The outer side of the gate bend. Leave the birches in front and
   // let the ground between the next two clumps show from the avenue.

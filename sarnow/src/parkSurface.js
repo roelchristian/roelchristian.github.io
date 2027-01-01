@@ -11,20 +11,8 @@ export function parkVehicle(line) {return palette.has(line)?vehicles.has(line):n
 const codes={grass:0,garden:34,flags:65,brick:86,stone:133,setts:202,estate:255};
 export function parkCode(line,fallback) {return codes[palette.get(line)]??fallback;}
 
-// From the lower cross walk to the lake. The width contracts gradually
-// after the turn, keeping a pair of walkers clear of the descending path.
-export function lakeHalfWidth(z) {
-  if(z>=169)return 2.4;
-  if(z<=146.5)return 4;
-  const t=(z-146.5)/22.5;
-  return 4-1.6*t*t*(3-2*t);
-}
-
-// One continuous upper gravel bed. A single chord through the raised
-// garden disappears under the lawn where the slope changes near the steps.
-export function gravelCourses(emit) {
-  for(let z=108;z<142.5;z+=2)emit(z,Math.min(z+2,142.5));
-}
+// A single gravel course, 4.8 m wide, from the third terrace to the landing.
+export const lakeHalfWidth=()=>2.4;
 
 // The CPU mask stores coverage and unassociated material IDs. At the
 // edge of a narrow garden walk a neighbouring cell can have zero coverage.

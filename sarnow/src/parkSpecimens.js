@@ -13,13 +13,13 @@ const copper={...beech,leaf:0x673c38};
 const birch={bark:0xd5cdb7,leaf:0x839443,spread:.21,girth:.013,arms:8};
 // Set the veteran copper beech on the outside of the Seehaus bend,
 // clear of the winter gallery and the service path behind the glass.
-const copperAtTurn=[-200,31];
+const copperAtTurn=[-279,151];
 const planting=[
   [copper,43,-111,21],[oak,61,-132,19],[oak,85,-144,17],
   // The broadest crowns shade the two seats, set back from the gravel.
   [oak,-280.9,108.8,18],[oak,-212.7,-94.8,20],
-  [beech,-272,-7,20],[beech,-272.2,-3.8,13],
-  [birch,-301,54,15],[birch,-302.3,57.5,18],[birch,-308.8,58.3,13],[birch,-303.5,64.2,16],
+  [beech,-324,139,20],[beech,-321,143,13],
+  [birch,-301,168,15],[birch,-302.3,171.5,18],[birch,-308.8,172.3,13],[birch,-303.5,178.2,16],
   // Gate slope, mill lane and the long rise outside the double files.
   [oak,-422,7,18],[birch,-403,65,14],[birch,-410,68,16],[birch,-406,73,11],
   [birch,-420,-97,17],[birch,-425,-95,13],[birch,-417,-103,16],
@@ -124,11 +124,11 @@ function growSpecimen(kind,x,z,h) {
     foliage(end,a,width,height,tint(hue,.87+.26*rand()));
   }
 }
-// The beech pair on the lower walk and the copper beech at the turn
-// already belong to the old planting. Keep their original centres.
+// The beech pair and the copper beech now stand below the north garden.
+// Their map marks share the positions of the root ridges and trunks.
 export const veteranTrees=[
-  ['lime',-319,-135],['oak',69,158],['copper',...copperAtTurn],
-  ['willow',-288,417],['beech',-272,-7],['pollard',-480,240],
+  ['lime',-319,-135],['oak',123,190],['copper',...copperAtTurn],
+  ['willow',-288,417],['beech',-324,139],['pollard',-480,240],
   ['pear',-178,148],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));
 
@@ -203,9 +203,9 @@ function veterans(){
 
 export function buildParkSpecimens() {
   veterans();
-  // On the former house platform, four old limes around the perimeter
-  // of an open oval. Keep a gap on the side of the tea table.
-  for(const [x,z,h] of [[-140,102,16],[-120,103,14],[-142,116,17],[-120,118,15]]) {
+  // The old limes mark the meadow below the labyrinth, leaving the
+  // long flower beds and the approach to the Seehaus in the clear.
+  for(const [x,z,h] of [[-282,168,16],[-272,178,14],[-264,180,17],[-279,184,15]]) {
     estateTree(x,terrain(x,z),z,h,h*.026,'lime',true);
     trees.push([x,z,.82]);
   }
@@ -221,7 +221,7 @@ export function buildParkSpecimens() {
   ]) specimen(kind,...toHill(u,v),h);
   // Two unequal groups on the outer shoulders of the lawn.
   for(const [x,z,h] of [[-369,-54,21],[-376,-60,14],[-365,-63,17],
-      [-263,27,18],[-267,34,12],[-253,-192,20]]) {
+      [-263,157,18],[-267,164,12],[-253,-192,20]]) {
     estateTree(x,terrain(x,z),z,h,h*.019,'spruce',true);
     trees.push([x,z,h*.019+.37]);
   }

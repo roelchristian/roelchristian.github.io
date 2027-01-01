@@ -55,28 +55,24 @@ function fade(a,b,x) {
   const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return t*t*(3-2*t);
 }
-// The two ranges occupy parallel benches above the lower park.
+// Two level platforms share the northern shoulder. Finished world levels
+// include a common three-metre lift over the foundations. The garden side
+// eases towards the long lime walk above the nursery.
 export function nurseryGrade(x,z,h) {
-  if(x< -188 && x> -264 && z> -31 && z<102) {
-    const yard=11.19, glass=10.88+.62*fade(-228.5,-223,x);
-    const level=yard+(glass-yard)*fade(33.5,41.5,z);
-    const d=Math.max(-248-x,x+203,-16-z,z-86);
-    h+=(level-h)*(1-fade(0,15,d));
+  if(x< -182 && x> -316 && z> -106 && z<32) {
+    const winter=9.3, office=12.5;
+    const base=winter+(office-winter)*fade(-261,-241,x);
+    const lower=base+.46*fade(-264,-246,x)*fade(-40,-33,z);
+    const upper=lower+2.14*fade(-215,-203,x)*fade(-61,11,z);
+    const edge=Math.max(-293-x,x+203,-62-z,z-14);
+    const yard=Math.max(-248-x,x+203,-92-z,z+59);
+    const weight=Math.max(1-fade(0,16,edge),1-fade(0,12,yard));
+    h+=(upper-h)*weight;
   }
   if(x< -44 && x> -120 && z>12 && z<113) {
     const grade=20.3+.42*Math.min(1,Math.max(0,(-x-49)/25));
     const d=Math.max((-99-x)*.25,x+49,25-z,z-96);
     h+=(grade-h)*(1-fade(0,5,d));
-  }
-  // Barrows cross the Seehaus drive on grade. Ease the two terrace
-  // edges into a continuous incline, reaching the upper bench at the
-  // new outer turn of the music pavilion rather than at the glasshouse.
-  if(x>=-204 && x<=-95 && z>0 && z<36) {
-    const centre=x< -173 ? 12+(x+204)*6/31 :
-      x< -148 ? 18-(x+173)*5/25 : x< -122 ? 13+(x+148)*5/26 : 18+Math.min(11,x+122)*6/11;
-    const grade=x< -173 ? 11.19+(x+204)*3.58/31 : x< -155 ?
-      14.77+(x+173)*.08 : 16.21+Math.min(x+155,33)*4.51/33;
-    h+=(grade-h)*(1-fade(2.1,9,Math.abs(z-centre)))*fade(-95,-98.3,x);
   }
   return h;
 }

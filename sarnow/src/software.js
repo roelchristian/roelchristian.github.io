@@ -169,7 +169,7 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
       alpha+=(path-alpha)*smooth((71-edge)/8);
     }
   }
-  if(z>85 && z<314) {
+  if(z>=204 && z<314) {
     const distance=Math.abs(x);
     alpha=Math.max(alpha,smooth((lakeHalfWidth(z)+.24-distance)/.45));
   }
@@ -1244,14 +1244,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const at=Math.floor((wx+990)*.9)+1440*Math.floor((wz+628)*.9);
           if(roads[at]) code=materials[at];
         }
-        const formal=wz>85 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
+        const formal=wz>=204 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
         let road=formal?sand:code===34?buff:code===65?flags:code===86?brick:
           code===133?stone:code===202?setts:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
-        if(wz>102 && wz<314 && Math.abs(wx)<106) {
+        if(wz>=204 && wz<314 && Math.abs(wx)<106) {
           if(formal){
-            const t=smooth((169-wz)/22.5);
-            road=tintRoad(193+24*t,169+28*t,128+34*t);
-          } else if(wz>146 && (code<60 || code===110 || code===133 || (wz>190 && code<134))){
+            road=tintRoad(193,169,128);
+          } else if(code<134){
             const a=719.5+(wx+190)*.9,b=719.5+(wz-172)*.9;
             const t=lakeStone(roads,materials,(a|0)+1440*(b|0),a%1,b%1,1440);
             road=tintRoad(193-38*t,169-28*t,128-8*t);

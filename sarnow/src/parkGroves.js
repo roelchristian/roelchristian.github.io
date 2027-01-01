@@ -1,3 +1,4 @@
+import {bosquetClear} from './bosquetsPlan.js';
 import {palmPlantingClear} from './glassPlan.js';
 import {wingPlantingClear} from './e2Plan.js';
 // Park groups in metres south and west. The two long arcs on the further
@@ -28,15 +29,15 @@ export const groveGroups=[
   [232,633,54,22,-.46,35,'wood'],[277,579,40,16,-.23,19,'wet'],
   // Keep the summer-house's line to the palace and its western fan open.
   [158,149,27,13,.06,13,'oak'],[193,143,38,21,-.54,19,'wood'],
-  [216,81,35,18,-1.1,17,'oak'],[237,217,39,23,.7,22,'oak'],
+  [274,118,24,11,-.36,10,'oak'],[237,217,39,23,.7,22,'oak'],
   [304,241,48,25,-.19,30,'wood'],[321,141,39,20,-.94,24,'oak'],
   [325,1478,36,18,1.32,21,'oak'],[364,1508,43,17,.07,25,'wood'],
   [408,1478,42,19,-1.04,25,'oak'],[394,1416,30,14,.43,16,'wood'],
   // Low coppice near the mill. Keep the wheel, saw yard and leat clear.
   [-398,290,32,19,.94,16,'wet'],[-372,319,27,13,-.94,13,'wet'],
   [-383,173,43,16,-1.1,22,'oak'],[-347,121,35,15,.6,14,'wood'],
-  [-270,72,28,14,-.33,14,'oak'],[-263,15,32,9,1.48,15,'oak'],
-  [-295,-64,35,17,.26,18,'wood'],[-387,-168,36,15,.43,17,'wood'],
+  [-282,154,28,14,-.33,14,'oak'],[-307,184,29,11,1.48,15,'oak'],
+  [-314,-47,15,14,.26,9,'wood'],[-387,-168,36,15,.43,17,'wood'],
   // Evergreen backing to the gate lodges and the domestic yards.
   [-449,-62,19,10,-.26,10,'screen'],[-452,-9,23,13,.31,13,'screen'],
   [-360,-97,19,9,-.76,9,'oak'],[-240,-283,43,15,-.21,17,'wood'],
@@ -94,7 +95,8 @@ export function reserve(eastern=false) {
   for(const {x,z} of parkFixtures)put(x,z,x,z,4.5);
   for(const [x,z] of trees)put(x,z,x,z,3.7);
   function clear(x,z){
-    if(x> -253 && x< -199 && z> -22 && z<91)return false; // protect the forcing yard
+    if(!bosquetClear(x,z,4))return false;
+    if(x> -293 && x< -199 && z> -96 && z<17)return false; // protect the forcing yard
     if(z< -225 && z> -375 && x> -30 && x<195 && inside(ponyTurf,x,z))return false;
     if(clearVista(x,z) || !wingPlantingClear(x,z) || !palmPlantingClear(x,z))return false;
     const near=buckets.get(id(cell(x),cell(z)));

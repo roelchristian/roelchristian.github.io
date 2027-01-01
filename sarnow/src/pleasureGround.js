@@ -51,11 +51,11 @@ export function openProspect(x,z) {
 // The copper beech and the old limes already stand on the upper lawn.
 const borders=[
   // First and last plant, count, habit, height, summer leaves, blossom.
-  [-106,97,-110,102,5,'rhododendron',1.32,0x38543e,0xb26084],
-  [-103,109,-98,105,4,'rhododendron',1.08,0x435f49,0xefcdc2],
-  [-119,112,-124,119,5,'hazel',1.56,0x774340],
+  [-177,102,-183,105,5,'rhododendron',1.32,0x38543e,0xb26084],
+  [-175,109,-170,106,4,'rhododendron',1.08,0x435f49,0xefcdc2],
+  [-164,101,-158,104,5,'hazel',1.56,0x774340],
   [-84,109,-81,113,4,'hazel',1.23,0x78534a],
-  [-71,110,-65,114,5,'rhododendron',1.38,0x395c46,0xc57c95],
+  [-74,112,-76,118,5,'rhododendron',1.38,0x395c46,0xc57c95],
   [-64,140,-70,144,5,'rhododendron',1.21,0x395849,0xf1d7cf],
   [-86,140,-92,138,4,'hazel',1.48,0x69403c],
   [57,139,60,147,6,'lilac',1.9,0x527442,0xa481c2],
@@ -108,7 +108,7 @@ function shrubBorder(g,put) {
 // These plants vanish with the first flush of leaves. Keep the broad
 // views clear and the drifts on the lawn side of the gravel throughout.
 function springBanks(g){
-  for(const [x,z,a,b] of [[-110,96,3,1.25],[-102,119,5,2],[-79,115,4,2],
+  for(const [x,z,a,b] of [[-165,107,3,1.25],[-121,122,5,2],[-79,115,4,2],
     [-62,126,3,6],[-80,138,5,2],[-68,160,6,2]]){
     const rng=randomStream(188512+x*79+z);
     surface(246);

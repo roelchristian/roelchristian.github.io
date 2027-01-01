@@ -577,8 +577,9 @@ function chaplainsHouse() {
 
 function hillside(crown) {
   for(const points of [
-    [[-107,81],[-112,82],[-120,84],[-128,87]],
-    [[-107,88],[-105,86],[-104,82],[-107,81]]
+    // The flowering screen shelters the tea table below the lime walk.
+    [[-125,124],[-130,125],[-138,127],[-146,130]],
+    [[-125,131],[-123,129],[-122,125],[-125,124]]
   ]) {
     for(let i=1;i<points.length;i++) {
       const [x,z]=points[i-1],[u,v]=points[i],n=Math.ceil(Math.hypot(x-u,z-v)/1.48);

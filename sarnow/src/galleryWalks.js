@@ -2,7 +2,7 @@
 // The through course owns the full junction. The shorter runs butt up
 // against it, with no second pavement or raised lip at the crossing.
 import {gardenAxis,palaceFloor} from './palaceThresholds.js';
-import {palmWalkWidth,palmWalkX,toHill} from './grounds.js';
+import {palmWalkWidth,palmWalkX,palmAxis,palmCentre,toHill} from './grounds.js';
 import {register} from './exteriorDetail.js';
 import {quad,randomStream,surface,tint} from './mesh.js';
 
@@ -14,7 +14,7 @@ export function buildGalleryWalks(terrain) {
       const b=z+(across?u:d);
       // Mitred splays fill the shoulders between the box and the seats.
       // Stagger the courses through the turn.
-      const flare=front?Math.max(0,1-Math.abs(Math.abs(b-60)-10.62)/1.07):0;
+      const flare=front?Math.max(0,1-Math.abs(Math.abs(b-palmAxis)-10.62)/1.07):0;
       const a=front?palmWalkX(b)+u*(1+1.25*flare):x+(across?d:u);
       return [a,terrain(a,b)+(front?.064:.055)+h,b];
     };
@@ -51,12 +51,12 @@ export function buildGalleryWalks(terrain) {
       quad(point(-.494,.004),point(.494,.004),point(.494,.756),point(-.494,.756),tint(0xd6ccb8,.99+.01*Math.cos(i*3+j)));
     }
   }
-  flags(-183.3,24,31.3,2,true);
-  flags(-172.5,25,1.96,2.2,false);
-  flags(-172.5,93.04,2.96,2.2,false);
+  flags(palmCentre-11.3,palmAxis-36,31.3,2,true);
+  flags(palmCentre-.5,palmAxis-35,1.96,2.2,false);
+  flags(palmCentre-.5,palmAxis+33.04,2.96,2.2,false);
 
-  for(const [a,b] of [[25,48.33],[48.33,50.43],[50.43,69.57],[69.57,71.67],[71.67,96]])
-    flags(0,a,b-a,palmWalkWidth,false,false,true);
+  for(const [a,b] of [[-35,-11.67],[-11.67,-9.57],[-9.57,9.57],[9.57,11.67],[11.67,36]])
+    flags(0,palmAxis+a,b-a,palmWalkWidth,false,false,true);
   // Stone landings carry the line of the garden staircase a little
   // beyond the nosings. Keep the lawn and the main garden axis open.
   function paving(project,a,b,c,d,n,m,colour,lift) {

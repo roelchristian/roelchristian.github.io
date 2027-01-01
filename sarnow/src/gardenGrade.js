@@ -8,34 +8,6 @@ function ease(t){return t<=0?0:t>=1?1:t*t*(3-2*t);}
 const mix=(h,y,w)=>h+(y-h)*w;
 const bank=(d,r,b)=>ease((b-d)/(b-r));
 
-// Set the three flights between the end of the winter gallery walk and
-// the easternmost point of the lime oval. Keep both junctions clear.
-export const limeHead=[-98.3,96], limeFoot=[-111,111];
-const dx=limeFoot[0]-limeHead[0],dz=limeFoot[1]-limeHead[1];
-export const stairRun=Math.hypot(dx,dz),stairGoing=.385;
-const ux=dx/stairRun,uz=dz/stairRun;
-const pitch=(stairRun-2.2-12*stairGoing)/2;
-export const flights=[1.1,1.1+pitch,1.1+2*pitch];
-export const stairTop=25.52,stairBottom=20.57,drop=(stairTop-stairBottom)/36;
-export const stairPoint=(s,t=0)=>[limeHead[0]+s*ux-t*uz,limeHead[1]+s*uz+t*ux];
-const along=(x,z)=>(x-limeHead[0])*ux+(z-limeHead[1])*uz;
-const across=(x,z)=>Math.abs((z-limeHead[1])*ux-(x-limeHead[0])*uz);
-function stairSurface(s){
-  let y=stairTop;
-  for(let i=0;i<3;i++)y-=12*drop*clamp((s-flights[i])/(12*stairGoing));
-  return y;
-}
-export function stairFloor(x,z){
-  const s=along(x,z);
-  if(s>=0 && s<=stairRun && across(x,z)<1.65)
-    return stairSurface(s)+.028-lift(x,z);
-}
-export function stairBlocked(x,z,riding){
-  const s=along(x,z),u=across(x,z);
-  // Leave room to turn onto the oval and the glasshouse path.
-  return s>.54 && s<stairRun-.53 && u<2.4 && (riding||u>1.27);
-}
-
 // Short sections, indexed once rather than walking every bend for each
 // blade of grass. The centre, both verges and the plan share the survey.
 const cells=new Map();
@@ -92,18 +64,10 @@ function north(x,z,h){
   const t=clamp((x+88.5)/39.5);
   const link=bank(Math.abs(z-verge),1.1,7)*bank(Math.abs(x+68.75),19.75,24);
   h=mix(h,25.96+.16*t,link);
-  if(x< -90 && z<122){
-    const s=along(x,z),u=across(x,z);
-    const width=bank(u,2.35,9.5)*bank(Math.abs(s-stairRun*.5),stairRun*.5,stairRun*.5+5);
-    // Sink the supporting bank slightly below the paving so the coarse
-    // terrain triangles cannot emerge through the stone landings.
-    const cut=.17*bank(u,1.7,2.35)*ease(s/.85)*ease((stairRun-s)/.85);
-    h=mix(h,stairSurface(s)-cut,width);
-  }
   return mix(h,20.58,bank(Math.hypot(x+78,z-130),2.45,8));
 }
 
-// Keep the six garden steps, the camber at the carriage crossing and
+// Keep the camber at the carriage crossing and
 // the level standing ground above the landing. Two gently eased slopes
 // replace the breaks in the old bank at 160 and 225 metres.
 function axis(z){

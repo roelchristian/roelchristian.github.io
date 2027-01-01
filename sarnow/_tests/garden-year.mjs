@@ -84,10 +84,10 @@ function inspect(build,ceiling,glass,...expected) {
 }
 inspect(buildWorkGardens,4200,false,'frameOpen','frameShut','frameWinter','harvestTray','tubMove','raking','summer','wet');
 inspect(buildFruitWall,850,false,'summer');
-assert(!canStand(-246,60) && !canStand(-238,8));
+assert(!canStand(-246,-14) && !canStand(-238,-66));
 const n=trees.length;
 inspect(frameGlass,28,true,'frameOpen','frameShut');
 assert.equal(trees.length,n);
-for(const [x,z] of [[-237.74,19.11],[-238.51,20.1],[-219.45,36.48],[-228.55,36.48]])assert(!canStand(x,z));
-for(const [x,z] of [[-234.5,21],[-237.8,21.2],[-224.1,36.48],[-233.7,27.5]])assert(canStand(x,z));
+for(const [x,z] of [[-237.74,-54.89],[-238.51,-53.9],[-219.45,-37.52],[-228.55,-37.52]])assert(!canStand(x,z));
+for(const [x,z] of [[-234.5,-53],[-237.8,-52.8],[-224.1,-37.52],[-233.7,-46.5]])assert(canStand(x,z));
 console.log('Garden year, bloom and foliage intervals, weather, glass, yard access and budgets passed.');

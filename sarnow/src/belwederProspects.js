@@ -7,8 +7,8 @@ import {CASTLE,observingFloor} from './castlePlan.js';
 
 const lantern=[CASTLE.x,CASTLE.z,CASTLE.y+observingFloor+1];
 const stations=[
-  [66,92,'garden-tower'],[114,175,'summer-tower'],
-  [-240,576/1.1,'shore-tower'],[293.636,55.455,'deer-tower']
+  [58,92,'garden-tower'],[114,175,'summer-tower'],
+  [-240,576/1.1,'shore-tower'],[314,85.5,'deer-tower']
 ];
 const village=[-759,-57,33],lake=[-91,436,5];
 const [sx,sz]=retreatCentres[1];

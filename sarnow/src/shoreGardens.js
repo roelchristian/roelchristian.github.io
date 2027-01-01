@@ -1,3 +1,4 @@
+import {bosquetClear} from './bosquetsPlan.js';
 import {gardenSurface} from './gardenYear.js';
 // Small plantations and exposed stone around the lake walks. Leave the
 // entrances, the berths and the view from each seat over water open.
@@ -39,6 +40,7 @@ function margins(){
     }
   }
   return (x,z,r)=>{
+    if(!bosquetClear(x,z,r))return false;
     if(z>127 && z<342 && Math.abs(x)<3+r)return false;
     if(z>393){
       if(!onIsland(x,z) || terrain(x,z)<.91 || hypot(x+98,z-450)<10+r)return false;

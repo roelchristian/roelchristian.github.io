@@ -1,7 +1,7 @@
 import {roseAxis,roseRight,roseOrigin,roseTangent,roseRadius} from './roseWalk.js';
 // The four entrances stay on the cardinal points of the breakfast walk.
 // Ease the bays between them to follow the lilacs and the old limes.
-export const breakfast=[136,26,13,14],croquet=[115,88,23,10];
+export const breakfast=[136,26,13,14],croquet=[222,118,23,10];
 export function breakfastRadius(t){
   return 1+Math.sin(2*t)**2*(.046+.079*Math.cos(3*t+.2));
 }

@@ -1,47 +1,55 @@
 import assert from 'node:assert/strict';
-import {gardenBedBlocked,gardenBeds,buildGardenBeds} from '../src/esplanadeGarden.js';
+import {terraceViews,terracePaths,flights,tread,beds,terraceBlocked} from '../src/terracePlan.js';
+import {buildTerraces} from '../src/terraceGarden.js';
+import {lift} from '../src/gradeField.js';
 import {localMesh} from '../src/mesh.js';
-import {terrain,canStand} from '../src/estate.js';
-import {esplanadeWalk} from '../src/garden-detail.js';
+import {ground,terrain,canStand,views} from '../src/estate.js';
+import {matches} from '../src/map.js';
+import {planRoute} from '../src/mapRoutes.js';
 
-assert.equal(gardenBeds.length,4);
-for(const {x,z,side,outline,scrolls} of gardenBeds) {
-  assert(!canStand(x,z));
-  assert.equal(outline.length,9);
-  assert(scrolls.length);
-  assert.equal(side,1);
-  const opposite=gardenBeds.find(b=>Math.abs(b.x+x+126)<1e-7 && b.z===z);
-  assert(opposite);
-  for(const [j,loop] of [outline,...scrolls].entries()) {
-    assert.deepEqual(loop[0],loop.at(-1));
-    const mirror=[opposite.outline,...opposite.scrolls][j];
-    for(const [i,[u,v]] of loop.entries()) {
-      assert(gardenBedBlocked(u,v));
-      assert(u>=-73.501 && u<=-52.499);
-      assert(Math.abs(v-60)>=5.099 && Math.abs(v-60)<=30.501);
-      assert(Math.abs(mirror[i][0]+u+126)<1e-7 && v===mirror[i][1]);
+const near=(a,b)=>assert(Math.abs(a-b)<1e-5,a+' vs '+b);
+for(const [top,end,level] of [[24,96,26.3],[112,154,21.5],[174,204,15.5]]){
+  for(let z=top;z<=end;z+=2)for(let x=-40;x<=40;x+=4)
+    near(terrain(x,z)+lift(x,z),level);
+}
+for(const f of flights){
+  near(tread(f,f.foot),f.level-.15*f.steps);
+  for(const [a,b] of f.runs){
+    for(const x of [a+1,(a+b)/2,b-1]){
+      for(let i=0;i<=(f.foot-f.top)*10;i++){
+        const z=f.top+i/10;
+        near(ground(x,z)+lift(x,z),tread(f,z)+.065);
+        assert(canStand(x,z),'Stair obstruction at '+[x,z]);
+        assert(!canStand(x,z,true));
+      }
     }
   }
 }
-for(const [x,z,w] of esplanadeWalk) {
-  for(const s of [-1,0,1]) assert(!gardenBedBlocked(x,z+s*w));
+for(let i=0;i<=136;i++){
+  const x=67+i*.1;
+  near(ground(x,125)+lift(x,125),21.565+5.26*i/136);
+  assert(canStand(x,125)&&!canStand(x,125,true));
 }
-// Both 2.1 m gravel walks admit a shoulder-width margin at either hedge.
-for(const offset of [-.79,0,.79]) {
-  for(let j=0;j<=254;j++) assert(canStand(-63+offset,65.1+j/10));
-  for(let j=0;j<=210;j++) assert(canStand(-52.5-j/10,77.8+offset));
+for(const p of [[0,133],[0,166],[30,102],[30,166],[62,72],[-62,72]])assert(!canStand(...p));
+for(const {p} of beds){
+  assert.deepEqual(p[0],p.at(-1));
+  const [x,z]=p.reduce(([a,b],[u,v])=>[a+u/p.length,b+v/p.length],[0,0]);
+  assert(terraceBlocked(x,z)&&terraceBlocked(-x,z));
 }
-const {data}=localMesh(()=>buildGardenBeds(terrain));
-assert(data.count>0 && data.count/3<17000);
-const materials=new Set();
-for(let i=0;i<data.count;i++) {
-  const [x,y,z]=data.xyz.subarray(i*5,i*5+3),k=i*20;
-  assert(Number.isFinite(x+y+z));
+for(const [line] of terracePaths)for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(x-u,z-v)*2);
+  for(let j=0;j<=n;j++)assert(canStand(x+(u-x)*j/n,z+(v-z)*j/n),'Blocked walk '+line);
+}
+for(const v of terraceViews){
+  assert(matches(v.label).includes(views.indexOf(v)));
+  const r=planRoute(views[2],v);
+  assert(!r.via&&r.points.length>1&&r.points.every(([x,z])=>canStand(x,z)));
+}
+const {data}=localMesh(buildTerraces);
+assert(data.count>0&&data.count/3<50000);
+for(let i=0;i<data.count;i++){
+  const k=i*20;
+  assert(Number.isFinite(data.xyz[i*5]+data.xyz[i*5+1]+data.xyz[i*5+2]));
   assert(data.bytes[k+12]||data.bytes[k+13]||data.bytes[k+14]);
-  assert(gardenBedBlocked(x,z));
-  const h=y-terrain(x,z);
-  assert(h>.02 && h<.5);
-  materials.add(data.bytes[k+19]);
 }
-for(const id of [16,34,38,92]) assert(materials.has(id));
-console.log('Lake walk, four beds and two gravel walks,',data.count/3,'triangles');
+console.log('Three terraces, seven main flights, chapel stair, pool, cascade and garden walks passed.',data.count/3,'triangles');

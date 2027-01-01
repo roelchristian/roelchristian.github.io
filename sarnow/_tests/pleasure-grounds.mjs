@@ -1,3 +1,4 @@
+import {lift} from '../src/gradeField.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gardenNames,gardenPlaces} from '../src/gardenPlaces.js';
@@ -97,7 +98,7 @@ test('The breakfast furniture sits level and the croquet green drains towards th
   for(let x=bx-3.5;x<=bx+3.5;x+=.5)for(let z=bz-2.5;z<=bz+2.5;z+=.5)
     assert.ok(Math.abs(terrain(x,z)-21.11)<1e-6);
   for(let x=cx-w/2;x<=cx+w/2;x+=.5)for(let z=cz-d/2;z<=cz+d/2;z+=.5){
-    assert.ok(Math.abs(terrain(x,z)-(21.08-.002*(z-cz)))<1e-6,[x,z].join(','));
+    assert.ok(Math.abs(terrain(x,z)+lift(x,z)-(25.5-.002*(z-cz)))<1e-6,[x,z].join(','));
     assert.ok(canStand(x,z),[x,z].join(','));
   }
 });

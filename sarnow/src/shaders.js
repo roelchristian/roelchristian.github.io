@@ -1184,7 +1184,7 @@ void main(){
     path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
     float walk=(1.-smoothstep(2.2,2.6,abs(pos.x)+.18*grit))
-               *step(104.,pos.z)*step(pos.z,314.);
+               *step(204.,pos.z)*step(pos.z,314.);
     path=max(path,walk);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     float wear=wearAt(pos.xz+vec2(grit,-grit)*.093);
@@ -1353,8 +1353,7 @@ void main(){
         base=mix(base,vec3(.60,.53,.355),sand);
       }
       // Continuous gravel route from the parterre, straight to the pier.
-      float taper=1.-smoothstep(146.5,169.,pos.z);
-      float path=abs(pos.x)-2.4-1.6*taper-.115*blade;
+      float path=abs(pos.x)-2.4-.115*blade;
       float walk=(1.-smoothstep(-.18,.27,path))*step(104.,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
@@ -1497,7 +1496,7 @@ void main(){
       // Continuous buff gravel over the darker carriage course. Share the
       // existing grain and coverage, without another texture or draw pass.
       if(walk>0.) {
-        vec3 rolled=mix(vec3(.757,.663,.503),vec3(.851,.773,.635),taper);
+        vec3 rolled=vec3(.757,.663,.503);
         gravel=mix(gravel,rolled+.042*swath,walk);
       }
       gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);

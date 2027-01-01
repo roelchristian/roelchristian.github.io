@@ -27,7 +27,7 @@ run('farm',jamb(11,1),east[12],east[13],jamb(14,-1));
 run('farm',jamb(14,1),east[15],[275,-89],[280,-63]);
 // From south to north the pasture is to the east (-z); the return
 // down the meadow has pasture on the south (+x).
-run('haha',[358,214],[347,162],[342,111],[337,64],[328,13],[314,-21],[294,-51],[280,-63]);
+run('haha',[358,214],[353,162],[358,111],[360,64],[351,13],[333,-24],[307,-53],[280,-63]);
 // Interrupted split oak at the wood and the mill. The water closes the park.
 run('wood',[358,214],[365,259],[362,298],[348,341],[325,382],[306,414]);
 run('wood',[286,450],[274,464]);
@@ -51,7 +51,7 @@ export function boundaryBlocked(x,z,mounted=false) {
   if(x< -470||x>368||z< -474||z>461) return false;
   // Keep the wall and trench continuous under the span. The parapet
   // defines the usable width and the crossing is for pedestrians only.
-  if(x>330 && x<340 && z>35 && z<42) {
+  if(x>353 && x<363 && z>35 && z<42) {
     const [t,w]=bridgeFrame(x,z);
     const margin=mounted?.74:.29;
     if(t>=-1-margin && t<=5.5+margin) {

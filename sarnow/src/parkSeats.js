@@ -12,11 +12,11 @@ export const parkSeats=[
 // the rest look across the path towards a break in the lakeside trees.
 // Rest on the uphill side, between the two mature trees on the bend.
 export const grottoSeat=[-84.05,239.18,-1.18];
-const upperSeat=[-57.42,208.27,-.35],southSeat=[53.44,199.25,1.25];
+const upperSeat=[-57.42,205.7,-.35],southSeat=[48,207.5,1.25];
 const recessed=[upperSeat,southSeat,grottoSeat];
 const circuitSeats=[
   [...seePoint(29.25,7.2),seeSite.angle+.208],[...seePoint(-31.4,10.3),seeSite.angle],
-  [-31.35,107.51,.23],upperSeat,southSeat,
+  [-53,94,.23],upperSeat,southSeat,
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],grottoSeat,
   // Cross the walk below the old mill inlet, then return above the bay.
@@ -206,8 +206,8 @@ function bay([x,z],X,Z){
   return outline;
 }
 export const benchBays=[
-  bay(gardenBenches[0],-67.72,152.73),bay(gardenBenches[1],73.52,135.81),
+  bay(gardenBenches[0],-65,152),bay(gardenBenches[1],73.52,135.81),
   bay(gardenBenches[2],-12.04,289.28),bay(gardenBenches[3],9.62,269.89),
-  bay(upperSeat,-56.68,211.41),bay(southSeat,50.35,200.26),
+  bay(upperSeat,-56.5,208.6),bay(southSeat,50.35,202),
   bay([6,294],1.5,294),bay(grottoSeat,-80.6,239.18)
 ];

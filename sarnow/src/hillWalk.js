@@ -22,8 +22,8 @@ export const hillRoads=[[bridleway,3.4],[hillFootpath,1.45],...summitWalks,...sp
 export const summitTurn=[x-7.5*Math.sin(yaw),z+7.5*Math.cos(yaw),6.6,4.7,yaw+Math.PI/2];
 export const hillSheet={x:860,z:-230,span:1220};
 // Only the north-west corner of the sheet is clear of paths. Reserve
-// that square for the 64 m court at four samples per metre.
-export const inset={x:CASTLE.x,z:CASTLE.z,span:64,side:.25};
+// 224 pixels for the court, clear of the southern lime walk.
+export const inset={x:CASTLE.x,z:CASTLE.z,span:64,side:224/1024};
 export function hillMask(size,forest) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
@@ -83,7 +83,7 @@ export function bridgeLevel(t,w,terrain) {
   return a+(b-a)*(t+1)/6.5+.018;
 }
 export function stairSurface(x,z,terrain) {
-  if(x>330 && x<340 && z>35 && z<41) {
+  if(x>353 && x<363 && z>35 && z<41) {
     const [t,w]=bridgeFrame(x,z);
     if(t>=-1 && t<=5.5 && Math.abs(w)<=1.4) return bridgeLevel(t,w,terrain);
   }

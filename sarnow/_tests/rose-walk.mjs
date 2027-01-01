@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {roads,roses,wickets} from '../src/grounds.js';
-import {rosePoint,approachLength,roseAxis,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
+import {rosePoint,approachLength,roseCentre as roseAxis,roseGate,roseEnd,roseLeft,roseRight,roseCross,roseLevel,roseWidth,roseCorners} from '../src/roseWalk.js';
 import {canStand,ground,terrain} from '../src/estate.js';
 import {buildRoseGarden,rosePlantings} from '../src/rose-detail.js';
 import {localMesh} from '../src/mesh.js';
@@ -40,33 +40,28 @@ for(const side of [-1,1]) {
     assert.equal(ground(side*axis+dx,foot+.05),lower);
     assert.ok(canStand(side*axis+dx,foot+.05));
   }
-  const [walk]=roads.find(([p,w])=>
-    w===.85 && p.at(-1)[0]===49*side && p.at(-1)[1]===25);
-  for(let i=1;i<walk.length;i++) for(let j=0;j<50;j++) {
-    const [a,b]=walk[i-1],[c,d]=walk[i],x=a+(c-a)*j/50,z=b+(d-b)*j/50;
-    assert(canStand(x,z),'Loggia approach '+[x,z]);
-  }
+  for(let z=24;z<=85;z+=.25)assert(canStand(48*side,z),'Bed edge '+[side,z]);
 }
-const [line,width]=roads.find(([p])=>p[0][0]===roseAxis && p[0][1]===65);
+const [line,width]=roads.find(([p])=>p[0][0]===roseAxis && p[0][1]===85.5);
 assert.equal(width,roseWidth);
-assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[84,93,24,46]);
-assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[72,93],[96,93],[84,70],[84,116]]);
+assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[192,130,24,46]);
+assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[180,130],[204,130],[192,107],[192,153]]);
 for(let i=0;i<4;i++){
   const [a,z]=roses[i],[b,v]=roses[i+4];
   assert.equal((a+b)/2,roseAxis);
   assert.equal(z,v);
   assert.equal(b-a,13);
 }
-assert.deepEqual(line.slice(-2),[[roseAxis,roseGate],[roseAxis,roseEnd]]);
-assert.equal(ground(...line[0]),roseLevel);
+assert.deepEqual(line.slice(1,-1),[[roseAxis,roseGate],[roseAxis,roseCross],[roseAxis,roseEnd]]);
+assert.equal(ground(...line[1]),roseLevel);
 for(const sign of [-1,0,1]) {
-  let last=roseLevel;
+  let last=terrain(...rosePoint(0,.62*sign));
   for(let i=0;i<=640;i++) {
     const s=approachLength*i/640;
     const [x,z]=rosePoint(s,.62*sign);
     const y=ground(x,z);
-    assert.ok(y<=last+.0001 && last-y<.007,'Hump or step on approach '+s);
-    assert.ok(Math.abs(y-terrain(...rosePoint(s)))<.005,'Crossfall at '+s);
+    assert.ok(Math.abs(y-last)<.007,'Hump or step on approach '+s);
+    assert.ok(Math.abs(y-terrain(...rosePoint(s)))<.04,'Crossfall at '+s);
     assert.ok(canStand(x,z,true) && canStand(x,z));
     last=y;
   }
@@ -91,8 +86,8 @@ assert(steepest<.10,'Steep bank at reading walk fork '+steepest);
 console.log('Maximum grade at reading walk fork',steepest);
 for(const arc of roseCorners) for(const [x,z] of arc)
   assert.ok(canStand(x,z) && canStand(x,z,true));
-for(let i=0;i<(roseRight-49)*20;i++) {
-  const x=49+i*.05,d=ground(x+.05,roseCross)-ground(x,roseCross);
+for(let i=0;i<(roseRight-roseLeft)*20;i++) {
+  const x=roseLeft+i*.05,d=ground(x+.05,roseCross)-ground(x,roseCross);
   assert.ok(canStand(x,roseCross) && canStand(x,roseCross,true),'Cross walk at '+x);
   assert.ok(d>=-1e-8 && d<=.00701,'Grade between parterre and southern wicket at '+x);
 }

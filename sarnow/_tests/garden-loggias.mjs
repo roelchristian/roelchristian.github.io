@@ -1,3 +1,4 @@
+import {lift} from '../src/gradeField.js';
 import assert from 'node:assert/strict';
 import {ground,canStand,trees} from '../src/estate.js';
 import {palaceStep} from '../src/palaceAccess.js';
@@ -95,7 +96,7 @@ for(const sign of [-1,1]){
 }
 const outerTurn=Math.min(...northPaths[0][0].map(([x])=>x));
 assert.equal(outerTurn,-152);
-assert.equal(ground(outerTurn,24),14.8);
+assert(Math.abs(ground(outerTurn,24)+lift(outerTurn,24)-22.412)<.08);
 for(let z=-17;z<=39;z+=.25){
   assert(ground(-pavilionEnd,z)>palaceFloor-4.6,'Exposed music room foundations');
   if(z<=5)assert.equal(ground(-pavilionEnd-3,z),20.72);

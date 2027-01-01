@@ -1,6 +1,6 @@
 // Plates XVIII and XXIII. Positive x is south, positive z west.
 // Openings, walkable margins, planting and the navigator use one survey.
-import {buildings,housesUnderGlass,palmAxis} from './grounds.js';
+import {buildings,housesUnderGlass,palmCentre,palmAxis} from './grounds.js';
 export const yardKinds=['gardener','stove','store'];
 export const houses=[];
 export const walls=[],fittings=[],doors=[];
@@ -23,7 +23,7 @@ function wall(site,axis,side,opening=0,offset=0,inside=false) {
   section(offset+opening/2,span/2);
   doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
 }
-export const palm=house('palm','Palm house',-172,palmAxis,16,16,8.66,.36);
+export const palm=house('palm','Palm house',palmCentre,palmAxis,16,16,8.66,.36);
 // Plan dimensions include the two exposed treads below the upper landing.
 export const perron={x:palm.x+palm.w/2,z:palm.z,width:10.8,depth:3.6,flight:6.4,rise:palm.lift,tread:.4};
 export const perronFinish=.051; // gravel finish over terrain, as in park.js
@@ -90,9 +90,10 @@ for(const [kind,x,z,w,d,h] of buildings) {
   }
 }
 export function palmPlantingClear(x,z,r=0) {
+  if(x> -251-r && x< -203+r && z> -92-r && z<13+r)return false;
   return Math.abs(z-palm.z)>36+r || x<palm.x-11-r || x>palm.x+23+r;
 }
-const nearby=(x,z)=>(Math.abs(x-palm.x)<13 && Math.abs(z-palm.z)<35) || (x< -203 && x> -252 && z> -10 && z<86);
+const nearby=(x,z)=>(Math.abs(x-palm.x)<13 && Math.abs(z-palm.z)<35) || (x< -203 && x> -252 && z> -84 && z<12);
 const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
 export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
 // Before the calendar is initialised, allow the static model checks to
@@ -143,7 +144,7 @@ const locationOf=key=>houses.find(s=>s.key===key);
 export const gardenViews=[
   ['palm-house','Palm house',palm.x+6.64,palm.z,-Math.PI/2,.23],
   ['winter-gallery','Winter galleries',palm.x-.5,palm.z-9.15,0,.01,'winter gallery orange trees'],
-  ['peach-house','Peach house',houses.findLast(s=>s.key==='peach').x,65,Math.PI,-.12,'peaches forcing houses'],
+  ['peach-house','Peach house',houses.findLast(s=>s.key==='peach').x,-9,Math.PI,-.12,'peaches forcing houses'],
   ['gardener','Gardener’s house',locationOf('gardener').x-2.55,locationOf('gardener').z+1.25,-2.86,-.19],
   ['stokehouse','Stokehouse',locationOf('stove').x,locationOf('stove').z+2.8,0,-.06,'furnace boiler'],
   ['coal-store','Coal store',locationOf('store').x+1.26,locationOf('store').z,-.89,-.36]

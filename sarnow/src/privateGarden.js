@@ -10,13 +10,13 @@ export const chapelGrove=[
   // A staggered screen from the palace to the reading walk.
   [120,10,9,'apple'],[131,3,14,'lime'],[125,-8,12,'hornbeam'],[127,-2,15,'lime'],
   [118,16,11,'hornbeam'],[124,16,12,'lime'],[133,34,10,'hornbeam'],
-  [139,45,14,'lime'],[151,46,9,'hornbeam'],[54,32,7,'apple'],
-  [54,86,8,'pear'],[64,89,10,'hornbeam'],
+  [139,45,14,'lime'],[144,46,9,'hornbeam'],
   // The orchard loosens into the chaplain’s garden. Keep the middle
   // lane clear for baskets and barrows through the east hedge.
-  [113,103,6,'pear'],[119,105,7,'apple'],[124,102,6,'apple'],[131,105,8,'pear'],
-  [112,112,7,'apple'],[118,111,6,'pear'],[125,111,7,'apple'],[132,113,6,'apple'],
-  [114,119,7,'pear'],[120,118,6,'apple'],[124.5,119,7,'pear'],[132,120,6,'apple'],
+  [113,121,6,'pear'],[119,121,7,'apple'],[134,121,6,'apple'],[141,121,8,'pear'],
+  [112,127,7,'apple'],[134,128,6,'pear'],[141,128,7,'apple'],
+  [112,134,7,'pear'],[134,135,6,'apple'],[141,135,7,'pear'],
+  [134,142,6,'apple'],[141,142,6,'apple'],
   [99,131,10,'hornbeam'],[98,144,9,'hornbeam'],[95,140,9,'hornbeam'],
   [74,159,11,'lime']
 ];
@@ -77,7 +77,7 @@ export function buildPrivateGarden(){
   for(const [x,z,u,v,n] of [
     [115,9,115,14,3],[122,11,129,14,5],
     [96,126,97,138,6],[116,30,116,39,5],
-    [111,69,112,76,4],[110,100,110,113,4],
+    [111,69,112,73,4],[144,127,144,140,4],
     [94,142,94,146,3],[126,122,130,123,3]
   ]) {
     for(let i=0;i<n;i++) {
