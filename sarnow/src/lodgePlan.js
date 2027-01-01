@@ -1,7 +1,8 @@
 // The village is towards negative x. In both houses v increases away
 // from the carriage drive, from the front step to the boundary pier.
-export const lodges=[[-467,-23,10,12],[-467,-48,10,12],[-312,331,18,8]];
+export const lodges=[[-459,-17,10,12],[-459,-54,10,12],[-312,331,18,8]];
 export const sill=.24, rear=1.47, doorWidth=1.31;
+export const lodgeEaves=4.78, lodgeRidge=7.65;
 export const porters=lodges.slice(0,2).map(([x,z],i)=>{
   const sign=i?-1:1;
   const fit=[];
@@ -38,7 +39,7 @@ export function lodgeDoors(terrain){
     dx:0,dz:-sign,width:doorWidth-.04,height:2.49,style:'oak',single:true,lodge:true}));
 }
 export function lodgeAccess(x,z,mounted,terrain){
-  if(Math.abs(x+467)>5.38 || z< -54.38 || z> -16.62)return null;
+  if(Math.abs(x-porters[0].x)>5.38 || z<porters[1].z-6.38 || z>porters[0].z+6.38)return null;
   for(const r of porters){
     const u=x-r.x,v=(z-r.z)*r.sign;
     if(v>6.38||v< -7.15)continue;

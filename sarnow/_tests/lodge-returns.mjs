@@ -62,3 +62,30 @@ test('Both lodges have traversable sills, furnished rooms and sheltered floors',
     for(const {u,v} of fit)assert.ok(!canStand(...point(u,v)));
   }
 });
+
+import {gateX,gateZ,gateFurniture,gateScreens} from '../src/parkGate.js';
+import {limeDrive,millRoad} from '../src/parkroads.js';
+import {approachRoads} from '../src/approach.js';
+
+test('Scheme III keeps the lower mill turn, gate swing and both side paths clear',()=>{
+  assert.equal(porters[0].z-porters[1].z+12,49);
+  for(const {x,z,sign} of porters){
+    assert.equal(x-gateX,8);
+    for(const u of [-5,0,5])for(const v of [-6,0,6])
+      assert.ok(Math.abs(terrain(x+u,z+v)-terrain(x,z))<.012);
+    for(let i=0;i<=11;i++)assert.ok(canStand(x-3,z-sign*(6+i)),[x,z,i].join(','));
+  }
+  for(const points of gateScreens)for(const point of points)assert.ok(!canStand(...point));
+  for(const [x,z] of gateFurniture)assert.ok(!canStand(x,z));
+  for(const line of [approachRoads[0][0],limeDrive,millRoad]){
+    for(let j=1;j<line.length;j++){
+      const [x,z]=line[j-1],[u,v]=line[j];
+      if(Math.hypot(x-gateX,z-gateZ)>48)continue;
+      for(let i=0;i<25;i++){
+        const a=x+(u-x)*i/25,b=z+(v-z)*i/25;
+        assert.ok(canStand(a,b,true),[a,b].join(','));
+        if(Math.abs(a-gateX)<4)for(const side of [-1,1])assert.ok(canStand(a,b+side*1.4,true));
+      }
+    }
+  }
+});

@@ -1,10 +1,11 @@
 // Paired gatehouses. All dimensions refer to the sill bench, not the
 // pitched road beyond. Local v points towards the garden of each lodge.
-import {box,quad,ring,surface} from './mesh.js';
+import {box,tri,quad,ring,surface} from './mesh.js';
 import {lantern} from './illumination.js';
 import {register} from './exteriorDetail.js';
 import {furnish} from './roomFittings.js';
-import {sill,rear,doorWidth} from './lodgePlan.js';
+import {sill,rear,doorWidth,lodgeEaves,lodgeRidge} from './lodgePlan.js';
+import {palette} from './palacePalette.js';
 const lime=0xe7d4ad,cream=0xf4e5c7,stone=0xd3c3a6,shade=0xb8a98e,
   green=0x374f44,oak=0x66442e,brass=0xb78e51,wood=0x956b48,ink=0x353532;
 const pair=[-1,1];
@@ -16,19 +17,52 @@ export function lodgeCraft(r,y){
   surface(0);
   B(0,-1,0,10,1+sill,12,shade);
   B(0,3.88,0,10,.12,12,cream);
-  for(const [h,w,t,c] of [[3.72,.06,.09,stone],[3.81,.14,.08,shade],[3.89,.21,.19,lime],
-    [4.08,.32,.075,shade],[4.155,.46,.11,cream],[4.265,.53,.085,stone]])
+  // A smooth frieze above the old ceiling. The final drip spans the
+  // full width of the hipped roof, including the underside at the eaves.
+  for(const [h,w,t,c] of [[4,.14,.08,stone],[4.08,.1,.26,lime],[4.34,.26,.1,shade],
+    [4.44,.36,.11,stone],[4.55,.52,.14,cream],[4.69,.66,.045,stone],
+    [lodgeEaves-.045,.8,.045,0x334c5f]])
     B(0,h,0,10+w,t,12+w,c);
 
-  // Four masonry walls with full-depth reveals. The ironwork on the
-  // drive and the boundary pier on the garden side meet plain masonry.
+  // Each fanlight shares the actual opening through the masonry. Carry
+  // the curve round to the room face and seat the bars against the glass.
+  function fanlight(at,b,u,h,r,door){
+    const edge=(a,radius,d)=>at(u+radius*Math.cos(a),h+radius*Math.sin(a),d);
+    const glass=at(u,h,-.105);
+    const metal=door?0x73522f:cream;
+    const outer=r+(door ? .18 : .22);
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/16,z=(j+1)*Math.PI/16;
+      for(const d of [0,-.32]){
+        quad(edge(a,r,d),edge(z,r,d),at(u+r*Math.cos(z),3.88,d),
+          at(u+r*Math.cos(a),3.88,d),lime);
+      }
+      quad(edge(a,r,-.32),edge(z,r,-.32),edge(z,r,.105),edge(a,r,.105),stone);
+      quad(edge(a,r,.105),edge(z,r,.105),edge(z,outer,.105),edge(a,outer,.105),j%2?cream:stone);
+      quad(edge(a,outer,.105),edge(z,outer,.105),edge(z,outer,0),edge(a,outer,0),shade);
+      surface(22);
+      tri(glass,edge(a,r,-.105),edge(z,r,-.105),0x708486);
+      surface(0);
+      for(const d of [-.085,-.125]){
+        quad(edge(a,r-.056,d),edge(z,r-.056,d),edge(z,r,d),edge(a,r,d),metal);
+        if(j>0 && j%2===0){
+          const offset=.017;
+          const spoke=(k,l)=>at(u+k*Math.cos(a)-l*Math.sin(a),h+k*Math.sin(a)+l*Math.cos(a),d);
+          quad(spoke(0,-offset),spoke(0,offset),spoke(r-.04,offset),spoke(r-.04,-offset),metal);
+        }
+      }
+    }
+    b(u,h-.04,-.096,2*r+.14,.08,.175,metal);
+    b(u,h+r-.076,.076,.185,outer-r+.106,.175,cream);
+  }
+
   function facade(side,end){
     const half=end?5:6,axis=end?6:5;
     const at=(u,h,v)=>end?p(u,h,side*(axis+v)):p(side*(axis+v),h,u);
     const b=(u,h,v,w,t,d,c)=>box(...at(u,h,v),end?w:d,t,end?d:w,c);
     const entrance=end&&side<0;
     const openings=end?[[-3,entrance?doorWidth:1.1,entrance],[3,1.1,false]]:
-      [[-3.39,1.12],[0,1.12],[3.39,1.12]];
+      [[-3.39,1.12],[0,side<0?1.54:1.12],[3.39,1.12]];
     const solid=(l,h,a,t)=>{
       if(a<=l)return;
       b((l+a)/2,h,-.16,a-l,t,.32,lime);
@@ -40,35 +74,35 @@ export function lodgeCraft(r,y){
       solid(last,sill,left,3.88-sill);
       last=right;
       if(door){
-        solid(left,2.77,right,1.11);
-        // A blind lunette with a radiating iron fan over the oak leaf.
-        for(let j=0;j<16;j++){
-          const a=j*Math.PI/16,b=(j+1)*Math.PI/16;
-          const fan=(angle,r,d)=>at(u+r*Math.cos(angle),2.91+r*Math.sin(angle),d);
-          quad(fan(a,.64,.06),fan(b,.64,.06),fan(b,.805,.06),fan(a,.805,.06),j%2?cream:stone);
-          quad(fan(a,.015,.054),fan(b,.015,.054),fan(b,.64,.054),fan(a,.64,.054),green);
-          if(j%2===0)quad(fan(a,.03,.069),fan(a+.034,.03,.069),fan(a+.034,.64,.069),fan(a,.64,.069),brass);
-        }
-        b(u,2.77,0,1.64,.14,.32,cream);
-        b(u,3.46,.081,.18,.21,.112,cream);
+        fanlight(at,b,u,2.91,w/2,true);
+        b(u,2.73,-.08,1.64,.18,.48,cream);
         for(const k of pair)b(u+k*.683,.24,-.14,.06,2.53,.35,oak);
         continue;
       }
       solid(left,sill,right,1-sill);
-      solid(left,2.8,right,1.08);
+      const arched=!end&&side<0&&u===0;
+      if(arched)fanlight(at,b,u,2.8,w/2,false);
+      else solid(left,2.8,right,1.08);
       surface(22);
       quad(at(left,1,-.105),at(right,1,-.105),at(right,2.8,-.105),at(left,2.8,-.105),0x708486);
       surface(0);
       for(const k of pair){
         b(u+k*(w+.13)/2,1,.019,.13,1.8,.11,cream);
         b(u+k*(w-.066)/2,1,-.11,.066,1.8,.09,cream);
+        if(arched)continue;
         const shutter=u+k*(w/2+.384);
         b(shutter,1,.09,.458,1.8,.059,green);
         for(const h of [1.09,1.95])b(shutter,h,.128,.365,.75,.021,0x496255);
       }
-      b(u,1,-.109,.055,1.8,.08,cream);
+      if(arched)for(const k of pair)b(k*w/6,1,-.109,.055,1.8,.08,cream);
+      else b(u,1,-.109,.055,1.8,.08,cream);
       for(const h of [1,1.59,2.18,2.76])b(u,h,-.11,w,.044,.073,cream);
       b(u,.915,-.04,w+.37,.085,.49,stone);
+      if(arched){
+        b(u,.855,.038,w+.31,.06,.21,shade);
+        b(u,.62,.032,w+.08,.19,.115,stone);
+        continue;
+      }
       b(u,2.8,.032,w+.28,.14,.135,cream);
       b(u,2.94,.062,w+.47,.071,.204,stone);
       b(u,2.79,.117,.177,.245,.095,cream);
@@ -83,11 +117,16 @@ export function lodgeCraft(r,y){
     solid(last,sill,half-(end?0:.32),3.88-sill);
     const axes=end?[0]:[-1.695,1.695];
     for(const u of axes){
-      b(u,.56,.032,.62,3.16,.095,cream);
+      b(u,.56,.032,.62,3.44,.095,cream);
       b(u,.56,.048,.765,.145,.14,stone);
-      b(u,3.48,.051,.72,.095,.14,stone);
-      b(u,3.575,.065,.85,.145,.16,cream);
+      b(u,3.76,.051,.72,.095,.14,stone);
+      b(u,3.855,.065,.85,.145,.16,cream);
     }
+    // Use the existing exterior detail budget for the small dentils.
+    register(at(0,4.39,.12),half+.2,()=>{
+      const count=end?18:22;
+      for(let j=-count;j<=count;j++)b(j*.265,4.325,.14,.142,.122,.146,cream);
+    });
   }
   for(const k of pair){facade(k,true);facade(k,false)}
 
@@ -105,10 +144,10 @@ export function lodgeCraft(r,y){
   // both come from the same plan; the flue rises under the roof ridge.
   furnish(r,(u,h,v)=>p(u,h+sill-.14,v),(u,h,v,...a)=>B(u,h+sill-.14,v,...a),3.97);
   B(0,3.66,0,.36,.23,.36,ink);
-  B(0,4.35,0,.78,3.49,.81,0xa77658);
-  B(0,7.65,0,.89,.11,.92,stone);
-  B(0,7.84,0,1,.12,1.03,shade);
-  for(const k of pair)ring(...p(0,7.96,k*.19),.146,.32,.12,0x955e46,10);
+  B(0,lodgeEaves,0,.78,lodgeRidge+.48-lodgeEaves,.81,palette.ground);
+  B(0,lodgeRidge+.3,0,.89,.1,.92,stone);
+  B(0,lodgeRidge+.48,0,1,.13,1.03,shade);
+  for(const k of pair)ring(...p(0,lodgeRidge+.61,k*.19),.146,.32,.12,0x955e46,10);
 
   // A paraffin lamp on each table, a brass reservoir beneath a milk-glass shade.
   for(const {type,u,v,b} of r.fit){
@@ -124,10 +163,11 @@ export function lodgeCraft(r,y){
   }
   // A crucifix above the bed, and a deal rail for outdoor clothes.
   const bed=sign>0?-1:3.9;
-  B(bed,1.98,1.61,.061,.51,.049,oak);
-  B(bed,2.293,1.61,.315,.059,.049,oak);
-  B(bed,2.125,1.645,.041,.214,.025,brass);
-  B(bed,2.284,1.645,.194,.024,.025,brass);
+  const cross=rear+.118;
+  B(bed,1.98,cross,.061,.51,.049,oak);
+  B(bed,2.293,cross,.315,.059,.049,oak);
+  B(bed,2.125,cross+.035,.041,.214,.025,brass);
+  B(bed,2.284,cross+.035,.194,.024,.025,brass);
   B(-1.44,2.01,-5.638,1.23,.124,.089,oak);
   for(let j=0;j<4;j++)B(-1.89+j*.3,2.04,-5.55,.036,.055,.18,brass);
   B(-1.59,.84,-5.505,.472,1.19,.142,sign>0?0x414940:0x51453e);

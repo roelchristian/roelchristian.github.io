@@ -30,7 +30,7 @@ export function roomAt([x,y,z],occupancy=.43) {
   const r=(n-Math.floor(n))/occupancy;
   // The lodge shutter looking directly along the drive, the summer
   // villa on the northern lawn, and occasional stable casements.
-  if(Math.abs(x+464)<.7 && Math.abs(z+29)<.65)return 55;
+  if(Math.abs(x+456)<.7 && Math.abs(z+23)<.65)return 55;
   if(Math.abs(x+139)<38 && Math.abs(z-176)<26)return r<1?59:0;
   if((Math.abs(x-126)<8 && Math.abs(z+94.2)<12 ||
       Math.abs(x-198)<19 && Math.abs(z+64.4)<9) && r<1)return 60;

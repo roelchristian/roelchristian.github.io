@@ -32,7 +32,7 @@ test('Occupied windows follow the evening rooms, watch, villa and early stable r
   assert.ok(at(23,library)>0 && !at(23,dining));
   assert.ok(at(2,58)>0&&at(2,55)>0&&!at(2,library));
   assert.ok(at(5,60)>0);
-  assert.equal(roomAt([-464,0,-29]),55);
+  assert.equal(roomAt([-456,0,-23]),55);
   assert.ok(at(20,59)>0&&!at(20,59,12));
   assert.ok(windowLights({hour:13,dusk:0}).every(c=>!c));
 });

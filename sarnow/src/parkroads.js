@@ -186,8 +186,9 @@ export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
 // Set the mill carts back from the crossing of the two pleasure walks.
 // The last 24 m towards the grotto are reserved for a little gravel path.
 export const millLink=path(1.8,[turn,[710,447]],false);
+// Bring the mill road behind the relocated lodge and ease it into the original fork.
 export const millRoad=path(4.4,[[710,447],[705,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
-  [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
+  [788,127],[819,99],[867,107],[912,91],[943,81],[967,81],[981,76],[992,65]]);
 // Climb obliquely along the wooded shoulder beyond the mill. The first
 // station is common to the timber road on II.
 export const timberApproach=path(5.4,[[76,225],[154,205],[239,193],[309,202],

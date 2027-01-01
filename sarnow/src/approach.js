@@ -66,8 +66,8 @@ export const approachRoads=[
   // The farm carts keep clear of the carriage drive (III and XXVIII).
   [outerCart,4.8],
   // Stop the spurs at the edge of the lodge steps, clear of the risers.
-  [[[-470,-30.2],[-470,-33.1]],1.85],
-  [[[-470,-40.8],[-470,-37.9]],1.85]
+  [[[-462,-23.81],[-462,-33.18]],1.85],
+  [[[-462,-47.19],[-462,-37.9]],1.85]
 ];
 
 export function buildApproach(tree,terrain) {
@@ -88,7 +88,7 @@ export function buildApproach(tree,terrain) {
       tree(u,v,11+rng()*4,i%4===0,side>0?0x617934:0x6c823b);
       next=9.1;
     }
-    tree(-485,-37.4+side*9,12,true,0x617934);
+    tree(-485,-37.4+side*13.8,12,true,0x617934);
     // Low wheel guards marking the approaches to the stone bridge.
     for(const end of [-1,1]) {
       const [x,z]=bridgePoint(end*11,side*3.9);

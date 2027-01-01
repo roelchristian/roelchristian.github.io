@@ -134,7 +134,7 @@ export function workingRoom(x,z,mounted=false,terrain=null){
 // Shelter extends to the eaves, independently of the furniture and steps.
 export function worksShelter({x,z,aerial}){
   if(aerial)return false;
-  if(Math.abs(x+467)<5.4 && porters.some(r=>Math.abs(z-r.z)<6.4))return true;
+  if(Math.abs(x-porters[0].x)<5.4 && porters.some(r=>Math.abs(z-r.z)<6.4))return true;
   const list=bins.get(key(x,z));
   return !!list?.some(r=>Math.abs(r.c*(x-r.x)+r.s*(z-r.z))<=r.W+.56 &&
     Math.abs(r.c*(z-r.z)-r.s*(x-r.x))<=r.D+.56);

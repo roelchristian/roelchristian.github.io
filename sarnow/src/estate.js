@@ -227,6 +227,11 @@ export function terrain(x,z) {
     if(ch&&ch.edge<6)return base;
   }
   const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  // Keep road grading out of the lodge foundations and their doorsteps.
+  if(x>gateX-8 && x<gateX+22 && Math.abs(z-gateZ)<33){
+    const edge=Math.max(Math.abs(x-gateX-8)-5.6,Math.abs(Math.abs(z-gateZ)-18.5)-7);
+    if(edge<6)return -6.5+(land+6.5)*fall(0,6,edge);
+  }
   // Carry the parterre datum to the feet of both loggia stairs. The
   // bank regains the higher rose enclosure by the base of its wall.
   if(z>16 && z<27 && Math.abs(x)>49 && Math.abs(x)<59) {
@@ -304,9 +309,14 @@ function parkHeight(x,z) {
   park=rise(x,z,park);
   // Plate XXX. Keep the sill and the swing of both leaves on the
   // 341.5 m bench before the carriage drive begins to climb.
-  if(Math.abs(x-gateX)<20 && Math.abs(z-gateZ)<26) {
-    const r=Math.max(Math.abs(x-gateX),Math.abs(z-gateZ)-6);
-    park+=(-6.5-park)*(1-fall(8,20,r));
+  if(x>gateX-20 && x<gateX+34 && Math.abs(z-gateZ)<40) {
+    const u=x-gateX,v=Math.abs(z-gateZ);
+    const sill=Math.max(Math.abs(u),v-6);
+    // Flat side benches end beyond the lodge plinths. Leave the rise
+    // of the central drive to its own surveyed longitudinal profile.
+    const wing=Math.max(Math.abs(u-7.5)-7.5,9-v,v-26);
+    const level=Math.max(1-fall(8,20,sill),1-fall(0,14,wing));
+    park+=(-6.5-park)*level;
   }
   // Carry the entrance level across the sweep and blend back into the hill.
   if(x> -211 && x< -67 && z>90 && z<209) {
@@ -607,7 +617,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
@@ -670,7 +680,7 @@ export const views=[
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
   {label:'Home farm',x:-190,z:-590,yaw:Math.PI/2,pitch:.08},
-  {label:'Main park gate',x:-482,z:-36.7,yaw:1.644,pitch:.092},
+  {label:'Main park gate',x:-495,z:-38.25,yaw:1.669,pitch:.084},
   {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
   bridgeView,
