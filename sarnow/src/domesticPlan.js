@@ -51,6 +51,11 @@ put('produce',94.98,-51.6,Math.PI/2);
 put('milk',94.94,-38.2,Math.PI/2);
 put('wood',82.4,-62.25,0);
 put('barrow',89.75,-62.2,1.49);
+// Household deliveries under the windows, clear of the folded gates.
+put('produce',90.72,-123.66,-Math.PI/2);
+put('barrow',91.02,-132.48,1.48);
+put('wood',106.44,-136.72,Math.PI/2);
+put('wood',86.62,-78.72,-Math.PI/2);
 // Keep the school entrance, mounting block and bridle path clear.
 put('tack',155.2,-338.75,-Math.PI/2);
 put('barrow',155.35,-344.72,1.43);

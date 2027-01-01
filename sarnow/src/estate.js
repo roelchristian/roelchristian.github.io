@@ -100,6 +100,7 @@ import {bridgeView} from './parkBridge.js';
 import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
 import {rise,nurseryGrade} from './relief.js';
 import {stableLots} from './stableDetails.js';
+import {inStore} from './annexPlan.js';
 import {farmBuildings} from './farmPlan.js';
 import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
 import {millBuildings,raceBlocked,raceBed} from './mill.js';
@@ -888,6 +889,7 @@ export function canStand(x,z,mounted=false,previousFloor) {
     if(access!==null)return access;
     if(ridingGroundsBlocked(x,z,mounted))return false;
   }
+  if(mounted && x>84 && x<113 && z> -134 && z< -126 && inStore(x,z))return false;
   if(courtScreenBlocked(x,z))return false;
   if(terraceBlocked(x,z,mounted)||bosquetBlocked(x,z,mounted))return false;
   if(esplanadeRail(x,z) || (mounted && (esplanadeFloor(x,z)!==undefined || Math.abs(x)<6.45 && z>=westTop && z<westFoot)))return false;
@@ -1143,8 +1145,8 @@ views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
   yaw:Math.atan2(porchX-walkX,walkZ-porchZ),pitch:-.065,aliases:'Seehaus Erlenloggia arcade kryte przejście Laubengang'});
 
 // Append the new walks without renumbering earlier saved viewpoints.
-views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:138,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-115,
-  yaw:Math.PI,pitch:.06,aliases:'stores service yard kitchen courtyard officyna Wirtschaftshof'});
+views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:138,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-144,
+  yaw:Math.PI,pitch:.034,aliases:'stores service yard kitchen courtyard provisions pump wood store oficyna pompa skład drewna Wirtschaftshof Vorräte Holzlager Hofpumpe'});
 
 views.push(
   {label:'North wood',slug:'north-wood',x:northWoodHalt[0],z:northWoodHalt[1],yaw:1.05,pitch:.04,aliases:'beech ride las północny Nordholz'},

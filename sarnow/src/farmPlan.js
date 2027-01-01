@@ -1,4 +1,4 @@
-import {domesticLots as stores,domesticPosts,domesticWalls} from './annexPlan.js';
+import {domesticLots as stores,storeBays,domesticPosts,domesticWalls} from './annexPlan.js';
 // Metres south and west of the palace. Keep the order of each kind
 // stable for doors, fittings, saved room positions and room links.
 // The annexe and the two ranges enclosing the household courtyard.
@@ -18,7 +18,8 @@ ranges.push([217,-245,14,10,'mangle'],[177,-348,9,29,'dairy'],
   [225,-392,12,24,'fodder'],[207,-400,9,18,'bailiff'],[188,-344,8,24,'saddler']);
 export const cottageLine=250,cottages=[-322,-344,-366,-388];
 for(const z of cottages) ranges.push([cottageLine,z,9,18,'cottage']);
-export const farmBuildings=[...ranges.map(r=>r.slice(0,4)),...stores,...domesticPosts];
+export const farmBuildings=[...ranges.map(r=>r.slice(0,4)),stores[0],
+  ...storeBays.flatMap(b=>[...b.walls,b.stock]),...domesticPosts];
 
 // Gravel is applied to the ground mesh so it can climb through the yards.
 export const farmCourts=[[99,-125,42,47],[204,-367,60,88],[214,-224,24,60],[-230,-609,39,116],[-151,-610,49,86],[-153,-532,37,63],[-70,-627,53,84]];
@@ -87,8 +88,9 @@ export const farmRoads=[
   [[[205,-230],[205,-245],[210,-245]],1.55],
   [[[218,-198],[223,-186],[240,-176],[252,-164]],1.8],
   [[[73,-100.5],[79.48,-100.5]],1.8],
-  [[[105.125,-108.52],[105.125,-125],[101,-142],[105,-154],[114,-154]],2],
-  [[[105.125,-125],[91,-125]],1.8],
+  [[[105.125,-108.52],[105.125,-125],[104,-132],[101,-142],[105,-154],[114,-154]],2],
+  [[[105.125,-125],[98,-125],[94,-128],[90.5,-128]],1.8],
+  [[[104,-132],[106.5,-132]],1.65],
   [farmBend,5],[farmExit,4.8],
   // Across the outer road, follow the grassy headland between the
   // village strips and the long field. Keep carts out of the common.
@@ -126,6 +128,9 @@ export const workLots=[
   ['cart',-211.35,-577.5,1.92,4.48],['staves',-237.95,-655,1.65,4.2],
   ['pump',-139,-650,3.86,1.24],['rick',-165,-577,4.3,3.1],
   ['rick',-165,-582,4.3,3.1],['cooper',-236.65,-637,3.15,1.2],
-  ['cooper',-236.65,-639.6,3.15,1.2]
+  ['cooper',-236.65,-639.6,3.15,1.2],
+  // Beside the annexe, clear of the steps and the handcart turn.
+  ['pump',94.1,-110.25,3.86,1.24],['bench',110.75,-108.96,2.26,.65],
+  ['cart',92.18,-140.28,1.92,4.48]
 ];
 for(const [,x,z,w,d] of workLots) farmBuildings.push([x,z,w,d]);

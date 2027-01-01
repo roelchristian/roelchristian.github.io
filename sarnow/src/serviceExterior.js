@@ -1,10 +1,10 @@
 // Domestic ranges between the palace and the stud. On each face u runs
 // along the wall, positive v towards the viewer. All levels start at grade.
-import {domesticLots,domesticPosts,walkX,dormers} from './annexPlan.js';
+import {storeBays,storeWidth,storeDepth,domesticLots,domesticPosts,walkX,dormers} from './annexPlan.js';
 import {palette as C} from './palacePalette.js';
 import {roomAt} from './illumination.js';
 import {register} from './exteriorDetail.js';
-import {quad,tri,surface,tint,randomStream} from './mesh.js';
+import {box,ring,quad,tri,surface,tint,randomStream} from './mesh.js';
 import {casement,doorHood,elevation,espalier,rainPipe,roofTrim,stack} from './estateJoinery.js';
 import {hipCovers,gateIron,woodpile,yardLamp} from './yardDetails.js';
 import {studPlans} from './studPlan.js';
@@ -146,6 +146,139 @@ function loftLight({p,panel,block},u,h,slope,glazed){
   surface(0);
 }
 
+// A solid apron under the flags closes the exposed sides on the
+// slight fall towards the cart entrance. The iron scraper remains flush.
+function storeApron(face,u,w,depth) {
+  surface(14);
+  face.block(u,-.15,depth*.5,w+.42,.184,depth,0x736a5b);
+  threshold(face,u,w,depth);
+}
+
+function storeDrain(face,u,h) {
+  rainPipe(face,u,h,.487);
+  const {p,block}=face;
+  surface(14);
+  block(u,-.14,.49,.55,.166,.68,stone);
+  surface(0);
+  block(u,.026,.53,.38,.014,.46,0x393a34);
+  register(p(u,.04,.53),.48,()=>{
+    for(let i=-3;i<=3;i++)block(u+i*.05,.04,.53,.021,.01,.46,0x737266);
+  });
+}
+
+// The wall blocks double as the collision and walking-map survey.
+function storeMasonry(y,h,walls) {
+  for(const [x,z,w,d] of walls) {
+    surface(30);
+    box(x,y-.63,z,w,h+.63,d,C.plaster);
+    surface(13);
+    box(x,y-.7,z,w+.16,1.06,d+.16,stone);
+  }
+}
+
+function receivingCounter({p,block,panel}) {
+  const v=.54;
+  surface(17);
+  for(const s of pair) {
+    for(const k of pair)block(s*1.28,.04,v+k*.31,.115,.79,.115,0x61452f);
+    block(0,.66,v+s*.31,2.56,.16,.069,oak);
+    block(1.28*s,.24,v,.068,.093,.69,oak);
+  }
+  block(0,.83,v,2.92,.076,.86,0x996e44);
+  // Cast-iron counter balance with a brass pan and loose weights.
+  surface(0);
+  block(-.55,.906,v,.91,.092,.36,iron);
+  block(-.55,1.016,v,.8,.06,.08,0x806439);
+  for(const i of pair) {
+    const u=-.55+i*.32;
+    ring(...p(u,.998,v),.039,.149,.032,iron,8);
+    ring(...p(u,1.147,v),.128,.035,.156,iron,10);
+    if(i<0)ring(...p(u,1.182,v),.147,.108,.265,0xb39154,12);
+  }
+  // Receipt book, loose bill and a shelf of stoneware.
+  block(.8,.906,.56,.48,.049,.36,0x59352b);
+  block(.8,.955,.56,.45,.012,.34,0xeee0bf);
+  surface(17);
+  block(0,1.78,.21,2.95,.055,.42,oak);
+  for(const s of pair)block(s*1.14,1.55,.127,.089,.23,.255,C.oak);
+  surface(0);
+  for(let j=0;j<4;j++){
+    const u=.99-j*.34,col=j%2?0xbd9468:0x835034;
+    ring(...p(u,1.835,.2),.117,.28,.137,col,8);
+    ring(...p(u,2.115,.2),.137,.082,.061,col,8);
+    ring(...p(u,2.197,.2),.061,.056,.057,0x573322,8);
+  }
+  register(p(0,1.17,.5),1.95,()=>{
+    surface(0);
+    for(let i=0;i<4;i++){
+      const a=.064-i*.009,u=.075+i*.128;
+      ring(...p(u,.906,.66),a,a*1.7,a*.85,iron,8);
+      ring(...p(u,.906+a*1.7,.66),a*.31,a*.52,.51*a,0xbc974c,8);
+    }
+    ring(...p(-.87,1.291,v),.241,.002,.24,0x8c693a,12);
+    for(let j=0;j<7;j++) {
+      const z=.45+j*.035,r=.94-.036*(j%3);
+      quad(p(.615,.969,z),p(r,.969,z),p(r,.969,z+.006),p(.615,.969,z+.006),0x8a7656);
+    }
+    panel(-.97,1.89,.01,.66,.39,0x403b33);
+    for(let j=0;j<5;j++)panel(-1,1.94+j*.064,.015,.43-j*.043,.009,0xcfc5a9);
+  });
+}
+
+function openStore(b,y,h,frame) {
+  const {face:x,z,sign:k,fuel}=b,r=storeWidth/2;
+  const front=elevation(x,y,z,'x',k),{p,block,panel}=front;
+  const back=elevation(x-k*storeDepth,y,z,'x',k);
+  surface(16);
+  block(0,2.82,-storeDepth/2,storeWidth,h-2.82,storeDepth,C.plaster);
+  block(0,2.79,.041,storeWidth+.46,.213,.25,C.ivory);
+  surface(14);
+  block(0,-.135,-storeDepth/2+.05,storeWidth,.195,storeDepth+.1,0x938775);
+  storeApron(front,0,storeWidth-.32,1.53);
+  surface(17);
+  for(const s of pair) {
+    block(s*(r-.063),.04,.018,.162,2.75,.31,C.oak);
+    const a=s*(r+.71);
+    block(a,.109,.17,1.46,2.59,.089,green);
+    for(const b of [.36,2.41])panel(a,b,.221,1.46,.091,iron);
+    register(p(a,1.34,.2),1.74,()=>{
+      surface(17);
+      for(let i=-3;i<=3;i++)panel(a+i*.182,.115,.218,.014,2.576,0x33473e);
+      const q=(u,h)=>p(a+s*u,h,.233);
+      quad(q(-.66,.46),q(-.53,.46),q(.67,2.4),q(.54,2.4),0x63725b);
+      surface(0);
+      for(const b of [.36,2.41])block(s*(r-.027),b-.05,.204,.064,.188,.068,iron);
+      block(a+s*.56,1.19,.24,.056,.173,.05,iron);
+    });
+  }
+  surface(17);
+  for(const v of [-.18,-1.64,-3.1,-4.48])block(0,2.635,v,storeWidth,.19,.16,0x62442f);
+  if(fuel) {
+    // woodpile faces local -v and has its end stops centred at u=6.45.
+    const pile=frame(x-k*(storeDepth-.53),y+.06,z-6.45*k,k*Math.PI/2);
+    woodpile(pile,.46,9,1885);
+  }else receivingCounter(back);
+  surface(0);
+  yardLamp(frame(x,y,z,Math.PI/2),-3.34,2.33,0,-k);
+  register(p(0,1,-1.6),3.95,()=>{
+    surface(0);
+    for(let i=1;i<=6;i++){
+      const v=-i*.676;
+      quad(p(-r,.063,v),p(r,.063,v),p(r,.063,v-.015),p(-r,.063,v-.015),0x665948);
+    }
+    for(const s of pair) {
+      const a=s*.72;
+      quad(p(a-.039,.087,.1),p(a+.033,.087,.1),p(a+.049,.042,1.53),p(a-.041,.042,1.53),0x897963);
+    }
+  },()=>{
+    surface(17);
+    for(let j=-8;j<=8;j++){
+      const a=j*.184;
+      quad(p(a,2.818,0),p(a+.014,2.818,0),p(a+.014,2.818,-storeDepth),p(a,2.818,-storeDepth),0x73573b);
+    }
+  });
+}
+
 // Low, limewashed store ranges face the service yards. Keep the painted
 // joinery and the wind braces local to their bays at higher detail.
 function householdCourt(y,frame) {
@@ -184,20 +317,25 @@ function householdCourt(y,frame) {
   }
   for(const [x,z,w,d] of domesticLots) {
     const f=frame(x,y,z,Math.PI/2),h=d<18?3.16:3.73;
-    surface(30);
-    f.block(0,-.63,0,d,h+.63,w,C.plaster);
-    surface(13);
-    f.block(0,-.7,0,d+.16,1.06,w+.16,stone);
+    const bay=storeBays.find(b=>b.x===x && b.z===z);
+    storeMasonry(y,h,bay?bay.walls:[[x,z,w,d]]);
+    if(bay)openStore(bay,y,h,frame);
     surface(16);
     f.block(0,h-.32,0,d+.26,.23,w+.26,C.ivory);
     f.roof(0,h,0,d+.95,w+.95,w*.28,d-w,.18,C.slate,false,11);
+    hipCovers(f,d+.95,w+.95,h,w*.28,d-w,.09,tint(C.slate,1.18));
     const count=d<18?3:7;
     for(const k of pair) {
       const face=elevation(x+k*w/2,y,z,'x',k),delivery=k===(x>100?-1:1);
+      surface(0);
+      face.block(0,h-.17,.487,d+.95,.11,.105,0x576260);
+      for(const s of pair)storeDrain(face,s*(d/2-.51),h);
       for(let j=0;j<count;j++) {
         const u=(j+.5-count/2)*d/count;
         const gate=delivery&&(count===3?j===1:j%2===1);
+        if(gate && bay && j===3)continue;
         if(gate) {
+          storeApron(face,u,2.66,1.19);
           surface(16);
           face.panel(u,0,.095,2.99,2.96,C.ivory);
           surface(17);
