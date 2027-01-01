@@ -91,7 +91,11 @@ for(const sign of [-1,1]){
   bed([[50,26],[80,56],[80,80],[50,80]],'turf');
   bed([[23,22],[45,22],[45,86],[23,86]],'scroll');
   for(const z of [117,144])bed([[12,z],[60,z],[60,z+5],[12,z+5]],'turf');
-  pools.push([sign*36,133,48,14]);
+  for(const x of [19,36,53]){
+    const cut=x===36?4:2;
+    bed([[x-7+cut,126],[x+7-cut,126],[x+7,126+cut],[x+7,140-cut],
+         [x+7-cut,140],[x-7+cut,140],[x-7,140-cut],[x-7,126+cut]],'rose');
+  }
   bed([[7,183],[11,179],[47,179],[52,182],[54,186],[54,192],[52,196],[47,199],[11,199],[7,195]],'lawn');
   for(const x of [19.5,47.5])walk(x===19.5?7:4,p(x,20),p(x,91));
   walk(4,p(0,20),p(19.5,20),p(47.5,20));
@@ -122,7 +126,6 @@ export function terraceBlocked(x,z,mounted=false){
   if(z<19||z>205||a>143.3)return false;
   for(const f of flights)if(z>f.top-.36&&z<f.foot+.36)
     return mounted||!f.runs.some(([l,r])=>x>l+.46&&x<r-.46);
-  if(z>125.2&&z<140.8&&a>11.2&&a<60.8)return true;
   if(z>175&&a>58){
     const d=hypot(a-69,z-189);
     return d>7.5&&d<10.4&&abs(z-189)>2.3;
@@ -131,12 +134,12 @@ export function terraceBlocked(x,z,mounted=false){
 }
 export const terraceViews=[
   {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:94,yaw:PI,pitch:-.25},
-  {label:'Water parterre',slug:'water-parterre',x:0,z:119,yaw:PI,pitch:-.2},
+  {label:'Flower parterre',slug:'water-parterre',x:0,z:119,yaw:PI,pitch:-.2},
   {label:'Garden cascade',slug:'garden-cascade',x:0,z:182,yaw:0,pitch:.24}
 ];
 export const terraceNames={
   'Grand staircase of the gardens':['Wielkie schody ogrodowe','Große Gartentreppe'],
-  'Water parterre':['Parter wodny','Wasserparterre'],
+  'Flower parterre':['Parter kwiatowy','Blumenparterre'],
   'Garden cascade':['Kaskada ogrodowa','Gartenkaskade']
 };
 

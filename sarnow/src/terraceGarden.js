@@ -2,7 +2,7 @@
 // Long masonry edges need intermediate samples of the displacement field.
 import {box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
 import {lift} from './gradeField.js';
-import {beds,pools,flights} from './terracePlan.js';
+import {beds,flights} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 const cream=0xe6d7b9,shade=0xbaaa90,stone=0xd7c5a2,bronze=0x394e47,boxwood=0x45612e;
 const {cos,sin,abs}=Math;
@@ -85,20 +85,29 @@ function cascade(){
   }
   for(const s of [-1,1])for(const j of [0,5,10,15,20])urn(s*5.35,154+j,21.5-.3*j);
 }
-function mirror(x,z,w,d){
-  const left=x-w/2,right=x+w/2,near=z-d/2,far=z+d/2;
-  // Sample the same displacement grid as the lawn, including on the coping.
-  const tile=(l,r,a,b,y,c)=>quad(point(l,a,y),point(r,a,y),point(r,b,y),point(l,b,y),c);
-  surface(253);
-  for(let u=left;u<right;u+=2)for(let v=near;v<far;v+=2)
-    tile(u,u+2,v,v+2,21.76,0x709b99);
-  surface(16);
-  for(const s of [-1,1]){
-    const edge=x+s*w/2,lip=z+s*d/2;
-    for(let u=left;u<right;u+=2)box(u+1,21.43-lift(u+1,lip),lip+s*.31,2,.44,.64,cream);
-    for(let v=near;v<far;v+=2)box(edge+s*.31,21.43-lift(edge,v+1),v+1,.64,.44,2,cream);
-    for(const u of [left-.31,right+.31])box(u,21.43-lift(u,lip),lip+s*.31,.65,.46,.65,stone);
+// A clipped ribbon surrounding an inset band of flowers.
+function rosette(x,z,h,r,lobes,colour,phase=0){
+  const n=lobes*6;
+  function at(i,k,y){
+    const a=i*TAU/n,d=r*k*(.8+.2*cos(lobes*a+phase));
+    return point(x+d*cos(a),z+d*sin(a),h+y);
   }
+  surface(34);
+  for(let i=0;i<n;i++){
+    for(const [a,b,c,d,col] of [[1,.13,1,.36,boxwood],[1,.36,.90,.36,0x718843],
+      [.90,.36,.90,.13,boxwood],[.84,.14,.72,.32,colour],[.72,.32,.58,.14,colour]]){
+      quad(at(i,a,b),at(i+1,a,b),at(i+1,c,d),at(i,c,d),col);
+    }
+  }
+  ring(x,h+.12-lift(x,z),z,r*.22,.58,r*.16,boxwood,10);
+  ring(x,h+.7-lift(x,z),z,r*.16,.23,.04,0x718843,10);
+  register([x,h+.35-lift(x,z),z],r+1,()=>{
+    surface(34);
+    for(let i=0;i<n;i++){
+      const [u,y,v]=at(i,.72,.30);
+      ring(u,y,v,.15,.13,.095,i%3?colour:0xf4dfb7,5);
+    }
+  });
 }
 function panel({p,kind}){
   if(kind==='green'){
@@ -111,6 +120,9 @@ function panel({p,kind}){
   let x=0,z=0;
   for(let i=0;i<m;i++){x+=p[i][0]/m;z+=p[i][1]/m}
   const h=z<96?26.3:z<154?21.5:15.5;
+  if(kind==='rose')rosette(x,z,h,5.6,abs(x)===36?8:4,abs(x)===36?0xe5bd85:0xc26c71);
+  if(kind==='scroll')for(const a of [34,54,74])rosette(x,a,h,8.4,6,a===54?0xa95765:0xe2c599,a===54?0:Math.PI);
+  if(kind==='lawn')for(const a of [16,44])rosette(Math.sign(x)*a,189,h,5,4,0xe5d4ab);
   const v=(i,t,d)=>point(x+(p[i][0]-x)*t,z+(p[i][1]-z)*t,h+d);
   for(let i=0;i<m;i++){
     surface(38);
@@ -166,7 +178,6 @@ export function buildTerraces(){
     }
   }
   for(const bed of beds)panel(bed);
-  for(const b of pools)mirror(...b);
   for(const s of [-1,1])for(const [z,b,h] of [[76,96,26.3],[112,154,21.5],[174,204,15.5]]){
     apron(s<0?-143:137,s<0?-137:143,z,b,h);
     if(z===112)for(const v of [114,152])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
