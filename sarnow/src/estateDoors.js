@@ -28,7 +28,7 @@ export function estateEntrances(){
   for(const d of seeDoors){
     const [x,z]=toHill(d.south,d.v),french=d.side<0;
     sites.push({x,z,dx:d.side*Math.sin(house.angle),dz:-d.side*Math.cos(house.angle),
-      y:house.floor,width:french?1.79:d.east===16.4?1.95:1.13,height:french?3.2:2.4,
+      y:house.floor,width:d.east===0?1.40:french?1.79:d.east===16.4?1.95:1.13,height:d.east===0?3.3:french?3.2:2.4,
       style:french?'glass':'oak',outward:true,see:true});
   }
   for(const {site,axis,side,x,z,opening,inside} of doors) {

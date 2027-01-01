@@ -49,7 +49,7 @@ import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
 import {terrain} from './estate.js';
 import {bindings} from './library.js';
-import {farmyards,roadMask,finish,wicketLeaves,house,fromHill} from './grounds.js';
+import {farmyards,roadMask,finish,wicketLeaves,house,fromHill,seeSheltered} from './grounds.js';
 import {gateAngle,gateX,gateZ,hinge} from './parkGate.js';
 import {wicketAngles} from './roseWall.js';
 import {sapling,spacing} from './woodland.js';
@@ -844,7 +844,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       drawPonds(seen,draw);
       drawRoses(x,z,box=>seen(box) && !hidden(box),outsideDoor?
         (mesh,matrix)=>draw(mesh,matrix,false,true):draw);
-      if(camera.inSee) for(const level of [upperHouse,northCellar]) draw(room(level,level.build));
+      if(camera.inSee || (!enclosed && !parish && (x-house.x)**2+(z-house.z)**2<60**2))
+        draw(room(upperHouse,upperHouse.build));
+      if(camera.inSee) draw(room(northCellar,northCellar.build));
       const span=spacing*12;
       if(Math.max(Math.abs(x),Math.abs(z))>clearCentre-360) {
         const u=Math.floor(x/span),v=Math.floor(z/span);
@@ -1380,7 +1382,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     if(fires) softwareSmoke(smoke,fires,seconds,project,p,pixels,depth,w,h,focal,ambient[0]+.28*beam[0],breeze);
     if(fireworks!==null && (enclosed?throughWindow:seen)?.(fireworkBounds))
       softwareFireworks(fireworks,project,p,pixels,depth,w,h,focal,still);
-    if(!still && !enclosed && !parish && !camera.inSee && !camera.inCastle && !glassRoom(x,z) && !officeShelter(camera) && !worksShelter(camera) && !nahujShelter(camera) && !iceShelter(x,z,camera.aerial) && rain+flakes>.035) {
+    if(!still && !enclosed && !parish && !camera.inSee && !camera.inCastle && !glassRoom(x,z) && !seeSheltered(camera) && !officeShelter(camera) && !worksShelter(camera) && !nahujShelter(camera) && !iceShelter(x,z,camera.aerial) && rain+flakes>.035) {
       // Sparse world-space precipitation with the same depth test as the
       // scene. No second raster pass on machines without WebGL.
       const wrap=t=>t-16*Math.floor((t+8)/16);

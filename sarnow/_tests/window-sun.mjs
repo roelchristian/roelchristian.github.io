@@ -7,7 +7,7 @@ import {lightMap} from '../src/palaceInterior.js';
 import {villageRooms} from '../src/villageRoomsPlan.js';
 
 const apertures=roomWindows();
-for(const id of [...villageRooms.keys(),'see','annexe','mill','latin','greek','chapel','funeral','inn']) {
+for(const id of [...villageRooms.keys(),'see','see-upper','annexe','mill','latin','greek','chapel','funeral','inn']) {
   let total=0;
   for(let m=0;m<1440;m+=30) {
     const {sun}=daylight(m,172);

@@ -28,7 +28,7 @@ for(let i=0;i<garden.count;i++) {
 assert(planting>0);
 localMesh(buildParkSpecimens);
 const panes=localMesh(buildSeeGlass).data;
-assert.equal(panes.count,33*6);
+assert.equal(panes.count,61*6);
 for(let i=0;i<panes.count;i++) assert.equal(panes.bytes[i*20+19],22);
 for(const mesh of [houseMesh,garden,panes]) {
   const xyz=mesh.xyz;
@@ -60,4 +60,4 @@ for(let i=0;i<194;i++) {
   assert(terrain(...toHill(0,12.8+164.2*t))<eye*(1-t));
 }
 assert.equal(ground(...toHill(0,12.8)),house.floor-.12);
-console.log('Seehaus glazing, island sightline, carriage drive, five entrances and terrace clearances passed.');
+console.log('Seehaus glazing, island sightline, carriage drive, seven entrances and terrace clearances passed.');

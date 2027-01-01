@@ -1,4 +1,4 @@
-// XXXVII. Dimensions and footprints in atlas metres, measured from
+// Study V. Dimensions and footprints in atlas metres, measured from
 // the lake wall and the middle of the two loggias.
 import {box, ring, surface, quad, tri, tint} from './mesh.js';
 import {house, toHill} from './grounds.js';
@@ -26,7 +26,7 @@ function place(draw,x,y,w,d,turn=0,colour=green,solid=true) {
       if(cloth) surface(216); else finish(col);
       box(...point(u,v,h),turn%2?width:depth,height,turn%2?depth:width,col,house.angle);
     }
-    function round(u,v,h,r,height,top,col,n=10) {
+    function round(u,v,h,r,height,top,col,n=8) {
       finish(col);
       ring(...point(u,v,h),r,height,top,col,n);
     }
@@ -258,7 +258,7 @@ function closet(B,R,w,d) {
   R(0,0,.516,.244,.012,.244,china);
 }
 function fireplace(B,R,w,d,col,P) {
-  B(0,0,0,w,d,1.38,0xbda585);
+  B(0,0,0,w,d,1.38,0xe4dfd5);
   B(0,d/2,0,1.46,.056,1.09,ebony);
   B(0,0,1.38,w+.16,d+.143,.111,linen);
   B(0,0,.018,w+.12,d+.7,.054,0x746458);
@@ -290,32 +290,80 @@ function fireplace(B,R,w,d,col,P) {
   }
 }
 
+// The plan and collision envelope use the long and short diameters.
+// An elliptical top leaves the ends free for the two carvers.
 function breakfast(B,R,w,d,col,P) {
-  table(B,R,w,d);
-  surface(216);
-  band(P,0,0,.768,w-.065,d-.063,cotton);
-  for(const sign of sides) {
-    panel(P,0,sign*(d/2+.006),.49,w,.278,cotton);
-    panel(P,0,sign*(d/2+.009),.528,w,.014,blue);
+  for(const side of sides) {
+    const x=side*.87;
+    R(x,0,0,.37,.08,.29,walnut);
+    R(x,0,.08,.13,.47,.085,oak);
+    R(x,0,.55,.085,.17,.29,walnut);
   }
-  for(const i of sides) for(const j of sides) {
-    const u=i*.701,v=j*.31;
-    R(u,v,.768,.115,.022,.157,china,14);
-    R(u,v,.79,.15,.005,.148,blue,14);
-    R(u,v,.795,.14,.004,.14,cotton,14);
-    R(u+.171*i,v-.173*j,.768,.071,.01,.083,china);
-    R(u+.171*i,v-.173*j,.778,.036,.075,.054,china);
-    R(u+.171*i,v-.173*j,.853,.048,.003,.048,0x654632);
-    B(u-.203*j,v,.768,.016,.197,.01,0xc0b7a0);
-    B(u+.201*j,v,.768,.021,.185,.009,0xc0b7a0);
-    B(u-.327*j,v,.768,.124,.233,.012,linen,true);
+  const rim=(i,h,r=1)=>P(w*r*.5*Math.cos(i*Math.PI/12),d*r*.5*Math.sin(i*Math.PI/12),h);
+  surface(216);
+  for(let i=0;i<24;i++) {
+    tri(rim(i,.768),rim(i+1,.768),P(0,0,.768),cotton);
+    for(const [a,b,c] of [[.768,.54,cotton],[.54,.52,blue],[.52,.485,cotton]])
+      quad(rim(i,a),rim(i+1,a),rim(i+1,b),rim(i,b),c);
+  }
+  // Cutlery, flat china and napkins share a local frame at each cover.
+  function cover(u,v,x,y) {
+    const at=(a,b,z)=>P(u+a*x-b*y,v+a*y+b*x,z);
+    const mat=(a,w,l,c)=>quad(at(a-w,-l,.772),at(a+w,-l,.772),at(a+w,l,.772),at(a-w,l,.772),c);
+    const circle=(r,z,i)=>at(r*Math.cos(i*Math.PI/5),r*Math.sin(i*Math.PI/5),z);
+    surface(0);
+    for(let i=0;i<10;i++) {
+      tri(circle(.132,.782,i),circle(.132,.782,i+1),at(0,0,.782),china);
+      quad(circle(.132,.782,i),circle(.132,.782,i+1),circle(.15,.794,i+1),circle(.15,.794,i),blue);
+    }
+    mat(-.182,.009,.105,0xaeb8b4); mat(.182,.009,.105,0xaeb8b4); mat(.272,.058,.104,linen);
+    const cupU=u-.17*x+.152*y,cupV=v-.17*y-.152*x;
+    R(cupU,cupV,.768,.03,.079,.052,cotton);
+    R(cupU,cupV,.847,.044,.002,.044,0x654632);
+  }
+  for(const i of sides) {
+    for(let j=-1;j<=1;j++) cover(j*.86,i*(j?.272:.358),i,0);
+    cover(i*1.25,0,0,-i);
   }
   R(0,0,.768,.144,.032,.116,blue);
   R(0,0,.80,.116,.131,.15,china);
   R(0,0,.931,.15,.104,.076,china);
   R(0,0,1.035,.076,.045,.082,blue);
   handle(P,.102,0,.942,.117,.089,china);
+}
 
+// A closed rosewood grand with a curved bentside, open keyboard and score.
+function piano(B,R,w,d,col,P) {
+  const outline=[[-.77,.51],[.77,.51],[.77,.16],[.68,-.20],[.45,-.45],
+    [.15,-.63],[-.03,-.89],[-.22,-1.03],[-.54,-1.04],[-.72,-.94],[-.77,-.74]];
+  for(const [x,y] of [[-.66,.41],[.66,.41],[-.44,-.88]]) {
+    R(x,y,0,.058,.062,.058,brass);
+    R(x,y,.062,.04,.576,.074,ebony);
+  }
+  finish(ebony);
+  for(let i=0;i<outline.length;i++) {
+    const [x,y]=outline[i],[a,b]=outline[(i+1)%outline.length];
+    tri(P(-.24,-.13,1.01),P(x,y,1.01),P(a,b,1.01),walnut);
+    tri(P(-.24,-.13,.63),P(x,y,.63),P(a,b,.63),ebony);
+    quad(P(x,y,.63),P(a,b,.63),P(a,b,1.01),P(x,y,1.01),ebony);
+    quad(P(x,y,.942),P(a,b,.942),P(a,b,.987),P(x,y,.987),oak);
+  }
+  B(0,.684,.63,w,.36,.091,ebony);
+  B(0,.62,.725,1.32,.188,.042,cotton);
+  surface(0);
+  for(let i=1;i<52;i++) {
+    const x=(i-26)*.0254;
+    band(P,x,.62,.769,.002,.186,ebony);
+    if(i%7!==2 && i%7!==5) band(P,x,.584,.772,.015,.113,ebony);
+  }
+  B(0,.135,1.01,.626,.034,.339,ebony);
+  for(const side of sides) {
+    surface(0);
+    panel(P,side*.14,.154,1.025,.275,.307,cotton);
+    for(let i=0;i<5;i++) panel(P,side*.14,.156,1.08+.05*i,.221,.009,walnut);
+  }
+  B(0,.44,.087,.194,.12,.55,walnut);
+  for(const side of sides) B(side*.053,.55,.085,.037,.19,.025,brass);
 }
 
 function nightstand(B,R,w,d) {
@@ -366,34 +414,53 @@ for(const s of sides) {
   }
   const cloth=s<0?blue:red;
   fit(bed,3.38,15.04,1.60,2.20,0,cloth);
-  fit(bed,3.29,22.47,1.58,2.20,0,cloth);
-  for(const x of [17.39,18.91]) fit(bed,x,20.84,1.03,2.06,0,x<18?green:cloth);
+  if(s>0) {
+    fit(bed,3.29,22.47,1.58,2.20,0,cloth);
+    for(const x of [17.39,18.91]) fit(bed,x,20.84,1.03,2.06,0,x<18?green:cloth);
+    fit(nightstand,2.75,22.55,.486,.475);
+    fit(desk,.87,17.34,1.53,.82,2);
+    fit(desk,.88,5.91,1.88,.69);
+    fit(seat,2.08,6.63,.54,.54,2);
+    setting(2.57,9.54);
+    place(rug,2.57,9.54,3.56,2.36,0,cloth,false);
+    fit(press,6.04,5.69,3.65,.45);
+    fit(basin,6.93,23.43,2.03,.51,2);
+  } else {
+    fit(bed,18.28,20.84,1.52,2.12,0,cloth);
+    fit(nightstand,17.59,20.97,.49,.475);
+    setting(2.55,-21.91);
+    place(rug,2.55,-21.91,3.57,2.35,0,blue,false);
+    fit(desk,6.98,23.43,1.87,.78,2);
+    fit(seat,7.59,22.51,.58,.57);
+    // Sideboard clear of the tiled stove. The two serving counters flank
+    // a straight passage from the delivery door to the breakfast room.
+    fit(press,4.56,8.05,2.49,.51,1,linen);
+    fit(store,6.03,5.76,1.93,.59);
+    fit(press,8.19,5.7,1.84,.54);
+    fit(store,8.97,8.17,1.35,.54,2,linen);
+  }
   for(const [x,y] of [[4.69,11.16],[4.69,12.80],[4.69,21.08],[16.14,23.98]])
     place(stove,x,s*y,.76,.84,x>10?3:1,s<0?0xa3b9aa:0xe3c89c);
   fit(nightstand,2.82,15.14,.486,.475);
-  fit(nightstand,2.75,22.55,.486,.475);
   fit(seat,1.345,16.70,.54,.54);
   fit(seat,1.379,23.12,.54,.54);
-  fit(seat,1.537,6.75,.54,.54,2);
   place(stand,15.3,s*1.614,.604,.604);
-  fit(desk,.87,17.34,1.53,.82,2);
   fit(desk,.87,23.82,1.62,.82,2);
-  fit(desk,.88,5.91,1.88,.69);
-  setting(2.57,s*9.54);
-  place(rug,2.57,s*9.54,3.56,2.36,0,cloth,false);
-  fit(press,6.04,5.69,3.65,.45);
   fit(press,7.15,16.04,2.14,.39,2);
   fit(press,6.14,24.21,1.05,.53,2);
   fit(press,8.71,24.21,1.11,.53,2);
   fit(basin,7.46,13.50,1.46,.57);
-  fit(basin,6.93,23.43,2.03,.51,2);
   fit(press,6.10,20.08,3.24,.52,2);
   fit(press,6.66,16.94,2.07,.37);
   fit(press,13.88,13.63,2.52,.60,2,linen);
   fit(basin,13.80,18.78,1.56,.79,2);
   place(closet,19.37,s*15.91,.94,1.02,1);
   fit(bath,18.78,17.58,1.02,2.16);
-  fit(press,15.25,2.74,1.59,.43,1,linen);
+  if(s>0) fit(press,15.25,2.74,1.59,.43,1,linen);
+  else {
+    fit(desk,15.14,2.66,1.82,.72,1);
+    fit(seat,14.35,3.26,.53,.56,3);
+  }
   if(s<0) {
     fit(store,18.13,5.93,1.50,.68);
     fit(press,17.38,8.65,2.40,.50,2);
@@ -407,18 +474,26 @@ for(const s of sides) {
   }
   fit(desk,17.13,24.03,1.5,.63,2);
   fit(press,14.54,23.21,1.37,.53,1,linen);
-  setting(12.73,s*23.92,true);
-  fit(desk,10.03,1.98,2,.90,1);
+  setting(12.73,s*23.92,s>0);
 }
 
-setting(7.23,-2.37);
-place(rug,7.23,-2.37,3.82,2.76,0,red,false);
-place(rug,7.45,2.84,3.55,3.02,0,green,false);
-place(breakfast,7.45,2.84,2.34,1.12);
-for(const x of [6.7,8.14]) for(const y of [2.02,3.74])
-  place(seat,x,y,.52,.48,y<3?0:2,red);
-place(fireplace,7.62,-4.73,2.16,.54);
-place(press,8.185,4.765,3.15,.45,2,linen);
+place(breakfast,2.59,-9.29,3.14,1.22,1);
+for(const sign of sides) {
+  for(const y of [-10.15,-9.29,-8.43])
+    place(seat,2.59+sign*.98,y,.52,.48,sign<0?3:1,green);
+  place(seat,2.59,-9.29+sign*1.95,.52,.48,sign<0?0:2,green);
+}
+
+// Leave both the central prospect and a passage along the three doors.
+place(fireplace,7.56,-4.73,2.16,.54);
+place(rug,7.56,-2.65,3.96,2.94,0,red,false);
+place(tea,7.4,-2.61,1.22,1.22);
+place(seat,8.92,-2.72,2.19,.78,1,green);
+for(const y of [-3.41,-1.88]) place(seat,6.04,y,.73,.67,3,green);
+place(rug,7.49,2.91,3.58,3.21,0,green,false);
+place(piano,7.38,3.72,1.54,2.08,2);
+place(seat,7.38,2.27,.68,.5,0,red);
+place(press,9.65,3.05,2.27,.47,1,linen);
 
 export function buildSeeFurniture() {
   for(const draw of pieces) draw();

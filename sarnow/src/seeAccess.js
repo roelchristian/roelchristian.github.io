@@ -1,4 +1,4 @@
-import {house,fromHill,toHill,seeDoors,seeSill} from './grounds.js';
+import {house,fromHill,toHill,seeDoors,seeSill,seeTerrace,seeTerraceSeats} from './grounds.js';
 import {seeWalls,seeRooms} from './seePlan.js';
 import {seeFurniture} from './seeFurniture.js';
 import {upperHouse,northCellar} from './seeLevels.js';
@@ -89,6 +89,16 @@ export function seeMap(ctx,c,camera) {
   ctx.translate(camera.z-house.z,house.x-camera.x);
   ctx.rotate(house.angle);
   ctx.translate(-10.4,0);
+  if(!camera.seeLevel) {
+    ctx.fillStyle=c.stone;
+    ctx.beginPath();
+    for(const [u,v] of seeTerrace) ctx.lineTo(10.4-v,u);
+    ctx.fill();
+    ctx.fillStyle=c.wall;
+    for(let i=0;i<6;i++) ctx.fillRect(-8-(i+1)*2.15/6,-5.225,.085,10.45);
+    for(let i=0;i<5;i++) ctx.fillRect(-4.775,25.5+i*.43,4.75,.085);
+    for(const [l,n,r,s] of seeTerraceSeats) ctx.fillRect(10.4-s,l,s-n,r-l);
+  }
   ctx.fillStyle=c.halo;
   if(camera.seeLevel===-1) ctx.fillRect(10.6,-25.5,10.2,20.25);
   else {
@@ -110,11 +120,12 @@ export function seeMap(ctx,c,camera) {
 // Walking destinations use the plan's own axes, independent of the rotation
 // of the lake house. The route back out always runs through the real stairs.
 export const seeViews={
-  'seehaus-hall':[10.47,.15,0,Math.PI+.36,-.13],
+  'seehaus-hall':[9.37,.15,0,Math.PI+.36,-.13],
   'seehaus-bedroom':[2.31,-12.92,0,-.93,-.21],
   'seehaus-stair':[18.02,-10.05,0,-Math.PI/2,.23],
   'seehaus-basement':[12,-17.3,-1,-1.45,-.14],
   'seehaus-stores':[14.1,-17.52,-1,1.04,-.24],
   'seehaus-cellar':[12.3,-22.92,-1,0,-.13],
-  'seehaus-upper':[15.25,-22.4,1,.07,-.19]
+  'seehaus-breakfast':[4.44,-6.34,0,Math.PI+.81,-.20],
+  'seehaus-upper':[3.2,-7.2,1,Math.PI,-.08]
 };

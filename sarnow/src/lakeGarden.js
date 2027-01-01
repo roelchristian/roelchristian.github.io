@@ -134,7 +134,7 @@ function grassEdge() {
 export function lakeGarden(terrain,trees) {
   const rnd=randomStream(1887);
   for(const s of [-1,1]) {
-    for(const [a,b] of [[6.3,11.2],[24.4,11.87],[5.8,12.98],[18.7,11.87]])
+    for(const [a,b] of [[4.64,12.15],[24.4,11.87],[12.48,12.15],[18.7,11.87]])
       citrus(s*a,b,house.floor-.12,trees,rnd);
     for(const a of [5.93,24.86]) citrus(s*a,-11.27,terrain(...toHill(s*a,-11.27)),trees,rnd);
     for(const a of [13.8,22]) border(s*a,16.97,terrain,rnd);
@@ -161,7 +161,7 @@ export function lakeGarden(terrain,trees) {
   grassEdge();
   shrubbery(terrain,trees);
   wingGardens(terrain,trees);
-  for(const s of [-1,1]) lamp(...toHill(s*10.45,15.065),house.floor+.894,trees);
+  for(const s of [-1,1]) lamp(...toHill(s*12.1,14.97),house.floor+.894,trees);
   for(const [x,z] of [[-48,15],[-48,103],[-79,106],[-102,113]])
     lamp(x,z,terrain(x,z),trees);
 }

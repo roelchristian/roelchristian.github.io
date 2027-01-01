@@ -5,6 +5,7 @@ import {buildSeeFurniture} from './seeFurniture.js';
 import {lantern,roomAt} from './illumination.js';
 import {box,ring,quad,tri,tint,surface,randomStream} from './mesh.js';
 import {house,toHill} from './grounds.js';
+import {gardenSurface} from './gardenYear.js';
 import {carveBasRelief} from './sarnRelief.js';
 
 const ivory=0xf6eacc,cream=0xead6b1,stone=0xd8c7a8,base=0xb5a289;
@@ -27,7 +28,7 @@ function face(v,sign,flank=false) {
 
 // Build masonry between openings. The rustication ends at each reveal
 // so that it never appears as a line across a view from the bedrooms.
-function wall({trim,panel},centre,width,height,bays,joints=true) {
+function wall({trim,panel},centre,width,height,bays,joints=true,bottom=-.18) {
   const pier=(l,r,b,t)=>{
     if(r<=l || t<=b) return;
     const x=(l+r)/2,w=r-l;
@@ -48,17 +49,29 @@ function wall({trim,panel},centre,width,height,bays,joints=true) {
   let edge=centre-width/2;
   for(const [x,y,w,h] of bays) {
     const l=x-w/2,r=x+w/2;
-    pier(edge,l,-.18,height);
-    pier(l,r,-.18,y);
+    pier(edge,l,bottom,height);
+    pier(l,r,bottom,y);
     pier(l,r,y+h,height);
     edge=r;
   }
-  pier(edge,centre+width/2,-.18,height);
+  pier(edge,centre+width/2,bottom,height);
 }
 
 function lining({trim,panel},x,y,w,h,window,port) {
   const frame=port?oak:ivory, r=w/2;
   surface(17);
+  // The smaller upper sashes need only the visible face of the lining.
+  // Keep the deep sill as a solid and leave the masonry reveal behind.
+  if(y>4) {
+    for(const s of signs) {
+      panel(x+s*(r+.052),y,-.44,.11,h,frame);
+      panel(x+s*(r+.008),y,-.451,.024,h,stone);
+    }
+    panel(x,y+h,-.44,w+.27,.114,frame);
+    panel(x,y+h+.092,-.451,w+.33,.035,stone);
+    trim(x,y-.064,-.224,w+.29,.066,.544,ivory);
+    return;
+  }
   for(const s of signs) {
     trim(x+s*(r+.052),y,-.427,.11,h,.06,frame);
     trim(x+s*(r+.008),y,-.454,.024,h,.03,stone);
@@ -77,13 +90,12 @@ function transom({trim},x,w,h) {
 }
 
 function opening(f,x,y,w,h,rnd,kind='sash') {
-  const {p,trim,panel}=f, clear=y<4;
+  const {p,trim,panel}=f;
 
   const window=kind==='sash',port=kind==='oak', door=!window, r=w/2;
-  if(clear) lining(f,x,y,w,h,window,port);
+  lining(f,x,y,w,h,window,port);
   // Shadow in the reveal, followed by the casements and outer stonework.
   surface(16);
-  if(!clear) panel(x,y,.025,w+.17,h+.05,0x483d31);
   for(const s of signs) {
     const edge=x+s*(r+.083);
     trim(edge,y,.082,.134,h+.068,.163,stone);
@@ -106,18 +118,15 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
 
   const foot=port?2.40:door?.58:y;
   const room=port?52:roomAt(p(x,y,0),.45);
-  surface(15,room);
-  const glass=tint(0x34494a,.75+.42*rnd());
-  if(!clear) panel(x,foot,.054,w,h+y-foot,glass);
   // Match the existing four tiers, behind the outer light but ahead of
   // the linen blind. No extra tinted sheet across the lake prospect.
-  if(clear && window) {
+  if(window) {
     surface(245,room);
     for(const side of signs) {
       panel(x+side*(r-.058),y,-.152,.061,h,ivory);
       panel(x+side*(r-.072),y+h*.54,-.167,.069,.063,brass);
     }
-    trim(x,y,-.129,.062,h,.046,ivory);
+    panel(x,y,-.151,.062,h,ivory);
     for(const t of [0,.28,.54,.78,1]) {
       const height=t===0||t===1?.061:t>.7?.054:.026;
       panel(x,y+Math.min(h-height,h*t),-.154,w-.065,height,ivory);
@@ -126,7 +135,7 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
   }
   // Recessed linen shades are drawn to different drops. Leave the
   // lower panes clear for looking out from the principal rooms.
-  if(window && clear && Math.sin(13*x+w*31)>.04) {
+  if(window && Math.sin(13*x+w*31)>.04) {
     const drop=.13+.18*(1+Math.sin(x*17.83));
     surface(0);
     panel(x,y+h-drop,-.24,w-.06,drop,0xd2c4a7);
@@ -134,10 +143,10 @@ function opening(f,x,y,w,h,rnd,kind='sash') {
     panel(x,y+h-drop-.017,-.23,w-.06,.023,oak);
   }
   if(window && rnd()>.34) {
-    surface(clear?0:15,room?room+60:0);
+    surface(0);
     const spread=w*(.15+.18*rnd());
     for(const s of signs) {
-      const fold=(f,t)=>p(x+s*(r-spread*f),y+h*t,clear?-.32:.067);
+      const fold=(f,t)=>p(x+s*(r-spread*f),y+h*t,-.32);
       for(let i=0;i<4;i++) {
         const a=i/4,b=a+.25,c=i%2?0x777568:0x969283;
         quad(fold(a*.69,0),fold(b*.69,0),fold(b*.45,.35),fold(a*.45,.35),c);
@@ -192,15 +201,24 @@ function wingBays(centre,flank,west) {
     [[7.42,1.13],[12.08,1.22],[15.91,.90],[18.59,1.16],[22.76,1.32]];
   return positions.map(([a,width])=>{
     const x=centre<0?-a:a, pantry=x===-7.42, high=a===15.91;
+    if(west && a===7.47) return [x,0,width,3.3,'french'];
     return [x,pantry?0:high?1.46:.82,width,pantry?3.3:high?1.84:2.48,pantry?'oak':'sash'];
   });
+}
+
+// Upstairs the clear glazing follows the principal-floor axes, even above
+// the delivery door. The glass pass uses exactly the same openings.
+function upperBays(bays,flank,west) {
+  return bays.map(([x,,w])=>[x,4.87,flank?1.11:west?1.04:Math.min(w,1.02),1.45]);
 }
 
 function facade(f,centre,w,rnd,flank,west=false) {
   const {p,panel,trim}=f;
   surface(16);
-  const bays=wingBays(centre,flank,west);
-  wall(f,centre,w,3.86,[...bays].sort((a,b)=>a[0]-b[0]));
+  const bays=wingBays(centre,flank,west).sort((a,b)=>a[0]-b[0]);
+  const upper=upperBays(bays,flank,west);
+  wall(f,centre,w,3.86,bays);
+  wall(f,centre,w,7.22,upper,false,3.86);
   for(const [h,d,t,col] of [[4.08,.13,.16,stone],[4.31,.071,.08,ivory]])
     trim(centre,h,d/2,w+.13,t,d,col);
   for(const s of signs) {
@@ -225,10 +243,7 @@ function facade(f,centre,w,rnd,flank,west=false) {
     }
   }
   cornice(f,centre,w,7.25);
-  for(const [x,y,width,h,kind] of bays) {
-    opening(f,x,y,width,h,rnd,kind);
-    opening(f,x,4.87,flank?1.11:west?1.04:Math.min(width,1.02),1.45,rnd);
-  }
+  for(const [x,y,width,h,kind] of [...bays,...upper]) opening(f,x,y,width,h,rnd,kind);
 }
 
 // Four hipped pitches meet a lead-lined flat. The two light courts
@@ -276,7 +291,6 @@ function wingRoof(sign,rnd) {
     if(r>l) block((l+r)/2,10.59,(u+v)/2,r-l,.19,v-u,lead);
   }
   surface(16);
-  block(well,7.375,2.4,3.6,.02,4.8,0x433d33);
   for(const s of signs) {
     block(well+s*1.89,7.25,2.4,.18,3.68,5.16,stone);
     block(well,7.25,2.4+s*2.49,3.6,3.68,.18,stone);
@@ -324,8 +338,8 @@ function arcade(x) {
 const porchBays=west=>west?[-3.32,0,3.32].map(u=>[u,0,1.79,3.2,'french']):
     [[-3.6,.78,1.03,2.32],[0,0,1.95,3.17,'oak'],[3.6,.78,1.03,2.32]];
 
-// Only the principal floor has open reveals in the shell. Keep these
-// out of the opaque mesh so the rooms and landscape show through.
+// Both storeys have open reveals. The moving French door leaves carry
+// their own glazing and must not leave a stationary pane in the opening.
 export function buildSeeGlass() {
   surface(22);
   const glaze=(f,bays)=>{
@@ -336,8 +350,12 @@ export function buildSeeGlass() {
     }
   };
   for(const s of signs) {
-    for(const t of signs) glaze(face(10.4*t,t),wingBays(s*15.375,false,t>0));
-    glaze(face(25.5*s,s,true),wingBays(0,true,false));
+    for(const t of signs) {
+      const bays=wingBays(s*15.375,false,t>0);
+      glaze(face(10.4*t,t),[...bays,...upperBays(bays,false,t>0)]);
+    }
+    const flank=wingBays(0,true,false);
+    glaze(face(25.5*s,s,true),[...flank,...upperBays(flank,true,false)]);
     glaze(face(6.4*s,s),porchBays(s>0));
   }
   surface(0);
@@ -466,10 +484,14 @@ function terrace() {
   block(0,-2.15,0,51.02,2.02,20.81,base);
   block(0,-2.15,12.8,51,1.86,4.8,base);
   surface(28);
-  block(0,-.29,12.8,51.01,.17,4.81,stone);
+  block(0,-.29,12.8,51.01,.17,4.8,stone);
   for(const s of signs) block(0,-.13,s*8.395,10.5,.01,4.01,ivory);
   surface(16);
-  block(0,-.29,15.2,51.06,.14,.18,ivory);
+  apron();
+  diningRoof();
+  readingAwning();
+  terraceFurniture();
+  surface(16);
   for(const s of signs) block(25.44*s,-.29,12.75,.15,.14,4.73,ivory);
   // A narrow inset rule follows the promenade between the fronts and rail.
   for(const s of signs) for(const d of [12.53,14.24]) {
@@ -494,7 +516,7 @@ function terrace() {
       }
     }
   };
-  stair(0,15.2,10.45,2.15/6,6);
+  stair(0,18.4,10.45,2.15/6,6);
   stair(25.5,12.8,4.75,2.15/5,5,true);
   stair(0,-10.4,10.4,2.3/5,5);
   stair(-7.42,-10.4,1.92,.32,4);
@@ -510,44 +532,194 @@ function terrace() {
   }
 }
 
-// The low, open stone rail stops beside the six central treads.
-// Each spindle is turned from one continuous profile without end caps.
-function parapet(side) {
-  const v=15.065, start=5.54, step=4.91;
+// West terrace. A shallow, canted apron widens only the central bays.
+// Draw each return in its own frame so the coping, joints and balusters
+// follow the actual wall and the flanking walks retain a straight edge.
+function along(u,v,x,z) {
+  const length=Math.hypot(x-u,z-v), c=(x-u)/length,s=(z-v)/length;
+  const centre=(a,b)=>[u+a*c-b*s,v+a*s+b*c];
+  const p=(a,h,b=0)=>{
+    const [i,j]=centre(a,b);
+    return pt(i,h,j);
+  };
+  const rail=(a,y,w,h,d,col)=>box(...p(a,y),w,h,d,col,house.angle+Math.atan2(s,c));
+  return {p,rail,length};
+}
+function apron() {
+  surface(28);
+  quad(pt(-12.1,-.12,15.2),pt(12.1,-.12,15.2),pt(5.25,-.12,18.4),pt(-5.25,-.12,18.4),stone);
+  // The ashlar face drops well below the adjoining grade.
+  surface(27);
+  for(const [a,b,x,z] of [[-5.25,18.4,5.25,18.4],
+      ...signs.map(s=>[5.25*s,18.4,12.1*s,15.2])]){
+    const {p,rail,length:w}=along(a,b,x,z);
+    quad(p(0,-2.15),p(w,-2.15),p(w,-.12),p(0,-.12),base);
+    rail(w/2,-.29,w+.04,.14,.18,ivory);
+  }
   surface(16);
-  for(let i=0;i<=4;i++) {
-    const u=side*(start+i*step);
+  for(const s of signs) {
+    block(18.8*s,-.29,15.2,13.42,.14,.18,ivory);
+    const {p,length:w}=along(5.25*s,17.56,11.41*s,14.69);
+    const d=.046*s;
+    quad(p(0,-.117),p(w,-.117),p(w,-.117,d),p(0,-.117,d),0x97866e);
+    for(const x of [1.7,3.46,5.22]) {
+      const t=(a,b)=>p(x+a,-.117,b*s);
+      quad(t(0,.023),t(.121,.15),t(0,.277),t(-.121,.15),0x785946);
+    }
+  }
+}
+
+// Open sandstone rail. The uninterrupted turned profile dispenses with
+// hidden caps, and five-sided spindles keep the sloping returns light.
+function parapet(side) {
+  const bays=[[5.54,18.035],[8.86,16.484],[12.1,14.97],[16.46,14.97],[20.82,14.97],[25.18,14.97]];
+  surface(16);
+  for(let i=0;i<bays.length;i++) {
+    const [a,v]=bays[i],u=a*side;
     for(const [y,w,h,c] of [[-.13,.531,.156,base],[.026,.44,.666,stone],
-      [.692,.493,.068,base],[.76,.565,.094,ivory],[.854,.447,.04,stone]])
+        [.692,.493,.068,base],[.76,.565,.094,ivory],[.854,.447,.04,stone]])
       block(u,y,v,w,h,w,c);
-    if(!i || i===4) {
+    if(!i || i===bays.length-1) {
       for(const [y,r,h,t,c] of [[.894,.184,.078,.144,base],[.972,.144,.095,.086,stone],
-        [1.067,.092,.149,.23,stone],[1.216,.23,.076,.242,ivory],
-        [1.292,.242,.091,.105,stone],[1.383,.105,.12,.015,ivory]])
-        cylinder(u,y,v,r,h,t,c,12);
+          [1.067,.092,.149,.23,stone],[1.216,.23,.076,.242,ivory],
+          [1.292,.242,.091,.105,stone],[1.383,.105,.12,.015,ivory]])
+        cylinder(u,y,v,r,h,t,c,8);
     }
-    if(i===4) break;
-    for(const [y,w,h,c] of [[-.13,.31,.154,base],[.024,.263,.055,stone],
-      [.634,.269,.072,stone],[.706,.34,.081,ivory]])
-      block(u+side*step/2,y,v,step-.42,h,w,c);
-    // Scribed coping joints return down the two faces of the parapet.
+    if(i===bays.length-1) break;
+    const [b,z]=bays[i+1],{p,rail,length:w}=along(u,v,b*side,z);
+    for(const [y,d,h,c] of [[-.13,.31,.154,base],[.024,.263,.055,stone],
+        [.634,.269,.072,stone],[.706,.34,.081,ivory]])
+      rail(w/2,y,w-.38,h,d,c);
     for(const k of [1,2,3]) {
-      const a=u+side*k*step/4;
-      const p=(x,y,z)=>pt(a+x,y,v+z);
-      quad(p(0,.789,-.17),p(.01,.789,-.17),p(.01,.789,.17),p(0,.789,.17),base);
-      for(const t of [-.171,.171])
-        quad(p(0,.706,t),p(.01,.706,t),p(.01,.789,t),p(0,.789,t),base);
+      const t=w*k/4;
+      quad(p(t,.789,-.17),p(t+.01,.789,-.17),p(t+.01,.789,.17),p(t,.789,.17),base);
     }
-    for(let j=0;j<13;j++) {
-      const x=u+side*(.22+(j+.5)*(step-.44)/13);
+    const n=Math.round((w-.44)/.345);
+    for(let j=0;j<n;j++) {
+      const x=.22+(j+.5)*(w-.44)/n;
       let last;
-      for(const [h,r,c] of [[.077,.109,base],[.134,.109,stone],[.211,.082,base],
-        [.331,.118,stone],[.54,.047,ivory],[.581,.094,stone],[.635,.094,ivory]]) {
-        const row=Array.from({length:6},(_,k)=>pt(x+r*Math.cos(k*Math.PI/3),h,v+r*Math.sin(k*Math.PI/3)));
-        if(last) for(let k=0;k<6;k++) quad(last[k],last[(k+1)%6],row[(k+1)%6],row[k],c);
+      for(const [h,r,c] of [[.077,.109,base],[.19,.082,base],[.315,.118,stone],
+          [.54,.047,ivory],[.635,.094,stone]]) {
+        const row=Array.from({length:5},(_,k)=>p(x+r*Math.cos(k*2*Math.PI/5),h,r*Math.sin(k*2*Math.PI/5)));
+        if(last) for(let k=0;k<5;k++) quad(last[k],last[(k+1)%5],row[(k+1)%5],row[k],c);
         last=row;
       }
     }
+  }
+}
+
+const canvas=0x476983, linen=0xf0e7ce, iron=0x3a514d;
+// The north roof is fixed. A shallow apron of striped canvas runs
+// between Tuscan standards with iron quadrant brackets.
+function diningRoof() {
+  const l=-11.875,r=-5.445,back=10.4,front=14.54;
+  surface(18);
+  for(const x of [-11.61,-5.73]) {
+    block(x,-.12,14.32,.284,.25,.284,stone);
+    cylinder(x,.13,14.32,.105,2.93,.085,ivory,8);
+    block(x,3.06,14.32,.218,.14,.218,stone);
+    block(x,3.2,14.32,.30,.097,.30,ivory);
+    block(x,3.31,12.46,.119,.127,4.18,iron);
+    for(const [dx,dv] of [[x< -9?1:-1,0],[0,-1]]) {
+      const bracket=(k,d)=>{
+        const t=Math.PI*k/12,run=.89-d*Math.cos(t);
+        return pt(x+dx*run,2.43+d*Math.sin(t),14.32+dv*run);
+      };
+      for(let n=0;n<6;n++)
+        quad(bracket(n,.86),bracket(n+1,.86),bracket(n+1,.92),bracket(n,.92),iron);
+    }
+  }
+  block(-8.66,3.28,14.32,r-l,.186,.252,ivory);
+  const roof=(u,d,h=0)=>pt(u,3.99-d*.46+h,back+(front-back)*d);
+  for(let i=0;i<14;i++){
+    const x=l+(r-l)*i/14,b=l+(r-l)*(i+1)/14;
+    quad(roof(x,0),roof(b,0),roof(b,1),roof(x,1),i%2?bronze:iron);
+    quad(roof(x,0),roof(x,0,.031),roof(x,1,.031),roof(x,1),lead);
+  }
+  for(const x of [l,r])quad(roof(x,0),roof(x,1),roof(x,1,-.109),roof(x,0,-.109),green);
+  block(-8.66,3.43,front,r-l,.117,.111,bronze);
+  for(let i=0;i<21;i++) {
+    const x=l+(r-l)*i/21,b=l+(r-l)*(i+1)/21;
+    const q=(a,h)=>pt(a,h,14.466);
+    quad(q(x,3.33),q(b,3.33),q(b,3.15),q(x,3.15),i%2?linen:canvas);
+  }
+}
+
+// Seats and tubs sit outside both new door swings. A clear path along
+// v=13.86 links the arcade, the south stair and both private wings.
+function terraceChair(u,v,turn) {
+  const c=Math.cos(turn),s=Math.sin(turn);
+  const p=(x,h,z)=>pt(u+c*x-s*z,h,v+c*z+s*x);
+  const board=(x,h,z,w,t,d,col)=>box(...p(x,h,z),w,t,d,col,house.angle+turn);
+  surface(24);
+  board(0,.284,0,.428,.059,.416,oak);
+  board(0,.343,0,.393,.043,.387,0xcdba90);
+  for(const a of signs) {
+    board(a*.178,-.12,-.163,.04,.414,.04,oak);
+    board(a*.178,-.12,.183,.038,.971,.04,oak);
+  }
+  board(0,.79,.183,.422,.065,.041,oak);
+  for(const x of [-.108,-.036,.036,.108])
+    quad(p(x-.02,.377,.186),p(x+.02,.377,.186),p(x+.02,.797,.186),p(x-.02,.797,.186),0xa3784a);
+}
+function terraceFurniture(){
+  surface(24);
+  for(const s of signs)for(const t of signs)
+    block(-9.84+s*1.059,-.12,12.29+t*.341,.083,.728,.083,oak);
+  block(-9.84,.608,12.29,2.51,.069,.924,oak);
+  for(const s of signs){
+    gardenSurface(24,'reading');
+    block(-9.84,.461,12.29+s*.476,2.543,.227,.012,linen);
+    block(-9.84,.49,12.29+s*.485,2.543,.019,.009,canvas);
+    for(const x of [-10.65,-9.84,-9.03]) terraceChair(x,12.29+s*.789,s>0?0:Math.PI);
+    terraceChair(-9.84+1.467*s,12.29,-s*Math.PI/2);
+    terraceChair(9.85,12.25+s*.764,s>0?-.32:Math.PI+.32);
+  }
+  surface(24);
+  cylinder(9.85,-.12,12.25,.196,.052,.083,iron,8);
+  cylinder(9.85,-.068,12.25,.044,.564,.038,iron,6);
+  cylinder(9.85,.496,12.25,.332,.044,.332,oak,12);
+  gardenSurface(24,'reading');
+  block(-9.84,.678,12.29,2.545,.012,.954,linen);
+  for(const s of signs)for(const dx of [-.81,0,.81,1.058]){
+    const end=dx>1, u=-9.84+(end?s*dx:dx), v=end?12.29:12.29+s*.279;
+    cylinder(u,.69,v,.086,.012,.114,ivory,8);
+    cylinder(u,.702,v,.035,.075,.056,ivory,6);
+    cylinder(u,.777,v,.047,.004,.047,0x553221,6);
+  }
+  for(const s of signs) {
+    const page=(x,z)=>pt(9.85+x,.553+Math.abs(x)*.179,12.25+z);
+    quad(page(0,-.135),page(s*.166,-.135),page(s*.166,.135),page(0,.135),linen);
+    for(let i=0;i<8;i++){
+      const z=-.096+i*.023;
+      const mark=(x,v)=>pt(9.85+s*x,.555+x*.179,12.25+v);
+      quad(mark(.019,z),mark(.142,z),mark(.142,z+.004),mark(.019,z+.004),lead);
+    }
+  }
+}
+
+// The roll and wall shoes remain in winter. Use the same weather/day
+// mask for both the canvas and the folding arms in both renderers.
+function readingAwning() {
+  surface(18);
+  block(8.66,3.729,10.597,6.52,.179,.201,iron);
+  block(8.66,3.689,10.664,6.43,.105,.137,canvas);
+  for(const x of [5.775,11.545])block(x,2.78,10.524,.139,1.04,.296,bronze);
+  gardenSurface(24,'reading');
+  const l=5.445,w=6.43;
+  for(let i=0;i<19;i++){
+    const a=l+i*w/19,b=l+(i+1)*w/19,c=i%2?linen:canvas;
+    const q=(x,d)=>pt(x,3.765-.98*d-.092*Math.sin(Math.PI*d),10.69+3.46*d);
+    for(let j=0;j<3;j++)
+      quad(q(a,j/3),q(b,j/3),q(b,(j+1)/3),q(a,(j+1)/3),c);
+    const lip=(x,y)=>pt(x,y,14.15);
+    quad(q(a,1),q(b,1),lip(b,2.565),lip(a,2.565),c);
+    quad(lip(a,2.565),lip(b,2.565),lip(b-.085,2.478),lip(a+.085,2.478),c);
+  }
+  block(8.66,2.71,14.101,w,.065,.067,iron);
+  for(const x of [5.775,11.545]){
+    const p=(t,d)=>pt(x,2.855-.112*t+d,10.644+t*3.46);
+    quad(p(0,0),p(1,0),p(1,.053),p(0,.053),bronze);
   }
 }
 
@@ -564,13 +736,13 @@ export function buildSeehaus() {
   for(const s of signs) {
     const x=s*15.375;
     surface(26);
-    // Keep the upper wing hollow so the returning flight can emerge
-    // through the ceiling below, beneath the existing eaves.
-    block(x,7.22,0,20.25,.10,20.8,cream);
-    for(const side of signs) {
-      block(x,3.86,side*10.36,20.25,3.36,.08,cream);
-      block(x+side*10.085,3.86,0,.08,3.36,20.64,cream);
-    }
+    // The well is open to the sky from the small court. Keep both
+    // the wing ceiling and wall caps clear of its 3.6 by 4.8 m opening.
+    const well=s*11.15;
+    for(const [l,r,b,t] of [[x-10.125,x+10.125,-10.4,0],[x-10.125,x+10.125,4.8,10.4],
+        [x-10.125,well-1.8,0,4.8],[well+1.8,x+10.125,0,4.8]])
+      block((l+r)/2,7.22,(b+t)/2,r-l,.10,t-b,cream);
+    block(s*5.45,3.86,0,.4,3.36,20.0,cream);
     for(const side of signs) block(s*5.45,-.18,side*8.2,.4,4.04,3.6,cream);
     for(const side of signs) facade(face(side*10.4,side),x,20.25,rnd,false,side===1);
     facade(face(s*25.5,s,true),0,20.8,rnd,true);

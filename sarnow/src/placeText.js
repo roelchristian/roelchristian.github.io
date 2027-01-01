@@ -594,6 +594,13 @@ export const placeText={
   // Lake house
   'North stair':['Schody północne','Nordtreppe'],
   'South stair':['Schody południowe','Südtreppe'],
+  'Cross hall':['Sień poprzeczna','Querhalle'],
+  'Porter’s room':['Portiernia','Pförtnerzimmer'],
+  'Private salon':['Salon prywatny','Privatsalon'],
+  'Serving room':['Kredens','Anrichte'],
+  'Study':['Gabinet','Arbeitszimmer'],
+  'Companion’s sitting room':['Salonik osoby towarzyszącej','Salon der Begleitung'],
+  'Spare bedroom':['Sypialnia zapasowa','Reservekammer'],
   'Sitting hall':['Salon główny','Wohnhalle'],
   'Vestibule':['Przedsionek','Vorhalle'],
   'Sitting room':['Salon','Wohnzimmer'],

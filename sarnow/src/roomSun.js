@@ -1,3 +1,4 @@
+import {upperHouse} from './seeLevels.js';
 import {seeRooms} from './seePlan.js';
 import {house} from './grounds.js';
 import {lower,upper,attic,flight} from './servicePlan.js';
@@ -22,7 +23,7 @@ export function roomWindows() {
         const [l,n,r,f]=rect, A=u?(n-z)*u:(x-l)*v,B=u?(f-z)*u:(x-r)*v;
         limits=[Math.min(A,B),Math.max(A,B),u?(u>0?x-l:r-x):(v>0?z-n:f-z)];
       }
-      list.push([x*c-z*s,x*s+z*c,b,t,u*c-v*s,u*s+v*c,w/2,arch,...limits,b>3 && id==='apothecary'?stair.rise-.02:0]);
+      list.push([x*c-z*s,x*s+z*c,b,t,u*c-v*s,u*s+v*c,w/2,arch,...limits,id==='see-upper'?4.18:b>3 && id==='apothecary'?stair.rise-.02:0]);
     };
   }
   for(const p of villageRooms.values()) {
@@ -47,7 +48,9 @@ export function roomWindows() {
   }
   for(const w of innWindows) tavern(...w,1.24,.74,2.31);
   const mill=room('mill'),latin=room('latin'),greek=room('greek'),chapel=room('chapel');
-  const lake=room('see',house.angle,seeRooms.map(([l,n,r,s])=>[n,10.4-r,s,10.4-l]));
+  const apartments=rooms=>rooms.map(([l,n,r,s])=>[n,10.4-r,s,10.4-l]);
+  const lake=room('see',house.angle,apartments(seeRooms));
+  const guests=room('see-upper',house.angle,apartments(upperHouse.rooms));
   const funeral=room('funeral');
   for(const k of [-1,1]) {
     for(const z of [-2.64,0,2.64]) funeral(k*3,z,k,0,.9,1.63,3.61,1);
@@ -64,10 +67,15 @@ export function roomWindows() {
     for(const z of [-2.45,2.45]) greek(k*5.71,z,k,0,1.13,3.64,5.28);
     for(const z of k<0?[3.7,1]:[3.7,1,-1.65]) chapel(k*3.45,z,k,0,1.32,1.27,4.96,1);
     chapel(k*1.22,-7.45,0,-1,.81,1.56,4.735,1);
-    for(const x of [7.47,10.18,13.87,16.75,20.45,23.19]) lake(k*x,10.4,0,1,1.4,.82,3.3);
+    for(const x of [7.47,10.18,13.87,16.75,20.45,23.19]) lake(k*x,10.4,0,1,1.4,x===7.47?0:.82,3.3);
     for(const [x,w] of [[7.42,1.13],[12.08,1.22],[15.91,.9],[18.59,1.16],[22.76,1.32]])
       if(k*x!==-7.42) lake(k*x,-10.4,0,-1,w,x===15.91?1.46:.82,3.3);
     for(const z of [2.76,7.95,12.73,17.8]) lake(k*25.5,10.4-z,k,0,1.38,.82,3.3);
+    // Select one storey at a time so the lower rooms cannot borrow
+    // sunlight through the upstairs windows or vice versa.
+    for(const x of [7.47,10.18,13.87,16.75,20.45,23.19]) guests(k*x,10.4,0,1,1.04,4.87,6.32);
+    for(const x of [7.42,12.08,15.91,18.59,22.76]) guests(k*x,-10.4,0,-1,x===15.91?.9:1.02,4.87,6.32);
+    for(const z of [2.76,7.95,12.73,17.8]) guests(k*25.5,10.4-z,k,0,1.11,4.87,6.32);
     lake(k*3.32,6.4,0,1,1.79,0,3.2);
     lake(k*3.6,-6.4,0,-1,1.03,.78,3.1);
   }

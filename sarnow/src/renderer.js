@@ -61,7 +61,7 @@ import {prepareRooms} from './roomGeometry.js';
 import {kitchen,lower,upper,attic,flight,serviceFloor,serviceDoors} from './servicePlan.js';
 import {serviceFragment,kitchenDepth} from './serviceInterior.js';
 import {interiorView} from './interiorView.js';
-import {house} from './grounds.js';
+import {house,seeSheltered} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
 import {buildSeeGlass} from './seehaus.js';
@@ -870,7 +870,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // time edit, or stopping the clock, always displays the exact instant.
     const feast=feasts.update(report.day,minutes,camera.detailed);
     const {day,sky:[cloud,rain,snow],heat}=report;
-    const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !parkSheltered(camera) && !officeShelter(camera) && !worksShelter(camera) && !nahujShelter(camera) && !iceShelter(x,z,camera.aerial) && !camera.inSee && !parish && rain+snow>.035;
+    const falling=!camera.inCastle && !still && !enclosed && !glassRoom(x,z) && !parkSheltered(camera) && !seeSheltered(camera) && !officeShelter(camera) && !worksShelter(camera) && !nahujShelter(camera) && !iceShelter(x,z,camera.aerial) && !camera.inSee && !parish && rain+snow>.035;
     const paused=wasRunning && !running;
     wasRunning=running;
     const celebration=Number.isFinite(camera.fireworks);
@@ -1086,7 +1086,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform3f(land.u.trailOrigin,marks.left,marks.top,1);
       } else gl.uniform3f(land.u.trailOrigin,0,0,0);
       if(camera.inSee || parish || camera.service) {
-        const id=camera.inSee?'see':chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
+        const id=camera.inSee?(camera.seeLevel===1?'see-upper':'see'):chapel?'chapel':parish===latin?'latin':parish===greek?'greek':camera.service;
         admitLight(land.u,parish===funeral?'funeral':id);
       }
       if(land.u.relief) gl.uniform1f(land.u.relief,showBotany && !reflect?2*vegetation.bonus:0);
@@ -1142,6 +1142,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         if(!overlap) return;
       }
       if(overlap) gl.uniform4f(land.u.interior,0,0,0,0);
+      // Glazed upper windows reveal the rooms at close range. Keep
+      // distant views and the underground storey out of this extra pass.
+      if(!camera.inSee && !camera.inPalace && !parish && !reflect && !enclosed &&
+          (x-house.x)**2+(z-house.z)**2<72**2 && visible({x:house.x,y:house.floor+5.6,z:house.z},29))
+        drawRoom(localRoom(upperHouse,upperHouse.build),seen);
       // Both landings must be visible from the half-landing.
       if(camera.inSee) for(const plan of [upperHouse,northCellar]) {
         gl.uniform4f(land.u.interior,house.x,house.floor,house.z,4);

@@ -96,7 +96,7 @@ import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmP
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeBranch,stableApproach,cartRoad} from './grounds.js';
+import {gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -2051,10 +2051,18 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   }
   if(houses) ellipse(-130,111,18,14,lawn);
   const hillRect=(a,b,u,v,fill)=>line([[a,b],[u,b],[u,v],[a,v]].map(p=>toHill(...p)),ink,.64,fill);
-  if(houses) hillRect(-25.5,10.4,25.5,15.2,gravel);
+  if(houses) line(seeTerrace.map(p=>toHill(...p)),ink,.64,gravel);
   if(street) hillRect(-25.5,-10.4,25.5,10.4,roof);
   if(yardsVisible) hillRect(-5.25,-10.4,5.25,10.4,stone);
-  if(walking) for(const sign of [-1,1]) hillRect(sign*12,-2,sign*16,2,paper);
+  if(walking && here(...sites['Lake house'],34)) {
+    for(const sign of [-1,1]) hillRect(sign*9.15,0,sign*13.15,4.8,paper);
+    hillRect(-11.875,10.4,-5.445,14.32,stone);
+    hillRect(5.445,10.4,11.875,14.15,gravel);
+    hillRect(-5.225,18.4,5.225,20.55,stone);
+    hillRect(25.5,10.425,27.65,15.175,stone);
+    if(detail) for(const {south,v,clear} of seeDoors)
+      hillRect(south-clear,v-.21,south+clear,v+.21,paper);
+  }
   if(street && !building?.shed) rect(-37,299,12,21,wall);
   const {x:wx,z:wz}=woodlandPier;
   const {x:ix,z:iz}=islandPier;

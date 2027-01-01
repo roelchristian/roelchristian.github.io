@@ -64,8 +64,26 @@ export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house
 // Clear half-widths allow for the walker and the folded leaves. The
 // portico wall is at v=-6.4, 40 cm beyond the vestibule plan line.
 export const seeDoors=[[16.4,0,1,.72],[3.6,0,-1,.64],[3.6,-3.32,-1,.64],
-  [3.6,3.32,-1,.64],[20.8,-7.42,1,.31]]
+  [3.6,3.32,-1,.64],[20.8,-7.42,1,.31],[0,-7.47,-1,.46],[0,7.47,-1,.46]]
   .map(([east,south,side,clear])=>({see:true,east,south,side,clear,v:east===16.4?-6.4:10.4-east}));
+// Local coordinates along the wing (u) and towards the lake (v).
+export const seeTerrace=[[-25.5,10.4],[-25.5,15.2],[-12.1,15.2],[-5.25,18.4],
+  [5.25,18.4],[12.1,15.2],[25.5,15.2],[25.5,10.4]];
+export const seeEdge=u=>18.4-3.2*Math.min(1,Math.max(0,(Math.abs(u)-5.25)/6.85));
+export const seeTerraceSeats=[[-11.55,11.22,-8.13,13.33],[9.12,11.18,10.65,13.31],
+  [-5.87,14.18,-5.59,14.46],[-11.75,14.18,-11.47,14.46]];
+export function seeSheltered({x,z,aerial}) {
+  if(aerial || Math.abs(x-house.x)>16 || Math.abs(z-house.z)>19) return false;
+  const [u,v]=fromHill(x,z);
+  return (u> -11.88 && u< -5.44 && v>10.4 && v<14.4) ||
+    (Math.abs(u)<5.25 && Math.abs(v)>6.4 && Math.abs(v)<10.4);
+}
+export function onTerraceFixture(u,v) {
+  if(v<10.98||v>14.7||u< -12||u>11) return false;
+  for(const [l,n,r,s] of seeTerraceSeats)
+    if(u>l-.21 && u<r+.21 && v>n-.21 && v<s+.21) return true;
+  return false;
+}
 export function seeSill(u,v,reach=1.05) {
   for(const door of seeDoors)
     if(Math.abs(u-door.south)<door.clear && Math.abs(v-door.v)<reach) return door;
@@ -171,7 +189,7 @@ walk(1.6,[[-35,12],[-32,12],[-29,14.05],[-18,14.05],[-9,17.2],
 const glassExit=[-88.5,96], limeFork=limeFoot, guestFork=[-104,162];
 export const limeWalk=walk(3.2,[limeHead,limeFork]);
 const guestWalk=walk(2.25,[limeFork,[-113,130],[-108,144],guestFork],true);
-walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,13.82),toHill(-13.3,13.82)]);
+walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(17,13.86),toHill(0,13.86),toHill(-13.3,13.86)]);
 // Return on the contour through the beech lawn. The last point sits on
 // an actual station of the Seehaus path, immediately above its long turn.
 export const beechWalk=walk(2.7,[glassExit,[-79,102],[-59,110],[-52,126],[-55,147],
@@ -188,10 +206,14 @@ for(const line of [limeWalk,guestWalk,limeOval])throughWalks.add(line);
 // flanking walks across the frontage, between the borders and the roses.
 // Both the loggia and island gallery now overlook continuous grass.
 const end=toHill(29,19.1),northEnd=toHill(-29,19.1);
-walk(2.25,[[0,17],[0,19.1]].map(p=>toHill(...p)));
+walk(2.25,[[0,13.86],[0,18.4],[0,20.55],[0,22.3]].map(p=>toHill(...p)));
 walk(2.1,[toHill(29,12.8),end]);
 const northLeg=walk(2.1,[lowerWalk[0],toHill(-38,28),toHill(-35,20),northEnd],true);
-const promenade=walk(2.8,[northEnd,toHill(0,19.1),end]);
+// Ease the lawn walk below the lowest tread, retaining both old junctions.
+const promenade=walk(2.8,[northEnd,...Array.from({length:21},(_,i)=>{
+  const u=(i-10)*2;
+  return toHill(u,19.1+1.6*(1+Math.cos(Math.PI*Math.max(0,Math.abs(u)-6)/14)));
+}),end]);
 // Width alone would invite a coach through the glasshouse or across the lake lawn.
 export const privateWalks=new Set([promenade,...[...galleryPaving,...northPaths].map(([line])=>line)]);
 const lawnLeg=walk(2.1,[end,toHill(40,19.1),[-89,188],[-74,180]],true);

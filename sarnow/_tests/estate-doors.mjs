@@ -8,7 +8,7 @@ const sites=estateEntrances();
 test('Exterior leaves open in both directions, protect the sweep and close again',()=>{
   assert.equal(sites.filter(d=>d.service).length,serviceDoors.length);
   assert.equal(sites.filter(d=>d.parish).length,churchPortals.length);
-  assert.equal(sites.filter(d=>d.see).length,5);
+  assert.equal(sites.filter(d=>d.see).length,7);
   for(const d of sites){
     assert(Number.isFinite(d.x+d.z+d.y+d.width+d.height));
     assert(Math.abs(Math.hypot(d.dx,d.dz)-1)<1e-6);

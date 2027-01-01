@@ -33,21 +33,37 @@ function makeLevel(level) {
       segment(a,b);
     }
     const V=(...args)=>partition(true,...args), H=(...args)=>partition(false,...args);
-    const mid=(left+20.8)/2;
-    function slab(z,t,col,opening) {
-      if(!opening) return block(mid,15.375,z,20.8-left,20.25,t,col);
-      block((left+17.1)/2,15.375,z,17.1-left,20.25,t,col);
-      for(const [a,b] of [[5.25,10.72],[14.58,25.5]])
-        block(18.95,(a+b)/2,z,3.7,b-a,t,col);
+    // Both roof wells continue down to the ground-floor courts. Subdivide
+    // slabs and boards at the reveals, keeping the north cellar unchanged.
+    function slab(z,t,col,stair) {
+      function panel(a,b,c,d) { block((a+c)/2,(b+d)/2,z,c-a,d-b,t,col); }
+      if(cellar) panel(left,5.25,17.1,25.5);
+      else {
+        panel(0,5.25,17.1,9.35);
+        panel(0,9.35,5.6,12.95);
+        panel(10.4,9.35,17.1,12.95);
+        panel(0,12.95,17.1,25.5);
+      }
+      if(stair) {
+        panel(17.1,5.25,20.8,10.72);
+        panel(17.1,14.58,20.8,25.5);
+      } else panel(17.1,5.25,20.8,25.5);
     }
     slab(-.13,.13,cellar?0x756852:0x65412f,!cellar);
     slab(h,.14,lime,cellar);
-    for(let i=6;i<25;i+=1.7) {
-      const end=cellar&&i>10.6&&i<14.7?17.1:20.8;
-      block((left+end)/2,i,h-.14,end-left,.15,.14,wood);
+    if(cellar) {
+      for(let i=6;i<25;i+=1.7) {
+        const end=i>10.6&&i<14.7?17.1:20.8;
+        block((left+end)/2,i,h-.14,end-left,.15,.14,wood);
+      }
+      for(const x of [left,20.8]) V(x,5.25,25.5);
+      for(const y of [5.25,25.5]) H(y,left,20.8);
+    } else {
+      // The outside walls, glazing and shutters belong to the shared shell.
+      // A window sill blocks feet, never the sightline to the lake.
+      walls.push(rect(0,5.25,.4,25.5),rect(20.4,5.25,20.8,25.5),
+        rect(.4,5.25,20.4,5.65),rect(.4,25.1,20.4,25.5));
     }
-    for(const x of [left,20.8]) V(x,5.25,25.5);
-    for(const y of [5.25,25.5]) H(y,left,20.8);
     V(13.33,5.25,cellar?20.35:25.5,cellar?[7.5,11.86,17.51]:[7.12,12,17.48,22.22]);
     V(16.98,5.25,9.46,[7.35]);
     V(16.98,9.46,14.72,[10.16]);
@@ -119,7 +135,12 @@ function makeLevel(level) {
             end=Math.min(max,x+length*(x===left&&j%2?.5:1));
             if(end-x<=gap) continue;
             const p=(u,v)=>point(u,v,.004);
-            quad(p(x,l),p(end-gap,l),p(end-gap,r-gap),p(x,r-gap),tint(cellar?0xb7a58b:0xac8059,.87+.22*lay()));
+            const colour=tint(cellar?0xb7a58b:0xac8059,.87+.22*lay());
+            const board=(u,v)=>{if(v>u) quad(p(u,l),p(v,l),p(v,r-gap),p(u,r-gap),colour);};
+            if(!cellar&&l>9.15&&r<13.15) {
+              board(x,Math.min(end-gap,5.6));
+              board(Math.max(x,10.4),end-gap);
+            } else board(x,end-gap);
           }
         }
       }
@@ -290,23 +311,40 @@ function makeLevel(level) {
       for(const a of pair) block(18.96+a*1.392,15.62,.46,.121,1.14,.29,dark);
       for(let i=0;i<45;i++) block(17.72+.31*(i%9),15.21+.2*Math.floor(i/9),.46,.314,.206,.067+rnd()*.164,tint(0x3d3934,.62+.73*rnd()),0);
     } else {
-      V(5.4,5.25,9.15,[7.4]); V(5.4,13.15,25.5,[18.61]);
-      V(10.6,5.25,9.15,[7.4]); V(10.6,13.15,25.5,[18.61]);
-      for(const y of [16.7,20.9]) H(y,5.4,10.6,[7.76]);
-      solid(5.6,9.35,10.4,12.95);
+      // Each chamber has its own approach from the stair passage. The
+      // little middle salon can be used without entering either bedroom.
+      V(5.4,5.25,9.15,[7.4]); V(5.4,13.15,25.5,[15.64,22.52]);
+      V(10.6,5.25,9.15,[7.4]); V(10.6,13.15,25.5,[15.64,19.85,22.52]);
+      H(11.95,0,5.25); H(18.65,0,10.6); H(21.05,5.4,10.6);
       H(16.92,16.98,20.8);
+      room(0,5.25,5.4,11.95,'Guest bedroom');
+      room(0,11.95,5.4,18.65,'Sitting room');
+      room(0,18.65,5.4,25.5,'Guest bedroom');
+      room(5.4,5.25,10.6,9.15,'Dressing room');
+      room(5.4,13.15,10.6,18.65,'Anteroom');
+      room(5.4,18.65,10.6,21.05,'Luggage room');
+      room(5.4,21.05,10.6,25.5,'Dressing room');
+      room(10.6,5.25,13.33,25.5,'Passage');
       room(13.33,20.35,20.8,25.5,'Chamber for two');
-      room(0,5.25,5.4,25.5,'Luggage room');
-      room(5.4,5.25,10.6,25.5,'Linen presses');
       room(16.98,14.72,20.8,16.92,'Closet');
       room(16.98,16.92,20.8,20.35,'Washroom');
-      // The linen presses flank the passage without crossing the
-      // dressing-room doorways or the doors beside the stair.
-      for(const y of [5.88,8.83,15.34,19.82]) shelf(15.08,y,2.72);
-      for(const y of [6.03,13.77,24.8]) shelf(8.06,y,3.56);
+      walls.push(rect(5.2,8.95,10.8,13.35));
+      for(const side of pair) for(const across of [false,true]) {
+        const extent=across?2.8:1.8;
+        const span=(u,z,w,t,c=lime,depth=.4)=>across?
+          block(8+u,11.15+side*2,z,w,depth,t,c):block(8+side*2.6,11.15+u,z,depth,w,t,c);
+        for(const j of pair) span(j*(extent+.7)/2,-.35,extent-.7,3.4);
+        span(0,-.35,1.4,1.02);
+        span(0,2.12,1.4,.93);
+        span(0,.60,1.64,.07,ivory,.58);
+        for(const j of [-.7,0,.7]) span(j,.67,.06,1.45,ivory,.11);
+        span(0,1.41,1.4,.044,ivory,.11);
+      }
+      for(const y of [6.01,8.83,15.34,19.82]) shelf(15.08,y,2.72);
       for(const y of [7.7,15.46,22.9]) hanging(11.91,y);
       hanging(16.05,23.17);
-      for(const x of [1.47,2.68,3.89]) for(const y of [9.16,14.83,21.81,24.12]) {
+      for(const x of [6.26,7.42,8.58]) {
+        const y=19.85;
         const col=tint([0x7c4e34,0x4f5641,0x69462d][Math.floor(rnd()*3)],.89+.18*rnd());
         item(x,y,.81,1.5);
         block(x,y,0,.77,1.46,.54,col,216);
@@ -321,7 +359,7 @@ function makeLevel(level) {
         }
         block(x+.094,y-.14,.625,.18,.24,.006,ivory,0);
       }
-      for(const [x,y] of [[19.52,7.14],[17.65,21.95],[19.49,21.95]]) {
+      for(const [x,y] of [[19.52,7.14],[17.65,21.95],[19.49,21.95],[3.82,10.27],[3.82,20.01]]) {
         item(x,y,1.07,2.12);
         for(const a of pair) for(const b of pair) {
           block(x+a*.497,y+b*1.008,0,.071,.071,b<0?1.1:.76,dark,25);
@@ -350,15 +388,71 @@ function makeLevel(level) {
         turn(19.76,y,top+.047,.166,.14,.302,ivory,12);
         turn(19.76,y,top+.187,.318,.023,.312,0xe5efea,14);
         turn(19.76,y,top+.21,.263,.002,.263,y<17?dark:0x9eb8b4,14);
-        if(y>17) {
-          block(20.61,y,1.02,.078,.73,.916,dark);
-          block(20.565,y,1.074,.021,.626,.817,0xa8bcbd,0);
-        }
       }
-      for(const y of [7.4,12,23.2]) {
-        block(20.66,y,.85,.065,1.34,1.48,wood);
-        block(20.56,y,.793,.27,1.46,.081,ivory);
-        for(const j of [-.285,.285]) for(const k of [1,1.58]) block(20.62,y+j,k,.04,.51,.52,0xb6cdcd,41);
+      const silk=s<0?0x7b9899:0xb28671;
+      // Small pieces share a handful of squared members. Avoid stacked
+      // cylinders or hidden ornament in these secondary guest rooms.
+      function table(x,y,w,d,z) {
+        item(x,y,w,d);
+        for(const a of pair) for(const b of pair)
+          block(x+a*(w/2-.046),y+b*(d/2-.046),0,.066,.066,z,wood);
+        block(x,y,z,w,d,.055,dark);
+      }
+      function chair(x,y,dir) {
+        table(x,y,.56,.55,.395);
+        block(x,y,.45,.56,.55,.077,silk,216);
+        block(x,y+dir*.247,.52,.54,.06,.411,wood);
+        block(x,y+dir*.208,.575,.446,.032,.285,silk,216);
+      }
+      for(const y of [10.27,20.01]) {
+        table(2.75,y-.57,.57,.59,.62);
+        turn(2.75,y-.57,.675,.091,.193,.045,bronze,7);
+        turn(2.75,y-.57,.868,.115,.154,.076,ivory,7);
+      }
+      for(const y of [6.06,21.62]) {
+        item(8.73,y,2.49,.58);
+        block(8.73,y,.06,2.44,.55,1.96,wood);
+        block(8.73,y,2.02,2.49,.58,.08,dark);
+        for(const a of pair) {
+          block(8.73+a*.596,y+.285,.15,1.125,.04,1.785,pine);
+          block(8.73+a*.079,y+.334,.99,.065,.055,.095,bronze,18);
+        }
+        table(6.35,y,.94,.59,.73);
+        turn(6.35,y,.785,.166,.144,.279,ivory);
+        turn(6.35,y,.929,.25,.005,.25,0x98aeac);
+      }
+      for(const y of [7.47,23.18]) {
+        table(1.53,y,1.53,.67,.717);
+        block(1.65,y,.772,.32,.24,.015,ivory,0);
+        chair(1.53,y+.75,1);
+      }
+      table(2.58,15.24,1.26,.77,.628);
+      for(const j of pair) chair(2.58,15.24+j*.994,j);
+      block(2.58,15.24,.683,.37,.24,.041,0x4d4739);
+      block(2.58,15.24,.724,.35,.22,.018,ivory);
+      block(2.58,15.24,.742,.37,.24,.017,0x4d4739);
+      item(7.84,18.06,2.26,.69);
+      block(7.84,18.06,.03,2.26,.69,.38,wood);
+      block(7.84,18.06,.41,2.26,.69,.102,silk,216);
+      block(7.84,18.33,.512,2.26,.15,.58,silk,216);
+      // Tiled stoves share the party-wall flues. Keep the windows and
+      // all three routes from the stair unobstructed.
+      for(const y of [11.16,12.8,19.42]) {
+        const tile=s<0?0x96aca0:0xb8bc99;
+        item(4.79,y,.75,.78);
+        block(4.79,y,0,.75,.78,.185,dark);
+        block(4.79,y,.185,.67,.7,1.778,tile,16);
+        for(const z of [.26,.875,1.81,1.958]) block(4.79,y,z,.748,.777,.067,ivory,16);
+        block(4.44,y,.393,.05,.406,.345,iron,18);
+        block(4.405,y+.109,.611,.044,.091,.038,bronze,18);
+        for(const z of [1.18,1.49]) block(4.45,y,z,.026,.258,.233,ivory,16);
+        block(5.164,y,1.734,.181,.226,.212,iron);
+      }
+      for(const [x,y] of [[2.78,7.15],[2.58,15.24],[2.68,22.87]]) {
+        hanging(x,y);
+        block(x,y,.009,3.02,2.45,.013,silk,216);
+        block(x,y,.022,2.79,2.22,.007,0xa75c42,216);
+        block(x,y,.029,2.7,2.13,.005,silk,216);
       }
     }
   }
