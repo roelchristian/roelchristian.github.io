@@ -31,6 +31,7 @@ import {northStationViews,northStationRails,northStationBuildings,northStationAp
 import {districtBoundary,districtInside} from './districtLand.js';
 import {fieldViews,bereznicaPlots} from './bereznicaPlan.js';
 import {districtViews,nahujowiceViews,villages} from './districtVillages.js';
+import {parishFences} from './nahujParish.js';
 import {districtYards} from './districtYards.js';
 import {pondPlots,pondPost} from './pondFieldPlan.js';
 import {districtFieldTint,districtPlots,districtFruit} from './districtFields.js';
@@ -1601,13 +1602,28 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
         if(scale>1.15)for(const [x,z,a,b] of village.yard)
           if(here(x,z,2))rect(x-a/2,z-b/2,a,b,stone);
       }
-      for(const [x,z,a,b,kind] of village.lots){
+      for(const [x,z,a,b,kind,,,role] of village.lots){
         if(!here(x,z,a+b))continue;
         const church=kind==='church'||kind==='chapel';
         const service=kind==='barn'||kind==='byre'||kind==='granary';
         if(!houses && !church && kind!=='school')continue;
         if(!yardsVisible && service)continue;
         rect(x-a/2,z-b/2,a,b,church||kind==='belfry'||kind==='school'||kind==='forestry'?roof:service?stone:house);
+        if(village.slug==='nahujowice'&&close){
+          if(church){
+            for(const [l,n,r,f] of parishFences)
+              line([[x+l,z+n],[x+r,z+f]],fence,.86);
+          }
+          // At walking scale show the open threshold on the actual wall.
+          if(scale>1.65){
+            if(church)line([[x-1.1,z+b/2],[x+1.1,z+b/2]],paper,2.25);
+            if(role==='smithHome'||kind==='school'||kind==='forestry'||kind==='forge'){
+              const gap=kind==='forge'?1.32:.86;
+              line([[x-a/2,z-gap],[x-a/2,z+gap]],paper,2.25);
+              if(role==='smithHome')line([[x+a/2,z-gap],[x+a/2,z+gap]],paper,2.25);
+            }
+          }
+        }
         if(church && houses){
           const arm=Math.max(2,scale*1.9);
           const [u,v]=point(x,z);

@@ -2,6 +2,7 @@
 // and hay barracks draw on the Franko holding at Nahujowice, as described
 // before its reconstruction (https://kamenyar.info/sadyba/). The parcels
 // and the distribution of trades here are interpretations of Plate I.
+import {register} from './exteriorDetail.js';
 import {frontageIndex} from './nahujowice.js';
 import {villages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
@@ -18,9 +19,15 @@ function layOut(v) {
   districtYards.push(record);
   const reserve=rect=>long?setbacks.add(rect,rect[2],rect[3],5):reserved.push(rect);
 
-  for(const [a,b,w,d,kind,side] of lots) {
+  for(const [a,b,w,d,kind,side,,role] of lots) {
     const pad=kind==='church'||kind==='chapel'?9:kind==='belfry'?2:1;
     reserve([a,b,w+2*pad,d+2*pad]);
+    if(long&&(kind==='school'||kind==='forestry'||kind==='forge'||role==='smithHome')){
+      // Keep the public entrances and the shared approach to the smithy
+      // clear of both kitchen beds and street hurdles.
+      reserve([a-w/2-13,b,26,3.8]);
+      reserve([a+w/2+2,b,4,3.8]);
+    }
     // Keep the return wings' doors clear when the new fork displaces yard furniture.
     if(!long&&(kind==='granary'||kind==='byre')){
       const door=kind==='byre'?-1.42:0;
@@ -78,12 +85,13 @@ function layOut(v) {
     }
     const [a,b,w,d,kind]=lot;
     if(kind==='barn'){
-      if(ricks<(long?1:3) && rng()<.54 && sidePlot(lot,3.9,3.9,'rick'))ricks++;
-      else if(troughs<(long?1:3) && sidePlot(lot,2.6,.93,'trough'))troughs++;
+      if(ricks<3 && rng()<.54 && sidePlot(lot,3.9,3.9,'rick'))ricks++;
+      else if(troughs<(long?2:3) && sidePlot(lot,2.6,.93,'trough'))troughs++;
       continue;
     }
     if(kind!=='house')continue;
-    if(wells<(long?1:slug==='kranzberg'?5:3) && sidePlot(lot,2.25,2.25,'well'))wells++;
+    if(lot[7]==='smithHome')sidePlot(lot,3.6,1.25,'apiary');
+    if(wells<(long?4:slug==='kranzberg'?5:3) && sidePlot(lot,2.25,2.25,'well'))wells++;
     else if(bees<(part==='sloboda'?2:1) && (slug==='nahujowice'||rng()<.18) && sidePlot(lot,3.6,1.25,'apiary'))bees++;
     else if(rng()<(long?.12:.3))sidePlot(lot,2.8,1.12,'fuel');
     if(rng()>(slug==='kranzberg'?.93:.73))continue;
@@ -146,7 +154,10 @@ function rod(a,b,r,c){
   for(const [u,v,w] of [[r,0,0],Math.abs(a[1]-b[1])>.1?[0,0,r]:[0,r,0]])
     quad(edge(a,u,v,w),edge(a,-u,-v,-w),edge(b,-u,-v,-w),edge(b,u,v,w),c);
 }
-function equipment(x,y,z,kind,f) {
+function equipment(x,y,z,kind,f,long) {
+  // Keep silhouettes in the static mesh along the long village street.
+  // Windlasses, fittings, stacking and alighting boards resolve near by.
+  const detail=build=>long?register([x,y+1.5,z],3,build):build();
   const timber=tint(oak,.9+.4*f);
   surface(25);
   if(kind==='well'){
@@ -155,19 +166,22 @@ function equipment(x,y,z,kind,f) {
       box(x+s*.71,y-.32,z,.15,1.1,1.5,timber);
       box(x,y-.32,z+s*.67,1.36,1.1,.14,timber);
       box(x+s*.76,y+.4,z,.16,1.85,.17,split);
-      box(x,y+.74,z+s*.69,1.72,.08,.21,split);
+      detail(()=>{surface(25);box(x,y+.74,z+s*.69,1.72,.08,.21,split);});
     }
     box(x,y+.48,z,1.32,.035,1.23,0x333834);
     box(x,y+1.42,z,1.94,.18,.18,timber);
-    box(x+.99,y+1.4,z,.08,.36,.07,split);
-    // A stave pail hangs at a different height on each windlass.
-    const foot=y+.58+.21*f;
-    box(x,foot+.44,z,.032,y+1.43-foot-.44,.032,0xb49260);
-    ring(x,foot,z,.157,.32,.193,split,7,1,false);
-    surface(18);
-    for(const [t,r] of [[.04,.167],[.28,.195]])ring(x,foot+t,z,r,.026,r+.003,0x423e34,7,1,false);
-    for(const s of signs)rod([x+s*.19,foot+.29,z],[x,foot+.49,z],.012,0x473c32);
-    surface(25);
+    detail(()=>{
+      surface(25);
+      box(x+.99,y+1.4,z,.08,.36,.07,split);
+      // A stave pail hangs at a different height on each windlass.
+      const foot=y+.58+.21*f;
+      box(x,foot+.44,z,.032,y+1.43-foot-.44,.032,0xb49260);
+      ring(x,foot,z,.157,.32,.193,split,7,1,false);
+      surface(18);
+      for(const [t,r] of [[.04,.167],[.28,.195]])ring(x,foot+t,z,r,.026,r+.003,0x423e34,7,1,false);
+      for(const s of signs)rod([x+s*.19,foot+.29,z],[x,foot+.49,z],.012,0x473c32);
+      surface(25);
+    });
     hip(x,y+2.12,z,2.22,1.99,.61,1.96,.05,0x584c41);
   } else if(kind==='rick'){
     // Oborih: the thatched cap lowers over the hay between four poles.
@@ -177,16 +191,19 @@ function equipment(x,y,z,kind,f) {
     box(x,y-.49,z,2.64,h+.4,2.62,0xa77e42);
     box(x,y+h-.37,z,2.82,.37,2.8,0xc19b60);
     hip(x,y+h,z,3.79,3.78,1.31,1.36,.15,0x85673f);
-    // Through-pegs under the adjustable frame, with spare holes above.
-    for(const a of signs)for(const b of signs){
-      const p=x+a*1.44,q=z+b*1.44;
-      rod([p,y+h-.15,q-.26],[p,y+h-.15,q+.26],.045,split);
-      for(let k=1;k<=3;k++){
-        const v=y+h-.15+k*.34,u=p+a*.067;
-        quad([u,v,q-.022],[u,v,q+.022],[u,v+.045,q+.022],[u,v+.045,q-.022],0x38291b);
+    detail(()=>{
+      surface(25);
+      // Through-pegs under the adjustable frame, with spare holes above.
+      for(const a of signs)for(const b of signs){
+        const p=x+a*1.44,q=z+b*1.44;
+        rod([p,y+h-.15,q-.26],[p,y+h-.15,q+.26],.045,split);
+        for(let k=1;k<=3;k++){
+          const v=y+h-.15+k*.34,u=p+a*.067;
+          quad([u,v,q-.022],[u,v,q+.022],[u,v+.045,q+.022],[u,v+.045,q-.022],0x38291b);
+        }
       }
-    }
-    for(const s of signs)box(x+s*1.44,y+h-.106,z,.18,.13,3.38,timber);
+      for(const s of signs)box(x+s*1.44,y+h-.106,z,.18,.13,3.38,timber);
+    });
   } else if(kind==='apiary'){
     for(const s of signs)box(x+s*1.18,y-.25,z,.16,.7,.21,timber);
     box(x,y+.39,z,3.42,.13,.78,split);
@@ -194,28 +211,37 @@ function equipment(x,y,z,kind,f) {
       const a=x+i*1.11;
       ring(a,y+.5,z,.32,1.03,.29,oak,6,1,false);
       ring(a,y+1.52,z,.55,.44,.07,0xb49159,6,1,false);
-      box(a,y+.59,z+.28,.18,.06,.09,0x2e271f);
-      // Sloping alighting board at the flight hole of each hollow log.
-      quad([a-.154,y+.59,z+.31],[a+.154,y+.59,z+.31],
-        [a+.154,y+.54,z+.55],[a-.154,y+.54,z+.55],split);
-      ring(a,y+1.68,z,.395,.04,.351,0x765632,6,1,false);
+      detail(()=>{
+        surface(25);
+        box(a,y+.59,z+.28,.18,.06,.09,0x2e271f);
+        // Sloping alighting board at the flight hole of each hollow log.
+        quad([a-.154,y+.59,z+.31],[a+.154,y+.59,z+.31],
+          [a+.154,y+.54,z+.55],[a-.154,y+.54,z+.55],split);
+        ring(a,y+1.68,z,.395,.04,.351,0x765632,6,1,false);
+      });
     }
   } else if(kind==='trough'){
     box(x,y-.31,z,2.54,.84,.83,timber);
     box(x,y+.535,z,2.28,.025,.62,0x465754);
-    for(const s of signs){
-      box(x,y+.5,z+s*.37,2.54,.14,.11,split);
-      box(x+s*1.21,y+.5,z,.115,.14,.66,timber);
-      for(const end of signs){
-        const a=x+end*.94,b=z+s*.427;
-        quad([a-.034,y,b],[a+.034,y,b],[a+.034,y+.535,b],[a-.034,y+.535,b],0x494437);
+    detail(()=>{
+      surface(25);
+      for(const s of signs){
+        box(x,y+.5,z+s*.37,2.54,.14,.11,split);
+        box(x+s*1.21,y+.5,z,.115,.14,.66,timber);
+        for(const end of signs){
+          const a=x+end*.94,b=z+s*.427;
+          quad([a-.034,y,b],[a+.034,y,b],[a+.034,y+.535,b],[a-.034,y+.535,b],0x494437);
+        }
       }
-    }
+    });
   } else {
     // Dried cordwood is kept under two weighted planks.
     box(x,y-.21,z,2.61,1,.87,0x755337);
-    for(const s of signs)for(let i=0;i<3;i++)
-      box(x,y+.13+i*.21,z+s*.44,2.53,.075,.04,0xa48559);
+    detail(()=>{
+      surface(25);
+      for(const s of signs)for(let i=0;i<3;i++)
+        box(x,y+.13+i*.21,z+s*.44,2.53,.075,.04,0xa48559);
+    });
     box(x,y+.79,z,2.71,.09,1.05,timber);
     surface(16);
     for(const side of signs)box(x+side*.93,y+.88,z+side*.21,.32,.12+.07*f,.21,0x797364);
@@ -269,7 +295,7 @@ export function kitchenBed(height,x,z,w,d,_,f){
     }
   }
 }
-function fence(height,x,z,u,v,length,f){
+function fence(height,x,z,u,v,length,f,long){
   const n=Math.ceil(length/2.35),h=.84+.34*f,wood=tint(oak,.94+.3*f);
   let last;
   surface(25);
@@ -281,17 +307,26 @@ function fence(height,x,z,u,v,length,f){
     quad([a-.07,y-.23,b],[a+.07,y-.23,b],[a+.056,y+H,b],[a-.056,y+H,b],wood);
     quad([a,y-.23,b-.07],[a,y-.23,b+.07],[a,y+H,b+.056],[a,y+H,b-.056],wood);
     if(last){
-      for(const t of f<.4?[.18,.38,.58,.78]:[.34,.78])
-        quad(last(t*h),last((t+(f<.4?.165:.1))*h),p((t+(f<.4?.165:.1))*h),p(t*h),wood);
+      const start=last;
+      const rail=t=>{
+        const top=(t+(f<.4?.165:.1))*h;
+        quad(start(t*h),start(top),p(top),p(t*h),wood);
+      };
+      rail(f<.4?.18:.34);rail(.78);
+      if(f<.4){
+        const weave=()=>{surface(25);rail(.38);rail(.58);};
+        if(long)register([a,y,b],3,weave);
+        else weave();
+      }
     }
     last=p;
   }
 }
 export function buildDistrictYards(terrain){
-  for(const {objects,beds,rails,aprons} of districtYards){
-    for(const [x,z,,,kind,f] of objects)equipment(x,terrain(x,z),z,kind,f);
+  for(const {slug,objects,beds,rails,aprons} of districtYards){
+    for(const [x,z,,,kind,f] of objects)equipment(x,terrain(x,z),z,kind,f,slug==='nahujowice');
     for(const bed of beds)kitchenBed(terrain,...bed);
-    for(const rail of rails)fence(terrain,...rail);
+    for(const rail of rails)fence(terrain,...rail,slug==='nahujowice');
     surface(16);
     for(const [x,z,w,d,s,barn] of aprons) {
       const width=barn?1.9:.69,depth=barn?3:2;

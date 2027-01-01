@@ -1,7 +1,8 @@
 // The 1853 parcel study by Parkhuts and Atroshko (2020, pp. 26–29)
 // distinguishes a street village, a river village and a detached hamlet.
 // Approximate sites from the two adjoining 1880 sheets (Zone 8, XXVIII–IX).
-// Household totals, architecture of ordinary dwellings and trades are inferred.
+// Houses follow the 1880 census (Galizien, Drohobycz, pp. 114–116).
+// The split between streets, individual dwellings and trades are inferred.
 import {districtSites,nahujSites,nahujStreets} from './districtPlan.js';
 import {districtClearance} from './districtLand.js';
 import {randomStream,quad,hip,box,ring,tri,surface,tint} from './mesh.js';
@@ -73,7 +74,7 @@ export function buildNahujPlan(v,buildings){
     const [x,z]=position;
     reserve([x,z,45,36]);
     const church=lot(x-4,z,upper?8.7:9.4,upper?18:20,upper?'chapel':'church',upper?5:2,part);
-    lot(x+11,z+6,5.5,5.5,'belfry',2,part);
+    lot(upper?x-18:x+11,z+6,5.5,5.5,'belfry',2,part);
     for(const side of signs){
       tree(x-4+side*12,z-13,12+random()*3);
       tree(x-4+side*10,z+13,10+random()*3);
@@ -131,7 +132,7 @@ export function buildNahujPlan(v,buildings){
     const place=(i,j,w,d,type)=>lot(p+(along?i*side:j),q+(along?j:i*side),
       along?w:d,along?d:w,type,random(),'sloboda');
     forgeFront=[a,b];forge=place(-11,9,6,9,'forge');
-    place(-10,-9,6.5,13,'house');
+    place(-10,-9,6.5,13,'house')[7]='smithHome';
     place(10,6,7,14,'barn');
     place(9,-10,4,6,'granary');
     reserve([p,q,40,37]);
@@ -144,6 +145,16 @@ export function buildNahujPlan(v,buildings){
     view('nahujowice-forestry','Forest and domains office','Nahujowice zarząd lasów i domen Forstamt',...office),
     view('sloboda-forge','Słoboda smithy','kuźnia кузня Schmiede Franko',forgeFront,forge)
   );
+  // Represent the two houses of the separate Gutsgebiet by the office
+  // with staff quarters and a forester's cottage in its immediate vicinity.
+  const [,head]=office;
+  const distance=p=>Math.hypot(p.a+40*p.u-head[0],p.b+40*p.v-head[1]);
+  for(const {a,b,u,v} of fronts.upper.slice().sort((p,q)=>distance(p)-distance(q))){
+    const x=a+u*40,z=b+v*40;
+    if(!clear(x,z,11,6,6))continue;
+    lot(x,z,11,6,'house',.95,'domain');
+    break;
+  }
   const holdings=[];
   function houses(part,limit){
     let made=0;
@@ -151,7 +162,7 @@ export function buildNahujPlan(v,buildings){
       if(made>=limit)break;
       // The lower street has fewer houses towards the water. Behind the
       // north-bank row, the scattered crofts run out along the field road.
-      if(part==='lower'&&u>0&&random()<.58)continue;
+      if(part==='lower'&&u>0&&random()<.31)continue;
       const k=17+random()*10,x=a+k*u,z=b+k*v;
       const across=(Math.abs(u)>.707)!==(random()<(part==='lower'?.54:.18));
       const wide=5.55+random()*1.72,long=10.4+random()*3.8;
@@ -162,11 +173,12 @@ export function buildNahujPlan(v,buildings){
       made++;
     }
   }
-  houses('upper',109);houses('lower',100);houses('farms',40);houses('sloboda',12);
+  // Census houses, not a count of families. The forge compound already
+  // includes one of Swoboda's nine dwellings. The school is non-residential.
+  houses('upper',152);houses('lower',137);houses('farms',80);houses('sloboda',8);
   let wings=0;
   for(const {home:[x,z,w,d,,,part],u,v,across} of holdings){
-    if(wings>=220)break;
-    if(random()<.13)continue;
+    if(random()<.22)continue;
     const small=random()<.21,long=small?7:10+3*random(),short=small?4.5:6.4;
     const W=across?long:short,D=across?short:long;
     for(const dist of [20+random()*4,26,17]){
@@ -177,15 +189,15 @@ export function buildNahujPlan(v,buildings){
     }
   }
   for(const {home:[x,z],u,v} of holdings){
-    if(random()>.42)continue;
+    if(random()>.31)continue;
     const s=random()<.5?1:-1;
     for(let j=0;j<2;j++){
       const a=x+u*(10+6*j)+s*v*10,b=z+v*(10+6*j)-s*u*10;
       if(clear(a,b,3,3,3.7))tree(a,b,4.6+random()*2.7);
     }
   }
-  for(const [x,z,w,d,k] of lots)if(k==='barn'&&random()<.08&&clear(x+w/2+6,z,6,2)){
-    stooks.push([x+w/2+6,z]);reserve([x+w/2+6,z,6,2]);
+  for(const [x,z,w,d,k] of lots)if(k==='barn'&&d<w&&random()<.09&&clear(x+w/2+8,z,6,2)){
+    stooks.push([x+w/2+8,z]);reserve([x+w/2+8,z,6,2]);
   }
   return church;
 }
@@ -204,18 +216,25 @@ export function cottage(x,y,z,w,d,kind,f,foot){
     const v=s*(B/2+r);
     quad(at(u-l/2,k,v),at(u+l/2,k,v),at(u+l/2,k+H,v),at(u-l/2,k+H,v),c);
   };
-  const door=barn?3.7:1.27,top=barn?2.94:2.11;
+  const door=barn?3.7:grain?1.12:1.27,top=barn?2.92:grain?1.87:2.08;
+  const sill=grain?.52:.21,trim=f<.33?0xbf9c6f:f<.73?0xcbbe9d:0x667b75;
+  // On east–west cottages the chamber looks south. Smaller households
+  // leave a blind bay on the cold side, beside the unheated pantry.
+  const light=(s,q)=>q===1||s===1||f>(across?.72:.39);
+  const end=(s,u,k,l,H,c,r)=>{
+    const v=s*(L/2+r);
+    quad(at(v,k,u-l/2),at(v,k,u+l/2),at(v,k+H,u+l/2),at(v,k+H,u-l/2),c);
+  };
   surface(bare?25:30);
   for(const s of signs){
     const t=s*L/2;
     panel(s,0,foot-y,L,h+y-foot,wall,0);
     quad(at(t,foot-y,-B/2),at(t,foot-y,B/2),at(t,h,B/2),at(t,h,-B/2),wall);
-    panel(s,0,0,L,.25,grain?0x877e71:oak,.01);
-    panel(s,0,.21,door,top,tint(oak,.8+.5*f),.03);
+    panel(s,0,sill,door,top,tint(oak,.8+.5*f),.03);
     if(home){
-      for(const q of signs)panel(s,q*L*.294,.92,1.14,1.19,glass,.025);
-      quad(at(t+s*.02,.93,-.54),at(t+s*.02,.93,.54),at(t+s*.02,2.05,.54),at(t+s*.02,2.05,-.54),glass);
-    }else panel(s,0,.21,.074,top,0x382a22,.05);
+      for(const q of signs)if(light(s,q))panel(s,q*L*.294,.92,1.14,1.19,glass,.025);
+      if(s>0||f>.43)end(s,0,.93,1.08,1.12,glass,.025);
+    }
   }
   surface(25);
   hip(x,y+h,z,w+1.4,d+1.4,pitch,across?.34:ridge,across?ridge:.34,roof);
@@ -226,25 +245,81 @@ export function cottage(x,y,z,w,d,kind,f,foot){
   register([x,y+h,z],L*.6+1,()=>{
     surface(25);
     for(const s of signs){
+      const footColour=grain?0x877e71:bare?oak:0x8f7254;
+      panel(s,0,-.19,L,sill+.22,footColour,.01);
+      end(s,0,-.19,B,sill+.22,footColour,.01);
+      panel(s,0,sill+top,door+.28,.14,wood,.08);
       for(const q of signs){
-        panel(s,q*(L/2-.1),.27,.18,h-.28,oak,.024);
-        panel(s,q*door*.5,.18,.1,top+.1,wood,.06);
-        panel(s,q*door*.32,.58,door*.31,.067,iron,.073);
-        panel(s,q*door*.32,top-.1,door*.31,.067,iron,.073);
-        if(home){
+        panel(s,q*(L/2-.1),sill,.18,h-sill,oak,.024);
+        panel(s,q*door*.5,sill,.1,top+.1,wood,.06);
+        for(const height of [.28,top-.28])
+          panel(s,q*door*.32,sill+height,door*.31,.067,iron,.073);
+        if(home&&light(s,q)){
           const u=q*L*.294;
-          panel(s,u,.91,.062,1.21,0xd0b88d,.043);
-          panel(s,u,1.62,1.15,.061,0xd0b88d,.043);
+          panel(s,u,.91,.062,1.21,trim,.043);
+          panel(s,u,1.62,1.15,.061,trim,.043);
           panel(s,u,.84,1.31,.094,oak,.046);
-          if(f>.68)for(const side of signs)panel(s,u+.79*side,.9,.37,1.21,0x516264,.037);
-        }else panel(s,q*L*.32,top-.24,.67,.15,iron,.04);
+          panel(s,u,2.1,1.31,.094,trim,.046);
+          for(const side of signs){
+            panel(s,u+.59*side,.93,.081,1.17,trim,.043);
+            if(f>.68)panel(s,u+.81*side,.9,.37,1.21,0x516264,.039);
+          }
+        }else if(!home){
+          panel(s,q*L*.32,top-.24,.67,.15,iron,.04);
+          // Long diagonal braces tie the leaves of the threshing doors.
+          if(barn){
+            const brace=(u,k)=>at(q*u,k,s*(B/2+.09));
+            quad(brace(.12,.42),brace(1.74,2.64),brace(1.74,2.8),brace(.12,.58),wood);
+          }
+        }
       }
-      if(bare)for(let j=1;j<9;j++)panel(s,0,.24+(h-.24)*j/9,L,.024,oak,.014);
+      if(home&&(s>0||f>.43)){
+        end(s,0,.87,1.25,.08,oak,.056);
+        end(s,0,1.6,1.09,.071,trim,.048);
+        end(s,0,.92,.064,1.13,trim,.048);
+      }
+      if(bare)for(let j=1;j<9;j++){
+        const k=sill+(h-sill)*j/9;
+        panel(s,0,k,L,.024,oak,.014);
+        end(s,0,k,B,.024,oak,.014);
+      }
       panel(s,0,h-.14,L+1.4,.15,tint(roof,.7),.699);
+      end(s,0,h-.14,B+1.4,.15,tint(roof,.7),.699);
       if(thatch)for(const k of [.17,.36,.58]){
         const e=(B/2+.7)*(1-k)+.17*k,l=(L+1.4)*(1-k)+ridge*k;
         panel(s,0,h+k*pitch,l,.038,tint(roof,.76),e-B/2+.04);
+        end(s,0,h+k*pitch,2*e,.038,tint(roof,.76),l/2-L/2+.04);
       }
+      // A low plank outside the sunny windows. Keep seat and supports
+      // within the existing 40 cm wall margin, clear of the door apron.
+      if(home&&s>0&&f>.27){
+        const u=L*.294;
+        const plank=(i,k,l,H,D,c)=>{
+          const [a,b,t]=at(i,k,B/2+D/2);
+          box(a,b,t,across?D:l,H,across?l:D,c);
+        };
+        plank(u,.46,1.96,.075,.38,wood);
+        for(const q of signs)plank(u+q*.74,-.22,.135,.68,.29,oak);
+      }
+    }
+  },()=>{
+    surface(25);
+    for(const s of signs){
+      // Slats, thumb latch, rafter ends and the ties on the shutters.
+      const n=barn?14:6;
+      for(let i=1;i<n;i++)panel(s,door*(i/n-.5),sill,.021,top,0x392a20,.05);
+      panel(s,door*.29,sill+.86,.105,.18,iron,.076);
+      panel(s,door*.29-.06,sill+.94,.17,.038,0xb58750,.095);
+      for(let j=-2;j<=2;j++)panel(s,L*j*.22,h-.26,.17,.14,oak,.14);
+      if(home&&f>.68)for(const q of signs)if(light(s,q))
+        for(const t of signs)for(const k of [1.08,1.91])
+          panel(s,q*L*.294+t*.81,k,.37,.063,trim,.067);
+    }
+    if(home&&f>.48){
+      surface(16);
+      const [a,b,c]=at(1.29,h+pitch+.84,0);
+      box(a,b,c,.68,.13,.74,0x7e4e36);
+      box(a,b+.13,c,.39,.02,.46,0x312d29);
     }
   });
 }

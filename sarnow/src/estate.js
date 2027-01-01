@@ -24,6 +24,7 @@ import {yardBlocked} from './districtYards.js';
 import {districtFieldBlocked} from './districtFields.js';
 import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
 import {fieldViews} from './bereznicaPlan.js';
+import {nahujFloor} from './nahujRooms.js';
 import {nahujowiceViews,luzekViews,districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
 import {northWalkHeight,northWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
@@ -418,6 +419,8 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
+  const roomFloor=nahujFloor(x,z,terrain);
+  if(roomFloor!==null)return roomFloor;
   if(x< -95 && x> -114 && z>93 && z<114){
     const step=stairFloor(x,z);
     if(step!==undefined)return step;
@@ -579,7 +582,7 @@ export function canStand(x,z,mounted=false) {
   if(z< -13050){const ok=railWalk(x,z);if(ok!==undefined)return ok;}
   if(onStage(x,z)) return !mounted;
   if(crossingAt(x,z))return true;
-  if(medForestBlocked(x,z)||medBlocked(x,z)||northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
+  if(medForestBlocked(x,z)||medBlocked(x,z)||northStationBlocked(x,z)||northVergeBlocked(x,z)||districtWet(x,z)||districtBlocked(x,z,mounted)||yardBlocked(x,z)||districtFieldBlocked(x,z,mounted))return false;
   if(!mounted && (churchOutside(x,z)||serviceExteriorStep(x,z))) return true;
   if(Math.abs(x-CASTLE.x)<35 && Math.abs(z-CASTLE.z)<35) {
     if(blockedRuin(x,z,mounted)) return false;

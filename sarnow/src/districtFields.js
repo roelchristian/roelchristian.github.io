@@ -286,9 +286,70 @@ for(const side of [-1,1]){
   }
 }
 
+// Leave the four cattle descents open. The damp grass runs past their
+// ends and along the opposite bank in narrow pieces between the arable
+// headlands and the uncut river margin. Keep the river margin before Słoboda
+// open for grazing. A bend or a road can shorten or interrupt a piece.
+const bottomStart=nahujPlots.length;
+const bankX=z=>acrossValley(districtRivers[0][0],z);
+for(const sign of [-1,1]){
+  for(let z=85;z<2650;){
+    const end=z+55+31*fieldRandom();
+    const edge=t=>bankX(t)+sign*31;
+    const outer=t=>sign>0?bankX(t)+61:
+      Math.max(bankX(t)-85,acrossValley(nahujStreets.lower,t)+76);
+    const a=[edge(z),z],b=[edge(end),end],c=[outer(end),end],d=[outer(z),z];
+    if(sign*(d[0]-a[0])>18&&sign*(c[0]-b[0])>18){
+      const n=districtPlots.length;
+      parcel(sign>0?[b,a,d,c]:[a,b,c,d],'meadow',0x78904b,true);
+      if(districtPlots.length>n)nahujPlots.push(districtPlots.at(-1));
+    }
+    z=end+2.3;
+  }
+}
+
+// Słownik geograficzny VI (1885), pp. 880–882. The small holdings
+// comprised 2,162 morgi arable, 466 meadow and garden, 434 pasture
+// and two of wood. Match proportions within the represented valley,
+// without attributing the state forests to the smallholders. Keep the
+// gardens nearest Słoboda, the mowing grass by the water and the rough
+// grazing higher up. Both grass uses share the map's meadow wash.
+const area=p=>Math.abs(p.points.reduce((sum,[x,z],i)=>{
+  const [u,v]=p.points[(i+1)%4];
+  return sum+x*v-u*z;
+},0))/2;
+function distributeGrass(){
+  const total=nahujPlots.reduce((sum,p)=>sum+area(p),0);
+  let pasture=total*434/3062,hay=total*466/3062;
+  const grass=p=>{p.kind='meadow';p.pasture=true;p.colour=0x82954f;pasture-=area(p);};
+  const mow=p=>{hay-=area(p);};
+  for(const [i,p] of nahujPlots.entries()){
+    if(i>=bottomStart){
+      if(p.minZ>410&&p.minZ<870||p.points[0][0]<bankX(p.points[0][1]))grass(p);
+      else mow(p);
+    }else if(p.kind==='garden'&&p.maxZ<750)mow(p);
+  }
+  // Mix the two banks and heights before apportioning the remainder.
+  // Otherwise the last reach of the valley becomes entirely arable.
+  const rank=randomStream(18850324);
+  const upland=nahujPlots.slice(0,bottomStart).map(p=>[p,rank()]);
+  upland.sort((a,b)=>a[1]-b[1]);
+  for(const [p] of upland){
+    if(p.kind==='grain'||p.kind==='garden'&&p.maxZ<750)continue;
+    if(p.kind==='meadow'&&pasture>area(p)*.5)grass(p);
+    else if(hay>area(p)*.5)mow(p);
+    else{
+      p.kind='grain';
+      p.colour=palettes.grain[Math.floor(fieldRandom()*palettes.grain.length)];
+    }
+  }
+}
+distributeGrass();
+
 // The Sarnów lane lies inside the upper-valley parcel mask. Keep its
 // surveyed strips and their furrow directions. A small orchard occupies
 // the grass wedge after the first bend, with a missing tree in the row.
+const laneStart=districtFruit.length;
 const laneFruit=[[-760,-369],[-766,-375],[-778,-387],[-784,-393],
   [-767,-364],[-773,-370],[-779,-376],[-785,-382],[-791,-388]];
 for(const [x,z] of laneFruit){
@@ -301,6 +362,52 @@ for(const [x,z] of laneFruit){
 const stacks=[[-845,-449,1.72],[-851,-454,1.39],[-1220,-1051,1.92]];
 const racks=[[-920,-609,.38],[-927,-617,.59],[-934,-629,.18],
   [-1040,-775,.95],[-1046,-780,1.23]];
+// Orchard fragments and drying frames at the village end of the strips.
+// An opening in each row leaves room for a cart to turn. All positions
+// use the parcel's own oblique axes, including the ends of the river lots.
+const atStrip=({points:[a,b,c,d]},s,t)=>linear(linear(a,b,s),linear(d,c,s),t);
+for(const p of nahujPlots.filter(p=>p.kind==='garden'&&p.maxZ<750).slice(0,3)){
+  for(let j=0;j<5;j++){
+    const [x,z]=atStrip(p,.18+.14*j,(9+fieldRandom()*2+(j%2)*6)/p.depth);
+    districtFruit.push([x,z]);obstacle(x,z,.16);
+  }
+}
+const grassPlots=nahujPlots.slice(bottomStart).sort((a,b)=>a.minZ-b.minZ);
+let lastGrazing=-Infinity,lastMowing=-Infinity,groups=0;
+for(const p of grassPlots){
+  if(p.pasture){
+    if(p.minZ-lastGrazing<300)continue;
+    lastGrazing=p.minZ;
+    const [x,z]=atStrip(p,.39,.55),angle=Math.atan2(p.points[1][1]-p.points[0][1],p.points[1][0]-p.points[0][0]);
+    markers.push([x,z,angle,.8]);
+    for(let j=0;j<=5;j++)obstacle(x+j*.44*Math.cos(angle),z+j*.44*Math.sin(angle),.13);
+    continue;
+  }
+  if(p.minZ-lastMowing<320)continue;
+  lastMowing=p.minZ;
+  if(groups++%2){
+    for(const t of [.26,.38,.49]){
+      const [x,z]=atStrip(p,t,.62+.07*fieldRandom());
+      racks.push([x,z,fieldRandom()]);
+    }
+  }else{
+    const [x,z]=atStrip(p,.38,.6);
+    stacks.push([x,z,1.3+.45*fieldRandom()]);
+  }
+}
+// A handful of stones and winter ricks break the long upland baulks.
+// Keep the turning headland free and distinguish the two sides of the
+// upper street. Leave the treeless higher ground in grazing.
+for(const [i,p] of nahujPlots.entries()){
+  if(p.minZ<2700||i%5!==0)continue;
+  const [x,z]=atStrip(p,.065,11/p.depth);
+  if(p.pasture){
+    stacks.push([x,z,1.33+fieldRandom()*.3]);
+  }else{
+    markers.push([x,z,0,.5]);
+    obstacle(x,z,.23);
+  }
+}
 for(const [x,z,r] of stacks)obstacle(x,z,r);
 for(const [x,z] of racks)obstacle(x,z,.84);
 // Reuse the local grain and hay windows. The cereal strip's long axis
@@ -385,40 +492,70 @@ function post(x,z,angle,f,terrain){
 function headlands(terrain){
   const rng=randomStream(18850703);
   const left={garden:32,meadow:24,grain:30,orchard:7};
-  for(const {points,kind,width,depth} of districtPlots){
+  for(const {points,kind,width,depth,pasture} of districtPlots){
     const hay=kind==='meadow'||kind==='orchard',bed=kind==='garden';
-    if(!left[kind]||rng()>(hay?.74:bed?.61:.33))continue;
+    if(pasture||!left[kind]||rng()>(hay?.74:bed?.61:.33))continue;
     left[kind]--;
-    const [a,b,c,d]=points,side=rng()<.5?1:-1;
-    const pitch=hay?2.8:bed?.82:1.7,count=hay?2:bed?6:3;
-    const radius=hay?.54:bed?.32:.245;
-    const length=Math.min(depth*.41,hay?16:bed?10:12);
-    const low=hay?0x877a42:bed?0x62462e:0x948048;
-    const high=hay?0xb1a465:bed?0x855f39:0xc5ac68;
-    surface(hay?drying:bed?16:stubble);
-    for(let row=0;row<count;row++){
-      const offset=3.2+row*pitch,start=4.6+rng()*2.5;
-      let prev;
-      for(let j=0;j<=4;j++){
-        const t=(start+length*j/4)/depth;
-        const near=linear(a,d,t),far=linear(b,c,t);
-        const across=offset+(hay?.47:.12)*(rng()-.5);
-        const centre=linear(near,far,side>0?across/width:1-across/width);
-        const [x,z]=centre,y=terrain(x,z),top=hay?.31:bed?.168:.14;
-        const crown=[x,y+top*(j===0||j===4?.28:.87+.25*rng()),z];
-        const edges=[-1,1].map(s=>{
-          const f=s*radius/width;
-          const u=x+(far[0]-near[0])*f,v=z+(far[1]-near[1])*f;
-          return [u,y-.19,v];
-        });
-        // Break the row on abrupt changes of grade instead of spanning
-        // the hollow. Sink the feet below the mesh on either flank.
-        if(prev&&Math.abs(prev.y-y)<length*.034){
-          quad(prev.edges[0],prev.crown,crown,edges[0],low);
-          quad(prev.crown,prev.edges[1],edges[1],crown,high);
+    workRows(terrain,points,kind,width,depth,rng);
+  }
+  // Earlier districts exhaust the shared quota before the upper Zbór.
+  // Keep this valley's windrows, ridged beds and stubble in their own
+  // 16 m exterior cells. No loose hay is placed on grazing land.
+  for(const [i,p] of nahujPlots.entries()){
+    if(p.kind==='grain'&&i%3)continue;
+    const seed=188503+i*7919,side=randomStream(seed)()<.5?1:-1;
+    const [x,z]=atStrip(p,side>0?5/p.width:1-5/p.width,12/p.depth);
+    nearby([x,terrain(x,z),z],16,()=>{
+      const rng=randomStream(seed);
+      if(!p.pasture)workRows(terrain,p.points,p.kind,p.width,p.depth,rng);
+      else{
+        // Coarser tufts left uneaten, with short wet rushes on the
+        // bottomland. They bend and die back with the other sedges.
+        for(let j=0;j<18;j++){
+          const a=x+10*rng()-5,b=z+9*rng()-4.5,y=terrain(a,b)-.08;
+          sedgeWind(72,y);
+          for(let k=0;k<7;k++){
+            const angle=k*2.4,r=.09+.26*rng(),u=r*Math.cos(angle),v=r*Math.sin(angle);
+            const h=.21+rng()*(i>=bottomStart?.49:.24);
+            tri([a+v*.18,y,b-u*.18],[a-v*.18,y,b+u*.18],[a+u,y+h,b+v],0x566132,0x687438,0xbaa55b);
+          }
         }
-        prev={edges,crown,y};
+        surface(0);
       }
+    });
+  }
+}
+function workRows(terrain,points,kind,width,depth,rng){
+  const hay=kind==='meadow'||kind==='orchard',bed=kind==='garden';
+  const [a,b,c,d]=points,side=rng()<.5?1:-1;
+  const pitch=hay?2.8:bed?.82:1.7,count=hay?2:bed?6:3;
+  const radius=hay?.54:bed?.32:.245;
+  const length=Math.min(depth*.41,hay?16:bed?10:12);
+  const low=hay?0x877a42:bed?0x62462e:0x948048;
+  const high=hay?0xb1a465:bed?0x855f39:0xc5ac68;
+  surface(hay?drying:bed?16:stubble);
+  for(let row=0;row<count;row++){
+    const offset=3.2+row*pitch,start=4.6+rng()*2.5;
+    let prev;
+    for(let j=0;j<=4;j++){
+      const t=(start+length*j/4)/depth;
+      const near=linear(a,d,t),far=linear(b,c,t);
+      const across=offset+(hay?.47:.12)*(rng()-.5);
+      const centre=linear(near,far,side>0?across/width:1-across/width);
+      const [x,z]=centre,y=terrain(x,z),top=hay?.31:bed?.168:.14;
+      const crown=[x,y+top*(j===0||j===4?.28:.87+.25*rng()),z];
+      const edges=[-1,1].map(s=>{
+        const f=s*radius/width;
+        const u=x+(far[0]-near[0])*f,v=z+(far[1]-near[1])*f;
+        return [u,y-.19,v];
+      });
+      // Break the row on abrupt changes of grade instead of spanning
+      // the hollow. Sink the feet below the mesh on either flank.
+      if(prev&&Math.abs(prev.y-y)<length*.034){
+        quad(prev.edges[0],prev.crown,crown,edges[0],low);
+        quad(prev.crown,prev.edges[1],edges[1],crown,high);
+      }
+      prev={edges,crown,y};
     }
   }
 }
@@ -449,13 +586,20 @@ function streamSedges(terrain){
   }
   surface(0);
 }
+// A pointed cap has just one triangle per side. A zero-width upper
+// ring would emit a second, degenerate triangle at every apex.
+function cap(x,y,z,r,h,n,colour){
+  const at=j=>[x+r*Math.cos(j*2*Math.PI/n),y,z+r*Math.sin(j*2*Math.PI/n)];
+  const apex=[x,y+h,z];
+  for(let j=0;j<n;j++)tri(at(j),at(j+1),apex,colour);
+}
 export function buildDistrictFields(terrain){
   streamSedges(terrain);
   laneHarvest(terrain);
   headlands(terrain);
   const harvestRng=randomStream(18850821),fruitRng=randomStream(18850929);
   for(const [i,[x,z]] of districtFruit.entries()){
-    const rng=i<districtFruit.length-laneFruit.length?harvestRng:fruitRng;
+    const rng=i<laneStart?harvestRng:fruitRng;
     const y=terrain(x,z),h=4.1+2.4*rng(),r=h*(.32+.12*rng()),phase=rng()*3;
     treeWind(rng()<.68?'apple':'pear',y,h,()=>{
       surface(39);
@@ -481,11 +625,11 @@ export function buildDistrictFields(terrain){
       const y=terrain(x,z),h=(hay?1.18:1.41)*(.87+.25*rng());
       if(hay){
         ring(x,y-.51,z,1.65,h*.88+.51,.92,0x9b8d50,6,1,false);
-        ring(x,y+h*.88,z,.92,h*.53,0,0xafa05f,6);
+        cap(x,y+h*.88,z,.92,h*.53,6,0xafa05f);
       }else{
         ring(x,y-.31,z,.74,h*.58+.31,.28,0xb3924c,5,1,false);
         ring(x,y+h*.58,z,.28,h*.37,.52,0xbda159,5,1,false);
-        ring(x,y+h*.95,z,.52,h*.21,0,0xd2b873,5);
+        cap(x,y+h*.95,z,.52,h*.21,5,0xd2b873);
       }
     }
   }

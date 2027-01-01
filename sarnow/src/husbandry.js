@@ -1,3 +1,5 @@
+import {nahujPlots} from './districtFields.js';
+import {villages} from './districtVillages.js';
 import {pastureViews} from './landPlan.js';
 import {terrain,canStand,wadeDepth} from './estate.js';
 import {stations} from './domesticPlan.js';
@@ -14,6 +16,22 @@ const runs=stations.filter(s=>s[0]==='run');
 const tasks=[[-37,-533,'book'],[-356,-1468,'barrel'],[-300,-668,'bundle'],[-1723,-1311,'bundle'],[-438,1580,'milk'],[-92,-623,'bundle']];
 const meadows=[[-582,-611,'cow',10],[-457,1542,'cow',8],[420,-705,'sheep',11],[657,1104,'cow',8]];
 const fields=[[-205,-882],[-871,-386],[1188,-578],[706,-601],[-665,705]];
+// Distribute small groups among existing holdings, leaving the four
+// cattle lanes and the long interval before Słoboda free of obstacles.
+const farmLots=villages.find(v=>v.slug==='nahujowice').lots;
+const farmRuns=farmLots.filter(p=>p[7]==='smithHome'||p[4]==='byre'&&p[5]<.45)
+  .map(([x,z,w,d])=>d>w?[x+w/2+2.2,z]:[x,z+d/2+2.2]);
+const valley=[];
+for(const kind of ['pasture','grain','meadow']){
+  let last=-Infinity;
+  for(const p of nahujPlots.filter(p=>(p.pasture?'pasture':p.kind)===kind)
+    .sort((a,b)=>a.minZ-b.minZ)){
+    if(p.minZ-last<440||p.depth<26||p.width<22)continue;
+    const x=p.points.reduce((n,q)=>n+q[0]/4,0),z=p.points.reduce((n,q)=>n+q[1]/4,0);
+    valley.push([x,z,kind]);
+    last=p.minZ;
+  }
+}
 const {sin,cos}=Math;
 const clamp=x=>Math.min(1,Math.max(0,x));
 
@@ -49,7 +67,7 @@ export function createHusbandry(software=false){
   let camera,test,zoom,seconds,day,winter,count,checkedDay;
   // Grazing sites are fixed within a civil day. Test only on first approach,
   // including when a new day rotates the grazing pattern round a meadow.
-  const clear=new Uint8Array(12*12+16);
+  const clear=new Uint8Array(160+valley.length*12+farmRuns.length*3);
   function usable(index,x,z){
     if(!clear[index])clear[index]=canStand(x,z,true)&&wadeDepth(x,z)===null?1:2;
     return clear[index]===1;
@@ -122,6 +140,37 @@ export function createHusbandry(software=false){
     if(!winter){
       for(const [x,z] of outCentres)if(close(x,z,6))
         for(let j=0;j<4;j++)offer('goose',x+j*.78,z+5+.8*sin(j*4),j,6+j,'',0,time*1.98+j);
+    }
+    if(camera.x>1500&&camera.z> -1000&&camera.z<5450){
+      for(let i=0;i<farmRuns.length;i++){
+        const [x,z]=farmRuns[i];
+        if(!close(x,z,2))continue;
+        for(let j=0;j<3;j++){
+          const a=x+.4*sin(i+j*4),b=z+(j-1)*.85;
+          if(usable(160+valley.length*12+i*3+j,a,b))
+            offer('hen',a,b,i+j,4+j,'',0,time*2.4+i+j);
+        }
+      }
+      if(!winter)for(let i=0;i<valley.length;i++){
+        const [x,z,kind]=valley[i];
+        if(!close(x,z))continue;
+        const key=160+12*i;
+        if(kind==='pasture'){
+          if(!pasture)continue;
+          for(let j=0;j<6;j++){
+            const angle=j*2.4+day*.071,radius=3+j*.82;
+            const a=x+cos(angle)*radius,b=z+sin(angle)*radius;
+            if(usable(key+j,a,b))offer(i%3?'cow':'sheep',a,b,angle,j+2,'',0,time*.93+j*2.45,j===2?.72:1);
+          }
+          if(usable(key+6,x,z))offer('worker',x,z,.64,19,'staff');
+        }else if(work&&(kind==='meadow'?cargo==='hay':cargo!=='hay')){
+          const tool=kind==='meadow'?'rake':cargo==='grain'?'sickle':'hoe';
+          for(let j=0;j<3;j++){
+            const a=x+(j-1)*2.8,b=z+(j-1)*1.61;
+            if(usable(key+j,a,b))offer('worker',a,b,.32,4+j,tool,0,time*1.79+j*3);
+          }
+        }
+      }
     }
     // A short daily drove on the village road. At entry and departure each
     // cow takes a different turn, fanning out into the verge beside the crofts.

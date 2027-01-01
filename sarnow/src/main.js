@@ -74,6 +74,7 @@ import {renderStats} from './renderStats.js';
 import {graphicsRecovery,GraphicsError,openContext,waitForRestore} from './graphics.js';
 import {gardenViews,glassRoom,atGardenDoor,setGardenDay} from './glassPlan.js';
 import {peonyView} from './peonies.js';
+import {nahujVisit,nahujOnFoot} from './districtVillages.js';
 import {terrain,ground,views,clamp,onIsland} from './estate.js';
 import {house,toHill} from './grounds.js';
 import {estateMap} from './map.js';
@@ -342,7 +343,7 @@ function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
-  const footOnly=workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -866,7 +867,11 @@ async function openTour(recovery,webgl,progress,recover) {
   const yard=yardPlans.get(entry==='stables-interior'?'stable':entry?.replace(/-interior$/,''));
   const place=entry==='halpern-study'?'halpern':entry?.replace(/-interior$/,'');
   const premises=villageRooms.get(({schoolhouse:'school',halperns:'halpern',surgery:'halpern','village-forge':'smith'})[place]??place);
-  if(premises) {
+  const visit=nahujVisit(entry);
+  if(visit){
+    const {street,...pose}=visit;
+    go({...views.find(v=>v.slug===street),...pose});
+  } else if(premises) {
     go(views.findIndex(v=>premises.id==='smith'?v.label==='Forge':v.slug===premises.id));
     if(entry.endsWith('-interior') || entry==='surgery' || entry==='halpern-study') {
       passDoor(premises.doors[0]);
