@@ -1,6 +1,6 @@
 // Appended after the existing viewpoints so saved route indices stay stable.
 export const gardenPlaces=[
-  {label:'Palace prospect',slug:'western-terrace',x:-7,z:719,yaw:.0097,pitch:-.004,aliases:'woodland walks western bank belvedere terrace meadow promenada Waldweg'},
+  {label:'Palace prospect',slug:'western-terrace',x:-7,z:719,yaw:.0097,pitch:-.004,aliases:'woodland walks western bank terrace meadow promenada Waldweg'},
   {label:'Breakfast garden',slug:'breakfast-garden',x:84,z:88,yaw:0,pitch:-.17,aliases:'southern lawn coffee'},
   {label:'Carpet bed',slug:'carpet-bed',x:-37,z:87,yaw:Math.PI,pitch:-.27,aliases:'carpet bedding orangery'},
   {label:'Tree nursery trials',slug:'tree-nursery',x:-103.76,z:37,yaw:Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},

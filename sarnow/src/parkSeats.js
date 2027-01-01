@@ -15,7 +15,7 @@ const circuitSeats=[
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],
   // Cross the walk below the old mill inlet, then return above the bay.
-  // Measured from the landing fork, at 1,693 m and 2,015 m.
+  // Measured from the landing fork, at 1,654 m and 1,976 m.
   [311,475.1,1.112],[107.2,252.7,.701]
 ].map(([x,z,angle],i)=>({x,z,angle,c:Math.cos(angle),s:Math.sin(angle),foundry:i<2,pad:i===0?.094:0}));
 export const allParkSeats=[...parkSeats,...circuitSeats];

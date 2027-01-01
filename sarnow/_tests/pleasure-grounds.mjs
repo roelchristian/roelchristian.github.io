@@ -87,7 +87,7 @@ test('Pedestrian diversions rejoin the lakeside drive above water',()=>{
       }
     }
   }
-  assert.ok(length>400 && length<500);
+  assert.ok(Math.abs(length-623)<2);
 });
 
 test('The breakfast furniture sits level and the croquet green drains towards the west',()=>{

@@ -83,7 +83,7 @@ function oakSeat(x,z,y){
   // Leaves catch against the stretcher, out of the wear of passing feet.
   const leaf=randomStream(Math.round(100*x));
   gardenSurface(3,'autumn');
-  for(let i=0;i<21;i++){
+  for(let i=0;i<12;i++){
     const a=x+.83*(i%2?1:-1)+(leaf()-.5)*.6,b=z+.17+leaf()*.26;
     const h=y+.016,t=leaf()*TAU,u=.092*Math.cos(t),v=.092*Math.sin(t);
     quad([a-u,h,b-v],[a-v*.53,h+.014,b+u*.53],[a+u,h,b+v],
@@ -141,10 +141,10 @@ export function buildLakeWalks(ground=terrain){
   const random=randomStream(188507);
   // Isolated standards frame the view between the two benches. Keep
   // the landing and the rising meadow open through the centre.
-  for(const [x,z,h,kind] of [[-20,712,18,'oak'],[5,711,15,'oak'],[8,710,2.8,'dogwood'],
-      [-247,502,12,'alder'],[-240,509,9,'alder'],[-188,571,13,'alder'],
-      [131,590,12,'willow'],[167,628,7,'pollard'],[178,630,6,'pollard'],
-      [260,555,9,'willow'],[275,553,6,'alder'],[291,548,3,'elder']]){
+  for(const [x,z,h,kind] of [[-20,712,18,'oak'],[5,711,15,'oak'],
+      [-247,502,12,'alder'],[-188,571,13,'alder'],
+      [131,590,12,'willow'],[167,628,7,'pollard'],
+      [260,555,9,'willow'],[291,548,3,'elder']]){
     if(shore(x,z)<.42||treeWithin(x,z,2.5))continue;
     const r=h*.024;
     trees.push([x,z,r+.37]);
@@ -153,7 +153,7 @@ export function buildLakeWalks(ground=terrain){
   }
   // A weathered run of limestone with smaller spalls on the water side.
   surface(16);
-  for(let i=0;i<26;i++){
+  for(let i=0;i<15;i++){
     const x=7+random()*8,z=698+random()*4-.51*(x-7);
     const r=.21+random()**2*1.07,y=ground(x,z);
     ring(x,y-r*.6,z,r,r*.85,r*.64,i%3?0xa49a81:0x8b826d,5,.54);
@@ -179,12 +179,12 @@ export function buildLakeWalks(ground=terrain){
   // Broken colonies of sedge. Leave damp, exposed mud between them.
   for(const [a,b] of [[-240,502],[-184,569],[176,624],[202,618],[226,603],
     [242,581],[268,548],[280,545],[300,540]]){
-    for(let i=0;i<22;i++){
+    for(let i=0;i<13;i++){
       const x=a+random()*9-4.5,z=b+random()*6-2,d=shore(x,z);
       if(d<-.64||d>3.4)continue;
       const y=ground(x,z);
       sedgeWind(3,y);
-      for(let k=0;k<6;k++){
+      for(let k=0;k<5;k++){
         const t=TAU*random(),u=Math.cos(t),v=Math.sin(t);
         tri([x-.06*v,y-.07,z+.06*u],[x+.06*v,y-.07,z-.06*u],
           [x+.34*u,y+.26+random()*.59,z+.34*v],k%2?0x879449:0x667336);

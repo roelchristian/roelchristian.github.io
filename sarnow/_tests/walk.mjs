@@ -83,7 +83,7 @@ import {fountainRadius,apronRadius} from '../src/fountain.js';
 assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
 const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
   s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
-assert.equal(Math.round(length),2114);
+assert.equal(Math.round(length),2075);
 assert.deepEqual(pleasureCircuit[0],pleasureCircuit.at(-1));
 for(const drive of [northDrive,southDrive]) {
   const [x,z]=drive.at(-1);

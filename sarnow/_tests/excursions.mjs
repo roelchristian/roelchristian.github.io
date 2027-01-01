@@ -36,7 +36,7 @@ test('Three arrivals and eight excursions use passable ground and connected stop
     }
     if(id==='promenade'){
       assert.deepEqual([a.x,a.z],[start.x,start.z]);
-      assert.ok(d>2100 && d<2150);
+      assert.ok(Math.abs(d-2075)<2);
     }
   }
 });

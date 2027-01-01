@@ -83,7 +83,16 @@ function plant(points,seed,angle,gravel,reed,size,closeOnly) {
   // and two crossings at distance. Stream its stones and reeds locally.
   const split=closeOnly?0:nearEstate ? (seed%3===0?12:4) : seed%3===0?4:0;
   if(split) draw(0,4);
-  register(points,8,()=>draw(split,points.length));
+  // A drowned patch may contain no exposed stones. Replay the radius
+  // draws only up to the first visible stone before reserving a cell.
+  const probe=randomStream(seed+split);
+  for(let i=split;i<points.length;i+=4) {
+    const dry=points[i+3];
+    if(!gravel && dry>=-.09 || dry>-.62*(i===0?size:.026+size*.72*probe()**2)) {
+      register(points,8,()=>draw(split,points.length));
+      break;
+    }
+  }
 }
 
 function open(x,z) {
