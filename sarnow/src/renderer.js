@@ -1,3 +1,4 @@
+import {onLanding} from './follies.js';
 import {stagZ} from './terracePlan.js';
 import {parkSheltered} from './parkAmenities.js';
 import {nearNahujChurch} from './nahujParish.js';
@@ -160,7 +161,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     ['Sky',screenVertex,'#define SKY_ONLY\n'+screenFragment],
     ['Carpathians',frame+ridgeVertex,frame+ridgeFragment]
   ])).map(uniforms);
-  let land=initialLand, simpleLand=lightweight;
+  let land=initialLand, simpleLand=lightweight, recoveredLand=false;
   const estateCheck=landscapeCheck(gl);
   progress('Preparing the grounds…');
   await nextFrame();
@@ -238,7 +239,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   counts=new Int32Array(capacity);offsets=new Int32Array(capacity);
   function indexed(block,n) {
     if(n===1) commands.drawElements(gl.TRIANGLES,counts[0],block.indexType,offsets[0]);
-    else if(multi) commands.indexed(gl.TRIANGLES,counts,block.indexType,offsets,n);
+    else if(multi && !recoveredLand) commands.indexed(gl.TRIANGLES,counts,block.indexType,offsets,n);
     else for(let i=0;i<n;i++) commands.drawElements(gl.TRIANGLES,counts[i],block.indexType,offsets[i]);
   }
   function drawVisible(block,test,eye,scale) {
@@ -859,6 +860,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       gl.deleteProgram(initialLand.p);
       simpleLand=true;
+      // A failed estate pass may also be caused by visibility rejection or
+      // a batched draw. Retry with ordinary indexed draws and frustum tests.
+      recoveredLand=true;
       last=null;
       reflectedView=null;
       console.warn('Empty estate draw. Using the light landscape shader.');
@@ -1241,13 +1245,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const landscape=camera.inPalace?(reflect?throughWater:outdoors):seen;
       const testing=!reflect && !agl && !enclosed && !overlap && !parish && !camera.inSee &&
         !camera.inCastle && !camera.scope && !camera.boat?.aboard && !camera.aerial &&
-        pitch<.12 && y>0 && y<55 && !lakeMargin(x,z) && estateCheck.begin(now);
+        pitch<.12 && y>0 && y<55 && (!lakeMargin(x,z) || onLanding(x,z)) && estateCheck.begin(now);
       if(classic && !camera.inPalace && !camera.scope) {
         // Draw the original whole blocks outdoors. From the palace keep
         // the smaller, unindexed runs that fit through its windows.
         for(const b of blocks) if(b.vao && visible(b,b.radius)) draw(b);
       } else {
-        const ground=terrainGrid && !reflect && !enclosed && !camera.inSee && !parish;
+        const ground=terrainGrid && !recoveredLand && !reflect && !enclosed && !camera.inSee && !parish;
         const visibleLand=ground?terrainGrid.visibleFrom(eye,wallVisibility(camera,landscape,screens),6):landscape;
         for(const b of blocks) {
           if(!b.vao) continue;
