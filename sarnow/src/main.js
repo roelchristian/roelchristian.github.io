@@ -847,8 +847,8 @@ async function openTour(recovery,webgl,progress,recover) {
   if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={
     'annexe-yard':[103,-76,-2.30,.177],
-    'estate-office':[49,-80,-.77,.094],
-    'cart-shed':[49,-114,-.99,.08]
+    'estate-office':[111,-76,.04,.094],
+    'cart-shed':[114.9,-111,-.19,.08]
   };
   if(Object.hasOwn(serviceViews,entry)) destinations[entry]='Stable yard';
   destinations['rose-walk']='Terrace';

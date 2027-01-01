@@ -4,7 +4,7 @@ import {canStand,terrain,lakeMargin} from '../src/estate.js';
 import {boardBoat,createBoat,stepBoat} from '../src/rowing.js';
 import {localMesh} from '../src/mesh.js';
 
-const birds=createWaterfowl(1),landing={x:-9,z:342},farm={x:100,z:-276},all={scope:true};
+const birds=createWaterfowl(1),landing={x:-9,z:342},farm={x:140,z:-276},all={scope:true};
 function sample(t,day=219,ice=0,camera=all,minutes=900,still=false) {
   const out=[];
   birds(t,camera,minutes,{day,ice},still,b=>out.push({...b}));

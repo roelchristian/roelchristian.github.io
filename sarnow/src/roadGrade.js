@@ -5,7 +5,7 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 import {woodlandPromenades,grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane,pondLink,pondDrive} from './valleyPlan.js';
-import {outRoads,outCentres} from './outfarmPlan.js';
+import {hillTracks,outRoads,outCentres} from './outfarmPlan.js';
 
 const arcBed=new Map(),spurBed=new Map();
 const cells=new Map(),walks=new Map(),gateGrid=new Map();
@@ -156,7 +156,17 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
   }
   // The Zalesie and pond forks lie partway up a graded carriage road. Match
   // its finished level at the mouth, then carry the fall to the bend.
-  if(line===outRoads[1][0] || line===pondLink) {
+  if(line===outRoads[1][0]) {
+    const first=stations[0],end=stations.at(-1);
+    const start=bed(cells.get(key(first.x,first.z)),first.x,first.z,first.h);
+    // Finish descending before reaching the flat Zalesie yard.
+    const run=stations.find(q=>q.x<=471).s;
+    for(const q of stations) {
+      q.y=start+(end.h-start)*Math.min(1,q.s/run);
+      q.weight=1;
+    }
+  }
+  if(line===pondLink || line===fieldLane) {
     const first=stations[0],last=stations.find(q=>q.s>=24);
     const level=bed(cells.get(key(first.x,first.z)),first.x,first.z,first.h);
     const end=last.h+(last.y-last.h)*last.weight;
@@ -257,7 +267,10 @@ export function setGrades(survey,margin) {
   for(const drive of [inlandArc,northDrive,southDrive]) grade(drive,1.98,.083,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
-  grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>550))],2.2,.093,survey,margin);
+  // Keep the fork low enough to reach the Zalesie gate with a team.
+  const forkLevel=survey(...outCentres[1])+10.5;
+  const southSurvey=(x,z)=>Math.min(survey(x,z),forkLevel+.09*Math.hypot(x-526,z+449));
+  grade([...southLane,...southRoad.slice(1,southRoad.findIndex(([x])=>x>1290))],2.2,.093,southSurvey,margin);
   // Ease the descent from the cultivated knoll before the brook crossing.
   grade(southRoad.filter(([x,z])=>x>1350 && z> -130 && z<310),2.2,.092,survey,margin);
   // Beyond the brook the forest road climbs the valley shoulder.
@@ -266,6 +279,15 @@ export function setGrades(survey,margin) {
   grade(pondDrive,2.05,.083,survey,margin);
   grade(pondLink,2.05,.065,survey,margin);
   for(const i of [1,2,5]) grade(outRoads[i][0],2.1,.09,survey,margin,outCentres[i]);
+  // Carry the finished gravel level up the two short tracks to the
+  // hayricks and sheepfold, limiting their slope across the hillside.
+  for(const [line,width] of hillTracks.slice(2,4)){
+    const [a,b]=line[0],[u,v]=line.at(-1);
+    const start=bed(cells.get(key(a,b)),a,b,survey(a,b));
+    const slope=Math.max(-.085,Math.min(.085,(survey(u,v)-start)/Math.hypot(u-a,v-b)));
+    indexBed(cells,line.map(([x,z])=>({x,z,y:start+slope*Math.hypot(x-a,z-b),
+      weight:1,bank:12})),width/2);
+  }
   gateGrade();
   for(const line of woodlandPromenades) gradeBankWalk(line,survey,margin);
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);
@@ -289,6 +311,11 @@ function roadGap(strip,x,z) {
 
 export function roadGrade(x,z,h) {
   const level=gradedRoad(x,z,h);
+  // Stop the bank of the new lane short of the forcing-house foundation.
+  if(x>249 && x<273 && z> -186 && z< -142) {
+    const edge=Math.max(Math.abs(x-261)-4.25,Math.abs(z+164)-16);
+    return h+(level-h)*ease(edge/5);
+  }
   // The two graded shoulders overlap here. Restore an even descent to
   // the terrace between the centre lines, easing off at both junctions.
   if(z>722 && z<750 && Math.abs(x+7)<8) {

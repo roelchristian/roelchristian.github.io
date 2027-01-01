@@ -170,7 +170,7 @@ function margin(x,z,rand) {
 export function stableGrove(occupied) {
   const rand=randomStream(187403);
   const litter=randomStream(189503);
-  for(const group of [fork,wood,court]) for(const [kind,sites] of Object.entries(group)) {
+  for(const group of [fork,wood,court,{chestnut:[[66,-136,16],[76,-145,17]],lime:[[88,-89,17],[94,-115,18]],hornbeam:[[86,-95,12],[96,-127,13]],fir:[[96,-121,12],[88,-93,10],[95,-133,14]]}]) for(const [kind,sites] of Object.entries(group)) {
     for(const [x,z,h] of sites) {
       const needles=kind==='yew'||kind==='spruce'||kind==='fir';
       const w=kind==='yew'?.16:kind==='oak'?h*.027:h*.02;
@@ -192,4 +192,50 @@ export function stableGrove(occupied) {
       if(j%3===1 && !occupied(x-1.3,z) && clear(x-1.3,z,1.35)) margin(x-1.3,z,litter);
     }
   }
+}
+
+import {paddock,paddockRails,paddockHorses} from './paddockPlan.js';
+import {horse} from './studRooms.js';
+import {box,quad} from './mesh.js';
+
+// Posts land on the terrain individually. Each rail follows the slope
+// between its mortises, even across the bank below the palace court.
+export function buildPaddock() {
+  const post=(x,z,gate=false)=>{
+    const y=terrain(x,z),w=gate?.23:.145,h=gate?1.58:1.35;
+    box(x,y-.15,z,w,h+.15,w,0x554433);
+    box(x,y+h,z,w+.035,.052,w+.035,gate?0x393d3b:0x846f53);
+    if(gate) for(const dy of [.33,1.09]) box(x,y+dy,z,w+.018,.072,w+.018,0x292e29);
+  };
+  surface(0);
+  for(const [a,b,x,z] of paddockRails) {
+    const length=hypot(x-a,z-b),n=Math.ceil(length/3.12),angle=Math.atan2(z-b,x-a);
+    for(let i=0;i<n;i++){
+      const u=a+(x-a)*i/n,v=b+(z-b)*i/n,y=terrain(u,v);
+      post(u,v,u===91 && v===-105);
+      const end=terrain(u+(x-a)/n,v+(z-b)/n);
+      for(const h of [.38,.78,1.18]) {
+        const p=(t,k,d)=>[u+(x-a)*t/n-sin(angle)*k,y+(end-y)*t+h+d,v+(z-b)*t/n+cos(angle)*k];
+        for(const s of [-.034,.034]) quad(p(0,s,0),p(1,s,0),p(1,s,.096),p(0,s,.096),0x69513d);
+        quad(p(0,-.034,.096),p(1,-.034,.096),p(1,.034,.096),p(0,.034,.096),0x93795a);
+      }
+    }
+  }
+  post(...paddock.at(-1),true);
+  // Use the stud meshes without reserving additional animated joints.
+  for(const [x,z,a,coat,grazing] of paddockHorses) {
+    let joint=0;
+    function P(u,y,v) {
+      if(grazing && joint>=1 && joint<=5) {
+        const r=joint===1?Math.min(1,Math.max(0,(y-1.18)/.66)):1;
+        const angle=1.62*r,dy=y-1.23,dv=v-1.04;
+        y=1.23+dy*cos(angle)-dv*sin(angle);
+        v=1.04+dy*sin(angle)+dv*cos(angle);
+      }
+      const X=x+u*cos(a)+v*sin(a),Z=z-u*sin(a)+v*cos(a);
+      return [X,terrain(X,Z)+y-.07,Z];
+    }
+    horse({P,motion:i=>{joint=i;}},coat,false,randomStream(710+x));
+  }
+  surface(0);
 }

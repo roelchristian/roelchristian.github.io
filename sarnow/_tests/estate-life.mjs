@@ -38,11 +38,11 @@ function yardMark(x,z) {
   return mask[2*(j*1024+i)+1];
 }
 for(const [x,z] of [[127.5,-269],[126.5,-290],[107,-292],[146,-285],[108,-270]])
-  assert.ok(yardMark(x,z)>190);
-assert.ok(yardMark(133,-275)<75);
+  assert.ok(yardMark(x+40,z)>190);
+assert.ok(yardMark(173,-275)<75);
 // Tyres at all three coach gates and the softer tracks to the horse boxes.
-for(const [x,z] of [[100,-135],[99,-149],[97,-119]]) assert.ok(yardMark(x,z)>190);
-for(const [x,z] of [[77,-94],[78,-121],[76,-131],[77,-150]]) assert.ok(yardMark(x,z)<75);
+for(const [x,z] of [[100,-135],[99,-149],[97,-119]]) assert.ok(yardMark(x+65,z)>190);
+for(const [x,z] of [[77,-94],[78,-121],[76,-131],[77,-150]]) assert.ok(yardMark(x+65,z)<75);
 buildPark();
 for(const use of ['forge','house','bake','range','wash','inn']) {
   const f=[...flues.values()].find(f=>f.use===use);

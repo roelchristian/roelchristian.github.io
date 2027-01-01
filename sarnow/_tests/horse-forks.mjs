@@ -5,7 +5,7 @@ import {travel,eyeHeight} from '../src/travel.js';
 
 test('Guided riders round the stable and station junctions at each gait',()=>{
   for(const [x,z,yaw,exit] of [
-    [120,-105.62,-Math.PI/2,c=>Math.abs(c.x-88)<.3 && c.z< -113],
+    [185,-105,-Math.PI/2,c=>Math.abs(c.x-153)<.3 && c.z< -113],
     [3987,-12944,Math.PI,c=>Math.abs(c.z+12913)<.3 && c.x>3995]
   ]) for(const speed of [5.5,11,16]) for(const fps of [10,60]) {
     const camera={x,z,yaw,y:ground(x,z)+eyeHeight(true)},motion={speed};

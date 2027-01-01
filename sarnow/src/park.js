@@ -102,6 +102,7 @@ import {buildParkSeats,buildCircuitSeats} from './parkSeats.js';
 import {buildParkSpecimens} from './parkSpecimens.js';
 import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
+import {buildPaddock} from './stableGrove.js';
 import {buildAvenue,stableGrove} from './avenue.js';
 import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
@@ -726,6 +727,7 @@ export function* parkSteps() {
   chapelGrounds(); buildFollies();
   buildBridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;
+  buildPaddock();
   buildStableDetails(tree,terrain,frame);
   buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
   buildWalls(demesne,terrain); buildBanks(demesne,terrain);

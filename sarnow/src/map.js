@@ -82,6 +82,7 @@ import {drawWater,drawBridges,pondsInFrame} from './mapWater.js';
 import {pondRevision} from './pondClimate.js';
 import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
+import {paddock,paddockView} from './paddockPlan.js';
 import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
@@ -139,9 +140,9 @@ const topRail=Math.min(...rx)-3300,bottomRail=Math.max(...rx)+3300,leftRail=Math
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
-  xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
+  xxix:{x:84,z:-119,width:540,height:445,ids:[2,1,views.indexOf(paddockView),29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:-63,z:38,width:388,height:416,ids:[0,1,2,5,6,7,8,9,29,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  palace:{x:-32,z:38,width:420,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
   park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
@@ -267,11 +268,12 @@ export function areaTitle({x,z},span,index) {
   if(x< -380 && x>= -510 && z<=95) return 'Main park gate';
   if(x>320 && z>370) return 'Upper mill';
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
-  if(span<=360 && x>=101 && x<=164 && z>=-224 && z<=-170) return 'Family orchard';
+  if(span<=360 && x>=48 && x<=93 && z>=-142 && z<=-96) return 'Paddock';
+  if(span<=360 && x>=141 && x<=204 && z>=-224 && z<=-170) return 'Family orchard';
   if(z< -185 && x> -90 && x<255) return 'Home farm';
   if(span<=360) {
     if(Math.hypot(x+139,z-176)<48) return 'Lake house';
-    if(Math.hypot(x-88,z+115)<60) return 'Stable yard';
+    if(Math.hypot(x-153,z+115)<60) return 'Stable yard';
     if(Math.hypot(x-61,z-121)<21) return 'Chapel';
   }
   if(x> -380 && x< -196 && z> -250 && z<185) return lowerView.label;
@@ -1520,8 +1522,9 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     }
     line([[x-1.22,west],[x+1.22,west]],colours().route,Math.max(2,.68*scale));
   }
-  if(scale>.6 && Math.abs(centre.x-135)<h/(2*scale)+30 && Math.abs(centre.z+197)<w/(2*scale)+30)
+  if(scale>.6 && Math.abs(centre.x-175)<h/(2*scale)+30 && Math.abs(centre.z+197)<w/(2*scale)+30)
     for(const [x,z,kind] of fruitRows) ellipse(x,z,kind==='pear'?1.25:1.8,1.55,hedge,ink,.4);
+  if(scale>.35) line(paddock,hedge,Math.max(.85,.25*scale));
   for(const [x,z,a,b] of farmBeds) rect(x-a/2,z-b/2,a,b,lawn);
   for(const [x,z,a,b] of [...millBuildings,...farmBuildings,...lodges])
     rect(x-a/2,z-b/2,a,b,house);

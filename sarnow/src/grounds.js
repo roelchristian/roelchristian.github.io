@@ -37,9 +37,9 @@ function oval(x,z,rx,rz,width) {
 // Carriage approach, turning circles and the branch across the north lawn.
 // Ease the turn into the court over the whole sweep. The upper fork,
 // now clear of the coal lane, leaves the gate piers and oval in place.
-const approachSweep=walk(6,[serviceTurn,...[[1351,596],[1330,685],[1286,760],
+const approachSweep=walk(6,[serviceTurn,...[[1354,596],[1336,685],[1286,760],
   [1235,809],[1174,840],[1068,840],[999.52,840]].map(fromPlate)],true);
-export const stableApproach=stableLane(approachSweep.find(([x])=>x>=-69));
+export const stableApproach=stableLane(approachSweep.find(([x])=>x>=-72));
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
 road(3.6,[[870,840],[858,840]]);
 
@@ -185,7 +185,7 @@ walk(2.05,[[-74,180],[-61,185],[-49,192],grottoWalk[0]],true);
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [75.4,-26.6,5.8,14],[75.4,-55,5.8,19],[89.125,-50.5,7,4.3],[-219.25,-12,12,11],[61,124,12,6],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [75.4,-26.6,5.8,14],[75.4,-55,5.8,19],[89.125,-50.5,7,4.3],[-219.25,-12,12,11],[61,124,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[56,122.5,56,125.5];
 export const rectoryHedges=[
@@ -211,19 +211,22 @@ walk(1.75,[[78,125],[86,130],[102,129],[108,136],fromPlate([231,1257])],true);
 walk(1.55,Array.from({length:41},(_,i)=>[85+8.6*Math.cos(i*Math.PI/20),46+11.5*Math.sin(i*Math.PI/20)]));
 // Office side
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
-// The cart turns in the yard at 86 m on section B–B′ (XXIX–XXX).
+// The yard turn follows the relocated riding and carriage ranges.
 // Keep the centreline common to the ground, the plate and the walk test.
-const yardRoad=[[0,-75]];
+// Keep a tangent beyond the stable gate when the coach rounds the fork.
+const yardRoad=[[0,-75],[127,-75]];
 for(let j=0;j<=8;j++) {
   const a=j*Math.PI/16;
-  yardRoad.push([77+11*Math.sin(a),-86+11*Math.cos(a)]);
+  yardRoad.push([142+11*Math.sin(a),-86+11*Math.cos(a)]);
 }
-yardRoad.push([88,-157]);
+yardRoad.push([153,-157]);
 walk(4.5,yardRoad);
 export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...farmBend.slice(1)];
 // Keep coaches on the east side of the railings. The service gate and
 // tradesmen’s walk lead past the pantry to the covered kitchen passage.
-walk(3.5,[[46,-75],[46,-139]]);
+walk(3.5,[[101,-75],[101,-100],[102,-104],[106.8,-106],[106.8,-134]],true);
+// Short lead from the stable lane, through the southern opening in the paddock rails.
+walk(2,[[94,-75],[94,-98],[94,-103],[89,-103]],true);
 // The former garden-side exit now opens into the flower gallery.
 // Turn off at the pantry gate instead of paving under the gallery floor.
 walk(2,[[55.14,-61.5],[55.14,-66.6],[75.4,-66.6],[75.4,-26.7]]);
@@ -237,7 +240,7 @@ walk(1.95,[[87.125,-50.5],[87.125,-53.48]]);
 walk(1.75,[[107.52,-59],[108.7,-59],[108.7,-50.5],[108.7,-44.5],[116.3,-44.5],[116.3,-52.9]]);
 walk(1.7,[[96.1,-50.5],[108.7,-50.5]]);
 walk(1.95,[[87,-75],[87,-66.7],[108.7,-66.7],[108.7,-59]]);
-road(4.6,[[1137,1155],[1137,1290]],false);
+walk(4.6,[[153,-105],[191.4,-105]]);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
 import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
@@ -294,13 +297,13 @@ export const buildings=[
   ['store',-224,3.5,4,5.6,3.3,2],
   ['kitchen',88.5,-33,13,28,5.05,7],
   ['annexe',96,-59,22,10,6.85,5],
-  ['office',36.7,-93.3,7,19,4.55,5],
-  ['shed',37.3,-123.8,5.4,20.5,3.6,4],
-  ['stable',61,-94.2,14,22,4.25,3],
-  ['carriage',61,-131.5,14,44,4.85,5],
-  ['stable',133,-64.4,35,14.5,4.55,5],
-  ['harness',122,-92,17.6,16,4.1,3],
-  ['coach',119,-135,19,44,4.9,3]
+  ['office',111.7,-93.3,7,19,4.55,5],
+  ['shed',112.3,-123.8,5.4,20.5,3.6,4],
+  ['stable',126,-94.2,14,22,4.25,3],
+  ['carriage',126,-131.5,14,44,4.85,5],
+  ['stable',198,-64.4,35,14.5,4.55,5],
+  ['harness',187,-92,17.6,16,4.1,3],
+  ['coach',184,-135,19,44,4.9,3]
 ];
 export const housesUnderGlass=[];
 for(const x of [-232.75,-218.8]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
@@ -331,14 +334,16 @@ for(const sign of [-1,1]) {
     wall(x,z+gap/2,x,-61,1.55,'iron');
   } else wall(sign*52,-70.2,sign*52,-61,1.55,'iron');
 }
-wall(22,-81.5,22,-107.9,1.85);
-wall(22,-107.9,30,-107.9,1.85);
-wall(30,-107.9,30,-130,1.85);
-wall(30,-130,40,-133,1.85);
-for(const [a,b] of [[15,21],[31,38]]) wall(a,-80,b,-80,1.6,'iron');
+// The office and cart shed sit in a walled recess beside the new gate.
+// Leave the lane clear from the entrance to the woodpile behind the shed.
+wall(97,-81.5,97,-107.9,1.85);
+wall(97,-107.9,104,-107.9,1.85);
+wall(104,-107.9,104,-142,1.85);
+wall(104,-142,115,-142,1.85);
+wall(105,-80,114,-80,1.6,'iron');
+wall(117,-79,117,-156,1.9);
 // The long kitchen wall screens deliveries. Two pedestrian openings
 // line up with the serving doors and leave the dry passage uninterrupted.
-wall(52,-79,52,-156,1.9);
 // Return the screen to the masonry between the first two windows.
 // The pavilion itself closes the west side of the kitchen yard.
 wall(80.25,-17.35,79,-25,1.65);wall(79,-28.5,79,-34.25,1.65);
@@ -348,8 +353,8 @@ wall(79,-48,89,-48,1.65);wall(93.2,-48,95,-48,1.65);
 wall(85,-65,105,-65,1.65);
 wall(110.55,-53.75,120,-53.75,1.65);wall(120,-53.75,120,-43,1.65);
 wall(120,-43,111,-43,1.65);
-wall(92,-81,92,-99,1.65);wall(92,-81,133,-81,1.65);
-wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
+wall(157,-81,157,-99,1.65);wall(157,-81,198,-81,1.65);
+wall(157,-108,157,-157,1.65);wall(157,-157,195,-157,1.65);
 
 // The pantry walk spans both offset doorways. The return links the
 // scullery side of the kitchen to the annexe entrance.

@@ -86,13 +86,13 @@ export const seeSite={x:-139,z:176,angle:-Math.atan2(41,254.5),floor:16.05};
 const c=Math.cos(seeSite.angle),s=Math.sin(seeSite.angle);
 export const seePoint=(u,v)=>[seeSite.x+u*c-v*s,seeSite.z+u*s+v*c];
 const seeHead=seePoint(-12.75,-49.1);
-const yardHead=[77+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
+const yardHead=[142+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
 export const northDrive=path(3.8,[
   ...[seeHead,[-174,131],[-197,139],[-219,157],[-224,178],
     [-214,203],[-201,244],[-185,268]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
-  ...[yardHead,[97,-76],[132,-76],[150,-76],[158,-70],[161,-58],[161,-38],
+  ...[yardHead,[162,-76],[197,-76],[215,-76],[223,-70],[226,-58],[221,-39],[202,-26],[179,-22],
     [160,-13],[164,9],[172,35],[164,68],[145,102],[145,136],
     [160,176],[157,200],[139,217],[119,223]].map(plot),southJoin
 ]);
@@ -196,25 +196,27 @@ path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819
 path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
 
 // Avenue through the gate lodges and the eastern service yards.
-const split=[1141.17,459.63], stable=[1200.5,628.8], farm=[1219,783];
+const split=[1141.17,459.63], stable=plot([123,-225]), farm=plot([213,-232]);
 const seeFork=[1161,432];
 export const seeTurn=site(seeFork),serviceTurn=site(split);
 export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
   [1225,337],[1217,375],[1187,409],seeFork,split]);
 // Leave the avenue on the outside of its bend. The green wedge screens the stable wall.
 export function stableLane(start) {
-  const line=path(4.7,[plot(start),[1147,501],[1183,520],[1204,546],[1208,577],stable]);
+  const line=path(4.7,[plot(start),...[[-56,-170],[-38,-191],[-12,-213],[28,-220],[79,-220]].map(plot),stable]);
   line[0]=start;
   return line;
 }
-export const orchardRoad=path(4.4,[[1125.7,661.8],[1130.1,660.7],stable],false);
-path(3.2,[[1129.43,613.51],[1136,616],[1136,657]],false);
-export const farmLane=path(3.9,[[1069.18,704.04],[1109,723],[1124,742],[1124,757],[1175,770],farm,[1262,781]]);
-// Keep the bridleway and stair path junctions on the original survey.
-export const southLane=path(4.2,[farm,[1199.4,803],[1166,838],[1131,879],
-  [1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);
-// The cottage walk already runs along the backs of the plots.
-path(2.1,[[1199.4,803],[1203.8,804.8]],false);
+// Between the laundry yard and the orchard keep a clear way to both barns.
+export const orchardRoad=path(4.4,[[153,-157],[152,-161],[143,-168],[142,-177],
+  [142,-198],[139,-207],[130,-218],[123,-225]].map(plot));
+path(3.2,[[96.6,-165],[110,-166],[146,-166]].map(plot),false);
+export const farmLane=path(3.9,[[191.4,-105],[201,-106],[205,-116],[206,-138],
+  [212,-159],[213,-190],[213,-232],[213,-281]].map(plot));
+// Round the north end of the cottages, preserving the bridleway and stair junctions.
+export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(plot),
+  [1131,879],[1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);
+path(2.1,[[213,-232],[218,-228]].map(plot),false);
 
 // Short gravel spurs at both open ends of the summer-house.
 const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);

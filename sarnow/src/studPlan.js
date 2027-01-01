@@ -80,9 +80,9 @@ function range(id,label,x,z,w,d,h,bays) {
 }
 
 export const studPlans=[
-  range('stable','Riding stable',61,-94.2,14,22,3.75,3),
-  range('carriage','Carriage stables',61,-131.5,14,44,4.35,5),
-  range('coach','Coach house',119,-135,19,44,4.4,3),
-  range('workhorses','Working stable',133,-64.4,35,14.5,4.05,5),
-  range('harness','Harness room',122,-92,17.6,16,3.6,3)
+  range('stable','Riding stable',126,-94.2,14,22,3.75,3),
+  range('carriage','Carriage stables',126,-131.5,14,44,4.35,5),
+  range('coach','Coach house',184,-135,19,44,4.4,3),
+  range('workhorses','Working stable',198,-64.4,35,14.5,4.05,5),
+  range('harness','Harness room',187,-92,17.6,16,3.6,3)
 ];

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {buildPark} from '../src/park.js';
 import {ground,terrain,canStand} from '../src/estate.js';
 import {approachRoads} from '../src/approach.js';
-import {roads} from '../src/grounds.js';
-import {lakeCircuit,millRoad,timberApproach,southLane,southWalk,millWalk,leatWalk,seeTurn,serviceTurn,limeDrive} from '../src/parkroads.js';
+import {roads,stableApproach,cartRoad} from '../src/grounds.js';
+import {lakeCircuit,millRoad,timberApproach,southLane,farmLane,orchardRoad,southWalk,millWalk,leatWalk,seeTurn,serviceTurn,limeDrive} from '../src/parkroads.js';
 import {fieldLane,timberRoad,southRoad} from '../src/valleyPlan.js';
 import {highRoad} from '../src/villagePlan.js';
 import {outRoads} from '../src/outfarmPlan.js';
@@ -59,15 +59,27 @@ assert.ok(roads[3][0].includes(roads[7][0][0]));
 assert.deepEqual(limeDrive.at(-1),serviceTurn);
 assert.ok(!roads.some(([line])=>line.some(([x,z])=>Math.hypot(x+138,z+182)<6)));
 
+// The stable approach meets the cart road by the orchard. Test the
+// turn through the paddock gate after the park's trees have been placed.
+assert.deepEqual(stableApproach.at(-1),orchardRoad.at(-1));
+const lead=roads.find(([[[x,z]],w])=>x===94 && z===-75 && w===2);
+assert.ok(lead);
+for(const points of [stableApproach,cartRoad,farmLane,lead[0]]) {
+  const {at,length}=route(points);
+  for(let d=0;d<length;d+=.5) {
+    assert.ok(canStand(...at(d),true),'Blocked stable access at '+at(d));
+    if(d+12<length) assert.ok(Math.abs(ground(...at(d+12))-ground(...at(d)))<1.32,'Stable grade at '+at(d));
+  }
+}
 // Check both bridge axes and the descent on the ground used by riders.
 for(const points of [southWalk,millWalk,leatWalk,roads[3][0],roads[7][0]]) {
   const {at,length}=route(points);
   for(let d=0;d<length;d+=.5) assert.ok(canStand(...at(d),true),'Blocked at '+at(d));
 }
-assert.ok(Math.abs(ground(-9,286)-ground(-9,290))<.1);
+assert.ok(Math.abs(ground(0,286)-ground(0,290))<.1);
 for(let z=284;z<=300;z++) {
-  assert.ok(Math.abs(ground(-9,z+12)-ground(-9,z))<1.35);
-  assert.ok(Math.abs(terrain(-11,z)-terrain(-7,z))<.24);
+  assert.ok(Math.abs(ground(0,z+12)-ground(0,z))<1.35);
+  assert.ok(Math.abs(terrain(-2,z)-terrain(2,z))<.24);
 }
 // Compare the two sides as well as the centreline of the 5.4 m ride.
 {

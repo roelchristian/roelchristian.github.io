@@ -222,7 +222,7 @@ function granary({p,block,bay,roof},y,W,D,h,rise) {
 // Sagging lines hung between the individual posts of the drying ground.
 function laundryLines() {
   for(let i=0;i<4;i++) {
-    const x=61+2.7*i,z=-196,a=terrain(x,z-3.3),b=terrain(x,z+3.3);
+    const x=126+2.7*i,z=-196,a=terrain(x,z-3.3),b=terrain(x,z+3.3);
     for(const k of [-1,1]) box(x,(k<0?a:b)-.15,z+3.3*k,.12,2.53,.12,wood);
     const cord=(t,h=0)=>[x,a+(b-a)*t+2.19-.62*t*(1-t)+h,z-3.3+6.6*t];
     for(let j=0;j<12;j++) {
@@ -354,14 +354,14 @@ function orchard(tree,pear) {
     const grow=kind==='pear'?pear:tree;
     grow(x,z,h+(kind==='pear'?.72:0),false,tint(0x668235,.89+rnd()*.23));
     orchardGrass(x,z);
-    if(kind==='apple' && (x===123 || x===147 || x===159) &&
+    if(kind==='apple' && (x===163 || x===187 || x===199) &&
         (z===-179.75 || z===-200 || z===-221)) fruitProp(x,z,h);
     // The whitewashed stems and their forks belong to the fruit tree
     // mesh. Preserve the survey seed for the height of the next tree.
     for(let k=0;k<3;k++) rnd();
   }
   // Timber screw press by the wicket.
-  const x=105,z=-191,y=terrain(x,z);
+  const x=145,z=-191,y=terrain(x,z);
   for(const t of [-1,1]) {
     const u=x+t*.76,base=terrain(u,z)-.16;
     box(u,base,z,.16,y+2.2-base,.19,wood);
@@ -378,7 +378,7 @@ function orchard(tree,pear) {
 // A forked prop carries an old fruiting lateral. The lower portion
 // reaches under the whitewash. Windfalls lie below the fork.
 function fruitProp(x,z,h) {
-  const s=x===147?-1:1,y=terrain(x,z),a=x+1.58*s,b=z-.43;
+  const s=x===187?-1:1,y=terrain(x,z),a=x+1.58*s,b=z-.43;
   const limb=[a,y+h*.34,b],tip=[x+s*2.2,y+h*.34+.1,z-.63];
   const base=[a+.09*s,terrain(a,b)-.11,b-.16],neck=[a,y+h*.34-.29,b];
   surface(39);
@@ -401,8 +401,8 @@ function fruitProp(x,z,h) {
 }
 
 function espaliers() {
-  for(const [a,b] of [[-141,-109],[-101,-66]]) {
-    const x=148;
+  for(const [a,b] of [[-141,-109],[-101,-85]]) {
+    const x=213;
     for(let z=a;z<=b;z+=4) {
       const y=terrain(x,z);
       surface(61);
@@ -460,7 +460,7 @@ export function buildFarm(tree,pear=tree) {
   espaliers();
   orchard(tree,pear);
   farmWork();
-  for(let i=0;i<6;i++) tree(173.2,-229-i*8.46,7+rnd()*2);
+  for(let i=0;i<6;i++) tree(202.5,-234-i*8.46,7+rnd()*2);
   // Continue the apple row as low, trained trees in the strip between
   // the old cottages and the four-family ranges. Leave the cart lane open.
   for(let i=0;i<13;i++){
@@ -502,8 +502,8 @@ function basket(x,y,z,r) {
 function farmWork() {
   surface(61);
   // A pair of leaves folded back against the rails at each entrance.
-  for(const x of [108,162]) for(const s of [-1,1]) {
-    const u=x+(x===108?.19:-.19),z=-197+2*s,y=terrain(x,z);
+  for(const x of [148,202]) for(const s of [-1,1]) {
+    const u=x+(x===148?.19:-.19),z=-197+2*s,y=terrain(x,z);
     for(const t of [0,1.87]) box(u,y+.13,z+s*t,.085,1.13,.095,oak);
     for(const h of [.21,.66,1.11]) box(u,y+h,z+s*.94,.074,.094,1.88,ash);
     rail([u,y+.26,z],[u,y+1.16,z+s*1.87],.065,wood);
@@ -514,18 +514,18 @@ function farmWork() {
     });
   }
   // Press bed, juice lip and staved collecting tub.
-  box(105,terrain(105,-191)+.29,-191.98,.23,.06,.65,ash);
-  const base=terrain(105,-191);
-  ring(105,base-.06,-192.25,.21,.28,.26,wood);
-  ring(105,base+.223,-192.25,.23,.006,.23,0x362b21);
-  register([105,base+1,-191],2,()=>{
+  box(145,terrain(145,-191)+.29,-191.98,.23,.06,.65,ash);
+  const base=terrain(145,-191);
+  ring(145,base-.06,-192.25,.21,.28,.26,wood);
+  ring(145,base+.223,-192.25,.23,.006,.23,0x362b21);
+  register([145,base+1,-191],2,()=>{
     for(let i=0;i<24;i++) {
       const a=i*Math.PI/12;
-      box(105+.609*Math.cos(a),base+.36,-191+.609*Math.sin(a),.027,.89,.017,oak,-a);
+      box(145+.609*Math.cos(a),base+.36,-191+.609*Math.sin(a),.027,.89,.017,oak,-a);
     }
-    for(let i=0;i<16;i++) ring(105,base+1.31+i*.069,-191,.113,.028,.099,iron,8);
+    for(let i=0;i<16;i++) ring(145,base+1.31+i*.069,-191,.113,.028,.099,iron,8);
     for(const s of [-1,1]) for(const h of [.41,1.98])
-      box(105+.76*s,base+h,-191,.19,.11,.294,iron);
+      box(145+.76*s,base+h,-191,.19,.11,.294,iron);
   });
   for(const [kind,x,z] of workLots) {
     const y=terrain(x,z),rand=randomStream(Math.round(x*521-z*37));

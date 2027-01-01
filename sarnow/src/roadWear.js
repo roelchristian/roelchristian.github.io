@@ -88,7 +88,7 @@ const yardTracks=[
   [[141,-280],[134,-282],[129,-285],[126.5,-290],[126,-296.8]],
   [[89,-291],[93,-286],[99,-285],[104,-288],[107,-292],[107.67,-296.8]],
   [[88,-325],[91,-332],[96,-336],[104,-337],[110,-336],[113,-332]]
-];
+].map((path,i)=>path.map(([x,z])=>[x+(i<3?65:40),z]));
 export function wearMask(walks,size) {
   const packed=new Uint8Array(2*walks.length);
   for(let i=0;i<walks.length;i++) {
@@ -139,9 +139,9 @@ export function wearMask(walks,size) {
     [[68,-131.5],[76,-131],[83,-129],[88,-126]],
     [[68,-140.3],[74,-140],[81,-138],[88,-134]],
     [[68,-149.1],[77,-150],[83,-149],[88,-145]]
-  ]) stroke([points,1.65],sheets[1]);
+  ]) stroke([points.map(([x,z])=>[x+65,z]),1.65],sheets[1]);
   for(const points of [[[131,-279],[132,-276],[134,-274]],[[120,-266],[123,-269],[127,-271],[134,-273]]])
-    stroke([points,1.2],sheets[1]);
+    stroke([points.map(([x,z])=>[x+40,z]),1.2],sheets[1]);
   return packed;
 }
 export const wearGLSL=`

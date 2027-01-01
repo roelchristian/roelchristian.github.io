@@ -74,7 +74,8 @@ for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
     phases.add(bytes[k+15]);
   }
   assert.ok(phases.size>80,phases.size);
-  assert.ok(top>4.72 && top<4.75,top);
+  const upperTazzaLift=.87;
+  assert.ok(top>4.72+upperTazzaLift && top<4.75+upperTazzaLift,top);
 }
 check(function parterre(){buildParterre(terrain(0,60),[],terrain)},[16,18,32,34,67,92]);
 // Test the finished shields in situ, including the seasonally hidden tubs.

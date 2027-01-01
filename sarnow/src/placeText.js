@@ -266,6 +266,7 @@ export const placeText={
   'Village survey':['Panorama wsi','Dorfübersicht'],
   'Forge':['Kuźnia','Schmiede'],
   'Lower houses':['Dolne zabudowania','Untere Häuser'],
+  'Paddock':['Padok','Koppel'],
   'Stable yard':['Dziedziniec stajenny','Stallhof'],
   'Granary':['Spichlerz','Kornspeicher'],
   'Family orchard':['Sad rodzinny','Familienobstgarten'],

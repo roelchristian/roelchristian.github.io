@@ -431,7 +431,9 @@ export function ground(x,z) {
   return terrain(x,z)+gardenRise(x,z);
 }
 
-const boundaries=[...railLines,...gardenWalls,limeSeat,...rectoryHedges,...fences];
+import {paddockRails,paddockView,paddockHorses} from './paddockPlan.js';
+const boundaries=[...paddockRails,...paddockHorses.map(([x,z,a])=>
+  [x,z,x+1.45*Math.sin(a),z+1.45*Math.cos(a)]),...railLines,...gardenWalls,limeSeat,...rectoryHedges,...fences];
 const properties=[...villageLots,...innYardLots,...domesticLots].map(lot=>{
   const [x,z,w,d,angle=0]=lot;
   return [x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle),farmAccess.get(lot)];
@@ -633,7 +635,7 @@ export const views=[
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
-  {label:'Home farm',x:92,z:-280,yaw:1.61,pitch:.08},
+  {label:'Home farm',x:132,z:-280,yaw:1.61,pitch:.08},
   {label:'Main park gate',x:-482,z:-36.7,yaw:1.644,pitch:.092},
   {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
@@ -646,9 +648,9 @@ export const views=[
   {label:'Village survey',x:-530,z:-167,y:153,yaw:-1.75,pitch:-.73},
   {label:'Forge',aliases:'village smith blacksmith kuźnia',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
-  {label:'Stable yard',x:88.48,z:-115.3,yaw:-.82,pitch:.105},
-  {label:'Granary',x:53,z:-274,yaw:-1.50,pitch:.10},
-  {label:'Orchard fork',x:58,z:-225,yaw:1.29,pitch:.012},
+  {label:'Stable yard',x:153.48,z:-115.3,yaw:-.82,pitch:.105},
+  {label:'Granary',x:93,z:-274,yaw:-1.50,pitch:.10},
+  {label:'Orchard fork',x:123,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
   ...edgeViews,...outViews,...landViews,woodView,
@@ -659,10 +661,10 @@ export const views=[
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
-  {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
+  {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:142,z:-197.2,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
-    x:-233.1,z:21,yaw:-1.29,pitch:-.19}
+    x:-233.1,z:21,yaw:-1.29,pitch:-.19},paddockView
 ];
 
 surveyDistrict(terrain,[...districtBuildings,...medLots,...forestLots]);

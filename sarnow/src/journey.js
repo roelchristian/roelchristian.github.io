@@ -121,7 +121,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   function localAction(){
     if(camera.carriage || camera.boat || ride.disabled || camera.stair || camera.water ||
       coach.choosing() || coach.available() || modes.open() || !byId('church-door').hidden)return '';
-    if(distance(camera,{x:88.48,z:-115.3})<10)return camera.mounted?'Dismount':'Mount';
+    if(distance(camera,{x:153.48,z:-115.3})<10)return camera.mounted?'Dismount':'Mount';
     for(const d of yards) if(distance(camera,d)<7 && (camera.x-d.x)*d.dx+(camera.z-d.z)*d.dz>0)
       return camera.mounted?'Dismount':d.service==='coach'?'Request carriage':'Mount';
     return '';

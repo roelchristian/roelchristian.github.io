@@ -171,9 +171,9 @@ console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
 for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,368.72],[-111,-112,366],
-    [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[88,-75,371.08],[87,-165,369.5],
+    [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[153,-75,371.08],[87,-165,369.5],
     [58,-224,369.2],[88,-276,371.2],[88,55,369.11],[150,-172,370.2],
-    [208,-44,372.3],[178,-312,372.9]]) {
+    [208,-44,372.3],[178,-312,372.54]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }
 for(const [x,z] of stableLots) assert.ok(!canStand(x,z));
@@ -218,8 +218,8 @@ for(let j=1;j<cartRoad.length;j++) {
     assert.ok(canStand(x+(u-x)*t,z+(v-z)*t),'Obstructed cart road');
   }
 }
-assert.equal(Math.round(distance),314);
-console.log('Plate XXIX levels, yard obstacles, west steps and 314 m cart road passed.');
+assert.equal(Math.round(distance),364);
+console.log('Plate XXIX levels, yard obstacles, west steps and 364 m cart road passed.');
 
 // Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
 import {forecourt,turf} from '../src/grounds.js';
@@ -274,5 +274,15 @@ assert.equal(new Set(fruitRows.map(([x,z])=>x+','+z)).size,81);
 for(const kind of ['apple','pear']) assert.ok(fruitRows.some(row=>row[2]===kind));
 for(const [x,z] of fruitRows) assert.ok(!canStand(x,z),'Missing fruit tree at '+[x,z]);
 for(const [kind,x,z] of workLots) assert.ok(!canStand(x,z),kind);
-for(let x=102;x<=166;x+=.25) for(const dz of [-.4,0,.4])
+for(let x=142;x<=206;x+=.25) for(const dz of [-.4,0,.4])
   assert.ok(canStand(x,-197+dz,true),'Mounted access at '+[x,-197+dz]);
+
+// The old riding range is now turf. The new gate, yard and orchard
+// remain usable after all trees, domestic equipment and walls are built.
+import {paddockView,paddockRails,paddockHorses} from '../src/paddockPlan.js';
+assert.ok(views.includes(paddockView));
+for(const [x,z] of [[61,-94.2],[61,-123],[43,-87],[91,-103],[117,-75],[153,-115.3]])
+  assert.ok(canStand(x,z,true),'Open lawn or yard blocked at '+[x,z]);
+for(const [x,z,a,b] of paddockRails)
+  assert.ok(!canStand((x+a)/2,(z+b)/2,true),'Paddock rail missing');
+for(const [x,z] of paddockHorses) assert.ok(!canStand(x,z));

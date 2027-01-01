@@ -5,6 +5,19 @@ import {indoorBounds} from '../src/indoorMap.js';
 import {position,resumePosition} from '../src/tourState.js';
 import {roomGeometry,prepareRooms} from '../src/roomGeometry.js';
 import {canStand} from '../src/estate.js';
+import {buildings} from '../src/grounds.js';
+import {studPlans} from '../src/studPlan.js';
+import {stableLots} from '../src/stableDetails.js';
+
+// Moving a shell without its interior would prevent the outside leaf
+// cutter finding its door, even though the interior walk still passed.
+for(const {id,x,z,w,d} of studPlans) {
+  assert(buildings.some(([kind,a,b,u,v])=>kind===(id==='workhorses'?'stable':id) &&
+    x===a && z===b && w===u && d===v),id+' exterior matches room plan');
+}
+for(const [x,z] of stableLots) assert(!canStand(x,z),'Yard fitting '+[x,z]);
+for(let x=113;x<=124;x+=.25) for(let z=-77;z<=-73;z+=.5)
+  assert(canStand(x,z,true),'Clear mounted passage through open gates '+[x,z]);
 
 assert.equal(yardPlans.size,23);
 let largest=0;

@@ -6,12 +6,12 @@ import {roadRoutes} from '../src/roadRoutes.js';
 
 // Measure the inside cut against the actual two arms, independently of
 // either controller. The 11 m approaches expose short direct shortcuts.
-const bends=[[4560,-10659],[4404,-12416],[196.4,-281],[4589,-10554]];
+const bends=[[4560,-10659],[4404,-12416],[213,-281],[4589,-10554]];
 for(const mode of ['auto','own pace','road assist']) test('Hold both arms of a sharp bend — '+mode,t=>{
   let now=500;
   t.mock.method(performance,'now',()=>now);
   for(const [x,z] of bends) {
-    const {points,width}=roadRoutes.find(r=>r.points.some(([u,v])=>x===u&&z===v));
+    const {points,width}=roadRoutes.find(r=>r.points.slice(1,-1).some(([u,v])=>x===u&&z===v));
     const k=points.findIndex(([u,v])=>x===u&&z===v);
     const unit=([u,v])=>{
       const d=Math.hypot(u-x,v-z);

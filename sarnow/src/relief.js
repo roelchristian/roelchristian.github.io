@@ -112,23 +112,15 @@ export function rise(x,z,old) {
   const weight=fade(-380,-240,x)*fade(390,268,x)*fade(-560,-380,z)*fade(230,129,z);
   let h=ground(x,z);
 
-  if(x>-8 && x<281 && z< -45 && z> -370) {
+  if(x>-8 && x<315 && z< -45 && z> -370) {
     for(const [l,r,t,b,y,margin] of pads) {
       if(x<l-10 || x>r+10 || z<t-10 || z>b+10) continue;
       h=bench(h,y,x,z,l,r,t,b,margin);
     }
   }
 
-  // The transverse slope would leave a small hollow on the lane.
-  // Give the metalled stretch by the orchard a continuous fall to the fork.
-  if(z< -161 && z> -225) {
-    const t=(-161-z)/64,offset=Math.abs(x-(87-29*t));
-    if(offset<10) {
-      const surface=21.55-.35*t;
-      h+=(surface-h)*(1-fade(1.8,10,offset))*fade(0,.1,t)*fade(1,.9,t);
-    }
-  }
-
+  // The relocated orchard lane follows the natural saddle between
+  // the laundry and the trees. Keep the building benches level.
   // Retaining terraces at the palace, covered passages and kitchens.
   if(x>-123 && x<126 && z>-80 && z<120) {
     h=bench(h,22,x,z,39,120,-66,1,6);                // service wing
@@ -175,12 +167,12 @@ export function rise(x,z,old) {
       h+=(palaceFloor-h)*fade(37,41,side)*fade(70,62,side)*fade(13,6.7,z);
   }
   // Retain the surveyed saddle at the turn off the stable lane.
-  if(x>80 && x<96 && z> -81 && z< -69)
-    h+=(23.08-h)*fade(8,1,Math.abs(x-88))*fade(6,1,Math.abs(z+75));
+  if(x>145 && x<161 && z> -81 && z< -69)
+    h+=(23.08-h)*fade(8,1,Math.abs(x-153))*fade(6,1,Math.abs(z+75));
   // Keep the working-stable thresholds level along the full yard, with
-  // the change in elevation taken up beyond the annexe’s south door.
-  if(x>112 && x<154 && z> -77 && z< -53)
-    h=bench(h,22.77,x,z,115.5,150.5,-71.65,-57.15,3.5);
+  // the change in elevation taken up beyond the working yard.
+  if(x>177 && x<219 && z> -77 && z< -53)
+    h=bench(h,22.77,x,z,180.5,215.5,-71.65,-57.15,3.5);
   // Blend the avenue into the gate apron without a dip at the
   // intersection with the stable lane.
   if(z>-100 && z< -70 && Math.abs(x)<19) {

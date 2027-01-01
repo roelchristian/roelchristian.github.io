@@ -478,22 +478,31 @@ function enclosures() {
   }
   surface(0);
   // Trough, cast-iron pump and the turned lip of the spout.
-  const basin=terrain(84,-94),pump=terrain(84,-89);
-  box(84,basin-.24,-94,1.63,.87,7.7,plinth);
+  const basin=terrain(149,-94),pump=terrain(149,-89);
+  box(149,basin-.24,-94,1.63,.87,7.7,plinth);
   for(const s of [-1,1]) {
-    box(84+s*.74,basin+.62,-94,.19,.18,7.77,trim);
-    box(84,basin+.62,-94+s*3.79,1.3,.18,.19,trim);
+    box(149+s*.74,basin+.62,-94,.19,.18,7.77,trim);
+    box(149,basin+.62,-94+s*3.79,1.3,.18,.19,trim);
   }
-  box(84,basin+.63,-94,1.3,.055,7.43,0x659499);
-  ring(84,pump-.15,-89,.26,2.42,.21,iron,10);
-  for(const h of [.14,.48,1.71,2.19]) ring(84,pump+h,-89,.29,.074,.29,iron,10);
-  ring(84,pump+2.26,-89,.3,.21,.045,iron,10);
-  box(84,pump+1.86,-89.76,.18,.17,1.5,iron);
-  ring(84,pump+1.69,-90.44,.13,.34,.096,iron,8);
-  box(84,pump+1.49,-88.49,.095,.66,.09,iron);
-  box(84,pump+2.12,-88.7,.098,.1,.55,iron);
-  box(84,pump+1.44,-88.35,.13,.115,.39,wood);
-  trees.push([84,-89,.71]);
+  box(149,basin+.63,-94,1.3,.055,7.43,0x659499);
+  ring(149,pump-.15,-89,.26,2.42,.21,iron,10);
+  for(const h of [.14,.48,1.71,2.19]) ring(149,pump+h,-89,.29,.074,.29,iron,10);
+  ring(149,pump+2.26,-89,.3,.21,.045,iron,10);
+  box(149,pump+1.86,-89.76,.18,.17,1.5,iron);
+  ring(149,pump+1.69,-90.44,.13,.34,.096,iron,8);
+  box(149,pump+1.49,-88.49,.095,.66,.09,iron);
+  box(149,pump+2.12,-88.7,.098,.1,.55,iron);
+  box(149,pump+1.44,-88.35,.13,.115,.39,wood);
+  // Two outlets share the cast-iron riser. The lower brass tap feeds
+  // a small drinking bowl on the stable side, clear of passing wheels.
+  const brass=0xc29d52;
+  box(148.64,pump+1.47,-89,.47,.074,.074,brass);
+  ring(148.42,pump+1.35,-89,.052,.19,.046,brass,8);
+  box(148.62,pump+.79,-89,.56,.097,.13,iron);
+  ring(148.42,pump+.87,-89,.13,.19,.35,iron,14);
+  ring(148.42,pump+1.06,-89,.36,.05,.36,brass,14);
+  ring(148.42,pump+1.11,-89,.305,.005,.305,0x659499,14);
+  trees.push([149,-89,.97]);
 }
 
 function chaplainsHouse() {

@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roadLoad,roadSpeed,carriageLength,carriagePoint,carriageControls,journeyLength,stages} from '../src/carriage.js';
+import {roadLoad,roadSpeed,carriageLength,carriagePoint,carriageControls,journeyLength,stages,boardingPoints} from '../src/carriage.js';
 import {canStand,ground} from '../src/estate.js';
 import {buildCoach} from '../src/carriageView.js';
 import {buildCart,cartPose,forecourtPose,forecourtSpeed} from '../src/roadCart.js';
 import {localMesh} from '../src/mesh.js';
 
-// The enlarged court brings the boarding point 5.48 m closer to the inn.
+// Measure the approach adjustment at the fixed village inn stop.
 // Preserve checks at the same physical points on the original survey.
-const shift=67-219/3.56;
+const shift=894-boardingPoints[6];
 test('carriage follows the continuous ride in either direction, with safe stops',()=>{
   assert.ok(carriageLength>5000 && carriageLength<6000);
   const end=carriagePoint(carriageLength,1);

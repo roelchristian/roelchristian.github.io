@@ -57,7 +57,23 @@ export const boardingRadius=26;
 
 // The village inn is a request stop on the existing drive. Its ID is
 // appended so the six established stage IDs remain stable on the map.
-export const boardingPoints=[...stages,894-(67-219/3.56)];
+// Project the inn onto the road so any change in the palace sweep
+// changes the journey length without moving the boarding point.
+function innDistance() {
+  let best=Infinity,stop=0;
+  for(let i=1;i<route.length;i++){
+    const [x,z]=route[i-1],dx=route[i][0]-x,dz=route[i][1]-z;
+    const u=-653.162143-x,v=-159.244028-z;
+    const t=Math.max(0,Math.min(1,(u*dx+v*dz)/(dx*dx+dz*dz||1)));
+    const separation=(u-t*dx)**2+(v-t*dz)**2;
+    if(separation<best) {
+      best=separation;
+      stop=chain[i-1]+t*(chain[i]-chain[i-1]);
+    }
+  }
+  return stop;
+}
+export const boardingPoints=[...stages,innDistance()];
 // Each short chord changes direction instantaneously at its ends. Spread
 // that change over the length of the carriage, with zero curvature where
 // the easing rejoins the straight. Keep the survey chainage for all stops.

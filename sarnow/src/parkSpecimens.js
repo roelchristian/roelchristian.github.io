@@ -12,6 +12,7 @@ const beech={bark:0x787468,leaf:0x48612f,spread:.38,girth:.024,arms:11};
 const copper={...beech,leaf:0x673c38};
 const birch={bark:0xd5cdb7,leaf:0x839443,spread:.21,girth:.013,arms:8};
 const planting=[
+  [copper,43,-111,21],[oak,61,-132,19],[oak,85,-144,17],
   // The broadest crowns shade the two seats, set back from the gravel.
   [oak,-280.9,108.8,18],[oak,-212.7,-94.8,20],
   [beech,-272,-7,20],[beech,-272.2,-3.8,13],

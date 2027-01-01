@@ -52,17 +52,17 @@ put('milk',80.94,-23.7,Math.PI/2);
 put('wood',97.15,-22.5,-Math.PI/2);
 put('barrow',97.15,-29.4,1.49);
 // Leave clear the three riding-stable doors, mounting block and pump.
-put('tack',71.85,-114.81,-Math.PI/2);
-put('barrow',72.35,-105.72,1.43);
-put('sacks',69.1,-136.2,-Math.PI/2);
-put('midden',56.3,-156.65,.03);
+put('tack',136.85,-114.81,-Math.PI/2);
+put('barrow',137.35,-105.72,1.43);
+put('sacks',134.1,-136.2,-Math.PI/2);
+put('midden',121.3,-156.65,.03);
 // Deliveries alongside the granary ramp, threshing barn and wash-house.
-put('sacks',25.25,-267.84,Math.PI/2);
-put('barrow',28.92,-271.5,.32);
-put('sacks',119.2,-265.2,-.03);
-put('barrow',114.23,-265.7,-.16);
-put('midden',158.2,-246.2,.28);
+put('sacks',65.25,-267.84,Math.PI/2);
+put('barrow',68.92,-271.5,.32);
+put('sacks',159.2,-265.2,-.03);
+put('barrow',154.23,-265.7,-.16);
+put('midden',198.2,-246.2,.28);
 put('run',249.1,-221.4,.05);
 put('midden',253,-285.8,0);
-put('wood',58.36,-176,-Math.PI/2);
-put('milk',71.83,-186,-Math.PI/2);
+put('wood',123.36,-176,-Math.PI/2);
+put('milk',136.83,-186,-Math.PI/2);
