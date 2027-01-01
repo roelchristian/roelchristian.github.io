@@ -798,7 +798,21 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(block) drawRoom(block,seen);
   }
   const localRooms=new Map();
+  // Village interiors are self-contained. Retain only the current one,
+  // including while the visitor stands across its threshold.
+  let villageRoom;
+
   function localRoom(plan,build) {
+    if(plan.holding!==undefined && villageRoom!==plan){
+      const old=localRooms.get(villageRoom);
+      if(old){
+        upload.release(old.buffer);
+        gl.deleteBuffer(old.buffer);
+        gl.deleteVertexArray(old.vao);
+        localRooms.delete(villageRoom);
+      }
+      villageRoom=plan;
+    }
     if(!localRooms.has(plan)) {
       const mesh=localMesh(build);
       Object.assign(mesh,indoorRanges(mesh.data));

@@ -1,3 +1,5 @@
+import {homes,homeDetail} from './villageHomes.js';
+import {tradeDetail} from './villageTrades.js';
 import {openShell} from './serviceLeaves.js';
 // Village workrooms, household rooms and the apothecary's lodging.
 // Keep all furniture in the plan's local axes, including the diagonal shops.
@@ -52,7 +54,7 @@ function stairs(plan,y) {
 function shell(plan,y,floor,index) {
   const {walls,windows,items,openings,lamps,height:H}=floor;
   const f=join(plan,y),{b,p,r}=f,W=plan.w/2,D=plan.d/2,rand=randomStream(2284);
-  const smith=plan.id==='smith',school=plan.id==='school',doctor=plan.id==='halpern';
+  const smith=plan.id==='smith'||plan.id==='lower-smith',school=plan.id==='school',doctor=plan.id==='halpern';
   const paint=school?0xe0d4b5:smith?0x96816c:doctor?0xe6dac8:cream;
   const trim=doctor?0x727e74:school?0x647563:walnut;
   const deck=(l,t,n,s)=>{
@@ -100,7 +102,7 @@ function shell(plan,y,floor,index) {
   if(!index) for(const {u,v,du,dv,width:w} of plan.doors) {
     const {b}=join(plan,y,u-.26*du,v-.26*dv,Math.atan2(du,-dv));
     surface(61);
-    const h=smith?2.5:2.18;
+    const h=plan.id==='smith'?2.5:2.18;
     b(0,0,0,w,h,.058,beam);
     for(let j=-5;j<=5;j++) b(w*j/11,.02,.041,w/11-.007,h-.047,.045,j%2?oak:walnut);
     for(const k of both) {
@@ -113,7 +115,7 @@ function shell(plan,y,floor,index) {
   for(const [u,v,du,dv,w] of windows) {
     const rear=doctor && v< -4.9 && Math.abs(u+3.4)<.02;
     const f=join(plan,y,u-.26*du,v-.26*dv,Math.atan2(du,-dv)),{b}=f;
-    const h=index?1.19:school&&u<1&&!du?2.142:1.666;
+    const h=plan.holding!==undefined?(du?.89:1.31):index?1.19:school&&u<1&&!du?2.142:1.666;
     surface(61);
     b(0,.646,.079,w+.21,.092,.32,pine);
     if(!rear) {
@@ -359,7 +361,11 @@ export function buildVillageRooms(plan,terrain) {
     const base=y+i*stair.rise;
     if(!i) openShell(plan.id,terrain,()=>shell(plan,base,floor,i),true);
     else shell(plan,base,floor,i);
-    for(const item of floor.items)fit(plan,base,item);
+    for(const item of floor.items)if(!item.kind.startsWith('trade-'))fit(plan,base,item);
+    if(plan.holding!==undefined){
+      const detail=homes.some(([n])=>n===plan.holding)?homeDetail:tradeDetail;
+      detail(plan.holding,plan,base,join);
+    }
   }
   if(plan.levels.length>1)stairs(plan,y);
   surface(0);

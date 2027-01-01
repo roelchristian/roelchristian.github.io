@@ -356,6 +356,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   }
   function room(id,build) {
     if(!rooms.has(id)) {
+      if(villageRooms.get(id)?.holding!==undefined){
+        for(const key of rooms.keys())if(villageRooms.get(key)?.holding!==undefined)rooms.delete(key);
+      }
       if(yardPlans.has(id)) {
         const old=[...rooms.keys()].filter(key=>yardPlans.has(key));
         if(old.length>=3) rooms.delete(old[0]);

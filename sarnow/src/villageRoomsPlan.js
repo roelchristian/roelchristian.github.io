@@ -1,3 +1,7 @@
+import {homes,fitHome} from './villageHomes.js';
+import {trades,fitTrade} from './villageTrades.js';
+import {growthHomes} from './villageGrowthPlan.js';
+import {randomStream} from './mesh.js';
 // Plates VI–VIII and the school elevation. u runs along the eaves,
 // v towards the street. The plan also supplies the collision and map data.
 import {village} from './villagePlan.js';
@@ -9,7 +13,7 @@ export const school=site(520,306,19,12),doctor=site(758,626,17,10,.43),
 export const schoolBays=[-7.65,-5.18,-2.71,-.24,2.31,5.1,7.6];
 export const stair={x:5.66,start:1.96,end:-2.1,rise:3.09};
 export const upper=c=>c.serviceRise>stair.rise/2;
-function premises(id,label,lot,h,aliases,first,look) {
+function premises(id,label,lot,h,aliases,first,look,holding) {
   const [x,z,w,d,a]=lot,C=Math.cos(a),S=Math.sin(a),U=w/2,V=d/2;
   const world=(u,v)=>[x+C*u-S*v,z+S*u+C*v];
   const local=(X,Z)=>[C*(X-x)+S*(Z-z),C*(Z-z)-S*(X-x)];
@@ -51,7 +55,7 @@ function premises(id,label,lot,h,aliases,first,look) {
     for(const s of [-1,1]) item('bench',u,v+.99*s,1.91,.41);
     lamps.push([u,v]);
   };
-  if(id!=='apothecary') {
+  if(!holding && id!=='apothecary') {
     for(const k of [1,-1]) {
       door(id==='school'?2.31:0,k*V,0,k,id==='smith'?3.35:1.56);
       const bays=id==='school'?schoolBays.filter((u,j)=>j!==4 && (k>0 || (j!==1 && j!==2))):
@@ -60,7 +64,24 @@ function premises(id,label,lot,h,aliases,first,look) {
       for(const v of [-.23*d,.23*d]) windows.push([k*U,v,k,0,1.21]);
     }
   }
-  if(id==='school') {
+  if(holding) {
+    const {index,fit}=holding;
+    plan.holding=index;
+    // Turn from the entrance towards the principal work bench.
+    if(fit===fitTrade)plan.look[2]=index===27?.58:index===16?.28:index===191?-.64:-.56;
+    // Match the plinth and pitches on the sloping road, including the
+    // height at the centre of the front wall on a convex terrace.
+    plan.base=terrain=>Math.max(...[[0,0],[0,V],[U,V],[U,-V],[-U,V],[-U,-V]]
+      .map(q=>terrain(...world(...q))))+.105;
+    door(0,V,0,1,1.27);
+    for(const k of [-1,1]){
+      windows.push([k*w*.29,V,0,1,1.17],[k*w*.19,-V,0,-1,1.17]);
+      if(w>14)windows.push([k*2.1,V,0,1,1.17]);
+      if(w>=9.4)windows.push([k*U,0,k,0,.96]);
+    }
+    fit(index,{wall,item,room,windows,lamps},plan);
+    holdings.set(lot,plan);
+  } else if(id==='school') {
     door(U,0,1,0,1.31);
     wall(true,1.14,-5.73,5.73,[[-3.8,1.28],[4.47,1.34]]);
     wall(true,3.49,-5.73,5.73,[[0,1.38]]);
@@ -167,7 +188,7 @@ function premises(id,label,lot,h,aliases,first,look) {
     lamps.push([-2.45,.32],[3.62,.41]);
   }
   const door0=doors[first],distance=id==='smith'?4:5;
-  villageViews.push({label,aliases,slug:id,lot,x:door0.x+door0.dx*distance,z:door0.z+door0.dz*distance,
+  (holding?holdingViews:villageViews).push({label,aliases,slug:id,lot,x:door0.x+door0.dx*distance,z:door0.z+door0.dz*distance,
     yaw:Math.atan2(-door0.dx,door0.dz),pitch:.078});
 }
 premises('school','Schoolhouse',school,3.58,'school szkoła classroom schoolmaster lodging',0,[-4.29,4.97,0,-.145]);
@@ -176,6 +197,17 @@ premises('office','Village office',office,2.94,'clerk gmina council',0,[-2.33,1.
 premises('shop','Village shop',shop,3.03,'shop general store sklep',0,[-2.3,2.68,0,-.115]);
 premises('smith','Village forge',forge,3.03,'smith blacksmith kuźnia',0,[.2,1.91,-1.08,-.17]);
 premises('apothecary','Estate dispensary',site(688,528,14,7,.47),2.94,'apteka pharmacy apothecary dispensary Halpern',0,[-2.32,2.63,-.07,-.129]);
+
+// The old street survey remains in its original order. Only these
+// selected properties have rooms, created by the renderer on entry.
+export const holdings=new Map(),holdingViews=[];
+for(const [register,fit] of [[homes,fitHome],[trades,fitTrade]]){
+  for(const [index,id,label,pl,de] of register){
+    const {lot}=growthHomes[index];
+    const h=fit===fitTrade?3.02:lot[2]<9.4?2.26:2.48+randomStream(88539+index*91)()*.36;
+    premises(id,label,lot,h,pl+' '+de,0,[0,lot[3]/2-1.18,0,-.14],{index,fit});
+  }
+}
 
 export const levelAt=c=>villageRooms.get(c.service).levels[+upper(c)];
 export function roomName(c) {

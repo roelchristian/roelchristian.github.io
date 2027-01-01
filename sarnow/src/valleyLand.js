@@ -1,3 +1,4 @@
+import {yardRoofs,yardRoads} from './villageYardsPlan.js';
 import {workerLots,workerRoads} from './villageWorkersPlan.js';
 import {fieldRoads,fieldClearing} from './villageFieldsPlan.js';
 import {fieldTint,fieldHay,fieldTracks,fieldViews} from './bereznicaPlan.js';
@@ -49,9 +50,9 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...fieldTracks,...growthRoads,...workerRoads,...fieldRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels,...channels.slice(11),...burns].map(([p])=>p));
+const newRides=new Set([...fieldTracks,...growthRoads,...workerRoads,...yardRoads,...fieldRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels,...channels.slice(11),...burns].map(([p])=>p));
 for(const line of [pondLink,pondDrive,pondPath,keeperWalk,brookRide]) newRides.add(line);
-const workLots=new Set([...fieldHay,keeper,skiff,...growthLots,...workerLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
+const workLots=new Set([...fieldHay,keeper,skiff,...growthLots,...workerLots,...yardRoofs,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
   const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r,index=cells) {

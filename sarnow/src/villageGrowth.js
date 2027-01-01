@@ -1,3 +1,5 @@
+import {holdings} from './villageRoomsPlan.js';
+import {openShell} from './serviceLeaves.js';
 import {growthHomes} from './villageGrowthPlan.js';
 import {frame} from './buildings.js';
 import {terrain} from './estate.js';
@@ -77,10 +79,12 @@ export function house({lot:[x,z,w,d,a],use,lowerValley},i) {
   const rise=y-ground(0,r+.32),steps=Math.max(1,Math.ceil(rise/.23));
   for(let j=0;j<steps;j++)block(0,low,r+.16+j*.31,1.49,-low-rise*j/steps,.33,0xb2a087);
   surface(clap?52:50,clap?0:Math.min(127,Math.max(0,Math.round((y+12)*2))));
-  block(0,0,0,w,h,d,walls);
+  const plan=holdings.get(growthHomes[i]?.lot);
+  if(plan)openShell(plan.id,terrain,()=>block(0,0,0,w,h,d,walls));
+  else block(0,0,0,w,h,d,walls);
   surface(52);
-  flat(0,0,1.27,2.14,walnut);
-  flat(0,0,1.04,2,shutter,.066);
+  if(!plan)flat(0,0,1.27,2.14,walnut);
+  if(!plan)flat(0,0,1.04,2,shutter,.066);
   for(const s of [-1,1]) {
     flat(0,h-.28,w,.28,tint(walls,.68),.012,s);
     const window=(u,b,side)=>{
@@ -134,10 +138,18 @@ export function house({lot:[x,z,w,d,a],use,lowerValley},i) {
   register(p(0,h*.48,0),Math.hypot(w,d)/2+3,()=>{
     if(sign)inscription(sign,(u,b)=>p(u*.025,2.35+b*.021,r+.205),linen,118,true);
     surface(52);
-    for(let k=-2;k<=2;k++)flat(k*.194,.03,.021,1.93,walnut,.081);
-    for(const b of [.24,1.73])flat(0,b,1,.062,iron,.087);
-    flat(.39,.9,.074,.26,iron,.098);
-    if(clap)for(let j=.18;j<h-.3;j+=.22)for(const s of [-1,1])flat(0,j,w,.024,walnut,.015,s);
+    if(!plan){
+      for(let k=-2;k<=2;k++)flat(k*.194,.03,.021,1.93,walnut,.081);
+      for(const b of [.24,1.73])flat(0,b,1,.062,iron,.087);
+      flat(.39,.9,.074,.26,iron,.098);
+    }else{
+      for(const s of [-1,1])flat(s*.672,0,.103,2.22,walnut,.062);
+      flat(0,2.18,1.45,.085,walnut,.062);
+    }
+    if(clap)for(let j=.18;j<h-.3;j+=.22)for(const s of [-1,1]){
+      if(plan&&s>0&&j<2.18)for(const k of [-1,1])flat(k*(w+1.29)/4,j,(w-1.29)/2,.024,walnut,.015,s);
+      else flat(0,j,w,.024,walnut,.015,s);
+    }
     for(const s of [-1,1]){
       for(const side of [-1,1]){
         const u=s*w*(side===1?.29:.19),b=side===1?.73:.74;
@@ -146,7 +158,7 @@ export function house({lot:[x,z,w,d,a],use,lowerValley},i) {
       }
       block(s*w*.29,.66,r+.09,1.34,.095,.32,walnut);
       if(!poor)for(const j of [-1,1])for(const b of [.89,1.84])flat(s*w*.29+j*.84,b,.47,.07,walnut,.059);
-      if(!clap)flat(s*w*.25,.005,w*.5,.12+.04*(i%4),tint(walls,.8),.019);
+      if(!clap)flat(s*(w+(plan?1.29:0))*.25,.005,(w-(plan?1.29:0))*.5,.12+.04*(i%4),tint(walls,.8),.019);
       const end=s*(w/2+.009);
       for(let j=1;j<h/.23;j++)if(clap)
         quad(p(end,j*.23,-r),p(end,j*.23,r),p(end,j*.23+.016,r),p(end,j*.23+.016,-r),walnut);

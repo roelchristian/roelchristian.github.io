@@ -33,7 +33,7 @@ export function roomWindows() {
       const b=.736+i*stair.rise;
       for(const [x,z,u,v,w] of windows) {
         if(p.id==='halpern' && z< -4.9 && Math.abs(x+3.4)<.02) continue;
-        add(x,z,u,v,w,b,b+(i?1.19:p.id==='school' && x<1 && !u?2.142:1.666),0,bounds);
+        add(x,z,u,v,w,b,b+(p.holding!==undefined?(u?.89:1.31):i?1.19:p.id==='school' && x<1 && !u?2.142:1.666),0,bounds);
       }
     });
   }

@@ -1,3 +1,4 @@
+import {yardLots,yardRoads,yardRoofs} from './villageYardsPlan.js';
 import {workerLots,workerRoads} from './villageWorkersPlan.js';
 import {fieldRoads,fieldGardens} from './villageFieldsPlan.js';
 import {studPlans} from './studPlan.js';
@@ -265,7 +266,7 @@ import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
 import {civicLots,civicFences,civicPaths} from './civic.js';
-export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...growthLots,...workerLots,...worksLots,...outLots,...landLots,keeper,skiff];
+export const villageLots=[...churchLots,...houseLots,...civicLots,...edgeLots,...growthLots,...workerLots,...yardLots,...worksLots,...outLots,...landLots,keeper,skiff];
 export const fences=[...rails,...millFences,...churchFences,...houseFences,...civicFences,...edgeFences,...outFences,...landFences];
 // Scheme B. Both walks pass straight through the wickets. The 4 m and
 // 6 m quadrants lead onto the side walk without crossing the coach sweep.
@@ -291,7 +292,7 @@ for(const line of [lowerCrossWalk,limeWalk,beechWalk,gardenLink]){
   throughWalks.add(line);
 }
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
-  valleyRoads,outRoads,edgeRoads,growthRoads,workerRoads,fieldRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
+  valleyRoads,outRoads,edgeRoads,growthRoads,workerRoads,yardRoads,fieldRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
 
 import {designate,parkCode} from './parkSurface.js';
 const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));
@@ -373,7 +374,7 @@ for(const x of [roseCentre-6.5,roseCentre+6.5]) for(const z of [113,123.5,136.5,
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.
 // The high road keeps its village finish through the last cottages.
-const villageLanes=new Set([...villageRoads,...edgeRoads,...growthRoads,...workerRoads,...worksRoads,...housePaths,...civicPaths,
+const villageLanes=new Set([...villageRoads,...edgeRoads,...growthRoads,...workerRoads,...yardRoads,...worksRoads,...housePaths,...civicPaths,
   ...valleyRoads.slice(0,2)]);
 const principal=new Set([...paths.slice(0,3),approachRoads[0]]);
 // The horse standing and the flared approach are gravel, with no wheel ruts.
@@ -599,7 +600,7 @@ export {lodges} from './lodgePlan.js';
 
 // Keep the same clear yards in the aerial texture, the software
 // renderer and the close-up crop tiles. Use local 32 m buckets.
-export const farmyards=[...growthHomes,...workerLots.map(lot=>({lot})),...fieldGardens,...worksBuildings].map(({lot:[x,z,w,d,a=0]})=>
+export const farmyards=[...growthHomes,...workerLots.map(lot=>({lot})),...yardRoofs.map(lot=>({lot})),...fieldGardens,...worksBuildings].map(({lot:[x,z,w,d,a=0]})=>
   ({x,z,w:w+5,d:d+6,a,c:Math.cos(a),s:Math.sin(a)}));
 const yardsByCell=new Map();
 for(const yard of farmyards){

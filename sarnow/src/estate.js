@@ -48,7 +48,7 @@ import {regionalRoad,regionHeight,regionGround,regionClear} from './regionPlan.j
 import {monasteryBlocked} from './monastery.js';
 import {lowerViews,lowerBlocked} from './lowerPlan.js';
 import {setGrades,roadGrade} from './roadGrade.js';
-import {villageViews} from './villageRoomsPlan.js';
+import {villageViews,holdingViews} from './villageRoomsPlan.js';
 import {cut} from './roadWear.js';
 import {innYardLots} from './innYardPlan.js';
 import {domesticLots} from './domesticPlan.js';
@@ -1100,3 +1100,5 @@ views.push({label:'Island obelisk',slug:'island-obelisk',x:-8,z:491.3,yaw:1.53,p
 
 views.push(inletView);
 views.push(...roundViews);
+
+views.push(...holdingViews);

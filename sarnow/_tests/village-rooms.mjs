@@ -7,7 +7,7 @@ import {crossService,serviceRoom,serviceStep,serviceDoor} from '../src/servicePl
 import {mapFloors,indoorBounds} from '../src/indoorMap.js';
 import {resumePosition,position} from '../src/tourState.js';
 
-assert.equal(villageRooms.size,6);
+assert.equal(villageRooms.size,17);
 for(const p of villageRooms.values()) {
   const view=views.find(v=>p.id==='smith'?v.label==='Forge':v.slug===p.id);
   const first=crossService({},p.doors[0]);

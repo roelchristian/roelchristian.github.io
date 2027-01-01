@@ -1,3 +1,5 @@
+import {homes,names as homeNames} from './villageHomes.js';
+import {trades,names as tradeNames} from './villageTrades.js';
 import {roundNames} from './gardenRounds.js';
 import {homeFarmText} from './homeFarmText.js';
 import {grandText} from './grandText.js';
@@ -8,6 +10,8 @@ import {bosquetNames} from './bosquetsPlan.js';
 import {terraceNames} from './terracePlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
+  ...homeNames,...tradeNames,
+  ...Object.fromEntries([...homes,...trades].map(([, ,label,pl,de])=>[label,[pl,de]])),
   'Inlet footbridges':['Kładki u ujścia','Mündungsstege'],
   ...homeFarmText,...grandText,
   'Home farm court':['Podwórze folwarczne','Meierhof'],

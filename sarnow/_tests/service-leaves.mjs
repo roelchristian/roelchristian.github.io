@@ -1,3 +1,4 @@
+import {buildVillageGrowth} from '../src/villageGrowth.js';
 import assert from 'node:assert/strict';
 import {serviceLeaves} from '../src/serviceLeaves.js';
 import {terrain} from '../src/estate.js';
@@ -48,7 +49,8 @@ const tree=()=>{};
 for(const [filter,build] of [
   [id=>id==='kitchen'||id==='annexe'||(yardPlans.has(id)&&!yardPlans.get(id).kind),()=>buildings.forEach(outbuilding)],
   [id=>yardPlans.get(id)?.kind,()=>buildFarm(tree)],
-  [id=>id==='inn'||(villageRooms.has(id)&&id!=='apothecary'),()=>buildCivic(tree,terrain,frame)],
+  [id=>id==='inn'||(villageRooms.has(id)&&id!=='apothecary'&&!villageRooms.get(id).holding),()=>buildCivic(tree,terrain,frame)],
+  [id=>villageRooms.get(id)?.holding!==undefined,buildVillageGrowth],
   [id=>id==='apothecary',()=>buildHouses(tree,terrain)],
   [id=>id==='mill',()=>buildMill(tree,terrain)]
 ]) {
