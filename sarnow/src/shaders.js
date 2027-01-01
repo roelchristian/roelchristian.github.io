@@ -1565,7 +1565,7 @@ void main(){
     if(interior.w==4. && q.y<-.02) lit=cellarLight(localRoom,q.y+2.95,N,base,t);
     else if(!house || (abs(localRoom.x)<25.55 && abs(localRoom.y)<10.55 && q.y<7.2)) {
       float pass=q.y<-.02?0.:transmitted(q,N,interior.w);
-      lit=base*((.7+.11*N.y)*ambientTint+beam*pass+dusk*vec3(.28,.16,.08));
+      lit=base*((.7+.11*N.y)*ambientTint+beam*pass+dusk*vec3(.12,.07,.032)*smoothstep(.0,.24,windowLights[58].r));
       if(t==41.) lit=base*(ambientTint*1.25+.04);
     }
   }
@@ -2529,14 +2529,17 @@ void main(){
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
   if(interior.w==0. && dusk>.04 && pos.z>393. && pos.z<495.)
     lit+=islandGlow(round(room),pos,N,base);
+  // Earlier stable and mill rounds, a later last lamp in the inn.
+  float work=smoothstep(4.75,5.25,hour)*(1.-smoothstep(20.75,21.25,hour));
+  float lateInn=smoothstep(5.,5.5,hour)*(1.-smoothstep(22.75,23.25,hour));
   if(interior.w==11.) {
     vec3 q=pos-interior.xyz;
     float windowLight=.63+.28*smoothstep(1.5,6.,length(q.xz))+.09*N.y+.044*N.z;
-    float warm=.27+.57*dusk;
+    float warm=.27*(1.-dusk)+.34*dusk*work;
     lit=base*(ambientTint*windowLight+vec3(1.,.715,.41)*warm*(.82+.22*N.y));
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.38+.064);
-    if(type==62.) lit+=vec3(1.,.61,.16);
+    if(type==62.) lit+=vec3(1.,.61,.16)*(q.y<1.15?1.:mix(1.,work,dusk));
     color=vec4(lit,1.);
     return;
   }
@@ -2551,10 +2554,10 @@ void main(){
     vec3 lamp=vec3(q.x-.28,h-2.23,d);
     vec3 drive=vec3(q.x-2.72,h-2.23,q.z-10.8);
     float glow=1.35/(1.+.32*min(dot(lamp,lamp),dot(drive,drive)));
-    lit=base*(ambientTint*light+vec3(1.,.72,.43)*(.17+glow*(.25+.92*dusk)));
+    lit=base*(ambientTint*light+vec3(1.,.72,.43)*(.17*(1.-dusk)+glow*(.25*(1.-dusk)+1.17*dusk*work)));
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.25+.038);
-    if(type==62.) lit+=vec3(1.,.63,.19);
+    if(type==62.) lit+=vec3(1.,.63,.19)*mix(1.,work,dusk);
     color=vec4(lit,1.);
     return;
   } else if(interior.w==9.) {
@@ -2569,10 +2572,10 @@ void main(){
     float band=abs(fract((uv.x+.34*uv.y)/3.+.5)-.5);
     float sky=exp(-.47*abs((kitchen?11.6:4.95)-abs(uv.y)))*(.8+.28*(1.-smoothstep(.16,.29,band)));
     float wash=.52+.3*sky+.087*N.y+.054*N.z;
-    lit=base*(ambientTint*wash+vec3(1.,.69,.38)*(.13+glow*(.25+.84*dusk))+fire*vec3(1.,.44,.13));
+    lit=base*(ambientTint*wash+vec3(1.,.69,.38)*(.13*(1.-dusk)+glow*(.25*(1.-dusk)+1.09*dusk*lateInn))+fire*vec3(1.,.44,.13));
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.19+.06);
-    if(type==62.) lit+=vec3(1.,.62,.16);
+    if(type==62.) lit+=vec3(1.,.62,.16)*mix(1.,lateInn,dusk);
     color=vec4(lit,1.);
     return;
   } else if(interior.w==8.) {
@@ -2602,12 +2605,12 @@ void main(){
     float panes=exp(-.65*bay*bay-.28*(q.y-2.56)*(q.y-2.56));
     float light=.72+.11*N.y+.16*panes+.08*N.z;
     float candles=1.08/(1.+.52*dot(a,a));
-    lit=base*(ambientTint*light+vec3(1.,.75,.45)*(.2*dusk+candles*(.34+.68*dusk)));
+    lit=base*(ambientTint*light+vec3(1.,.75,.45)*(.04*dusk+candles*(.34*(1.-dusk)+1.02*dusk*work)));
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.23+.055);
     if(type==64.) lit*=.94;
     if(type==18.) lit+=base*vec3(.22,.17,.11);
-    if(type==62.) lit+=vec3(1.,.72,.22);
+    if(type==62.) lit+=vec3(1.,.72,.22)*mix(1.,work,dusk);
     color=vec4(lit,1.);
     return;
   } else if(interior.w==5.) {
@@ -2624,11 +2627,11 @@ void main(){
     float candle=length(vec3(max(0.,abs(q.x)-1.14),q.y-2.45,q.z+6.7));
     float lamp=length(q-vec3(0.,3.45,.65));
     float glow=.92/(1.+.43*lamp*lamp)+.98/(1.+.82*candle*candle);
-    lit=base*(ambientTint*bounce+vec3(1.,.74,.43)*(.28*dusk+glow*(.25+.64*dusk)))*edge;
+    lit=base*(ambientTint*bounce+vec3(1.,.74,.43)*(.045*dusk+glow*(.25*(1.-dusk)+.89*dusk*work)))*edge;
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.13+.064);
     if(type==60. || type==65. || type==18.) lit+=base*vec3(.21,.155,.08);
-    if(type==62.) lit+=vec3(1.,.72,.22);
+    if(type==62.) lit+=vec3(1.,.72,.22)*mix(1.,work,dusk);
     if(type==43.) lit+=vec3(.66,.05,.01);
     color=vec4(lit,1.);
     return;

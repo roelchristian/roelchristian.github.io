@@ -1407,7 +1407,9 @@ export const libraryGLSL=`
   } else if(type==100.) {
     bool bookRoom=pos.x> -48. && pos.x< -20.8 && pos.z> -11.5 && pos.z<0. && pos.y>27.37 && pos.y<33.4;
     float glow=bookRoom?.59+.16*abs(dot(N,normalize(view)))+.37*dusk:.89+.19*max(0.,dot(N,normalize(view)))+.14*dusk;
-    color=vec4(base*glow,1.);
+    // Unlit opaline glass reflects the room, even when its wick is out.
+    float flame=householdLamp(pos.xz,upper);
+    color=vec4(base*mix(vec3(glow),.77*ambientTint,dusk*(1.-flame)),1.);
     return;
   } else if(type==109.) {
     base+=.068*(noise(pos.xz*235.)-.5);

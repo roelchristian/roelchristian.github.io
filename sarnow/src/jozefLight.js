@@ -119,9 +119,9 @@ export const privateShading=`
       float window=(dressing || lobby ? .12 : 1.)*(1.-dusk);
       float exposure=dot(normal,skyDir);
       lit*=.91+.14*exposure*window;
-      lit+=base*warm*falloff*(.058+1.06*dusk)*(.53+.47*max(0.,dot(normal,lampDir)));
+      lit+=base*warm*falloff*(.058*dayFill+1.118*oil)*(.53+.47*max(0.,dot(normal,lampDir)));
       if(type==${mirror}. && dressing) {
-        lit=dressingGlass(at,ray,tex)*(.78*ambientTint+.23*dusk*warm);
+        lit=dressingGlass(at,ray,tex)*(.78*ambientTint+.12*oil*warm);
         lit+=vec3(.088,.106,.105)*(.3+grazing);
       }
       if(type==61. || type==65. || type==69. || type==107. || type==${glaze}. || type==${glass}.) {
@@ -129,8 +129,8 @@ export const privateShading=`
         float focus=bright>.3?63.:14.;
         float shine=pow(max(dot(ray,skyDir),0.),focus);
         float flame=pow(max(dot(ray,lampDir),0.),focus*.68);
-        lit+=bright*(vec3(.89,.95,1.)*window*shine+warm*flame*falloff*(.48+3.*dusk));
-        lit+=bright*pow(grazing,3.)*(.25*ambientTint+.1*dusk*warm);
+        lit+=bright*(vec3(.89,.95,1.)*window*shine+warm*flame*falloff*(.48*dayFill+3.48*oil));
+        lit+=bright*pow(grazing,3.)*(.25*ambientTint+.1*oil*warm);
         if(type==${glass}.) {
           float band=smoothstep(.56,.97,cos(10.*ray.x+3.*ray.z));
           lit+=vec3(.125,.16,.17)*band*(.4+grazing)*ambientTint;

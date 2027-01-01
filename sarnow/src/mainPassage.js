@@ -189,10 +189,10 @@ for(const [e,subject] of [[8.1,'palace'],[15.92,0x657568],[22.5,'estate'],[28.7,
 export const passageLighting=`
   if(upper && pos.x> -53.87 && pos.x<27.83 && abs(pos.z+11.04)<1.2) {
     vec3 ray=vec3((pos.x< -48.?pos.x+20.:pos.x)-4.87*clamp(round(pos.x/4.87),-6.,5.),h-3.18,pos.z+11.04);
-    lit+=base*vec3(1.,.76,.46)*(.33+1.54*dusk)/(1.+.31*dot(ray,ray));
+    lit+=base*vec3(1.,.76,.46)*(.33*dayFill+1.32*oil)/(1.+.31*dot(ray,ray));
   }
   if(upper && abs(pos.x-55.11)<1. && pos.z< -11.8) {
     float along=clamp(round((-pos.z-13.82)/5.12),0.,6.);
     vec3 ray=vec3(pos.x-55.11,h-3.0,pos.z+min(43.26,13.82+5.12*along));
-    lit+=base*vec3(1.,.73,.42)*(.18+1.1*dusk)/(1.+.31*dot(ray,ray));
+    lit+=base*vec3(1.,.73,.42)*(.18*dayFill+1.06*oil)/(1.+.31*dot(ray,ray));
   }`;

@@ -14,7 +14,7 @@ import {stairLighting} from './stairLight.js';
 import {libraryFunctions,libraryLighting} from './libraryLight.js';
 import {privateLightGLSL,privateShading,wallSilk} from './jozefLight.js';
 import {palaceFloor,palaceLift} from './palaceThresholds.js';
-import {palaceLight,windowGlow} from './illumination.js';
+import {palaceLight,windowGlow,householdGLSL} from './illumination.js';
 import {buildBackStairs} from './backStairs.js';
 import {atticRise,cellarRise} from './backStairPlan.js';
 import {cellarPlan} from './cellarPlan.js';
@@ -312,6 +312,7 @@ uniform sampler2D grain,wash,surveys,collections,berghaus,ancestors,folios;
 in vec2 pictureUV;
 in float room;
 ${windowGlow}
+${householdGLSL}
 float noise(vec2 p){return texture(grain,p/256.).r;}
 ${upholsteryGLSL}
 ${loomGLSL}
@@ -663,7 +664,12 @@ void shadePalace(vec3 pos, vec3 view) {
   vec3 tint=vec3(1.,.976,.938)*(.54+.55*relief+diffuseSky)+vec3(.93,.975,1.)*direct;
   // Keep moonlight cool at the casements. Let the pools under the
   // chandeliers and reading lamps carry the warmth of the room.
-  vec3 lit=base*(tint*ambientTint+.25*windowLights[0]+dusk*vec3(.316,.205,.113)*(.9+relief-.47*light.g))*occlusion;
+  float wickLevel=dusk>0.?householdLamp(pos.xz,upper):0.;
+  float oil=dusk*wickLevel;
+  float dayFill=1.-dusk;
+  // In a darkened room the eye resolves more of the available sky light.
+  float adaptation=1.+1.24*dusk*(1.-wickLevel);
+  vec3 lit=base*(tint*ambientTint*adaptation+.11*windowLights[0]+oil*vec3(.114,.071,.033)*(.9+relief-.47*light.g))*occlusion;
   // The gallery belongs to the same window bays as the reading floor.
   // Neither the attic lanterns nor the passage sconces illuminate the presses.
   // Divide each partition at the centre of its closed leaf. The hinges
@@ -722,7 +728,9 @@ void shadePalace(vec3 pos, vec3 view) {
       float gap=abs(s-3.71*min(2.,round(s/3.71)));
       day+=ambientTint*(.055+.24*exp(-gap*gap*.82))*smoothstep(2.,11.,abs(e))*(1.-dusk);
     }
-    float lamp=cellar?.22+1.23*pool:.07+.31*pool+dusk*(.28+1.06*pool);
+    float rounds=windowLights[56].r/.48;
+    float lamp=cellar?.095+.89*pool*(.39+.61*max(dayFill,rounds)):
+      dayFill*(.07+.31*pool)+rounds*(.06+.94*pool);
     lit=base*shade*(day+lamp*vec3(1.,.736,.455));
     if(h<.025) lit*=1.-.46*irradiance.a;
     color=vec4(lit,1.);
@@ -745,7 +753,7 @@ void shadePalace(vec3 pos, vec3 view) {
     if(entry || pos.z> -13.) {
       vec3 ray=entry?vec3(pos.x-9.*round(pos.x/9.),pos.y-25.4,pos.z+37.75):
                      vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+4.12);
-      lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+dot(ray,ray)*.29);
+      lit+=base*vec3(1.,.76,.43)*(.18*dayFill+.95*oil)/(1.+dot(ray,ray)*.29);
     }
   }
   bool familyRooms=!upper && pos.x>17. && pos.x<39. && pos.z> -11.5 && pos.z<0.;
@@ -756,18 +764,18 @@ void shadePalace(vec3 pos, vec3 view) {
     vec2 centre=byCourt?(pos.x<22.?vec2(27.,17.5):vec2(28.46,25.625)):
                           vec2(here.x< -6.335?-9.75:-2.92,62.5);
     vec3 delta=vec3(here-centre,h-(lakeTea && here.x>= -6.335?3.12:3.44));
-    lit+=base*vec3(1.,.76,.43)*(.18+1.10*dusk)/(1.+.23*dot(delta,delta));
+    lit+=base*vec3(1.,.76,.43)*(.18*dayFill+1.28*oil)/(1.+.23*dot(delta,delta));
   } else if(familyRooms) {
     vec2 here=vec2(-11.-pos.z,pos.x);
     vec2 a=here-(pos.x<30.?vec2(-8.35,21.34):vec2(-8.51,34.5));
     vec2 b=here-(pos.x<30.?vec2(-2.65,25.8):vec2(-2.55,32.61));
     float dy=h-3.44;
-    lit+=base*vec3(1.,.76,.43)*(.18+1.10*dusk)/(1.+.23*(min(dot(a,a),dot(b,b))+dy*dy));
+    lit+=base*vec3(1.,.76,.43)*(.18*dayFill+1.28*oil)/(1.+.23*(min(dot(a,a),dot(b,b))+dy*dy));
   } else if(!upper && pos.x>10. && pos.x<28.) {
     float lamp=length(pos-vec3(13.591,25.23,-6.243));
     lamp=min(lamp,length(pos-vec3(22.6,25.23,-5.81)));
     lamp=min(lamp,length(pos-vec3(24.646,25.23,-18.47)));
-    lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
+    lit+=base*vec3(1.,.76,.43)*(.18*dayFill+.95*oil)/(1.+lamp*lamp*.29);
   }
   // Use the closest pendant in the dining suite without looping over the house.
   if(upper && pos.x>=13. && pos.x<57.5 && (pos.z<=-34. || (pos.x<24. && pos.z<=-31.)) && pos.z> -42.) {
@@ -779,7 +787,7 @@ void shadePalace(vec3 pos, vec3 view) {
     else if(ds<47.) centre=vec2(45.5,de<27.?25.:29.);
     else centre=vec2(ds<52.?49.5:54.75,27.);
     vec3 toLamp=vec3(vec2(ds,de)-centre,h-3.1);
-    lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(toLamp,toLamp));
+    lit+=base*vec3(1.,.74,.44)*(.18*dayFill+1.28*oil)/(1.+.23*dot(toLamp,toLamp));
   } else if(!familyRooms && !lakeTea && !byCourt) { ${southLighting} }
   if(abs(pos.x)>66.) {
     float distanceLamp=20.;
@@ -789,7 +797,7 @@ void shadePalace(vec3 pos, vec3 view) {
       if(upper){ ${pavilionLamps(true,1)} }else{ ${pavilionLamps(false,1)} }
     }
     float dy=h-3.35;
-    lit+=base*vec3(1.,.74,.46)*(.16+1.22*dusk)/(1.+.26*(distanceLamp*distanceLamp+dy*dy));
+    lit+=base*vec3(1.,.74,.46)*(.16*dayFill+1.38*oil)/(1.+.26*(distanceLamp*distanceLamp+dy*dy));
   }
   // The wing lamps switch at the storey line, halfway up the sconces.
   if(!landing && !longLibrary) { ${northLighting} }
@@ -800,7 +808,7 @@ void shadePalace(vec3 pos, vec3 view) {
       vec2(e<41.2?37.6:45.1,s<54.04?51.:s>56.18?59.:55.11);
     if(!upper && pos.x>39. && pos.x<48. && e<.5)nearest=vec2(-5.25,43.5);
     vec3 delta=vec3(vec2(e,s)-nearest,h-3.2);
-    lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(delta,delta));
+    lit+=base*vec3(1.,.74,.44)*(.18*dayFill+1.28*oil)/(1.+.23*dot(delta,delta));
   }
   ${privateShading}
   ${centralLighting}
@@ -812,18 +820,19 @@ void shadePalace(vec3 pos, vec3 view) {
     vec3 ray=hall?pos-vec3(0.,31.16,-36.45):vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+5.37);
     if(!hall && abs(pos.x)>8. && pos.z< -9.) {
       vec3 arm=vec3(abs(abs(pos.x)-12.98)-2.53,pos.y-30.56,pos.z+12.4);
-      lit+=base*vec3(1.,.73,.4)*(.05+.58*dusk)/(1.+1.8*dot(arm,arm));
+      lit+=base*vec3(1.,.73,.4)*(.05*dayFill+.63*oil)/(1.+1.8*dot(arm,arm));
     }
-    float pool=(.62-.38*dot(N,normalize(ray)))/(1.+.24*dot(ray,ray));
-    lit+=base*vec3(1.,.78,.49)*(.22+1.52*dusk)*pool;
+    float r2=dot(ray,ray);
+    float pool=(.32+.68*max(0.,-dot(N,ray)*inversesqrt(.001+r2)))/(1.+.29*r2);
+    lit+=base*vec3(1.,.78,.49)*(.22*dayFill+1.74*oil)*pool;
   }
   if(!upper && abs(pos.x)<5. && pos.z< -21. && pos.z> -31.) {
     vec3 ray=vec3(abs(pos.x+.245)-1.34,pos.y-24.13,pos.z+26.85);
-    lit+=base*vec3(1.,.72,.39)*(.24+1.04*dusk)/(1.+1.28*dot(ray,ray));
+    lit+=base*vec3(1.,.72,.39)*(.24*dayFill+1.28*oil)/(1.+1.28*dot(ray,ray));
   }
   if(landing) {
     float lamp=length(vec3(abs(pos.x+.23)-2.72,pos.y-27.34,pos.z+19.712));
-    lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);
+    lit+=base*vec3(1.,.66,.3)*(.28*dayFill+1.16*oil)/(1.+lamp*lamp*2.5);
   }
   ${stairLighting}
   // Furniture footprints are already baked in channel A. Carry a little

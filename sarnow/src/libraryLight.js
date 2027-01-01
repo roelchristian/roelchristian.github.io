@@ -101,16 +101,16 @@ export const libraryLighting=`
     nearLamp*=spill;
     lit*=screen*(.887+.14*daylight*dot(N,lightDir));
     lit+=base*daylightBeam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
-    if(maps) lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
+    if(maps) lit+=base*warm*((.085*dayFill+1.365*oil)*nearLamp+(.166*dayFill+1.406*oil)*pool);
     else {
       float cold=1.-smoothstep(-2.,11.,outsideTemp);
       // Blue-grey light stays in the reveals. The table lamps come into
       // their own sooner at winter twilight, well below the gallery.
       float reveal=(1.-smoothstep(.15,3.4,-pos.z))*(1.-smoothstep(4.6,5.6,p.y));
       lit*=vec3(1.)+vec3(-.088,-.022,.094)*cold*reveal*daylight;
-      float wick=dusk*(1.+.68*cold*daylight);
-      vec3 oil=mix(warm,vec3(1.,.656,.335),cold);
-      lit+=base*oil*(wick*(1.56+.48*cold)*nearLamp+.78*dusk*pool)*(1.-.42*east);
+      float wick=oil*(1.+.68*cold*daylight);
+      vec3 oilTint=mix(warm,vec3(1.,.656,.335),cold);
+      lit+=base*oilTint*(wick*(1.56+.48*cold)*nearLamp+.78*oil*pool)*(1.-.42*east);
       // Only the open grate throws light on the parquet and nearby oak.
       // Restrict the reflection to the room side of the chimney breast.
       if(libraryEmbers>0. && pos.x< -42. && pos.z> -7. && p.y<4.6) {
@@ -126,7 +126,7 @@ export const libraryLighting=`
       }
     }
     // Soft reflected lamplight keeps the bindings legible in the recess.
-    lit+=base*warm*(.094*dusk*east);
+    lit+=base*warm*(.062*oil*east);
     resin*=1.-.13*east;
     if(type==61. || type==65. || type==69. || type==107. || type==${glass}. || type==${glaze}.) {
       bool bright=type==69. || type==${glass}. || type==${glaze}.;
@@ -134,8 +134,8 @@ export const libraryLighting=`
       float spec=bright?54.:16.;
       float moon=pow(resin,spec);
       float lampGlint=pow(max(0.,dot(ray,lampDir)),spec*.81);
-      lit+=gloss*(moon*ambientTint*screen+warm*spill*lampGlint*(.14+3.8*dusk)/(1.+d2));
-      lit+=gloss*grazing*grazing*(.145*ambientTint+.09*dusk*warm);
+      lit+=gloss*(moon*ambientTint*screen+warm*spill*lampGlint*(.14*dayFill+3.94*oil)/(1.+d2));
+      lit+=gloss*grazing*grazing*(.145*ambientTint+.09*oil*warm);
       if(type==61.) {
         vec2 q=abs(N.y)>.62?p.xz:vec2(abs(N.x)>.62?p.z:p.x,p.y);
         float curl=noise(q*vec2(5.2,1.9));
@@ -155,7 +155,7 @@ export const libraryLighting=`
       lit+=ambientTint*screen*daylight*.084*exp(-78.*glint*glint)*(.5+.5*pores);
       lit+=vec3(.062,.046,.03)*edgeWear;
       float raised=pow(max(0.,curl),4.);
-      lit+=raised*(.045*ambientTint*resin+warm*.11*dusk*pool);
+      lit+=raised*(.045*ambientTint*resin+warm*.11*oil*pool);
       lit*=.74+.26*smoothstep(0.,.13,1.-pictureUV.y);
     } else if(type==109.) {
       vec2 q=vec2(-11.-p.z,p.x)-(maps?vec2(-5.12,-62.5):vec2(-4.07,-15.97));

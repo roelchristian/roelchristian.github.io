@@ -23,7 +23,7 @@ export function wingLighting(region,below,above) {
     float d=20.;
     if(upper) { ${pools(above)} } else { ${pools(below)} }
     float dy=h-3.10;
-    lit+=base*vec3(1.,.73,.42)*(.14+.94*dusk)*max(0.,1.-d*.17)/(1.+.23*(d*d+dy*dy));
+    lit+=base*vec3(1.,.73,.42)*(.14*dayFill+1.08*oil)*max(0.,1.-d*.17)/(1.+.23*(d*d+dy*dy));
   }`;
 }
 export const southLighting=wingLighting('pos.x>9.9',below,above);

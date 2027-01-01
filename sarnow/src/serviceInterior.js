@@ -1207,6 +1207,9 @@ void main() {
   vec2 q=abs(N.y)>.5?pos.xz:vec2(abs(N.x)>.5?pos.z:pos.x,pos.y);
   vec3 base=pigment.rgb;
   float tex=noise(q*30.)-.5;
+  float start=cook?4.75:5.25, retire=floorNo>1.?21.:cook?21.75:22.5;
+  float staff=smoothstep(start,start+.35,hour)*(1.-smoothstep(retire,retire+.4,hour));
+  float wick=dusk*staff;
   if(type==69.) {
     // Read estate time on the clock above the common table.
     vec2 dial=vec2(pos.z+${(diningClock.e-lower.west).toFixed(4)},h-2.15);
@@ -1226,7 +1229,7 @@ void main() {
       leaves=mix(leaves,vec3(.94,.94,.91),cycle.w);
       glass=mix(leaves,vec3(.95,1.04,1.14),smoothstep(.54,2.08,level));
       glass+=.08*(noise(q*3.+ray.xz*4.)-.5)+.035*tex;
-      glass+=vec3(.99,.66,.37)*dusk*(.21+.07*noise(q*2.));
+      glass+=vec3(.99,.66,.37)*wick*(.21+.07*noise(q*2.));
     }
     color=vec4(glass*ambientTint*(1.-.69*dusk)+.028*tex,1.);
     return;
@@ -1273,7 +1276,7 @@ void main() {
   float occlusion=(1.-.22*m.r-.13*exp(-edge*4.))*(1.-.49*m.a*exp(-abs(h)*9.));
   float skyWash=.17+.29*smoothstep(.03,.65,solar.y);
   vec3 light=ambientTint*(vec3(1.,.981,.935)*(.78+relief)+skyWash*m.g);
-  light+=vec3(1.,.671,.386)*dusk*(.39+.61*m.b+relief);
+  light+=vec3(1.,.671,.386)*wick*(.075+.86*m.b)*(.94+relief);
   if(cook) {
     float facing=max(0.,dot(N,solar));
     light*=vec3(.88,.90,.92);
@@ -1290,7 +1293,7 @@ void main() {
   }
   else light+=beam*transmitted(pos-vec3(${lower.north}.,${serviceFloor},${lower.west}.),N,${lower.w}.);
   vec3 lit=base*light*occlusion;
-  if(type==62.) lit+=vec3(1.,.61,.19)*(.41+dusk);
+  if(type==62.) lit+=vec3(1.,.61,.19)*(.41*(1.-dusk)+1.32*wick);
   if(type==63.) lit+=vec3(1.,.81,.59)*(.36-.2*dusk)*pow(max(0.,dot(reflect(-normalize(view),N),normalize(vec3(.3,.76,.4)))),12.);
   if(cook && type==63.) {
     // Broad, cool stripes of reflected window light on turned copper.

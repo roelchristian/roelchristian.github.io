@@ -51,7 +51,7 @@ import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
 import {footShade} from './footShade.js';
 import {randomStream,treeWind,leafTile,sceneSteps,finishSteps,loadSteps,localMesh,cross,ring,tri,surface} from './mesh.js';
-import {windowLights,palacePane} from './illumination.js';
+import {windowLights,palacePane,householdLamp} from './illumination.js';
 import {daylight} from './daylight.js';
 import {viewTest} from './visibility.js';
 import {lakeHalfWidth,lakeStone} from './parkSurface.js';
@@ -771,13 +771,22 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           if(inside) {
             const fill=.65+.16*Math.abs(ny)+.06*nx;
-            let lamp=.11+.37*dusk+(roomView && dusk?.25*lights[0]:0);
+            let lamp=.11*(1-dusk)+dusk*(service?.28*lights[56*3]/.48:.17);
             // Keep the shaded eastern presses distinct from the bright
             // west windows. Use one envelope per face on the CPU path.
             let wash=1;
-            if(roomView && inPalace && kind!==100 && kind!==66) {
+            if(roomView && inPalace && kind!==66) {
               const k=i*5,s=m?m[12]:xyz[k],h=(m?m[13]:xyz[k+1])-palaceFloor-5.38;
               const depth=-(m?m[14]:xyz[k+2]);
+              if(dusk) {
+                const power=householdLamp(s,-depth,h>=-.001,lights);
+                wash+=1.24*dusk*(1-power);
+                lamp=.11*(1-dusk)+dusk*((kind===100?.91:.29)*power+.11*lights[0]);
+                if(h>=-.001 && s>=-48 && s< -20.765 && depth<11.535) {
+                  const d2=(s+34.52)**2+(depth-5.75)**2+(h-1.315)**2;
+                  lamp+=dusk*power*.92/(1+2.94*d2);
+                }
+              }
               if(h>=-.001 && s>=(h>5.81?-48.035:-47.965) && s<=-20.765 && depth>6.9 && depth<=11.535) {
                 const east=smooth((depth-6.9)/4.35);
                 wash-=east*(.19+.12*(1-smooth((h-5.6)/.5)));

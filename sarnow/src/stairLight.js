@@ -22,18 +22,18 @@ export const stairLighting=`
     vec3 warm=vec3(1.,.72,.40);
     float glint=pow(max(dot(R,sky),0.),19.)+.39*pow(max(-R.z,0.),5.);
     float gleam=pow(max(dot(R,normalize(L)),0.),25.)*(.11+pool);
-    vec3 shine=ambientTint*glint+warm*(.19+1.26*dusk)*gleam;
+    vec3 shine=ambientTint*glint+warm*(.19+1.26*oil)*gleam;
     float mottling=noise(uv*4.4)-.5;
     if(type==${opal}.) {
       float h=landing?(stairP.y-27.196)/.322:(stairP.y-23.93)/.382;
       float globe=1.-smoothstep(.02,.54,abs(h-.49));
       float wash=.52+.25*globe+.14*max(dot(stairN,V),0.)+.05*tex;
-      lit=base*wash*(ambientTint*.72+vec3(.28,.255,.22)+dusk*vec3(.94,.71,.4));
+      lit=base*wash*(ambientTint*.72+vec3(.28,.255,.22)+oil*vec3(.94,.71,.4));
       lit+=.26*shine;
     } else {
       // Recessed stone, slightly warmer reflected light under the rail.
       lit*=.84+.23*diffuse+.065*(1.-side);
-      lit+=base*warm*(.045+.29*dusk)*(.35+max(dot(stairN,normalize(L)),0.))*(.19+pool);
+      lit+=base*warm*(.045+.29*oil)*(.35+max(dot(stairN,normalize(L)),0.))*(.19+pool);
       if(type==${marble}. || type==${field}.) {
         vec2 stone=vec2(uv.x*.82-uv.y*.41,uv.x*.46+uv.y*.85);
         float seam=abs(noise(stone*vec2(1.7,5.6)+mottling*.46)-.54);
@@ -80,7 +80,7 @@ export const stairLighting=`
         lit+=reflection*gloss*(shine+ambientTint*.19*max(0.,R.y));
         if(type==${carved}.) {
           lit*=.89+.20*stairN.x+.09*stairN.y;
-          lit+=base*warm*.14*dusk;
+          lit+=base*warm*.14*oil;
         }
       } else lit+=.12*shine;
     }

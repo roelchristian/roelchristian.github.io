@@ -177,7 +177,7 @@ out vec4 color;
 uniform vec3 eye,ambientTint,solar,beam,sun;
 uniform vec4 sunBand;
 uniform vec4 front,cycle,plan;
-uniform float dusk,roofHeight,sill,forge;
+uniform float hour,dusk,roofHeight,sill,forge;
 uniform sampler2D grain,reflected;
 float noise(vec2 p){return texture(grain,p/256.).r;}
 void main() {
@@ -237,7 +237,8 @@ void main() {
   float rim=min(plan.z*.5-abs(local.x),plan.w*.5-abs(local.y));
   float ao=(1.-.30*exp(-max(0.,rim-.32)*3.))*(1.-.43*wash.r*exp(-max(h,0.)*4.));
   ao*=1.-.12*exp(-min(abs(h),abs(abs(roofHeight)-h))*4.);
-  float lamp=.24+.76*dusk;
+  float rounds=smoothstep(4.5,5.,hour)*(1.-smoothstep(20.75,21.25,hour));
+  float lamp=.24*(1.-dusk)+dusk*rounds;
   vec3 day=ambientTint*(.67+.23*wash.g+.14*N.y+.09*N.x-.065*N.z-.075*cloud);
   day+=beam*sunBand.w*(roofHeight<0.?.58:.14*wash.g)*max(0.,dot(N,sun));
   // Cast the light through the divided windows as the sun crosses the
@@ -252,9 +253,9 @@ void main() {
     day+=beam*sunBand.w*pane*light*dot(N,sun)*(1.-wash.r)*smoothstep(.025,.2,sun.y);
   }
   if(roofHeight<0.) day+=ambientTint*.21;
-  vec3 warm=vec3(1.,.69,.38)*lamp*(.18+.62*wash.b)+vec3(.32,.13,.03)*wash.a*forge;
+  vec3 warm=vec3(1.,.69,.38)*lamp*(.055+.77*wash.b)+vec3(.32,.13,.03)*wash.a*forge;
   vec3 rgb=base*(day+warm)*ao;
-  if(room>120.5) rgb+=vec3(1.,.69,.32)*(.35+.65*lamp);
+  if(room>120.5) rgb+=vec3(1.,.69,.32)*(.35*(1.-dusk)+.93*lamp);
   else if(room>119.5) rgb+=vec3(.76,.28,.05);
   color=vec4(rgb,1.);
 }`;

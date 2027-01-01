@@ -43,6 +43,19 @@ export function roomAt([x,y,z],occupancy=.43) {
 // The service wings retire first. A watch light remains in the entrance.
 export function palaceLight(x,z,upper) {
   const span=Math.abs(x), garden=z> -11;
+  // The reading floor and its gallery occupy all seven garden bays.
+  // Unlit stair glazing along the open sides of the two inner courts.
+  if(Math.abs(span-45.226)<.12 && z< -16 && z> -30) return 0;
+  if(!upper && garden && x>=39 && x<48) return 16;
+  if(!upper && garden && x>=17 && x<39) return 43;
+  if(upper && garden && x>=28 && x<48) return 21;
+  if(upper && garden && x<=-59) return 47;
+  if(upper && garden) {
+    if(x>=-48 && x< -20.8) return 47;
+    if(x>=59 && x<=66.5 && z> -6) return 21;
+    if(x>=52 && x<59 && z> -6) return 53;
+  }
+  if(upper && x>=24 && x<44 && z< -34) return 26;
   if(span<10) {
     if(garden) return upper?36:24; // great saloon and garden hall
     if(upper && span>5.93) return 0;
@@ -124,6 +137,39 @@ export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=
   use(60,16,20.75,.37,4.75,7.25);
   return rgb;
 }
+
+// Ordered survey rectangles [storey, minX, maxX, minZ, maxZ, schedule].
+// Reuse the window clock in both renderers. Divide by the ordinary
+// evening level so a dim bedroom window still permits a bright bedside wick.
+const circuits=[
+  [1,-48,-20.765,-11.535,0,47], [1,-66,-59,-11.5,2,47],
+  [1,59,66,-6,2,21], [1,52,59,-6,2,53], [1,52,66,-11.5,-6,21],
+  [1,-59,-52,-11.5,2,47], [1,28,48,-7.8,0,21],
+  [1,52,57.5,-42,-34,11], [1,13,52,-42,-31,26], [1,-17,17,-10,3,36],
+  [0,-17,17,-13,3,24], [0,17,39,-11.5,2,43],
+  [0,39,48,-11.5,2,16], [0,13,30,-42,-34,16],
+  [0,-66,-28,-57,-20,56], [0,48,66,-57,-20,11],
+  [1,-54,28,-12.24,-9.84,58], [1,54,56,-45,-11.8,58],
+  [0,-13,13,-45,-13,58], [1,-13,13,-45,-13,58]
+];
+const power={11:.52,16:.68,21:.36,24:.39,26:.84,36:.45,43:.43,47:.54,53:.37,56:.48,58:.24};
+export function householdLamp(x,z,upper,lights) {
+  let id=43;
+  for(const zone of circuits) {
+    if(zone[0]===+upper && x>=zone[1] && x<zone[2] && z>=zone[3] && z<zone[4]) {
+      id=zone[5]; break;
+    }
+  }
+  return Math.min(1,Math.max(lights[0],lights[id*3]/power[id]));
+}
+export const householdGLSL=`
+float householdLamp(vec2 p,bool upper) {
+  ${circuits.map(([floor,x,X,z,Z,id])=>
+    `if(${floor?'upper':'!upper'} && p.x>=${x.toFixed(3)} && p.x<${X.toFixed(3)} && p.y>=${z.toFixed(3)} && p.y<${Z.toFixed(3)})
+      return max(windowLights[0].r,windowLights[${id}].r/${power[id]});`).join('\n  ')}
+  return max(windowLights[0].r,windowLights[43].r/.43);
+}
+`;
 
 export function palacePane(x,z) {
   return Math.abs(x)<67.1 && z> -78 && z<3.6;

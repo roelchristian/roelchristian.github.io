@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {buildPalace} from '../src/palace.js';
 import {batches,localMesh} from '../src/mesh.js';
 import {buildPanes} from '../src/palaceInterior.js';
-import {windowLights,palaceLight} from '../src/illumination.js';
+import {windowLights,palaceLight,householdLamp} from '../src/illumination.js';
 
 // Check both meshes, including the oblique court returns. The lower edge
 // of each painted sheet spans the opening in the distant facade.
@@ -43,3 +43,17 @@ assert(level(1,hall)>0 && level(1,hall)<level(21,hall));
 assert(Math.abs(level(24,hall)-level(0,hall))<1e-5);
 assert(windowLights({hour:13,dusk:0},windowLights({hour:21,dusk:1})).every(v=>v===0));
 console.log('Palace window schedules agree on both sides of the glass.');
+
+const at=(hour,x,z,upper=true,party=false)=>householdLamp(x,z,upper,windowLights({hour,dusk:1},undefined,party));
+for(let bay=-3;bay<=3;bay++) {
+  const x=-34.4+bay*27.2/7;
+  assert.equal(palaceLight(x,0,true),47);
+  assert(at(23,x,-5)>.99);
+  assert.equal(at(2,x,-5),0);
+}
+assert(at(19,34,-38)>.99 && at(19,0,-5)===0);
+assert(at(21,34,-38)===0 && at(21,0,-5)>.99);
+assert(at(23,61,-5)>.99 && at(23,54,-5)===0);
+assert(at(2,0,-37,false)>.4 && at(2,0,-37,false)<.6);
+assert(at(2,0,-5,true,true)>.9);
+assert(at(5.5,58,-40,false)>.99 && at(5.5,0,-5)===0);
