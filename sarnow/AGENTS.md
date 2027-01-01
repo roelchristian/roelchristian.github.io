@@ -15,8 +15,15 @@ Keep the navigable estate, all floor plans and collisions consistent across tier
 3. Bound new caches by bytes and entry count. Dispose of buffers and arrays on eviction, calling upload.release for accounted meshes. Limit construction and uploads per frame. Prefer workers for large preparation jobs, with a local fallback. Register draw calls with drawCommands and include additional passes in the meter.
 4. Test browser features at runtime. Keep Classic, light, software and map recovery independent. Optional assets must work offline from the same origin, reject stale layouts and fall back on error. A missing experimental API must never prevent entry.
 5. Add every source module to the release map. Change the shared stylesheet release key for source, plan or material changes. Rebuild matching packs as described in tools/ROOM-PACKS.md. Never reuse a changed layout under a previous release. Keep unversioned worker imports in mind.
-6. From the repository root, run node --test --test-concurrency=2 sarnow/_tests/*.mjs. Add focused regression tests for new limits, cache behaviour, visibility or controls. Check console errors and actual images in WebGL 2 after shader changes.
+6. Follow the shared test procedure below. Add focused regression tests for new limits, cache behaviour, visibility or controls. Check console errors and actual images in WebGL 2 after shader changes.
 7. Compare the same camera, weather, field of view and resolution. Measure the Advanced benchmark before and after significant changes. Record device, browser, p50, p95, p99, draw calls, triangles, memory estimates and any context loss. Test a sustained run on the intended hardware before claiming an iPhone performance improvement. Separate simulated workloads from physical results.
+
+## Shared test procedure
+
+- Each contributor runs only the tests that exercise their change. Report the commit or file versions, cases, renderer, result and any gaps. Reuse results for unchanged code and dependencies. Do not start a full suite, rebuild every pack or launch another estate browser for a status check or a documentation change.
+- One release owner checks the combined build. Run the affected integration tests, then check the estate in Detailed and Software 3D in sequence. Share the same browser session for related views. Preserve the court checks below and the live check after deployment. Rerun only affected checks after a correction.
+- On a shared Linux host, wrap each heavy command in `flock -n /tmp/sarnow-estate-check.lock` across all worktrees. If busy, continue lighter work and consult the existing run before scheduling another. Never kill another session's jobs. Keep large pack builds, full suites and estate browsers separate.
+- Reserve `node --test --test-concurrency=2 sarnow/_tests/*.mjs` for a single coordinated regression run when shared changes warrant it or the user requests it. Use one worker under memory pressure. After an interruption, distinguish unfinished cases from failed assertions. Check resource use and retry only the affected cases in isolation. Report any remaining gaps.
 
 ## Missing estate in WebGL (5104c30)
 
