@@ -1,9 +1,10 @@
 // Use the same stops, coach and road solver as trips picked on the map.
+import {inletPaths} from './inletWalk.js';
 import {ridingPaths} from './ridingRoutes.js';
 import {views} from './estate.js';
 import {highWalk,woodReturn,descent,fruitWalk,meadowWalk} from './parkWalks.js';
 import {eastWalk} from './eastPark.js';
-import {lakeCircuit,woodlandPromenades} from './parkroads.js';
+import {lakeFoot,lakeCircuit,woodlandPromenades} from './parkroads.js';
 import {stops,previewOuting} from './planner.js';
 import * as cartography from './map.js';
 import {t} from './i18n.js';
@@ -19,7 +20,9 @@ export const outings=[
   ['morning-walk',['The Countess’s morning walk','Poranny spacer hrabiny','Morgenspaziergang der Gräfin'],['South terrace prospect','Countess’s peonies','Flower promenade','Rose garden','Reading arbour','Breakfast garden','Croquet lawn']],
   ['glasshouses',['The formal gardens','Ogrody ozdobne','Die Ziergärten'],['Parterre','Orangery','Palm house','Winter galleries','North lawn','Tree nursery trials']],
   ['devotions',['Chapel and grotto','Kaplica i grota','Kapelle und Grotte'],['Chapel','Rose garden','Marian grotto']],
-  ['promenade',['Round the Great Lake','Wokół Wielkiego Jeziora','Um den Großen See'],['Great Lake','First weir','Great Lake']],
+  ['promenade',['Round the Great Lake','Wokół Wielkiego Jeziora','Um den Großen See'],['Landing','First weir','Brook footbridge','Palace prospect','Willow cove','Upper mill site','Landing']],
+  ['inlet-walk',['Between the two brooks','Między potokami','Zwischen den Bächen'],['Upper mill site','Inlet footbridges','Upper mill site']],
+  ['lake-return',['Row to the Seehaus and walk back','Łodzią do domu nad jeziorem i pieszo z powrotem','Zum Seehaus rudern und zu Fuß zurück'],['Landing','Lake house landing','Palace prospect','Willow cove','Upper mill site','Landing']],
   ['pleasure-drive',['Afternoon pleasure drive','Popołudniowa przejażdżka','Nachmittagsausfahrt'],['Court','Great Lake','Court']],
   ['east-drive',['Eastern park circuit','Przejażdżka po parku wschodnim','Ostparkrundfahrt'],['Court','Eastern park','Court']],
   ['grand-drive',['Lake and eastern park','Jezioro i park wschodni','See und Ostpark'],['Court','Great Lake','Eastern park','Court']],
@@ -36,20 +39,23 @@ export const outings=[
   ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable avenue','Stable yard','Covered riding school','Paddock','Estate administration','Granary','Home farm','Farm labourers’ houses']]
 ];
 
-// Split a closed circuit into open reaches. A route straight back to
-// the same point would finish as soon as the walker set out.
+// Keep each reach tied to the path, including both ends of the pier.
+// Resolve the closest station in travel order, never loop back across water.
 export function promenade(){
-  const n=lakeCircuit.length-1;
-  const landing=views.find(v=>v.label==='Landing');
-  const d=([x,z])=>Math.hypot(x-landing.x,z-landing.z);
-  const origin=lakeCircuit.reduce((best,p,i)=>d(p)<d(lakeCircuit[best])?i:best,0);
-  const at=i=>lakeCircuit[(origin+i)%n];
-  const position=(i,label)=>({x:at(i)[0],z:at(i)[1],label,yaw:0,pitch:-.06});
-  const gates=[0,Math.round(.25*n),Math.round(.5*n),Math.round(.75*n),n];
-  return gates.map((i,k)=>k===0?position(0,'Great Lake'):{
-    ...position(i,'Great Lake'),
-    promenade:Array.from({length:i-gates[k-1]+1},(_,j)=>at(gates[k-1]+j))
-  });
+  const labels=outings.find(row=>row[0]==='promenade')[2];
+  const stops=[{...places(['Landing'])[0],yaw:0}];
+  let first=0;
+  for(const destination of places(labels.slice(1))){
+    let end=lakeFoot.length-1,best=Infinity;
+    if(destination.label!=='Landing')for(let i=first+1;i<lakeFoot.length;i++){
+      const [x,z]=lakeFoot[i],d=(x-destination.x)**2+(z-destination.z)**2;
+      if(d<best){best=d;end=i;}
+    }
+    const [x,z]=lakeFoot[end];
+    stops.push({x,z,label:destination.label,promenade:lakeFoot.slice(first,end+1)});
+    first=end;
+  }
+  return stops;
 }
 
 // Mark the actual line on each leg so the routing solver cannot skip
@@ -80,7 +86,8 @@ const rides=[
   ['north-ride',['Morning ride to the north wood','Poranna przejażdżka do północnego lasu','Morgenritt zum Nordholz'],['Open manège','North paddock','North meadow','Main park gate','North wood','Open manège']],
   ['south-ride',['Southern gallop','Galop na południowych łąkach','Galopp über die Südwiesen'],['Stable yard','Upper hay walk','South lawn','Stable yard']],
   ['school-figures',['Figure of eight in the manège','Ósemka na maneżu','Acht auf dem Reitplatz'],['Open manège','North paddock']],
-  ['paddock-round',['Exercise track around the paddocks','Wokół padoków','Runde um die Koppeln'],['North paddock','North paddock']]
+  ['paddock-round',['Exercise track around the paddocks','Wokół padoków','Runde um die Koppeln'],['North paddock','North paddock']],
+  ['lake-ride',['Outer lake ride','Konno wokół Wielkiego Jeziora','Äußerer Seeritt'],['Stable yard','Covered riding school','Open manège','North paddock','North meadow','First weir','North wood','Oak shelter','Upper mill site','Deer wicket','Stable yard']]
 ];
 // Use short reaches, so resuming the return never picks an outward chord
 // on the shared approach. Keep the original place names for the travel bar.
@@ -135,6 +142,25 @@ export function journeyFor(id){
     const from=id==='arrival'?6:0;
     return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
   }
+  if(id==='inlet-walk'){
+    const bank=inletPaths[0][0];
+    const at=([x,z])=>lakeCircuit.findIndex(([u,v])=>Math.hypot(x-u,z-v)<.01);
+    const a=at(bank[0]),b=at(bank.at(-1)),m=at([531,595]);
+    const outbound=[...lakeCircuit.slice(a,m+1).reverse(),...bank.slice(1,13)];
+    const home=[...bank.slice(12),...lakeCircuit.slice(m,b).reverse()];
+    const legs=[outbound,home].map((promenade,i)=>{
+      const [x,z]=promenade.at(-1);
+      return {x,z,label:row[2][i+1],promenade};
+    });
+    return {start:{x:531,z:595,label:row[2][0],yaw:-2.4,pitch:-.12},trip:{target:legs[0],legs,auto:true,mode:'foot'}};
+  }
+  if(id==='lake-return'){
+    const [start,landing]=places(row[2].slice(0,2));
+    const target={...landing,crossing:true};
+    const [, , ,prospect,...returnWalk]=promenade();
+    const legs=[target,{...prospect,promenade:undefined},...returnWalk];
+    return {start,trip:{target,legs,auto:true,mode:'foot'}};
+  }
   const [start,...legs]=id==='promenade'?promenade():places(row[2]);
   return {start,trip:legs.length?{target:legs[0],legs,auto:true,mode:'foot'}:null};
 }
@@ -142,7 +168,7 @@ export function journeyFor(id){
 const groups=[
   [['Near you','W pobliżu','In der Nähe']],
   [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','south-lawn','glasshouses','devotions','evening-gardens']],
-  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
+  [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','lake-return','inlet-walk','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
   [['On horseback','Konno','Zu Pferd'],rides.map(([id])=>id)],
   [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','grand-drive','guest-drive']],
   [['Estate life','Życie w majątku','Gutsleben'],['establishments','old-fruit-trees']],
@@ -251,7 +277,8 @@ export function excursions(camera,modes,reset,depart,place,clock){
     canvas.setAttribute('aria-label',labels.map(t).join(' → '));
     const summary=node('p',null,list);
     summary.className='outing-summary';summary.setAttribute('role','status');
-    const type=coach?t('Carriage'):trip?.mode==='horse'?t('Horseback'):t('On foot');
+    const crossing=id==='lake-return';
+    const type=crossing?copy('Rowing and walking','Łodzią i pieszo','Rudern und Wandern'):coach?t('Carriage'):trip?.mode==='horse'?t('Horseback'):t('On foot');
     const preview=trip||canStart&&approach>1&&fromHere(selection,camera);
     const origin=trip?start:{...camera,mounted:false};
     summary.textContent=preview?copy('Finding route…','Wyznaczanie trasy…','Route wird berechnet…'):distanceText(approach)+' · '+copy('as the crow flies','w linii prostej','Luftlinie');
@@ -266,6 +293,11 @@ export function excursions(camera,modes,reset,depart,place,clock){
     };
     const itinerary=node('ol',null,list);
     for(const label of labels)node('li',t(label),itinerary);
+    if(crossing)node('p',camera.lakeFrozen?
+      copy('The crossing is closed while the lake is frozen.','Przeprawa jest zamknięta, gdy jezioro jest zamarznięte.','Bei Eis ist die Überfahrt gesperrt.'):
+      copy('Board at the landing and row along the marked course. Go ashore at the Seehaus to resume the guided walk.',
+      'Wsiądź do łodzi i wiosłuj wyznaczoną trasą. Wysiądź przy domu nad jeziorem, aby kontynuować spacer.',
+      'Am Steg einsteigen und dem markierten Kurs folgen. Am Seehaus aussteigen, um den geführten Spaziergang fortzusetzen.'),list);
     if(id==='western-sunset')node('p',copy('Starting there sets the clock to 24 minutes before sunset. Walking from here keeps the present time.',
       'Rozpoczęcie na miejscu ustawi czas na 24 minuty przed zachodem słońca. Idąc stąd, zachowasz obecną porę.',
       'Beim Start vor Ort wird die Uhr auf 24 Minuten vor Sonnenuntergang gestellt. Von hier aus bleibt die Uhrzeit unverändert.'),list);
@@ -291,10 +323,11 @@ export function excursions(camera,modes,reset,depart,place,clock){
       cancel=previewOuting({...origin,travelPaces:camera.travelPaces,travelTouch:camera.travelTouch,travelWeather:camera.travelWeather},preview,answer=>{
         if(!alive)return;
         paths=answer?.paths??[];
-        const ready=answer&&!answer.bearing&&answer.metres>0;
+        const ready=!(crossing&&camera.lakeFrozen)&&answer&&!answer.bearing&&answer.metres>0;
         summary.textContent=ready?[type,distanceText(answer.metres),'≈ '+Math.max(1,Math.ceil(answer.minutes))+' min'].join(' · '):
           copy('No continuous route available.','Brak ciągłej trasy.','Keine durchgehende Route verfügbar.');
-        here.disabled=!canStart||!ready;
+        here.disabled=!canStart||!ready||crossing;
+        if(crossing)here.hidden=true;
         now.disabled=!!trip&&!ready;
         repaint();
       });

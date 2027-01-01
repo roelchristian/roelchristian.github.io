@@ -13,7 +13,14 @@ const fixture=(kind,[x,z],angle,w=1.96,d=.57)=>({kind,x,z,angle,w,d,c:Math.cos(a
 const lawnEdge=croquet[0]+croquet[2]/2;
 const hut=fixture('shelter',[135,830],pi+.03,3.38,2.16);
 const oakHut=fixture('shelter',[228.8,1253],-.75,3.38,2.16);
+const retreat=fixture('shelter',[-258,530],.92,3.38,2.16);
 export const parkFixtures=[
+  retreat,fixture('prospect',[-135,290],2.77,3.3,.9),
+  fixture('prospect',[-388,323],2.45,3.3,.9),
+  fixture('landing',[-14,297],Math.PI),fixture('landing',[13,299],Math.PI),
+  fixture('wood',[414,439],-1.02),fixture('wood',[230,423],-.77),
+  fixture('picnic',[180,638],.16,2.5,1.98),
+  fixture('wood',[177,637.5],.16),fixture('wood',[-49,742],.08),
   fixture('prospect',highSeat,0,3.3,.9),
   fixture('wood',woodSeat,-.216),
   hut,fixture('brook',[-112,765],-pi/2),
@@ -30,7 +37,7 @@ export const parkFixtures=[
 ];
 
 export function parkAmenityBlocked(x,z,mounted=false){
-  if(z< -320||z>1257||x< -275||x>414)return false;
+  if(z< -320||z>1257||x< -392||x>418)return false;
   const pad=mounted?.58:.25;
   for(const f of parkFixtures){
     const dx=x-f.x,dz=z-f.z;
@@ -48,7 +55,7 @@ export function parkSheltered({x,z,aerial}){
   if(!aerial && ((x>129 && x<153 && z> -377 && z< -331) ||
      (x>138 && x<144 && z>=-331 && z< -318)))return true;
   if(aerial)return false;
-  for(const f of [hut,oakHut]){
+  for(const f of [hut,oakHut,retreat]){
     const a=x-f.x,b=z-f.z;
     if(Math.abs(a*f.c+b*f.s)<1.57 && Math.abs(b*f.c-a*f.s)<1.04)return true;
   }
@@ -278,7 +285,9 @@ function countingRoom(g){
   box(X-.52,Y,Z+.146,.238,.009,.154,cream,.11);
   ring(X-.52,Y+.009,Z+.146,.016,.005,.016,0x942f20,7);
 }
+import {buildInletWalk} from './inletWalk.js';
 export function buildParkAmenities(terrain){
+  buildInletWalk(terrain);
   for(const f of parkFixtures){
     const local=frame(f,terrain);
     if(f.kind==='mounting'){
@@ -287,6 +296,21 @@ export function buildParkAmenities(terrain){
         local.b((i-1)*.43,-.24,0,.427,.41+.18*i,.65,grey);
         local.b((i-1)*.43,.17+.18*i,0,.43,.049,.68,stone);
       }
+    }else if(f.kind==='picnic'){
+      const {b,post,p}=local;
+      surface(24);
+      for(const side of signs){
+        for(const v of [-.32,.32])post(side*.91,v,.75,.105,bark);
+        for(const u of [-.95,.95])post(u,side*.83,.44,.095,bark);
+        b(0,.43,side*.83,2.42,.06,.29,oak);
+        b(0,.60,side*.31,2.11,.12,.065,bark);
+      }
+      for(let i=-2;i<=2;i++)b(0,.75,i*.18,2.5,.06,.175,tint(oak,1+i*.04));
+      register(p(0,.8,0),1.6,()=>{
+        surface(24);
+        for(const side of signs)for(const v of [-.32,.32])
+          b(side*.91,.81,v,.026,.006,.026,brass);
+      });
     }else if(f.kind==='prospect')prospect(local);
     else if(f.kind==='shelter')shelter(local);
     else bench(local,f.kind);

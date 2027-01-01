@@ -1,3 +1,4 @@
+import {lakeFootBanks} from './lakeFoot.js';
 import {CASTLE,castleRelief} from './castlePlan.js';
 // Set out a longitudinal section once, before building the ground mesh.
 // Only the road bed and its banks are graded. The centreline still decides
@@ -325,7 +326,7 @@ function gateGrade() {
 
 export function setGrades(survey,margin) {
   cells.clear();arcBed.clear();spurBed.clear();walks.clear();gateGrid.clear();
-  grade(lakeCircuit,1.98,.095,survey,margin);
+  grade(lakeCircuit,1.98,.085,survey,margin);
   for(const drive of [inlandArc,northDrive,southDrive]) grade(drive,1.98,.083,survey,margin);
   grade(eastDrive,2.05,.078,survey,margin);
   grade(northEastDrive,2.1,.078,survey,margin);
@@ -364,6 +365,7 @@ export function setGrades(survey,margin) {
   }
   gateGrade();
   for(const line of woodlandPromenades) gradeBankWalk(line,survey,margin);
+  for(const line of lakeFootBanks)gradeBankWalk(line,survey,margin);
   // Ease the short descent from Bereźnica to the wooded brook.
   gradeBankWalk(bereznicaTracks[4][0],survey,margin);
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.255);

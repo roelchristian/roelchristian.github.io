@@ -182,7 +182,7 @@ export const areas={
   xxix:{x:-8,z:-350,width:950,height:820,ids:[11,...courtPins,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:0,z:-40,width:810,height:790,ids:[11,...courtPins,gardenPin('household-court'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane'].map(gardenPin),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane'].map(gardenPin),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','inlet-footbridges','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-660,z:-92,width:3370,height:2110,ids:[...[...settlementViews,...workerViews,...growthViews].map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const villageDistricts=[...settlementViews,...workerViews];
@@ -2125,9 +2125,9 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
   }
   // Dotted bridleways are separate from the solid selected itinerary.
-  if(estate && !elevation && here(-210,150,960)){
+  if(estate && !elevation && here(0,425,1020)){
     ctx.save();ctx.setLineDash([3,5]);ctx.globalAlpha=.78;
-    const coloursByRide=[ink,lakeInk,dark?'#e8ac83':'#984827',ink,hedge];
+    const coloursByRide=[ink,lakeInk,dark?'#e8ac83':'#984827',ink,hedge,dark?'#90dbbd':'#23684f'];
     for(const {points,x,z,r,index} of rideSections)if(here(x,z,r))
       line(points,coloursByRide[index],full?1.55:1.1);
     ctx.restore();

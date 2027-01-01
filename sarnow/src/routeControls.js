@@ -3,7 +3,7 @@ import {t} from './i18n.js';
 // Both surfaces read the live route. Choosing the selected mode must never
 // restart a leg, cancel a pause or invert the saved preference.
 export function canGuide(camera,route) {
-  return !!route && !camera.boat && (route===camera.carriage ||
+  return !!route && !route.target?.crossing && !camera.boat && (route===camera.carriage ||
     (route.via!=='bearing' && route.points.length>1));
 }
 

@@ -258,7 +258,7 @@ walk(2,[[0,303],[-6,304],[-12,306],[-17.8,310],[-18.5,312],[-18.5,314]],true);
 walk(1.45,[[-12,306],[-10,309],[-10,311]],true);
 walk(1.45,[[0,303],[5,304],[9.5,306],[13,310],[13,313]],true);
 walk(1.8,[[-30,289.1],[-31,293],[-31,298.7]],true);
-import {millRoad,pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {shoreCourt,millRoad,pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {gateApron} from './parkGate.js';
 import {approachRoads,coachTurn,outerCart} from './approach.js';
 import {millPaths,millFences} from './mill.js';
@@ -307,7 +307,8 @@ for(const [line,w] of paths) {
   else designate(line,'garden');
 }
 for(const [line,w] of parkRoads) {
-  if(line===rearGate || line===householdLane || line===orchardRoad) designate(line,'setts',true);
+  if(line===shoreCourt) designate(line,'flags');
+  else if(line===rearGate || line===householdLane || line===orchardRoad) designate(line,'setts',true);
   else if(grassPaths.has(line)) designate(line,'grass');
   else if(line===limeDrive) designate(line,'estate',true);
   else if(passingBays.has(line)) designate(line,'stone');

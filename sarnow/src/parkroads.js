@@ -359,3 +359,34 @@ export function clearVista(x,z) {
   return Math.abs(Math.abs(x)-4.65-.026*(z-8.15))<4.75 ||
     Math.abs(x+39.21+.052*z)<5.7;
 }
+
+// Short gravel bays meet the paths at surveyed vertices. Keep the central
+// axis open for the skiff and the boat shed clear of the planted returns.
+function recess(x,z,end,width){
+  const d=([a,b])=>(a-x)**2+(b-z)**2;
+  const junction=lakeFoot.reduce((a,b)=>d(a)<d(b)?a:b);
+  parkRoads.push([[junction,end],width]);
+}
+
+// Assemble the three circuits once, after the surveyed bridge and path junctions.
+import {makeLakeFoot} from './lakeFoot.js';
+import {makeLakeRide} from './lakeRide.js';
+import {makeLakeCoach} from './lakeCoach.js';
+export const lakeFoot=makeLakeFoot({lakeCircuit,woodlandPromenades,parkRoads,throughWalks});
+export const lakeRide=makeLakeRide({lakeCircuit,parkRoads,throughWalks,southDrive,northDrive,orchardLink,lowerWalk});
+export const lakeCoach=makeLakeCoach({lakeCircuit,pleasureCircuit,parkRoads,pleasureRoads,northDrive,southDrive,guestSweep,erlenSweep,prospectSweep});
+
+recess(-133,296,[-134.5,292],3.8);
+recess(-391,329,[-387,325],4.6);
+recess(-248,521,[-255.6,528.4],1.5);
+recess(180,633,[178,636],1.65);
+recess(411,445,[412,440],1.7);
+recess(231,426,[229,424],1.65);
+const front=lakeFoot.findIndex(([x,z])=>x===0&&z===303);
+export const shoreCourt=[...lakeFoot.slice(-front-7,-front-1),...lakeFoot.slice(front,front+8)];
+parkRoads.push([shoreCourt,6.2]);
+import {inletPaths} from './inletWalk.js';
+for(const [line,width] of inletPaths){
+  parkRoads.push([line,width]);
+  throughWalks.add(line);
+}

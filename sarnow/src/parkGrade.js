@@ -1,9 +1,13 @@
+import {lakeFootBanks} from './lakeFoot.js';
+import {brookWalks,footBridge} from './erlenBrookPlan.js';
+import {inletPaths} from './inletWalk.js';
+import {rideTurf} from './lakeRide.js';
 // Finished sections are in metres above the lake. The terrace lift is
 // already in the renderer and carriage camera, so take it out exactly once.
 import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
 import {towerWalks} from './towerWalkPlan.js';
-import {orchardLink,lakeCircuit,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
+import {orchardLink,lakeCircuit,lakeCoach,woodlandPromenades,lowerWalk,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {eastDrive,northEastDrive,northWoodDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
 import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
@@ -80,6 +84,10 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       p.hi=Math.max(p.hi,q.hi-rise);
     }
   }
+  // On a short tie between fixed levels the mean grade is unavoidable.
+  // Avoid any residual step at the lower end when the two envelopes meet.
+  if(lakeCoach.includes(line)||rideTurf.has(line)||width===2.45)
+    grade=Math.max(grade,Math.abs(b.y-a.y)/(b.s-a.s));
   for(const p of points){
     const da=(p.s-a.s)*grade,db=(b.s-p.s)*grade;
     p.h=Math.max(a.y-da,b.y-db,Math.min(a.y+da,b.y+db,(p.lo+p.hi)/2));
@@ -188,15 +196,16 @@ export function setParkGrades(base){
   form(orchardLink,4.4,12,.059,at,0,Infinity,2);
   form(eastDrive,4,14,.073,at,0,Infinity,16);
   form(northEastDrive,4.2,13,.074,at,0,Infinity,12);
-  form(northWoodDrive,4,16,.077,at,0,Infinity,12);
+  form(northWoodDrive,4,20,.061,at,0,Infinity,5);
   form(returnSweep,4.7,9,.07,at);
-  form(inlandArc,3.8,17,.078,at,0,414,12);
-  form(southDrive,3.8,12,.076,at);
+  form(inlandArc,3.8,17,.067,at,0,414,12);
+  form(southDrive,3.8,15,.067,at);
   // Ease the footpath below the new carriage halt as it leaves the bank.
-  const cove=lakeCircuit.filter(([x,z])=>x>=103 && x<=132 && z>=279 && z<=332);
-  form(cove,2.45,2,.095,at,0,Infinity,4,.009);
-  form(northDrive,3.8,12,.076,at);
+  const cove=lakeCircuit.filter(([x,z])=>x>=102 && x<=180 && z>=267 && z<=374);
+  form(cove,2.45,5,.073,at,0,Infinity,4,.009);
+  form(northDrive,3.8,15,.067,at);
   for(const link of terraceLinks) form(link,2.35,5,.09,at,0,Infinity,3,.008);
+  form(lowerWalk,2.4,9,.076,at,0,Infinity,5,.007);
   form(millRoad,4.4,10,.077,at,0,208,10);
   // Take the steepest pitches out of the long return, grading in
   // finished metres before tying the mill path to the common bend.
@@ -215,13 +224,32 @@ export function setParkGrades(base){
   form(guestSweep,4.5,2.5,.074,at,0,Infinity,4,.01);
   form(exedraWalk,1.7,2.3,.074,at,0,Infinity,3,.006);
   form(alderLink,2.3,2.5,.073,at,0,Infinity,3,.006);
+  for(const line of rideTurf)form(line,2.8,12,.076,at,0,Infinity,4,.007);
+  // Set the paths in the finished slopes. Keep the bridge deck and both
+  // sills at their surveyed levels and leave the brook itself undisturbed.
+  const brook=brookWalks[0],bridge=brook.findIndex(([x,z])=>x===footBridge[0]&&z===footBridge[1]);
+  for(const line of [brook.slice(0,bridge),brook.slice(bridge+1)])
+    form(line,1.35,2,.06,at,0,Infinity,4,.007);
+  for(const line of [...woodlandPromenades,...lakeFootBanks])
+    form(line,1.8,4,.058,at,0,Infinity,4,.009);
+  // The two old gravel approaches connect the bank paths at different
+  // heights. Ease them between fixed stations, clear of the bridge deck.
+  const approach=lakeCircuit.filter(([x,z])=>x>=-103 && x<=-30 && z>720);
+  const inlet=lakeCircuit.filter(([x,z])=>x>=539 && z>=549 && z<586);
+  form(approach,2.45,2,.06,at,0,Infinity,1,.008);
+  form(inlet,2.45,3,.06,at,0,Infinity,1,.008);
+  const fork=inletPaths[0][0];
+  for(const reach of [fork.slice(13,19),fork.slice(20)])
+    form(reach,1.56,2.2,.058,at,0,Infinity,1.8,.008);
+  // The Seehaus bypass has a narrow verge beside the two lay-bys.
+  for(const reach of lakeCoach)form(reach,4,reach===lakeCoach[1]?7:19,reach===lakeCoach[1]?.072:.057,at,0,Infinity,2);
   for(const line of [fruitWalk,meadowWalk,ponyRide])
     form(line,line===ponyRide?3:1.6,9,.078,at,0,Infinity,8,.008);
   for(const [line,width] of outerWalks) form(line,width,15,.072,at,0,Infinity,1.5,.007);
 }
 
 export function parkGrade(x,z,h){
-  if(x< -629 || x>470 || z< -433 || z>1340)return h;
+  if(x< -629 || x>635 || z< -433 || z>1340)return h;
   h=meadow(x,z,h);
   const layers=grid.get(cell(x,z));
   if(!layers)return h;

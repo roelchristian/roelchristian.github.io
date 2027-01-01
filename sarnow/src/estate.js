@@ -637,7 +637,10 @@ export function onIsland(x,z) {
   return z>393 && z<502 && x<5 && x> -148 &&
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
+import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z) {
+  const inletY=inletDeck(x,z);
+  if(typeof inletY==='number')return inletY;
   if(x>=129 && x<=153 && z>=-377 && z<=-331)
     return terrain(x,z)+ridingHallRise(x,z);
   if(x>=75.5 && x<=110.5 && z>=-387.5 && z<=-322.5)return terrain(x,z)+.06;
@@ -779,6 +782,7 @@ const nearBoundaries=spatialIndex(boundaries,(x,z,a,b)=>
 // null denotes a dry route. Zero includes the soft bank off the walking path.
 export const wadeLimit=1.05;
 export function wadeDepth(x,z) {
+  if(inletDeck(x,z)!==null)return null;
   if(onStage(x,z)) return null;
   const pool=pondWater(x,z);
   if(pool!==null) return Math.max(0,pool-terrain(x,z));
@@ -794,6 +798,8 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  const inletAccess=inletDeck(x,z,mounted);
+  if(inletAccess!==null)return inletAccess!==false;
   if(x>2 && x<155 && z< -275 && z> -410){
     const access=ridingHallAccess(x,z,mounted);
     if(access!==null)return access;
@@ -1087,3 +1093,4 @@ for(const v of [...settlementViews,...workerViews]){
 views.push({label:'Island obelisk',slug:'island-obelisk',x:-8,z:491.3,yaw:1.53,pitch:.32,
   aliases:'Sarnowski monument obelisk na wyspie Inselobelisk'});
 
+views.push(inletView);

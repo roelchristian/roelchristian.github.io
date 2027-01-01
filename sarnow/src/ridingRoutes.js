@@ -1,7 +1,7 @@
 // Routes share the carriage survey at bridges and road crossings. Elsewhere
 // a grass ride stays out of the coach graph, including across the manège.
 import {eastDrive,eastHalt,northEastDrive,northWoodDrive,eastService} from './eastPark.js';
-import {lakeCircuit,millRoad,limeDrive,southDrive,rearGate,millWalk,parkRoads,southLane} from './parkroads.js';
+import {lakeRide,lakeCircuit,millRoad,limeDrive,southDrive,rearGate,millWalk,parkRoads,southLane} from './parkroads.js';
 import {pastureWalk} from './parkWalks.js';
 
 const distance=([x,z],[u,v])=>Math.hypot(x-u,z-v);
@@ -45,6 +45,10 @@ const south=join(southernGate,
   [[298,-150],[301,-141],[318,-131],[340,-106],[351,-78],[358,-24]],pastureWalk,
   [[302,270],[287,208],[285,156]],section(southDrive,[275,141],southDrive[0]),
   [...southernGate].reverse());
+// Ride out through the manège and the open paddock gates, and return
+// by the southern stable gate without ever doubling back at the yard.
+const greatLake=join(school,section(north,north[0],eastHalt),
+  section(eastDrive,eastHalt,eastDrive[0]),lakeRide,[...southernGate].reverse());
 // Two tangent circles with opposite flexion and a straight entry and exit.
 const figures=[[120,-355],[93,-355]];
 for(const side of [-1,1])for(let i=1;i<=32;i++){
@@ -57,7 +61,7 @@ export const paddockRound=join([[60,-355],[63,-358],[64,-365],[64,-398],[62,-406
   [58,-410],[51,-413],[11,-413],[4,-411],[-1,-406],[-3,-399],[-3,-287],
   [-1,-279],[4,-274],[11,-272],[51,-272],[58,-274],[62,-278],[64,-286],
   [64,-345],[63,-351],[60,-355]]);
-export const ridingPaths=[school,north,south,join(figures),paddockRound];
+export const ridingPaths=[school,north,south,join(figures),paddockRound,greatLake];
 
 // Only test short segments in the relevant 32 m cell when planting trees.
 const cells=new Map();

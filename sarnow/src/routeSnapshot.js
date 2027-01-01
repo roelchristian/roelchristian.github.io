@@ -14,7 +14,7 @@ export function routePoint(p){
   return {x,z,label,slug,palaceRise,railRise,castleLevel,courtRise,inCastle,inPalace,
     inChurch,inSee,mounted:!!mounted,boat:boat?{x:boat.x,z:boat.z,inside:boat.inside}:null,
     stationRoom:!!stationRoom,train:!!train,footOnly:!!footOnly,water:!!water,
-    service:!!p.service,promenade};
+    service:!!p.service,crossing:!!p.crossing,promenade};
 }
 export function routeOptions(camera){
   const weather=camera.travelWeather?.();

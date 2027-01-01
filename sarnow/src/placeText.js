@@ -7,6 +7,7 @@ import {bosquetNames} from './bosquetsPlan.js';
 import {terraceNames} from './terracePlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
+  'Inlet footbridges':['Kładki u ujścia','Mündungsstege'],
   ...homeFarmText,...grandText,
   'Home farm court':['Podwórze folwarczne','Meierhof'],
   'Stable avenue':['Aleja kasztanowa','Kastanienallee'],

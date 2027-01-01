@@ -103,7 +103,7 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       route.heading=previous.heading;
     }
     camera.journeyMetres=Math.hypot(camera.x-target.x,camera.z-target.z);
-    route.auto=auto && route.points.length>1 && !camera.boat && !camera.carriage;
+    route.auto=auto && !target.crossing && route.points.length>1 && !camera.boat && !camera.carriage;
     route.context=mode(camera);
     origin=[camera.x,camera.z];
     travelled=0;
@@ -134,10 +134,10 @@ export function navigation(camera,status,stop,events=globalThis.document) {
       events?.dispatchEvent(new Event('sarnowcarriagearrival'));
       return;
     }
-    if(!route.paused && !target.carriageStop && !camera.courtRise && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
+    if(!route.paused && !target.carriageStop && !(target.crossing && camera.boat) && !camera.courtRise && Math.abs((target.railRise||0)-(camera.railRise||0))<.35 && distance<(route.auto ? .16 : (target.train || target.stationRoom) ? .65 : indoor ? 1.1 : 4) && !!target.inPalace===indoor &&
       (!indoor || target.level===palaceLevel(camera.palaceRise))) {
       end();
-      events?.dispatchEvent(new CustomEvent('routearrival',{detail:{auto:route.auto,rate:route.rate}}));
+      events?.dispatchEvent(new CustomEvent('routearrival',{detail:{auto:target.crossing||route.auto,rate:route.rate}}));
       return;
     }
     if(!route.paused && lastMode!==mode(camera)) return start(target,route.auto);

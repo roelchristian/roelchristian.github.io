@@ -3,6 +3,14 @@ import {highSeat,woodSeat} from './parkWalks.js';
 // Sparse oaks at the hay margins leave the middle clear for a scythe.
 // Larger stands are broken into lobes so the map shows the same glades.
 export const parkBelts=[
+  // Leave the islands and the house in view between irregular groups.
+  [-185,302,17,8,.25,4,'oak'],[-231,311,26,9,-.18,6,'hornbeam'],
+  [-356,320,19,7,.24,4,'standard'],[-263,544,21,11,.8,8,'beech'],
+  [-320,491,28,13,-.32,8,'wood'],[-205,617,24,15,.74,7,'beech'],
+  [-59,743,14,4,.14,5,'hornbeam'],[-83,755,10,6,-.3,3,'screen'],
+  [163,641,12,6,.56,3,'alder'],[211,634,13,7,-.3,4,'wet'],
+  [485,610,14,7,.45,4,'wet'],[551,557,12,6,.22,4,'alder'],
+  [376,392,21,9,.42,3,'standard'],[255,385,12,8,.6,2,'oak'],
   // Upper meadow and the western hinge of the new entrance. Leave
   // the centre of the hay ground open along the carriage sweep.
   [-466,-156,28,13,.68,8,'hornbeam'],[-488,-268,28,12,-.77,8,'oak'],
@@ -82,6 +90,9 @@ export const brookGaps=[[-155,-102,682.12,-.04,6],[-155,-110,709+16/43,-8/43,6]]
 // only the centre of a trunk. Keep the first few metres behind each seat
 // clear of stools too. The view to the island belongs to the Seehaus.
 export function parkOpening(x,z){
+  if(z>310 && z<455 && x>130 &&
+     (Math.abs(x-z*414/439)<10 || Math.abs(x-z*230/423)<9))return true;
+  if(z>625 && z<647 && x>169 && x<195)return true;
   if(z<0){
     // The chapel and South Lawn look straight to the garden wall.
     // Keep both the former paddock and the new working yards clear.

@@ -10,7 +10,7 @@ import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,seeBranch,cartRoad,farmRoute} from './grounds.js';
-import {millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
+import {millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,lakeCoach,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -300,11 +300,12 @@ export function lakeSpan(kind=true){
     const lap=[...ring.slice(at(ring,north)),...ring.slice(0,at(ring,south)+1)];
     // Visiting coaches pass the Erlenloggia without taking its halt.
     // Return by the southern shore so the pair never has to back up.
-    if(grand)northernBranch(lap,northWoodDrive);
+    if(!guest)northernBranch(lap,northWoodDrive);
     for(const bay of guest?[guestSweep]:[erlenSweep,prospectSweep]){
       const entry=at(lap,bay[0]),exit=at(lap,bay.at(-1));
       lap.splice(entry,exit-entry+1,...bay);
     }
+    if(!guest)for(const reach of lakeCoach)northernBranch(lap,reach);
     const branch=drive[at(drive,seeBranch[0])];
     const western=[...sweep,...cartRoad.slice(0,at(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),...lap.reverse(),...northDrive.slice(0,-1).reverse(),
@@ -312,13 +313,14 @@ export function lakeSpan(kind=true){
     // Round the actual points retained from the circuit. The drive ends
     // share their coordinates, but were removed when splicing the lap.
     const forks=[southDrive[0],lap[0],lap.at(-1),northDrive[0],branch];
+    if(!guest)forks.push(northWoodDrive[0],northWoodDrive.at(-1));
     const halts=[drive.at(-1),erlenHalt,prospectHalt];
     if(grand){
       const join=at(drive,eastDrive[0]);
       const road=[...western,...drive.slice(join+1,at(drive,branch)).reverse(),...meadowReturn()];
       northernBranch(road,northEastDrive);
       grandTrip=measureCoach(road,grandBase,[...halts,eastHalt,northWoodHalt,northEastHalt],
-        [...forks,eastDrive[0],eastDrive.at(-1),northWoodDrive[0],northWoodDrive.at(-1),northEastDrive[0],northEastDrive.at(-1)]);
+        [...forks,eastDrive[0],eastDrive.at(-1),northEastDrive[0],northEastDrive.at(-1)]);
     }else{
       const road=[...western,...drive.slice(at(drive,branch)+1)].reverse();
       if(guest)guestTrip=measureCoach(road,guestBase,

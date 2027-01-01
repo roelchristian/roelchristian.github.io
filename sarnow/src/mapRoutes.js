@@ -777,6 +777,10 @@ function leg(camera,target) {
   return {points:byRoad(a,b,ride)};
 }
 export function planRoute(camera,target) {
+  if(target.crossing && !camera.boat && Math.hypot(camera.x,camera.z-339.88)<2){
+    const {points}=leg({ ...camera,boat:{x:0,z:347.5,inside:false}},target);
+    return {target,points:points.length?[[camera.x,camera.z],...points]:[],via:'board',mode:'walk'};
+  }
   const reach=target.promenade;
   if(reach && !!camera.mounted===!!target.mounted && !camera.boat && Math.hypot(camera.x-reach[0][0],camera.z-reach[0][1])<4.1)
     return {target,points:[[camera.x,camera.z],...reach.slice(1)],via:null,mode:camera.mounted?'ride':'walk'};
