@@ -1178,7 +1178,7 @@ void main(){
     float path=mix(texture(tracks,region).r,lane.r,central);
     path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
-    float walk=(1.-smoothstep(2.2,2.6,abs(pos.x+9.*smoothstep(174.,307.,pos.z))+.18*grit))
+    float walk=(1.-smoothstep(2.2,2.6,abs(pos.x)+.18*grit))
                *step(104.,pos.z)*step(pos.z,314.);
     path=max(path,walk);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
@@ -1347,9 +1347,8 @@ void main(){
         float sand=(1.-smoothstep(.08,1.7,pos.y-waterline))*smoothstep(80.,132.,pos.z);
         base=mix(base,vec3(.60,.53,.355),sand);
       }
-      // Continuous gravel route from the parterre, bending to the pier.
-      float offset=9.*smoothstep(174.,307.,pos.z);
-      float path=abs(pos.x+offset)-2.4-.21*blade;
+      // Continuous gravel route from the parterre, straight to the pier.
+      float path=abs(pos.x)-2.4-.21*blade;
       float walk=(1.-smoothstep(-.18,.27,path))*step(104.,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));

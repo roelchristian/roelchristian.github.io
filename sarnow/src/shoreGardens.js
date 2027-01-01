@@ -39,14 +39,14 @@ function margins(){
     }
   }
   return (x,z,r)=>{
-    if(z>127 && z<342 && Math.abs(x+9*fall(174,307,z))<3+r)return false;
+    if(z>127 && z<342 && Math.abs(x)<3+r)return false;
     if(z>393){
       if(!onIsland(x,z) || terrain(x,z)<.91 || hypot(x+98,z-450)<10+r)return false;
       if(z<451 && (Math.abs(x+98)<6 || Math.abs(x+98-(450-z)*.21)<7))return false;
       if(z<444 && Math.abs(x+98+(450-z)*.097)<6)return false;
     }else{
       if(z>266 && shore(x,z)<1.85)return false;
-      if(z>282 && z<340 && (x> -39 && x< -23 && z>296 || x> -2 && x<12 && z>312))return false;
+      if(z>282 && z<340 && (x> -39 && x< -23 && z>296 || x>8 && x<20 && z>308))return false;
       if(hypot(x-111,z-189)<5.5+r || hypot(x-172,z-111)<9.6+r)return false;
       if(hypot(x+27,z-255)<5.5 || (Math.abs(x+27)<3+r && z>257 && z<271))return false;
     }
@@ -116,7 +116,7 @@ function outcrops(free){
 function flags(free){
   const rand=randomStream(188261);
   for(const [x,z,angle] of [[-100,303,.52],[-65,328,-.54],[-42,307,-.56],
-      [-19,307,.48],[16,322,-.22],[39,334,.74],[57,351,.66]]){
+      [-19,307,.48],[22,322,-.22],[39,334,.74],[57,351,.66]]){
     for(let j=0;j<19;j++){
       const d=(rand()+rand()-1)*4.2;
       const a=x+d*cos(angle)+rand()-.5,b=z+d*sin(angle)+rand()-.81;
@@ -215,7 +215,7 @@ export function buildShoreGardens(){
   for(const [x,z,rx,rz,h] of [[165,102,6,3,2.3],[176,101,7,4,2.1],[168,121,6,4,2.6],
     [182,116,4,6,2.3],[103,191,4,7,1.7],[119,195,4,5,1.9],[118,182,4,4,1.6],
     [-35,259,2,5,2.4],[-19,261,4,5,2.5],[-28,247,8,4,3.5],
-    [-42,302,3,6,2.4],[-22,297,2,4,1.9],[14,310,4,3,1.9],
+    [-42,302,3,6,2.4],[-22,297,2,4,1.9],[23,310,4,3,1.9],
     [-83,457,5,9,2.1],[-118,422,8,3,2.2],[-79,474,7,4,1.6]]){
     for(let i=0;i<20;i++){
       const t=rand()*TAU,r=Math.sqrt(rand()),a=x+cos(t)*rx*r,b=z+sin(t)*rz*r;

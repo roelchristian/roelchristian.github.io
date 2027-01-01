@@ -6,7 +6,7 @@ import {shedFloor} from './boathouse.js';
 import {islandDeck,islandPier} from './island.js';
 import {skiffHome,boathouseHome,woodlandDeck,woodlandPier} from './landing.js';
 
-const landing={label:'Landing',x:-9,z:342.7,launchZ:347.5};
+const landing={label:'Landing',x:0,z:342.7,launchZ:347.5};
 const shed={label:'Boathouse',x:-31,z:315,launchZ:324};
 const pier={label:'Island',...islandPier,launchZ:islandPier.z-4.6};
 const cove={...woodlandPier,launchZ:woodlandPier.z-4.8};
@@ -78,9 +78,9 @@ export function leaveBoat(boat) {
 // This lets the player back out or pivot after any collision.
 const structures=[
   [-36.3,-25.7,299,319.6],        // boat wells
-  [-10.8,-7.2,312,340],          // landing walk
-  [-16,-2,340,343.85],           // crosshead and steps
-  [1,9,315,325],                 // Seehalle apron
+  [-1.8,1.8,312,340],          // landing walk
+  [-7,7,340,343.85],           // crosshead and steps
+  [10,18,315,325],                 // Seehalle apron
   [cove.x-3,cove.x+3,cove.z-1,cove.z+1],
   [cove.x-1,cove.x+1,cove.z+1,cove.z+15.75],
   [pier.x-3,pier.x+3,pier.z-1,pier.z+1],

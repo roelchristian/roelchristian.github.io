@@ -201,8 +201,8 @@ function lakeBeds(ground,onPath) {
       const a=x+l*cos(t)-w*sin(t),b=z+l*sin(t)+w*cos(t);
       // Leave the shed, Seehalle, jetties and ford free along their entire length.
       if(b>604 && b<636 && Math.abs(a-190)<4)continue;
-      if((b<350 && ((a> -38 && a< -24) || (a> -14 && a< -6.65) ||
-         (a> -5.1 && a< -1.2) || (a>0 && a<10))) ||
+      if((b<350 && ((a> -38 && a< -24) || (Math.abs(a)<2.5) ||
+         (a> -5.1 && a< -1.2) || (a>9 && a<19))) ||
          onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<2.1) continue;
       const d=shore(a,b);
       if(d< -1.3 || d>2.4) continue;
@@ -219,7 +219,7 @@ function lakeBeds(ground,onPath) {
     for(let l=rng()*23;l<Math.hypot(u-x,v-z);l+=19+42*rng())
       bed(x+l*cos(t),z+l*sin(t),t,29,rng);
   }
-  for(const [x,z,t] of [[-3,321,-.35],[18.4,323.5,.08],[12,323,.05],[-19,312,.48],[-43,311,-.54],[-305,347,-.54]])
+  for(const [x,z,t] of [[-3,321,-.35],[18.4,323.5,.08],[7,323,.05],[-19,312,.48],[-43,311,-.54],[-305,347,-.54]])
     bed(x,z,t,93,randomStream(15073+Math.round(x*91)));
 }
 
@@ -250,12 +250,12 @@ export function buildGroundcover(ground) {
     }
   }
   // The straight walk down to the landing is painted directly by the
-  // terrain shader. Its final nine-metre bend is absent from parkRoads.
+  // terrain shader.
   for(const side of [-1,1]) for(let z=98;z<311;z+=1.5+rand()*3.1) {
     const kind=Math.floor(rand()*3),cut=z<139,drift=rand();
     for(let i=0;i<11;i++) {
-      const v=z+rand()*3.7,t=Math.max(0,Math.min(1,(v-174)/133));
-      const x=-9*t*t*(3-2*t)+side*(2.83+rand()**2*1.86);
+      const v=z+rand()*3.7;
+      const x=side*(2.83+rand()**2*1.86);
       if(onPath(x,v) || pondMargin(x,v)<1 || bank(x,v)<2 || shore(x,v)<3) continue;
       const y=ground(x,v);
       sward(x,y,v,cut?.084:.15+.26*rand());

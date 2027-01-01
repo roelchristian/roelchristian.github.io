@@ -29,7 +29,7 @@ const drifts=[
 
 // Distances perpendicular to the prospect, including room for a full crown.
 export function openProspect(x,z) {
-  if(Math.abs(x+9*fall(174,307,z))<17) return true;
+  if(Math.abs(x)<17) return true;
   if(Math.abs(x+39+.052*z)<12.5) return true;
   const [u,v]=fromHill(x,z);
   if(v>10 && Math.abs(u)<19) return true;
@@ -90,7 +90,7 @@ export function buildPleasureGround() {
 // beyond the trees before it merges with the long grass of the park.
 export function hayColour(x,z,col) {
   if(x< -182 || x>233 || z<86 || z>320)return col;
-  const margin=Math.min(x+182,233-x,z-86,320-z,Math.abs(x+9*fall(174,307,z))-6);
+  const margin=Math.min(x+182,233-x,z-86,320-z,Math.abs(x)-6);
   const h=fall(0,16,margin);
   const shadow=Math.sin(x*.075+z*.029+1.21*Math.cos(.066*z));
   const blade=Math.cos(.089*z-.077*x)+.34*Math.sin(x*.21+.134*z);

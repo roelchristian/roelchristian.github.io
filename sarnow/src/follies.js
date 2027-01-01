@@ -21,17 +21,17 @@ const radial=(x,z,r,a)=>[x+r*Math.cos(a),z+r*Math.sin(a)];
 const dist=(x,z)=>Math.hypot(x,z);
 
 export function onLanding(x,z) {
-  const u=Math.abs(x+9);
+  const u=Math.abs(x);
   if(z<312 || z>=343.76) return false;
   if(z<340.1) return u<1.35;
   if(z>=343.1) return u<.85;
-  if(u>6.22 || (x> -4 && z>342.68)) return false;
+  if(u>6.22 || (x>5 && z>342.68)) return false;
   return Math.hypot(u-3.68,Math.abs(z-341.55)-1.29)>.36;
 }
 export function blockedFolly(x,z,mounted=false) {
   // canStand accepts deck positions first. Neither a walker nor a horse
   // can pass through the edge ropes where the bank is still shallow.
-  if(z>=312 && z<340.1 && Math.abs(x+9)<1.89) return true;
+  if(z>=312 && z<340.1 && Math.abs(x)<1.89) return true;
   const r=dist(x+98,z-450);
   if(r<7.42) {
     // The podium stands well above the falling ground on the far side.

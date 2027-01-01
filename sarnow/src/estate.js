@@ -121,7 +121,15 @@ export const lake=[...surveyLake.slice(0,17),
   [-226,512],
   [-257,490],
   ...surveyLake.slice(32)];
-export const island=trace([[365,385],[375,352],[422,319],[429,304],[447,302],[442,327],[449,349],[397,376]]);
+export const island=[
+  // The low spit turns back towards the palace at its rounded end.
+  [-49,499.9],[-40,496.8],[-30,495],[-20,494.5],[-10,494.2],
+  [-4,494.6],[0,495.3],[2.8,494.3],[4.2,491.8],[3.9,489.3],
+  [2,487.3],[-.6,486.8],[-5,488],[-11,488.6],[-20,489.2],
+  [-31,489.6],[-42,490.6],[-51.6,489.2],
+  ...trace([[397,376],[449,349],[442,327],[447,302],[429,304],[422,319],[375,352]])
+].reverse(); // retain survey winding
+
 // Cache the fixed bank vectors. Terrain, the ice mask and the route
 // planner all query the same outline many times during the first draw.
 function surveyedEdges(shape) {
@@ -166,7 +174,7 @@ export function shore(x,z) {
 export function lakeMargin(x,z) {
   const bank=Math.min(-shore(x,z),bankDistance(x,z,islandEdges));
   if(bank<=0) return 0;
-  return Math.min(bank,4+Math.hypot(x-clamp(x,-16,-2),z-342),
+  return Math.min(bank,4+Math.hypot(x-clamp(x,-7,7),z-342),
     4+Math.hypot(x-woodlandPier.x,z-woodlandPier.z),
     4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
@@ -321,15 +329,15 @@ function parkHeight(x,z) {
   // Cut back the brow above the landing. A broad, even descent reaches
   // a resting place at the lake circuit, then a 1 in 10 gravel ramp.
   if(z>128 && z<316 && Math.abs(x)<41) {
-    const across=Math.abs(x+9*fall(174,307,z));
+    const across=Math.abs(x);
     const verge=1-fall(3,9+24*(1-fall(230,310,z)),across);
     const run=3.61+.099*Math.max(0,284-z)-.101*Math.max(0,z-290);
     height+=(run-height)*verge*fall(128,164,z)*(1-fall(311,316,z));
   }
   // The gravel meets the timber at a stone abutment. Keep the short
   // approach level across the width of the first plank.
-  if(z>307 && z<316 && Math.abs(x+9)<4) {
-    const blend=(1-fall(1.6,4,Math.abs(x+9)))*fall(307,311.9,z)*(1-fall(312,316,z));
+  if(z>307 && z<316 && Math.abs(x)<4) {
+    const blend=(1-fall(1.6,4,Math.abs(x)))*fall(307,311.9,z)*(1-fall(312,316,z));
     height+=(1.45-.112*(z-312)-height)*blend;
   }
   // Level the gravel behind the curved parapet, leaving a grass slope
@@ -346,7 +354,7 @@ function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
 export function onIsland(x,z) {
-  return z>393 && z<501 && x< -47 && x> -148 &&
+  return z>393 && z<501 && x<5 && x> -148 &&
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
@@ -591,8 +599,8 @@ export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
 export const views=[
   {label:'Parterre',x:0,z:89,yaw:0,pitch:.065},
   {label:'Court',x:0,z:-67,yaw:Math.PI,pitch:.188},
-  {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
-  {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
+  {label:'Terrace',x:0,z:7.2,yaw:Math.PI,pitch:-.105},
+  {label:'Landing',x:0,z:339.88,yaw:Math.PI,pitch:-.025},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
   {label:'Orangery',x:-50,z:60,yaw:-Math.PI/2,pitch:.028},

@@ -15,7 +15,7 @@ const banks={
   island:[.82,.82,0x565846]
 };
 function reach(x,z){
-  if(z>383 && z<516 && x> -160 && x< -32)return banks.island;
+  if(z>383 && z<516 && x> -160 && x<6)return banks.island;
   if(z<354 && x> -61 && x<55)return banks.landing;
   if(z<365 && x> -181 && x<=-61)return banks.private;
   if(x<=-197 && z<458)return banks.weir;
@@ -24,8 +24,8 @@ function reach(x,z){
 }
 function sheltered(x,z) {
   if(z>604 && z<636 && Math.abs(x-190)<4)return true;
-  return (z<352 && (Math.abs(x+31)<7 || Math.abs(x+9)<2.4 ||
-    Math.abs(x+3)<1.7 || (x>.8 && x<10))) ||
+  return (z<352 && (Math.abs(x+31)<7 || Math.abs(x)<2.4 ||
+    Math.abs(x+3)<1.7 || (x>9 && x<19))) ||
     (Math.abs(x+99)<5 && z<410 && z>384) || (x< -315 && z<364);
 }
 
@@ -102,8 +102,8 @@ export function buildShore(ground) {
     }
   }
   for(const p of [[-6,322.4,-.51],[-.46,320,.06],[-16,314.3,.9],[-21,309.6,-.27],
-    [14,323.5,.38],[24,321.5,-.24],[-44,311,-.43],[-93,405,1.1]]) group(...p,19,1.04);
-  for(const [x,z] of [[-15,319],[-22,312],[13,326],[21,325],[-43,314],[-82,336],
+    [7,323.5,.38],[24,321.5,-.24],[-44,311,-.43],[-93,405,1.1]]) group(...p,19,1.04);
+  for(const [x,z] of [[-15,319],[-22,312],[7,326],[21,325],[-43,314],[-82,336],
     [-125,310],[-88,427],[-135,414],[100,418],[95,420],[119,400],[-65,586]]) {
     for(let j=0;j<45;j++) {
       const a=x+(rng()-.5)*4.3,b=z+(rng()-.5)*2.95;

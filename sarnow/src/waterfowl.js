@@ -42,10 +42,10 @@ const yard=[[-2.7,-2],[-1.5,-1.16],[.13,-1.54],[2.26,-1.99],[3.3,-.42],
 // boundaries include moored boats, projecting steps and the island jetty.
 function clear(x,z,reach) {
   return !(x> -37 && x< -25 && z<320.5 ||
-    x> -11.4 && x< -6.6 && z<341 ||
-    x> -16.6 && x< -1.4 && z<344.5 && z>339.4 ||
-    x> -13 && x< -5 && z>343 && z<346.6 ||
-    x>.4 && x<9.6 && z<325.8 ||
+    Math.abs(x)<2.4 && z<341 ||
+    Math.abs(x)<7.6 && z<344.5 && z>339.4 ||
+    x> -4 && x<4 && z>343 && z<346.6 ||
+    x>9.4 && x<18.6 && z<325.8 ||
     x> -102.6 && x< -95.4 && z>391 && z<396.6 ||
     x> -100.6 && x< -97.4 && z>395.9 && z<407) &&
     lakeMargin(x,z)>reach+2.5;

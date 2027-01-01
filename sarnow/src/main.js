@@ -977,7 +977,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='ducks') Object.assign(camera,{yaw:3.55,pitch:-.16});
   if(entry==='boats') {
-    Object.assign(camera,{x:-5,z:341.55,yaw:3.96,pitch:-.52});
+    Object.assign(camera,{x:4,z:341.55,yaw:3.96,pitch:-.52});
   }
   // Both starts face the water from firm ground.
   if(entry==='ford' || entry==='shallows') {
@@ -1133,7 +1133,7 @@ async function openTour(recovery,webgl,progress,recover) {
     const moonlit=entry==='moonlight';
     const moon=moonlit && daylight(clock.minutes,clock.day,clock.weather).moon;
     const aim=moon && moon[1]>0 && moon[2]>.52 ? moon : daylight(dawn?rise+11:set-32,clock.day).solar;
-    const [x,z]=dawn?[807,-315]:[-14.4,342.2];
+    const [x,z]=dawn?[807,-315]:[-5.4,342.2];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),
       yaw:Math.atan2(aim[0],-aim[2])+(moonlit ? .227 : 0),pitch:moonlit ? .018 : dawn ? .096 : .079});
   }

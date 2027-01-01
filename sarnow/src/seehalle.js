@@ -2,7 +2,7 @@
 // The 3D shoreline differs from the survey. Set out from the jetty axis.
 import {box,ring,quad,randomStream,tint,surface} from './mesh.js';
 
-export const hall={x:5,z:315,width:8,covered:5.5,depth:8,floor:1.24};
+export const hall={x:14,z:315,width:8,covered:5.5,depth:8,floor:1.24};
 const {x:X,z:Z,floor:Y}=hall;
 const ivory=0xf4e8c9, green=0x325749, fir=0x263e37, oak=0x906344;
 const stone=0xcab997, iron=0x453932, cane=0xbc8a52, cream=0xfff0cd;

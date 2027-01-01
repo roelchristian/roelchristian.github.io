@@ -270,11 +270,11 @@ function buildRoads() {
   const nodes=[],cells=new Map();
   const avenue=Array.from({length:48},(_,i)=>{
     const z=105+i*4.45;
-    return [-9*fall(174,307,z),z];
+    return [0,z];
   });
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...avenue,[-9,342]],1.6]];
+  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...avenue,[0,342]],1.6]];
   garden.push([palmPassage,2],[galleryAisle,1.8]);
   for(const sign of [-1,1]) {
     const x=sign*6.4;
@@ -526,7 +526,7 @@ function leg(camera,target) {
   if(camera.boat) {
     const boat=camera.boat;
     const dock=woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
-      : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[-9,347.5];
+      : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[0,347.5];
     return {via:'land',points:local(point(boat),dock,(x,z)=>boatClear(boat,x,z),2.5,1800)};
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
@@ -535,7 +535,7 @@ function leg(camera,target) {
     return {via:'dismount',points:byRoad(a,[woodlandPier.x,633],true)};
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
-  if(island(b)) return {via:'board',points:byRoad(a,[-9,342],ride)};
+  if(island(b)) return {via:'board',points:byRoad(a,[0,342],ride)};
   if(target.inPalace) {
     const path=byRoad(a,door===front?[0,-29.8]:door===sideDoor?[45,-13.79]:[0,7.2],ride);
     if(path.length)path.push(door);

@@ -33,12 +33,12 @@ function crossing(u,v,dx,dz,run=10) {
 
 // C–D–E–C on Plate XXVII, from the fork above the landing.
 const plot=([x,z])=>[953-z*1.1,565+x*1.1];
-const fork=[670,579], landing=[635,555], beach=[635,532], north=[652,446];
+const fork=[670,579], landing=[635,565], beach=[635,532], north=[652,446];
 export const landingJunction=site(landing);
 const outlet=crossing(563,200,-.4,.9165);
 const deer=[489,872], ice=[592,708], west=[613,355];
 export const lakeCircuit=path(2.45,[
-  fork,[643,566],landing,beach,[634,501],north,[649,425],[628,391],west,
+  fork,[643,572],landing,beach,[634,501],north,[649,425],[628,391],west,
   [614,276],[611,238],[606,216],[598,207],...outlet,
   [536,190],[518,187],[487,196],[444,231],
   ...[[-274,506],[-243,534],[-213,561],[-186,599],[-162,627],[-152,652]].map(plot),
@@ -159,7 +159,7 @@ export const grottoWalk=path(2,[[731.76,518.96],[722,507],[718,491],[715,480],tu
 path(2.15,[north,[677,444],[691,453],turn]);
 path(1.65,[[647,504],[650,529],[657,535.3],[668.1,535.3]],false);
 const groveWalk=path(1.95,[[604,364],west,[656,320],bend,[719,317],[756,336]]);
-path(1.8,[landing,[633,555.1],[609.8,555.1]],false);
+path(1.8,[landing,[633,565],[609.8,565]],false);
 path(1.85,[beach,[631,541]],false);
 
 // Deer walk, ice walk, summer-house and the walled kitchen gardens.

@@ -237,7 +237,7 @@ walk(1.7,[[96.1,-50.5],[108.7,-50.5]]);
 walk(1.95,[[87,-75],[87,-66.7],[108.7,-66.7],[108.7,-59]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
-walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
+walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
 import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {approachRoads,coachTurn} from './approach.js';
 import {millPaths,millFences} from './mill.js';

@@ -326,7 +326,7 @@ const plotLines=[...edgeFences,...outFences];
 const fruitSymbols=[...fruitTrees,...orchardTrees];
 const walk=Array.from({length:48},(_,i)=>{
   const z=85+i*4.9;
-  return [-9*fall(174,307,z),z];
+  return [0,z];
 });
 
 // Keep the actual openings between runs. Draw beneath the roads so even a
@@ -1709,17 +1709,18 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   hillRect(-5.25,-10.4,5.25,10.4,stone);
   for(const sign of [-1,1]) hillRect(sign*12,-2,sign*16,2,paper);
   if(!building?.shed) rect(-37,299,12,21,wall);
-  rect(-10.7,312,3.4,31,wall);
-  rect(-16,340,14,3,wall);
+  rect(-1.7,312,3.4,31,wall);
+  rect(-7,340,14,3,wall);
   const {x:wx,z:wz}=woodlandPier;
   rect(wx-.97,wz+1,1.94,14.75,bridge);
   rect(wx-3,wz-1,6,2,bridge);
   const {x:ix,z:iz}=islandPier;
+  if(scale>1.2) rect(-1,490,2,2,stone);
   line(islandWalk,gravel,Math.max(.9,1.55*scale));
   rect(ix-1,iz,2,11.5,bridge);
   rect(ix-3,iz-1,6,2,bridge);
   if(scale>1.2) {
-    rect(-10,343,2,.82,wall);
+    rect(-1,343,2,.82,wall);
     for(const {x,z,yaw,aboard,inside} of camera.boats||[]) {
       if(aboard || inside && z<320) continue;
       const c=Math.cos(yaw),s=Math.sin(yaw),k=inside?.9:1;
@@ -1730,7 +1731,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   // Small rings identify usable berths without adding more map pins.
   if(camera.boat) {
     const r=(full?5:7)/scale;
-    const home=camera.boat.inside?[-28.8,320]:[-9,344];
+    const home=camera.boat.inside?[-28.8,320]:[0,344];
     for(const [x,z] of [home,[ix,iz],[wx,wz]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
   }
   rect(hall.x-hall.width/2,hall.z,hall.width,hall.covered,roof);

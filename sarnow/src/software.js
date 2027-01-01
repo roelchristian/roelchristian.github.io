@@ -159,7 +159,7 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
     }
   }
   if(z>85 && z<314) {
-    const distance=Math.abs(x+9*smooth((z-174)/133));
+    const distance=Math.abs(x);
     alpha=Math.max(alpha,smooth((2.67-distance)/.45));
   }
   if(Math.max(Math.abs(x-inset.x),Math.abs(z-inset.z))<inset.span/2-1) {
@@ -1182,7 +1182,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const at=Math.floor((wx+990)*.9)+1440*Math.floor((wz+628)*.9);
           if(roads[at]) code=materials[at];
         }
-        const formal=wz>85 && wz<314 && Math.abs(wx+9*smooth((wz-174)/133))<2.7;
+        const formal=wz>85 && wz<314 && Math.abs(wx)<2.7;
         let road=formal?sand:code===34?buff:code===65?flags:code===86?brick:
           code===133?stone:code===202?setts:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
         let q=1;

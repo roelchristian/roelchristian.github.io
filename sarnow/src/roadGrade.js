@@ -316,8 +316,8 @@ function gradedRoad(x,z,h) {
   if(Math.abs(x-CASTLE.x)<47 && Math.abs(z-CASTLE.z)<49) return castleRelief(x,z,level);
   // Below the resting place the straight ramp takes precedence over
   // the feathered bank of the circuit running across its head.
-  if(z>290 && z<316 && Math.abs(x+9)<10)
-    level+=(h-level)*ease((z-290)/2)*(1-ease((Math.abs(x+9)-3)/7));
+  if(z>290 && z<316 && Math.abs(x)<10)
+    level+=(h-level)*ease((z-290)/2)*(1-ease((Math.abs(x)-3)/7));
   if(!path) return level;
   const walk=bed(path,x,z,level);
   if((!road && !arc && !spur) || walk===level) return walk;

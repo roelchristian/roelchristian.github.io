@@ -232,6 +232,7 @@ function* meadow() {
          (nearBed(u,v,r) || (u>2290 && u<2470 && v< -390)))return 6;
       // Subdivide only the coarse cells crossed by the southern forest road.
       if(((u>1500 && v>340) || (u>1340 && u<2200 && v> -520 && v< -110)) && nearBed(u,v,r)) return 6;
+      if(u> -58 && u<9 && v>481 && v<505) return 5;
       if(Math.abs(u+7)<10+r && Math.abs(v-720)<10+r)return 4;
       if(v>292 && v<720 && u> -337 && u<367 && Math.abs(rows[j][i][1])<3.1 &&
          (Math.abs(shore(u,v))<r+4 ||
@@ -586,7 +587,7 @@ function woodland() {
   rng=randomStream(597195348);
   for(let i=0;i<140;i++) {
     const x=-143+rng()*102,z=401+rng()*98;
-    if(Math.abs(x+9+(z-339)*.8)<13 && z<460) continue;
+    if(Math.abs(x+(z-339)*.88)<13 && z<460) continue;
     if(terrain(x,z)>1.1 && Math.hypot(x+98,z-450)>12 && Math.hypot(x+98,z-450)<76) {
       // Keep the crowns below the view from the gallery along the palace axis.
       const h=6+rng()*10, avenue=Math.abs(x+98-(450-z)*.2);

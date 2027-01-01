@@ -40,19 +40,19 @@ export function buildLanding() {
   // a coarser ground mesh than the walking surface.
   surface(5);
   for(const s of sides) {
-    quad([-9,1.463,312],[-9+s*1.70,1.463,312],[-9+s*1.98,1.78,308],[-9,1.78,308],0xe0ccab);
-    quad([-9+s*1.70,1.463,312],[-9+s*1.98,1.78,308],[-9+s*2.45,1.03,308],[-9+s*2.35,.59,312],0xb8a788);
+    quad([0,1.463,312],[s*1.70,1.463,312],[s*1.98,1.78,308],[0,1.78,308],0xe0ccab);
+    quad([s*1.70,1.463,312],[s*1.98,1.78,308],[s*2.45,1.03,308],[s*2.35,.59,312],0xb8a788);
   }
   surface(0);
   // Coursed stone abutment buried into the bank, then longitudinal stringers.
-  for(let i=0;i<7;i++) box(-10.5+i*.5,.41,312.06,.495,.982,.49,tint(0xb6a48c,.85+.22*rnd()));
+  for(let i=0;i<7;i++) box(-1.5+i*.5,.41,312.06,.495,.982,.49,tint(0xb6a48c,.85+.22*rnd()));
   surface(24);
-  for(const x of [-10.35,-9.45,-8.55,-7.65]) {
+  for(const x of [-1.35,-.45,.45,1.35]) {
     rod([x,1.31,312],[x,.72,318],.15,pitch,.15,4);
     box(x,.537,329,.206,.302,22,pitch);
   }
   surface(23);
-  for(const z of [340.25,341.55,342.85]) box(-9,.54,z,13.76,.30,.20,pitch);
+  for(const z of [340.25,341.55,342.85]) box(0,.54,z,13.76,.30,.20,pitch);
   // The planks of the crosshead turn through a right angle. Draw narrow
   // end-grain and paired iron fasteners by the stringers.
   function board(x,z,length,width,crosshead) {
@@ -74,8 +74,8 @@ export function buildLanding() {
       if(rnd()<.42) tri(p(s*l,b-.007,.001),p(s*l,b+.005,.001),p(a-s*rnd()*.38,b+.009,.001),oak);
     }
   }
-  for(let i=0;i<112;i++) board(-9,312+(i+.5)*.25,3.46,.25,false);
-  for(let i=0;i<56;i++) board(-15.9+(i+.5)*13.8/56,341.55,3.1,13.8/56,true);
+  for(let i=0;i<112;i++) board(0,312+(i+.5)*.25,3.46,.25,false);
+  for(let i=0;i<56;i++) board(-6.9+(i+.5)*13.8/56,341.55,3.1,13.8/56,true);
   function pile(x,z,h) {
     surface(25);
     ring(x,-3.25,z,.163,3.42,.154,tar,9);
@@ -86,7 +86,7 @@ export function buildLanding() {
     ring(x,h+.035,z,.157,.055,.026,0x969687,9);
   }
   for(const side of sides) {
-    const x=-9+side*1.59;
+    const x=side*1.59;
     surface(24);
     rod([x,1.57,312],[x,.98,318],.075,oak,.075,4);
     box(x,.94,329,.115,.092,22,oak);
@@ -95,7 +95,7 @@ export function buildLanding() {
       const h=landingHeight(z)+.79;
       pile(x,z,h);
       surface(23);
-      box(-9,landingHeight(z)-.59,z,3.46,.2,.19,pitch);
+      box(0,landingHeight(z)-.59,z,3.46,.2,.19,pitch);
       surface(0);
       if(j) {
         const start=bays[j-1];
@@ -104,7 +104,7 @@ export function buildLanding() {
       for(let k=0;k<2;k++) ring(x,h-.19-.042*k,z,.151,.035,.151,hemp,9);
     }
     for(const f of [3.68,6.56]) for(const z of [340.26,342.84]) {
-      const u=-9+side*f;
+      const u=side*f;
       pile(u,z,1.54);
       if(z>342) for(let k=0;k<3;k++) ring(u,1.18+.04*k,z,.155,.035,.155,hemp,9);
       surface(24);
@@ -114,27 +114,27 @@ export function buildLanding() {
     // Braces at the waterline and fenders below the planked head.
     for(const z of [326.05,330.55,335.05,339.55])
       rod([x,.035,z],[x,.65,z-1.3],.089,oak,.089,4);
-    for(const x of [-9+side*1.31,-9+side*2.52])
+    for(const x of [side*1.31,side*2.52])
       box(x,.035,343.12,.14,.87,.127,pitch);
     for(const z of [343.28,343.64]) {
       const y=landingHeight(z);
-      if(side===1) box(-9,y-.112,z,2,.112,.352,0x987551);
-      box(-9+side*.91,.085,z,.113,y-.19,.35,pitch);
+      if(side===1) box(0,y-.112,z,2,.112,.352,0x987551);
+      box(side*.91,.085,z,.113,y-.19,.35,pitch);
     }
   }
   // Iron ladder on the southern end, projecting outboard of the walk.
-  for(const x of [-3.72,-3.19]) {
+  for(const x of [5.28,5.81]) {
     rod([x,-.56,343.35],[x,1.34,343.35],.031,iron);
     rod([x,1.34,343.35],[x,1.34,342.99],.031,iron);
     rod([x,1.34,342.99],[x,.9,342.99],.031,iron);
   }
-  for(let i=-2;i<=3;i++) box(-3.455,.23*i,343.35,.56,.048,.14,oak);
+  for(let i=-2;i<=3;i++) box(5.545,.23*i,343.35,.56,.048,.14,oak);
 }
 
 // Each boat is lofted from the keel to the sheer. The narrow flat stern takes
 // a transom, the bow closes round a raked stem. Interior boards lie above the
 // water plane so that the open boats remain dry in the reflection pass.
-export const skiffHome={x:-9,z:344.93,yaw:Math.PI/2+.032,inside:false};
+export const skiffHome={x:0,z:344.93,yaw:Math.PI/2+.032,inside:false};
 export const boathouseHome={x:-28.8,z:316,yaw:Math.PI,inside:true};
 const dimensions=inside=>inside?[5.48,1.67]:[6.18,1.82];
 const shape=(beam,t)=>beam*.5*(1-t)*(.59+2.68*t-.49*t*t);
@@ -243,7 +243,7 @@ export function skiffParts({x,z,yaw,inside}) {
     const c=Math.cos(yaw),s=Math.sin(yaw);
     for(const t of [0,1]) {
       const a=(t-.5)*length,b=-.012-shape(beam,t);
-      const tie=inside?[-26.6,1.05,t?318.9:311.8]:[-9+(t?1:-1)*3.68,1.23,342.84];
+      const tie=inside?[-26.6,1.05,t?318.9:311.8]:[(t?1:-1)*3.68,1.23,342.84];
       line([x+s*a+c*b,sheer(t),z-c*a+s*b],tie,.126);
     }
   });

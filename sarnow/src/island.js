@@ -20,6 +20,7 @@ export function islandDeck(x,z) {
   return null;
 }
 export function islandAccess(x,z) {
+  if(Math.max(Math.abs(x),Math.abs(z-491))<1.3) return false;
   if(islandDeck(x,z)!==null) return true;
   const u=x-seat.x,v=z-seat.z;
   if(Math.abs(u*c+v*s)<1.34 && Math.abs(v*c-u*s)<.59) return false;
@@ -154,6 +155,11 @@ function woodFloor(terrain){
   surface(0);
 }
 export function buildIsland(terrain) {
+  // Two shallow courses and a level cap for the future figure.
+  surface(0);
+  box(0,.24,491,2.1,.82,2.1,0xb6aa93);
+  box(0,1.06,491,1.8,.17,1.8,0xd2c6ad);
+  box(0,1.23,491,1.52,.1,1.52,0xe2d8c1);
   const rnd=randomStream(1894);
   woodFloor(terrain);
   stage(rnd);
