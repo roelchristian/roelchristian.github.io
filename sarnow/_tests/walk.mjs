@@ -42,14 +42,27 @@ assert.ok(!canStand(0,60));        // fountain
 assert.ok(!canStand(0,355));      // beyond pier
 assert.ok(!canStand(-5,336));      // off pier
 
-// Leave the terrace, skirt the fountain, then follow the axis to the lake.
-let previous=palaceFloor;
-for(let z=7;z<=341;z+=.125) {
-  const x=Math.sqrt(Math.max(0,36-(z-60)**2));
-  assert.ok(canStand(x,z),'Blocked at '+x+', '+z);
-  const height=ground(x,z);
-  assert.ok(Math.abs(previous-height)<.36,'Step at '+z);
-  previous=height;
+// Trace both sides of the oval, then use the corresponding cascade stair.
+// The pool and water steps close the former straight walk to the landing.
+import {lift} from '../src/gradeField.js';
+assert.ok(!canStand(0,133) && !canStand(0,164));
+for(const side of [-1,1]){
+  const arc=(z,a,b)=>Array.from({length:129},(_,i)=>{
+    const t=i*Math.PI/128;
+    return [side*a*Math.sin(t),z-b*Math.cos(t)];
+  });
+  const path=[[0,7],...arc(60,6,6),...arc(133,12,9),[0,152],[side*12,152],[side*12,176],[0,176],[0,341]];
+  let previous=palaceFloor+lift(0,7);
+  for(let j=1;j<path.length;j++){
+    const [u,v]=path[j-1],[a,b]=path[j],n=Math.ceil(Math.hypot(a-u,b-v)*8);
+    for(let i=1;i<=n;i++){
+      const x=u+(a-u)*i/n,z=v+(b-v)*i/n;
+      assert.ok(canStand(x,z),'Blocked at '+x+', '+z);
+      const height=ground(x,z)+lift(x,z);
+      assert.ok(Math.abs(previous-height)<.36,'Step at '+[x,z]);
+      previous=height;
+    }
+  }
 }
 console.log('Estate geometry, map bearings, viewpoints, boundaries and terrace-to-pier route passed.');
 
@@ -173,18 +186,19 @@ for(const [x,z] of [[84,147],[84,141],[84,132.25],[78.2,137],[122,136],[79,151],
   assert.ok(!canStand(x,z),'Missing chapel grounds obstacle at '+x+', '+z);
 for(const [x,z] of [[80,133],[84,148.6],[78.2,134.5],[122,126],[122,146],[84,112]])
   assert.ok(canStand(x,z),'Blocked chapel approach at '+x+', '+z);
-for(let x=49;x<=99;x+=.125) assert.ok(canStand(x,93),'Blocked rose walk at '+x);
+for(let x=49;x<=192;x+=.125) assert.ok(canStand(x,85.5),'Blocked lime walk at '+x);
+for(let z=85.5;z<=153;z+=.125)assert.ok(canStand(192,z),'Blocked rose walk at '+z);
 assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
 // XXIX and XXX. Spot heights are in metres above sea level.
 // The outer turn follows the new pavilion. The stair rises inside the court.
-// The widened rose enclosure now places (88, 91) on its level beds.
+// The upper terrace includes the former rose garden. Check the new enclosure separately.
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
 for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-pavilionEnd-3,5,368.72],[-86,4.8,370.96],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[153,-75,371.08],[87,-165,369.5],
-    [58,-224,369.2],[88,-276,371.2],[88,91,368.72],[150,-172,370.2],
+    [58,-224,369.2],[88,-276,371.2],[88,91,368.3],[192,130,368.72],[150,-172,370.2],
     [208,-44,372.3],[178,-312,373]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }

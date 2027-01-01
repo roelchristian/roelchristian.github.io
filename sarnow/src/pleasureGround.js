@@ -258,17 +258,20 @@ export function hayColour(x,z,col) {
 // the ground beneath the trees, leaving a generous verge on the walks.
 // Centres, half lengths and widths are in metres, angles in radians.
 const hayBanks=[
-  [-26,158,12,4,.43],[-62,173,13,4,1.2],[-72,192,12,4,.27],
-  [-12,176,18,3.4,1.73],[-45,183,9,3,.55],[-56,218,12,4,.97],
-  [-25,211,10,3,.28],[-101,196,16,4,1.91],[-144,193,13,3.6,1.36],
-  [21,159,13,4,.67],[30,177,14,4,1.2],[21,201,9,3,.23],
-  [12,192,14,3.7,1.86],[28,207,10,4,.35],[52,225,21,5,1.21],
-  [6,243,14,3,1.69],[29,263,13,5,.44],[39,166,12,3.5,1.16],
-  [65,196,12,4,.36],[90,199,11,4,.66],[119,225,18,5,2.12]
+  // First cut on the sunny shoulder below the south return.
+  [22,228,10,4,1.4],[74,233,11,4,.39],[132,226,11,4,1.17],
+  [145,230,13,4,1.14],[154,228,12,4,1.6],[121,229,10,3,.4],
+  // The wider bay and the tongue of turf above the landing.
+  [37,261,11,4,1.12],[25,269,13,4,1.79],[76,256,12,4,1.36],
+  [89,268,12,4,.42],[112,248,10,3,1.18],[139,260,16,5,1.4],[154,265,13,4,1.19],
+  // Last cut beyond the spring, clear of the Seehaus prospect.
+  [-24,228,10,3,.55],[-25,245,12,4,.28],[-69,236,12,4,1.13],
+  [-41,258,14,4,1.64],[-93,258,13,4,-.34],[-80,270,14,4,.31],
+  [-153,250,12,3.6,1.14],[-25,277,8,3,.4]
 ].map(([x,z,a,b,angle])=>({x,z,a,b,c:Math.cos(angle),s:Math.sin(angle)}));
 
 export function hayDepth(x,z) {
-  if(z<146 || z>286 || x< -162 || x>142 || Math.abs(x)<cutEdge(z)+.75 || sweptGarden(x,z))return 0;
+  if(z<214 || z>286 || x< -166 || x>166 || Math.abs(x)<cutEdge(z)+.75 || sweptGarden(x,z))return 0;
   let depth=0;
   for(const p of hayBanks) {
     const dx=x-p.x,dz=z-p.z;
@@ -322,8 +325,8 @@ function cock(x,z,lot,clear){
 function meadowFlowers(clear) {
   for(const {x,z,a,b,c,s} of hayBanks) {
     // The sunny lawns are cut first, the far side of the spring last.
-    const lot=x>0&&z<190?0:x<0&&z>180?2:1;
-    let gathered=z<140;
+    const lot=x<0?2:z<240?0:1;
+    let gathered=false;
     const rng=randomStream(187506+x*153+z);
     for(let n=0;n<32;n++){
       const t=rng()*TAU,r=Math.sqrt(rng()),u=a*r*Math.cos(t),v=b*r*Math.sin(t);

@@ -28,7 +28,7 @@ function northernGrade(a){
   if(a<280)return 15-(a-240)*.1;
   return 11-(a-280)*.08;
 }
-const padWeight=(x,z)=>1-ease(max(abs(x-192)-12.8,abs(z-130)-23.8)/4.3);
+const padWeight=(x,z)=>1-ease(max((abs(x-192)-12.8)/4.3,(106.2-z)/4.3,(z-153.8)/18));
 export function formalGrade(x,z,h){
   // Carry the axial walk down to the carriage crossing, with the
   // surveyed camber giving way to the original profile below the drive.
@@ -39,7 +39,7 @@ export function formalGrade(x,z,h){
   }
   if(z<12||z>=214||abs(x)>=338)return h;
   const a=abs(x);
-  if(x>=167&&x<247&&z>=97&&z<165){
+  if(x>=167&&x<247&&z>=97&&z<172){
     // The rose enclosure is a walled court, independent of the chapel.
     const pad=padWeight(x,z);
     const lawn=1-ease(max(abs(x-222)-12,abs(z-118)-6)/9);
@@ -49,8 +49,18 @@ export function formalGrade(x,z,h){
   }
   // The chapel and its sacristy keep their surveyed floor. The lower
   // garden banks out to either side beyond the two terminal arbours.
-  if(x>=74&&x<=95&&z>=128&&z<=154)return 21.8;
-  if(x>=113&&x<=131&&z>=126&&z<=146)return 20.62;
+  // Feather the apron beyond the level court so the side paths can
+  // climb without a lip at the property line.
+  if(x>70&&x<106&&z>124&&z<167){
+    const edge=max((74-x)/4,(x-95)/11,(128-z)/4,(z-154)/13);
+    if(edge<=0)return 21.8;
+    h+=(21.8-h)*(1-ease(edge));
+  }
+  if(x>104&&x<140&&z>116&&z<156){
+    const edge=max((abs(x-122)-9)/9,(abs(z-136)-10)/10);
+    if(edge<=0)return 20.62;
+    h+=(20.62-h)*(1-ease(edge));
+  }
   if(a>88&&z>154&&a<109){
     const side=ease((z-154)/20)*(1-ease((a-84)/25))*(1-ease((z-204)/10));
     const y=15.5+.3*max(0,174-z)-.15*max(0,z-204);
@@ -73,7 +83,8 @@ export function formalGrade(x,z,h){
     const w=(x>0&&z>=96)?max(padWeight(x,z),ease((z-122)/6)*(1-ease((a-94)/9))):0;
     return h+(target-lift(x,z)-h)*fade*(1-w);
   }
-  let fade=ease((z-17)/3);
+  // Meet the palace stair at its original foot across the entire façade.
+  let fade=ease((z-19.25)/1.25);
   if(a>49)fade*=ease((z-(a-31.5))/4);
   if(!fade)return h;
   if(z<23.5&&a<10)fade*=ease((z-19.25)/4.25)+(1-ease((z-19.25)/4.25))*ease((a-6.45)/3.55);

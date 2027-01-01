@@ -222,6 +222,13 @@ setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
 export function terrain(x,z) {
   let h=roadSurface(x,z);
+  // Preserve the flat centre of the Seehaus sweep after the northern
+  // carriage approach has been blended into the hillside.
+  if(x> -168 && x< -121 && z>124 && z<174){
+    const [u,v]=fromHill(x,z);
+    const edge=Math.max(Math.abs(u)-7,Math.abs(v+29.6)-12.5);
+    if(edge<6)h+=(house.floor-.81-h)*(1-fall(0,6,edge));
+  }
   // Keep the last few metres of the coal lane and the stokehouse
   // thresholds level even where the carriage drive bank overlaps.
   if(x> -248 && x< -198 && z> -98 && z< -50) {
