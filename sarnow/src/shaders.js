@@ -76,6 +76,7 @@ vec3 burstLight(vec3 point,vec3 normal) {
 }
 uniform float hour, dusk;
 uniform bool islandParty;
+uniform float snowDepth;
 uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
 ${harvestColour}
@@ -193,6 +194,20 @@ export const meshVertex = scene+lightSpace+gradeGLSL+`
 #ifndef PALACE_INTERIOR
 ${windGLSL}
 #endif
+uniform sampler2D lanes,walks,tracks;
+float bankHeight(vec2 p) {
+  vec2 local=p-vec2(12.,0.), atlas=p-vec2(-190.,172.);
+  float nearHouse=max(abs(local.x),abs(local.y));
+  float edge=max(abs(atlas.x),abs(atlas.y));
+  float path=textureLod(lanes,atlas/1600.+.5,0.).r;
+  if(edge>739.) path=mix(path,textureLod(tracks,p/${2*valleyLimit}.+.5,0.).r,smoothstep(739.,798.,edge));
+  if(nearHouse<107.) path=mix(path,textureLod(walks,local/216.+.5,0.).r,1.-smoothstep(96.,107.,nearHouse));
+  // Fixed folds keep the same hollows deep as the wind changes.
+  float fold=.55*sin(dot(p,vec2(.51,.38)))+.45*cos(dot(p,vec2(-.27,.89)));
+  float bank=4.*path*(1.-path);
+  float load=(1.+.62*fold)*(1.-.93*path)+bank*(.78+.42*fold);
+  return min(.52,snowDepth*load)*smoothstep(.0,.045,snowDepth);
+}
 layout(location=0) in vec3 vertex;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
@@ -544,6 +559,7 @@ void main(){
     pigment.a=paint.r>130.?18.:0.;
   }
 #endif
+  if(kind==1. && snowDepth>0.) pos.y+=bankHeight(pos.xz);
   // Retain a pair of points at terrace distance without billboard draws.
   if(kind==0. && room==122. && vertex.z>488. && vertex.z<490. && !depthOnly && dusk>.1) {
     vec3 centre=vec3(sign(pos.x)*1.53,1.75,489.47);
@@ -871,6 +887,11 @@ bool roofMaterial(float t) {
 float settledSnow(float amount,float drift,float slope) {
   float load=amount+.93*(drift-.5)-.33*(1.-abs(slope));
   return smoothstep(0.,.085,amount)*smoothstep(.21,.66,load);
+}
+// Blue hollows and broken ridges remain visible after full cover.
+float snowRelief(float drift,float path) {
+  float bank=4.*path*(1.-path);
+  return smoothstep(.008,.21,snowDepth)*(.16*(drift-.5)+bank*(.17*drift-.035)-.085*path);
 }
 // Use the upward face regardless of winding, camera or lake reflection.
 // The broad lee deposit stays anchored to the metal. Wind redistributes
@@ -1411,9 +1432,14 @@ void main(){
   if(t==5. && room>118.5) base=regionalGravel(base,pictureUV.x,length(view),grit);
   if(t==248.) base=bankStone(base,pos,N);
   base=closeSurface(base,t,pos,N,length(view),road,shadow*max(0.,dot(sun,N)));
-  float cover=0.;
+  float cover=0.,relief=0.;
   if(snow>0. && cycle.w>0.) {
     float drift=.72*noise(pos.xz*.21)+.28*(grit+.5);
+    if(t==1.) {
+      drift+=.48*road*(1.-road);
+      snow+=.16*road*(1.-snow)*smoothstep(.06,.25,snowDepth);
+      relief=snowRelief(drift,road);
+    }
     cover=snow*settledSnow(cycle.w,drift,N.y);
   }
   if(interior.w==0.) {
@@ -1426,7 +1452,7 @@ void main(){
       base+=vec3(.13,.16,.19)*wet*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
     }
   }
-  base=mix(base*foliage,vec3(.88,.91,.93),cover)+.055*grit;
+  base=mix(base*foliage,vec3(.88,.91,.93)+relief,cover)+.055*grit;
   float direct=max(0.,dot(N,sun))*shadow;
   if(interior.w==0. && (t==1. || t==38. || t==36. || road>0.))
     base=pressedSnow(base,pos.xz,cover);
@@ -2332,6 +2358,7 @@ void main(){
     base=mix(base,vec3(.873,.904,.932)+.048*tex,roofLoad);
   } else if(snow>0. && (turf || hedge || drive)) {
     float drift=.6*noise(pos.xz*.21)+.26*noise(pos.xz*1.64)+.14*(tex+.5);
+    if(turf) drift+=.48*pathCover*(1.-pathCover);
     float cover=settledSnow(snow,drift,N.y);
     float exposed=hedge?smoothstep(.1,.89,N.y+.4*(drift-.5)):1.;
     if(type==69. && room<-.5) {
@@ -2342,7 +2369,9 @@ void main(){
     }
     float roadPack=smoothstep(.28,.96,snow+.37*(drift-.5))*(1.-.45*weatherFx.y);
     float swept=drive?.54*roadPack:1.-(1.-(.44-.28*cleared)*roadPack)*pathCover;
+    if(turf) swept+=.16*pathCover*(1.-swept)*smoothstep(.06,.25,snowDepth);
     vec3 crust=vec3(.85,.877,.903)+.11*(drift-.5)+.047*tex;
+    if(turf) crust+=snowRelief(drift,pathCover);
     base=mix(base,crust,cover*exposed*swept);
     if(!hedge && interior.w==0.) base=pressedSnow(base,pos.xz,cover*swept);
   }

@@ -627,6 +627,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(u.advection) gl.uniform2fv(u.advection,travel);
     if(u.fogDensity) gl.uniform1f(u.fogDensity,season.fog??0);
     if(u.cycle) gl.uniform4fv(u.cycle,season.cycle);
+    if(u.snowDepth) gl.uniform1f(u.snowDepth,season.snowDepth??0);
     if(u.front) gl.uniform4fv(u.front,season.sky);
     if(u.weatherFx) gl.uniform4fv(u.weatherFx,season.fx);
     if(u.pondIce) gl.uniform1f(u.pondIce,season.ice||0);

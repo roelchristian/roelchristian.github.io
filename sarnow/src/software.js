@@ -162,6 +162,12 @@ export function roofSnowAmount(amount,nx,ny,nz,breeze,flakes,swept,wet) {
   return smooth(amount/.14)*smooth((load-.06)/.5)*smooth((slope-.12)/.52)*
     (swept?.19*(1-.67*wet):1);
 }
+export function bankHeight(x,z,path,depth) {
+  const fold=.55*Math.sin(.51*x+.38*z)+.45*Math.cos(.89*z-.27*x);
+  const bank=4*path*(1-path);
+  const load=(1+.62*fold)*(1-.93*path)+bank*(.78+.42*fold);
+  return Math.min(.52,depth*load)*smooth(depth/.045);
+}
 function pathCover(x,z,walks,drive,roads,regional,hill) {
   const near=Math.max(Math.abs(x-12),Math.abs(z));
   let alpha=0;
@@ -520,6 +526,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       ambient[i]=ambient[i]*(1-cloud*(.19-.04*i)-storm*(.31-.04*i))+pulse*(.53+.09*i);
       beam[i]*=1-.87*storm;
     }
+    const depthMetres=weather.snowDepth??0,deep=smooth((depthMetres-.008)/.202);
     const snowTint=snow>0?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const marks=snowTint && camera.snowMarks?.active?camera.snowMarks:null;
     const roadSnow=marks ? .5*smooth((snow-.28)/.68)*(1-.45*wet) : 0;
@@ -680,7 +687,9 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const profile=sway?(tree?treeResponse[Math.floor((-6-tag)/10)]:8+Math.floor((tag-1)/31)):0;
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
-            if(islandLamp && tag===122 && distance>115) {
+            if(kind===1 && depthMetres>0 && !inside) {
+              project(j,u,v+bankHeight(u,q,pathCover(u,q,walks,drive,roads,regional,hill),depthMetres),q);
+            } else if(islandLamp && tag===122 && distance>115) {
               const lift=2.7*dusk*smooth((distance-115)/340);
               project(j,u+(u-Math.sign(u)*1.53)*lift,v+(v-1.75)*lift,q+(q-489.47)*lift);
             } else if(profile) {
@@ -1295,11 +1304,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         let cover=pathCover(wx,wz,walks,drive,roads,regional,hill)*(1-high*smooth((1/inv-650)/1170));
         const drift=snowTint?.19*Math.sin(.51*wx+.38*wz)+.14*Math.cos(.89*wz-.27*wx)
           +.09*Math.sin(2.16*wx-.83*wz)*smooth(inv*28):0;
-        const pack=snowTint?smooth(snow/.085)*smooth((snow+drift-.21)/.45):0;
+        const pack=snowTint?smooth(snow/.085)*smooth((snow+drift+.48*cover*(1-cover)-.21)/.45):0;
         // Only sample settled snow, once per visible pixel even where
         // the two finishes meet. Bare hollows retain their own colour.
         const depthMark=marks && pack>0 && inv>1/20?marks.sample(wx,wz):0;
-        const mantle=depthMark?pressedSnow(snowTint,depthMark):snowTint;
+        const relief=deep*(.16*drift+cover*(1-cover)*(.2+.68*drift)-.085*cover);
+        const tint=relief?rgb((208+220*relief)*ambient[0],(214+220*relief)*ambient[1],(222+220*relief)*ambient[2]):snowTint;
+        const mantle=depthMark?pressedSnow(tint,depthMark):tint;
         const frost=pack===1?mantle:0;
         let turf=frost || (pixels[i]|0xff000000);
         // Resolve crops only at visible ground pixels, before painting lanes.

@@ -1,4 +1,4 @@
-import {iceDay,conditionSurface,advanceSurface,readSurface} from './lakeIce.js';
+import {iceDay,settledDepth,conditionSurface,advanceSurface,readSurface} from './lakeIce.js';
 import {windValue,localWind,fixedTemperature,weatherModes,forecast,climateChoices,defaults,weatherAt} from './weather.js';
 import {civilDate,cl,sl,openingDay,startDay,sunPath,phaseOf,dayAt,tourDay} from './seasons.js';
 
@@ -50,7 +50,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
   const instant=()=>serial*1440+Math.floor(minutes);
   function checkpoint(w) {
     const {cold,frozen,wet,roof,groundTemp,snowFall,snowLoss}=w;
-    surface={at:instant(),cold,frozen,wet,roof,groundTemp,cover:w.cover??w.cycle[3],snowFall,snowLoss};
+    surface={at:instant(),cold,frozen,wet,roof,groundTemp,snowDepth:settledDepth(w),cover:w.cover??w.cycle[3],snowFall,snowLoss};
   }
   function startSurface() {
     lake??=iceDay(day,phase,serial,seed,options,snowBase);
@@ -198,6 +198,7 @@ export function estateClock(params=new URLSearchParams(),now=()=>performance.now
         [v.wet,v.roof,v.cover].every(n=>Number.isFinite(n) && n>=0 && n<=1)?{...v}:null;
       const total=n=>Number.isFinite(n) && n>=0?n:0;
       if(surface) {
+        surface.snowDepth=settledDepth(surface);
         surface.snowFall=total(surface.snowFall);
         surface.snowLoss=total(surface.snowLoss);
       }
