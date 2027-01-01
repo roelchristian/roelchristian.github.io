@@ -558,7 +558,7 @@ export function indoorBounds(camera,survey) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }
-  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:2,width:169,height:298};
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:4,width:176,height:298};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};

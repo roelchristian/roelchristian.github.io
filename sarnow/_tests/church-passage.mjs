@@ -12,7 +12,7 @@ import {buildFamilyChapel} from '../src/familyChapel.js';
 import {buildFuneraryInterior} from '../src/funeraryChapel.js';
 import {funeralSite} from '../src/churchPlan.js';
 
-test('All five church entrances admit continuous foot travel and reload on both sides',()=>{
+test('All three parish and funerary chapel entrances admit continuous foot travel and reload on both sides',()=>{
   for(const {x,z,dz,parish,clear,approach} of churchPortals) for(const touch of [false,true]) {
     const yaw=dz>0?0:Math.PI, start=z+dz*1.38;
     const c={x,z:start,y:ground(x,start)+eyeHeight(false),yaw,pitch:.16,
@@ -48,7 +48,8 @@ test('All five church entrances admit continuous foot travel and reload on both 
 
 test('No permanent wall, glass, apron or hardware obstructs a swinging church door',()=>{
   const leaves=churchLeaves();
-  assert.equal(leaves.length,5);
+  assert.equal(leaves.length,3);
+  assert.equal(new Set(churchPortals.map(p=>p.parish)).size,3);
   for(const build of [()=>buildChurches(()=>{}),buildChapel,buildFamilyChapel,
     ()=>buildFuneraryInterior(funeralSite(terrain))]) {
     const {data:{count,xyz}}=localMesh(build);

@@ -22,7 +22,7 @@ test('The four gardens and two alleys share unobstructed through paths',()=>{
       }
     }
   }
-  assert.deepEqual(ends,[[-330,85.5],[330,85.5]]);
+  assert.deepEqual(ends,[[-330,99.5],[330,99.5]]);
   for(const {x,z,label} of bosquetViews){
     assert(!bosquetBlocked(x,z));
     assert.equal(bosquetNames[label].length,2);
@@ -63,7 +63,7 @@ test('Both renderers share the garden silhouettes and horizontal fountain water'
   }
   const triangles=check(mesh);
   assert(triangles<29000);
-  assert.equal(cells.length,2);
+  assert.equal(cells.length,3);
   const detail=cells.reduce((sum,c)=>sum+check(localMesh(()=>c.parts.forEach(f=>f()))),0);
   assert(detail<1800);
 });

@@ -10,7 +10,7 @@ import {islandPier} from '../src/island.js';
 
 buildPark();
 const index=views.findIndex(v=>v.label==='Island Belvedere'),view=views[index];
-assert.deepEqual(matches('belvedere'),[index]);
+assert.deepEqual(matches('belvedere'),[index,views.findIndex(v=>v.slug==='lower-belweder')]);
 assert.deepEqual(matches('spiral stair'),[index]);
 assert.ok(onIsland(view.x,view.z) && !atStair(view));
 assert.equal(indoorTitle(view),null);

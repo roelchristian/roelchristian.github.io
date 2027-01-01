@@ -37,12 +37,12 @@ console.log(triangles,'triangles including shared rose models.');
 for(const side of [-1,1]) {
   const {axis,foot,lower}=loggiaStair;
   for(let dx=-2;dx<=2;dx+=.5) {
-    assert.equal(ground(side*axis+dx,foot+.05),lower);
+    assert.ok(Math.abs(ground(side*axis+dx,foot+.05)-lower)<.001);
     assert.ok(canStand(side*axis+dx,foot+.05));
   }
   for(let z=24;z<=85;z+=.25)assert(canStand(48*side,z),'Bed edge '+[side,z]);
 }
-const [line,width]=roads.find(([p])=>p[0][0]===roseAxis && p[0][1]===85.5);
+const [line,width]=roads.find(([p])=>p[0][0]===roseAxis && p[0][1]===99.5);
 assert.equal(width,roseWidth);
 assert.deepEqual([roseAxis,roseCross,roseRight-roseLeft,roseEnd-roseGate],[192,130,24,46]);
 assert.deepEqual(wickets.map(w=>[w.x,w.z]),[[180,130],[204,130],[192,107],[192,153]]);

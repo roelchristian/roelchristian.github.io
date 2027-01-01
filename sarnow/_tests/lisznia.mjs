@@ -14,7 +14,7 @@ import {lowerRenderer} from '../src/lowerValley.js';
 
 test('Road, traffic lanes, doorways and wayfinding',()=>{
   // Distances from the relocated carriage porch, in metres.
-  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5752,8349,12287]);
+  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5757,8353,12292]);
   for(const dir of [-1,1]){
     for(let s=stages[1];s<=stages[3];s+=.9)for(const offset of [0,2.16]){
       const {x,z}=cartPose(s,dir,offset);

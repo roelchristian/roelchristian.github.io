@@ -18,10 +18,10 @@ export const branches=[
 export const collector={x:68,z:-78,width:3.8,length:5,depth:3.2};
 export const spur=[[62.87,-79.14],[65.5,-78.6],[collector.x,collector.z]];
 export const drains=branches.map((side,i)=>{
-  const eye=[i?55:-55,-62.8];
+  const eye=[i?59:-59,-78];
   // Depths below the court. A drop at the south eye compensates
   // for the shorter run. The two branches meet at a common invert.
-  const main=[eye,[eye[0],-67],[68,-67],[collector.x,collector.z+2]];
+  const main=[eye,[eye[0],-80],[68,-80],[collector.x,collector.z+2]];
   const depths=Array(main.length).fill(1.875);
   for(let j=main.length-2;j>=0;j--)
     depths[j]=depths[j+1]-Math.hypot(

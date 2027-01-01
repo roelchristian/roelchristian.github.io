@@ -38,7 +38,7 @@ for(const b of boats) {
   assert.ok(boardingDock(island.boats[Number(b.inside)],dock.x,dock.z));
   Object.assign(b,createBoat(b.inside));
 }
-assert.equal(restore({x:0,z:60}),undefined);
+assert.equal(restore({x:0,z:54}),undefined);
 assert.equal(restore({x:NaN}),undefined);
 assert.equal(restore({x:12000}),undefined);
 assert.equal(restore({inPalace:true}),undefined);
@@ -66,11 +66,11 @@ sessionStorage.getItem=()=>{throw Error('disabled');};
 assert.equal(readVisit(),undefined);
 console.log('Reload, viewpoints, interiors, both skiffs, time and invalid saves passed.');
 
-// Visits saved on the former half-height stair or gallery return to the aisle.
+// Visits saved on the former half-height stair or gallery return to the upper landing.
 for(const [x,z,palaceRise] of [[-19.48,-5.42,2.8],[-12.39,-8.93,1.4]]) {
   const c=restore({inPalace:true,x,z,palaceRise});
   assert.ok(c.inPalace);
-  assert.equal(c.palaceRise,0);
-  assert.equal(c.y,palaceFloor+eyeHeight(false));
-  assert.deepEqual([c.x,c.z],[-11.44,-5.01]);
+  assert.equal(c.palaceRise,5.38);
+  assert.equal(c.y,palaceFloor+5.38+eyeHeight(false));
+  assert.deepEqual([c.x,c.z],[-24.38,-4.9]);
 }

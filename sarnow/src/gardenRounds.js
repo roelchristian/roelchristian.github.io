@@ -13,7 +13,7 @@ function house(label,pl,de,slug,x,z,w,d,kind){
 house('Family loggia','Loggia rodzinna','Familienloggia','family-loggia',153,-14,10,5,'loggia');
 house('Games pavilion','Pawilon gier','Spielpavillon','games-pavilion',246,248,15,7,'games');
 house('Ornamental dairy','Mleczarnia parkowa','Parkmeierei','park-dairy',404,137,13,8,'dairy');
-house('Lower Belweder','Dolny Belweder','Unteres Belvedere','lower-belweder',445,-55,7,4,'lookout');
+house('Lower Belweder','Dolny Belweder','Unteres Belvedere','lower-belweder',455,-55,7,4,'lookout');
 house('Willow shelter','Altana wierzbowa','Weidenlaube','willow-shelter',205,652,8,5,'picnic');
 visit('Tennis lawn','Kort trawiasty','Rasentennisplatz','tennis-lawn',253,280,0);
 visit('South prospect','Taras południowy','Südterrasse','south-prospect',140,236,Math.PI);

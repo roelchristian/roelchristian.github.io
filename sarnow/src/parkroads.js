@@ -412,7 +412,7 @@ promenade(1.55,closest(iceWalk,230,254),[236,255]);
 promenade(1.65,closest(pastureWalk,394,137),[396,145],[399,147],[404,145],[410,149],[412,164],closest(pastureWalk,406,185));
 promenade(1.4,closest(pastureWalk,388,110),[397,101],[406,107],[417,126],[417,142],[410,149]);
 export const contourRound=promenade(2.05,closest(southernPromenade,402,-11),
- [415,4],[430,21],[447,27],[461,17],[461,-6],[450,-16],[442,-36],[445,-49],[455,-61],closest(woodlandWalk,459,-88));
+ [415,4],[430,21],[447,27],[461,17],[461,-6],[450,-16],[442,-36],[455,-49],[462,-56],closest(woodlandWalk,459,-88));
 promenade(1.55,closest(lakeCircuit,207,638),[231,639],[237,645],[224,652],[205,658],[183,662],[165,654],[167,648],closest(lakeCircuit,181,644));
 promenade(1.7,exedraWalk[7],[-18,711],[-21,703],[-27,695],[-38,686],landingWalk[1]);
 promenade(1.5,[-21,703],[-11,695],[5,690],[18,694],closest(woodlandPromenades[1],26,697));

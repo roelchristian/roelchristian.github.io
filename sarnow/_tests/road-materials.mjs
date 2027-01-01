@@ -62,4 +62,4 @@ import {surfacedRoads} from '../src/grounds.js';
 const stripAt=(x,z)=>surfacedRoads.find(([[[a,b]]])=>a===x && b===z)[0];
 assert.equal(parkSurface(stripAt(roseCentre,roseGate+1.55)),'garden');
 assert.equal(parkSurface(stripAt(roseCentre,roseEnd-1.55)),'flags');
-assert.equal(parkSurface(stripAt(122,143.5)),'brick');
+assert.equal(parkSurface(stripAt(105.125,-61.52)),'brick');

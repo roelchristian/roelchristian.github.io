@@ -281,6 +281,12 @@ export function terrain(x,z) {
 }
 function estateLand(x,z) {
   let h=roadSurface(x,z);
+  // Ease the shore bank down to the front stair of the alder loggia.
+  if(z>700 && z<707 && Math.abs(x+93)<6)
+    h+=(.76-h)*(1-fall(3.55,6,Math.abs(x+93)))*fall(700,705.5,z)*(1-fall(705.65,707,z));
+  // Bring the gravel to the foot of the three rear loggia steps.
+  if(z>715.6 && z<720 && Math.abs(x+93)<3)
+    h+=(.844-h)*(1-fall(1.2,3,Math.abs(x+93)))*(1-fall(716.85,720,z));
   // Cut the upper shoulder behind the bay. Keep the gravel outside
   // the masonry and the two service thresholds level with their steps.
   if(x> -94 && x< -17 && z>681 && z<737){

@@ -32,7 +32,7 @@ export function privyBlocked(x,z,mounted) {
   }
   return false;
 }
-export const privyDatum=(p,terrain)=>terrain(p.x+p.w/2,p.z)+.105;
+export const privyDatum=(p,terrain)=>terrain(p.x+p.w/2,p.z)+(p.id==="stable"?.072:.105);
 export function privyFloor(x,z,terrain) {
   for(const p of privies)
     if(Math.abs(x-p.x)<=p.w/2+.09 && Math.abs(z-p.z)<=p.d/2)

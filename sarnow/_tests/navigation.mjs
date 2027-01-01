@@ -9,10 +9,9 @@ for(const [i,v] of views.entries()) {
   assert.equal(nearest(v),i);
   assert.ok(matches(v.label).includes(i));
 }
-assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel'),views.findIndex(v=>v.label==='Rectory'),views.findIndex(v=>v.slug==='chapel-promenade')]);
-assert.deepEqual(matches('mill'),[14,18,19,views.findIndex(v=>v.slug==='timber-yard'),
-  views.findIndex(v=>v.label==='Mill road workshops'),views.findIndex(v=>v.label==='Linseed press'),
-  views.findIndex(v=>v.slug==='mill-cascade'),views.findIndex(v=>v.slug==='woodland-bridge')]);
+const outside=q=>matches(q).filter(i=>i<views.length).map(i=>views[i].label);
+assert.deepEqual(outside('  cHaPeL '),['Chapel','South lawn','Sarnowski chapel','South loggia steps','South promenade']);
+assert.deepEqual(outside('mill'),['Lower mill','Upper mill site','Mill yard','Timber yard','Mill road workshops','Linseed press','Mill cascade','Mill lane','Mill hamlet']);
 assert.deepEqual(matches('Greek Catholic'),[23]);
 for(const name of ['Roman Catholic','Latin Catholic church','parish church'])
   assert.deepEqual(matches(name),matches('Latin church'));
@@ -40,11 +39,11 @@ for(const area of Object.values(areas)) {
 console.log('Viewpoints, search, map extents and label spacing passed.');
 
 for(const q of ['XXIX','Plate 29','cart road']) assert.deepEqual(matches(q),areas.xxix.ids);
-assert.deepEqual(matches('stables'),[29]);
+assert.deepEqual(matches('stables'),[29,views.findIndex(v=>v.slug==='stable-avenue')]);
 assert.deepEqual(matches('granary'),[30]);
-assert.deepEqual(matches('orchard'),[31,views.findIndex(v=>v.slug==='family-orchard'),views.findIndex(v=>v.slug==='lisznia-orchards'),views.findIndex(v=>v.label==='Fruit drying shed')]);
+assert.deepEqual(matches('orchard'),[31,views.findIndex(v=>v.slug==='family-orchard'),views.findIndex(v=>v.slug==='lisznia-orchards'),views.findIndex(v=>v.label==='Fruit drying shed'), ...['upper-sarnow','farm-cottages','orchard-home'].map(slug=>views.findIndex(v=>v.slug===slug))]);
 assert.deepEqual(matches('Bootshaus'),[33]);
-assert.deepEqual(matches('Seehaus'),[5,views.findIndex(v=>v.slug==='seehaus-landing'),views.findIndex(v=>v.slug==='seehaus-walk')]);
+assert.deepEqual(matches('Seehaus'),[5,views.findIndex(v=>v.slug==='seehaus-landing'),views.findIndex(v=>v.slug==='seehaus-walk'),views.findIndex(v=>v.slug==='seehaus-garden')]);
 assert.deepEqual(matches('altana nad jeziorem'),[32]);
 assert.deepEqual(matches('rowing boat'),[3]);
 
@@ -94,8 +93,8 @@ for(const parish of [latin,greek]) {
   covers(bounds,parish.x,parish.z-(parish===greek?6:13.4));
 }
 assert.equal(indoorBounds({x:-98,z:450,gallery:true}).title,'Upper gallery');
-assert.equal(indoorBounds({x:-31,z:306}).title,'Boathouse');
-assert.equal(indoorBounds({x:-31,z:306,boat:{}}),null);
+assert.equal(indoorBounds({x:-35,z:316}).title,'Boathouse');
+assert.equal(indoorBounds({x:-35,z:316,boat:{}}),null);
 assert.equal(indoorBounds({x:-98,z:450},true),null);
 assert.equal(indoorBounds({x:0,z:-62}),null);
 console.log('Indoor map bounds, floor selection and outdoor exclusions passed.');
@@ -105,6 +104,7 @@ console.log('Indoor map bounds, floor selection and outdoor exclusions passed.')
 for(const [camera,current,count] of [
   [{inPalace:true,x:6,z:-15,palaceRise:storey/2},2,4],
   [{inSee:true,x:-130,z:111,seeLevel:-1},0,3],
+  [{service:'kitchen',serviceRise:0,x:99,z:-36},0,3],
   [{service:'annexe',serviceRise:2,x:99,z:-60},1,3],
   [{service:'annexe',serviceRise:6.64,x:118,z:-60},2,3],
   [{inChurch:true,parish:family,x:81,z:36,loft:true},2,3],
@@ -124,6 +124,6 @@ for(const [camera,current,count] of [
   assert.equal(new Set(titles).size,count);
   assert.equal(mapFloors(camera,true),null);
 }
-for(const camera of [{x:0,z:-62},{x:-31,z:306},{x:-98,z:450,boat:{}},
-  {x:74,z:-36,service:'kitchen'},{...greek,parish:greek,inChurch:true}])
+for(const camera of [{x:0,z:-62},{x:-35,z:316},{x:-98,z:450,boat:{}},
+  {...greek,parish:greek,inChurch:true}])
   assert.equal(mapFloors(camera),null);

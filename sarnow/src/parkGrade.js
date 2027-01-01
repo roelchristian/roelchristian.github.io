@@ -1,3 +1,4 @@
+import {hillDistance} from './hillPlan.js';
 import {lakeFootBanks} from './lakeFoot.js';
 import {brookWalks,footBridge} from './erlenBrookPlan.js';
 import {inletPaths} from './inletWalk.js';
@@ -306,8 +307,10 @@ export function parkGrade(x,z,h){
       y=p.h+t*(q.h-p.h);
     }
     // Let the existing bank promenade retain its own camber below the fork.
+    // Feather the contour path into the surveyed ascent at both forks.
+    if(line===contourRound)weight*=ease((hillDistance(x,z)-1.8)/4);
     if(line===highWalk && z<644)weight*=ease((z-641)/3);
-    if(line===southDrive && x>325 && z>0 && z<100)weight*=ease((353.7-x)/6.4);
+    if(line===southDrive && x>325 && z>0 && z<100)weight*=ease((354.7-x)/8.8);
     if(line===southWalk)weight*=ease((Math.abs(z-southCrossing[1])-1.8)/1.7)*ease((x-3)/7);
     if(!weight)continue;
     const d=Math.sqrt(nearest);

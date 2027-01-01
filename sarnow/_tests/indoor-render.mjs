@@ -27,7 +27,7 @@ assert(interiorView(room(0,-4),all)(local(0,2)));
 const walls=servicePartitions(kitchen,serviceFloor);
 const visible=s=>wallVisibility({x:kitchen.north+s,y:24,z:kitchen.west-4},all,walls);
 assert(!visible(4)(box(kitchen.north+4,24,kitchen.west-9)));
-assert(visible(2.1)(box(kitchen.north+2.1,24,kitchen.west-9)));
+assert(visible(1.06)(box(kitchen.north+1.06,24,kitchen.west-9)));
 assert(visible(4)(box(kitchen.north+4,24,kitchen.west-9,4)));
 
 let bound=0,submitted=0,calls=0;

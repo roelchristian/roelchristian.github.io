@@ -28,13 +28,14 @@ test('outing approaches preserve the actual stops and bypass a redundant first l
 test('the mapped lake circuit resumes at its current reach, with no chord across the water',()=>{
   const {start,trip}=journeyFor('promenade');
   const data=solveJourney({start,mode:'foot',options:{},outing:trip});
-  assert.equal(data.paths.length,4);
-  assert.ok(data.metres>2079&&data.metres<2080);
+  assert.equal(data.paths.length,trip.legs.length);
+  assert.ok(data.metres>2900&&Math.abs(data.metres-trip.legs.reduce((total,{promenade:p})=>
+    total+p.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-p[i][0],z-p[i][1]),0),0))<.01);
   const p=trip.legs[1].promenade,k=Math.floor(p.length/2);
   const [x,z]=p[k];
-  const save={index:2,id:'promenade',label:'Great Lake',approach:true};
+  const save={index:2,id:'promenade',label:'Brook footbridge',approach:true};
   const result=remainingOuting(save,{x,z});
-  assert.equal(result.index,2);assert.equal(result.legs.length,5);
+  assert.equal(result.index,2);assert.equal(result.legs.length,trip.legs.length+1);
   const tail=result.legs[result.index].promenade;
   assert.deepEqual(tail[0],[x,z]);
   assert.deepEqual(tail.at(-1),p.at(-1));
