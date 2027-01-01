@@ -1,6 +1,8 @@
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
 import {hallGroups,residenceHallFurniture} from './halls.js';
-import {familyTable,decanters,posy} from './salons.js';
+import {fortepiano} from './fortepiano.js';
+import {musicCabinet,pianoStool} from './musicFurniture.js';
+import {tea,familyTable,decanters,posy} from './salons.js';
 import {stateDining,curtains} from './stateDining.js';
 import {stateApproach} from './stateApproach.js';
 import {stateService,familyPantry} from './stateService.js';
@@ -11,7 +13,7 @@ import {suite,nightPot,waterCloset} from './southFittings.js';
 import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
 import {longFurniture,buildLongRoom,libraryPress} from './library.js';
-import {buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
+import {cards,buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
 import {scroll} from './libraryCraft.js';
 import {quad,tri,filterTriangles} from './mesh.js';
 import {storey} from './palaceStairs.js';
@@ -566,6 +568,95 @@ function librarianRoom({place,detail,rug,lamp,furniture}) {
   lamp(35.5,-54.75);
 }
 
+// The lake rooms share the dining room's joinery and window treatment.
+// Keep the enfilade at e=-6 clear of chairs even at the card tables.
+function familyParlour({place,detail,rug,lamp}) {
+  const blue=0x526779,wood=0x674435;
+  for(const s of [19+1/6,23.5,27+5/6])detail(-10.68,s,'E',f=>curtains(f,blue));
+  lamp(-8.35,21.34,true);
+  lamp(-2.65,25.8,true);
+  rug(-8.43,21.34,3.78,5.03,0x784f44,true,'wilton');
+  place(-9.93,21.34,'E',2.32,.87,'sofa',blue,'damask');
+  place(-8.35,21.34,'S',1.07,1.07,tea);
+  for(const i of [-1,1])place(-8.35,21.34+1.24*i,i>0?'N':'S',.81,.76,'armchair',blue,'damask');
+  place(-10.86,21.34,'E',1.44,.072,'mirror');
+  place(-8.86,17.58,'S',2.32,.68,'chest',wood);
+  detail(-8.86,17.58,'S',f=>posy(f,.95));
+  place(-8.86,17.14,'S',2.24,.071,'picture','palace');
+
+  // A music corner on the inner wall, away from the windows and stove.
+  place(-2.31,20.06,'W',1.36,2.24,fortepiano);
+  place(-3.88,20.06,'E',.45,.45,pianoStool);
+  place(-.01,21.56,'W',1.18,.58,musicCabinet);
+  place(-2.31,17.5,'S',2.67,.55,bookcase,wood);
+  place(-.22,28.71,'W',1.02,.96,'stove',0xe3d5bc);
+  place(-.14,25.92,'W',2.26,.85,'sofa',0x496557,'velvet');
+  place(.36,25.92,'W',2.1,.07,'picture',0x757859);
+  place(-2.84,29.44,'N',2.46,.65,bookcase,wood);
+
+  // A letter left unfinished on the lake side, with a closed album.
+  place(-8.87,25.67,'E',1.98,.89,writingDesk,0x405a4d);
+  place(-7.94,25.67,'W',.59,.59,'chair',blue);
+  detail(-8.87,25.67,'E',f=>{
+    const {B,R,use}=f;
+    J.bound(f,-.601,-.08,.8,.34,.45,.059,0x783a34);
+    use(0);
+    B(0,0,.8,.235,.31,.004,0xffeed3);
+    J.penwork(f,-.096,-.106,.805,.185,.173,9);
+    B(.174,.035,.8,.012,.194,.012,wood);
+    R(.258,-.191,.8,.046,.067,.043,0x27262a,8);
+    R(.258,-.191,.867,.034,.016,.034,0xad8951,8);
+    B(.543,.056,.8,.202,.119,.007,0xefe4cb);
+    R(.543,.056,.807,.015,.004,.016,0x852f2e,8);
+  });
+  place(-8.42,29.34,'N',1.95,.83,'sofa',blue,'damask');
+  place(-8.42,29.86,'N',1.85,.073,'picture',0x526655);
+}
+
+function cardRoom({place,detail,rug,lamp}) {
+  const walnut=0x673e2e,claret=0x78403a;
+  for(const s of [32.25,36.75])detail(-10.68,s,'E',f=>curtains(f,claret));
+  for(const [e,s,laid] of [[-8.51,34.5,true],[-2.55,32.61,false]]){
+    lamp(e,s,true);
+    rug(e,s,3.44,3.44,laid?0x775448:0x4d6052,false,'wilton');
+    place(e,s,laid?'S':'E',.98,.98,f=>cards(f,laid));
+    for(const i of [-1,1]){
+      place(e+i*.94,s,i>0?'W':'E',.57,.56,'chair',claret);
+      place(e,s+i*.94,i>0?'N':'S',.57,.56,'chair',claret);
+    }
+    // The second rubber is over. A pencil, score and boxed counters remain.
+    if(!laid)detail(e,s,'E',f=>{
+      const {B,R,use}=f;
+      use(0);
+      B(-.16,0,.779,.22,.29,.005,0xf2e5c7);
+      B(-.16,0,.784,.002,.26,.001,walnut);
+      B(-.16,-.089,.784,.20,.002,.001,walnut);
+      for(const i of [-1,1])J.penwork(f,-.193+i*.052,-.059,.785,.067,.133,i<0?6:4);
+      B(.009,.02,.779,.011,.168,.011,walnut);
+      B(.212,-.023,.779,.264,.158,.031,walnut);
+      B(.212,-.023,.81,.246,.141,.004,0x3d5343);
+      for(const i of [-1,0,1])for(const j of [-1,1])
+        R(.212+.071*i,-.023+.032*j,.814,.024,.024+.007*i,.024,j>0?claret:0xf6e7cc,8);
+      B(.212,.182,.779,.072,.102,.019,0xf7e5cc);
+      B(.212,.182,.798,.065,.096,.002,0x3d4a62);
+    });
+  }
+  place(-.23,31.02,'W',.96,.94,'stove',0xd9ccb1);
+  place(-.16,36.87,'W',2.21,.77,'chest',walnut);
+  detail(-.16,36.87,'W',f=>decanters(f,.95));
+  place(.36,36.87,'W',1.82,.074,'mirror');
+  place(-3.12,38.37,'N',2.42,.8,'sofa',claret,'horsehair');
+  place(-3.12,38.86,'N',2.35,.072,'picture',0x665d47);
+  place(-8.64,30.53,'S',2.34,.62,bookcase,walnut);
+  place(-8.64,38.46,'N',2.35,.67,'chest',walnut);
+  detail(-8.64,38.46,'N',f=>{
+    J.bound(f,-.584,0,.95,.28,.347,.04,claret);
+    J.bound(f,-.57,0,.992,.251,.32,.031,0x30493f);
+    posy(f,.95);
+  });
+  place(-8.64,38.86,'N',1.94,.073,'picture','palace');
+}
+
 function familyDining(kit) {
   const {place,detail,rug,lamp}=kit;
   const oak=0x70422d,green=0x40665a;
@@ -594,7 +685,7 @@ export function furnish(rooms,level) {
     const e=(t+b)/2-11,s=(l+r)/2,w=r-l,d=b-t,a=t-11;
     const colour=k==='B'?0x35594b:k==='F'?0x536976:0x843e38;
     if(k==='J'||name==='Great saloon'||k==='T'||!name)continue;
-    if(level===0&&(name==='Family dining room'||name==='Pantry'))continue;
+    if(level===0&&(['Family parlour','Card room','Family dining room','Pantry'].includes(name)))continue;
     if(name==='Upper hall'||(level<2&&name==='Serving pantry'))continue;
     if(level===1&&['Great dining room','Anteroom','South lobby','Service lobby','Return lobby','Servery','China'].includes(name))continue;
     if(name==='Garden hall'||name==='Entrance hall') {
@@ -661,6 +752,8 @@ export function furnish(rooms,level) {
   }};
   if(level<2)stateService(diningKit,level);
   if(level===0){
+    familyParlour(diningKit);
+    cardRoom(diningKit);
     familyDining(diningKit);
     familyPantry(diningKit);
     furniture.push(...residenceHallFurniture);

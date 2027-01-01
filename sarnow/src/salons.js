@@ -162,9 +162,9 @@ export function posy({R},h) {
   }
 }
 
-function tea({R,p}) {
+export function tea({R,p}) {
   use(61);
-  R(0,0,.021,.336,.085,.24,dark);
+  R(0,0,0,.336,.106,.24,dark);
   R(0,0,.106,.13,.411,.073,walnut);
   R(0,0,.517,.073,.133,.245,walnut);
   R(0,0,.65,.528,.055,.528,dark,24);

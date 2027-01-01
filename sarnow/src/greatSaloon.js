@@ -388,7 +388,7 @@ function grand({B,R,p}) {
     B(i*.23,.51,.969,.16,.103,.003,gilt);
   }
 }
-function cards({B,R}) {
+export function cards({B,R},laid=true) {
   use(61);
   for(const a of both)for(const b of both) {
     R(a*.408,b*.408,0,.023,.695,.044,walnut);
@@ -402,6 +402,7 @@ function cards({B,R}) {
     R(a*.395,b*.395,.779,.048,.005,.048,shade,12);
     R(a*.395,b*.395,.784,.04,.002,.04,walnut,12);
   }
+  if(!laid)return;
   for(const i of both) {
     B(.086*i,0,.779,.069,.097,.018,plaster);
     B(.086*i,0,.797,.06,.088,.002,i<0?velvet:0x374656);
@@ -476,7 +477,7 @@ piece(-10.65,-12.38,'S',({R})=>{
   R(0,0,.43,.226,.06,.24,gilt,16);
   R(0,0,.49,.24,.064,.218,velvet,16);
 },.48,.48);
-piece(-10.39,12.56,'S',cards,.98,.98);
+piece(-10.39,12.56,'S',f=>cards(f),.98,.98);
 for(const i of both) {
   piece(-10.39,12.56+i*.94,i>0?'N':'S',fauteuil,.68,.62);
   piece(-10.39+i*.94,12.56,i>0?'W':'E',fauteuil,.68,.62);

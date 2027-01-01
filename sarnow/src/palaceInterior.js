@@ -726,7 +726,14 @@ void shadePalace(vec3 pos, vec3 view) {
       lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+dot(ray,ray)*.29);
     }
   }
-  if(!upper && pos.x>10. && pos.x<28.) {
+  bool familyRooms=!upper && pos.x>17. && pos.x<39. && pos.z> -11.5 && pos.z<0.;
+  if(familyRooms) {
+    vec2 here=vec2(-11.-pos.z,pos.x);
+    vec2 a=here-(pos.x<30.?vec2(-8.35,21.34):vec2(-8.51,34.5));
+    vec2 b=here-(pos.x<30.?vec2(-2.65,25.8):vec2(-2.55,32.61));
+    float dy=h-3.44;
+    lit+=base*vec3(1.,.76,.43)*(.18+1.10*dusk)/(1.+.23*(min(dot(a,a),dot(b,b))+dy*dy));
+  } else if(!upper && pos.x>10. && pos.x<28.) {
     float lamp=length(pos-vec3(13.591,25.23,-6.243));
     lamp=min(lamp,length(pos-vec3(22.6,25.23,-5.81)));
     lamp=min(lamp,length(pos-vec3(24.646,25.23,-18.47)));
@@ -743,11 +750,11 @@ void shadePalace(vec3 pos, vec3 view) {
     else centre=vec2(ds<52.?49.5:54.75,27.);
     vec3 toLamp=vec3(vec2(ds,de)-centre,h-3.1);
     lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(toLamp,toLamp));
-  } else { ${southLighting} }
+  } else if(!familyRooms) { ${southLighting} }
   // The wing lamps switch at the storey line, halfway up the sconces.
   if(!landing) { ${northLighting} }
   // Regular spacing lets the two rows of pendants share one lookup.
-  if(abs(pos.x)>=28. && (abs(pos.x)<48. || pos.z< -45.)) {
+  if(!familyRooms && abs(pos.x)>=28. && (abs(pos.x)<48. || pos.z< -45.)) {
     float e=-11.-pos.z,s=abs(pos.x);
     vec2 nearest=s<48.?vec2(e< -1.25?-5.37:e>1.33?5.95:0.,clamp(30.+5.*round((s-30.)/5.),30.,45.)):
       vec2(e<41.2?37.6:45.1,s<54.04?51.:s>56.18?59.:55.11);
