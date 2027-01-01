@@ -49,7 +49,12 @@ function terraces(x,z,h){
     let family=21.11+.34*porch-.49*chapel;
     if(z>62 && z<82)family-=.002*(z-72)*blend(Math.max(66-z,z-78)/4);
     const start=roseRight-10*porch;
-    const arrival=1-blend((x-start)/(8+10*chapel+10*porch));
+    // Finish the bank at the edge of the fixed green. Ease back to
+    // the wider terrace as the walk passes either end of the lawn.
+    const edge=croquet[0]-croquet[2]/2;
+    const span=8+10*chapel+10*porch;
+    const nearGreen=blend((Math.abs(z-croquet[1])-croquet[3]/2)/6);
+    const arrival=1-blend((x-start)/(span-nearGreen*Math.max(0,start+span-edge)));
     level+=arrival*(family-level);
     const bank=blend((20-z)/16);
     entrance+=arrival*(bank-entrance);
