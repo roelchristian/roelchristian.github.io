@@ -645,7 +645,12 @@ void shadePalace(vec3 pos, vec3 view) {
   // Keep moonlight cool at the casements. Let the pools under the
   // chandeliers and reading lamps carry the warmth of the room.
   vec3 lit=base*(tint*ambientTint+.25*windowLights[0]+dusk*vec3(.316,.205,.113)*(.9+relief-.47*light.g))*occlusion;
-  if(cellar || attic) {
+  // The gallery belongs to the same window bays as the reading floor.
+  // Neither the attic lanterns nor the passage sconces illuminate the presses.
+  // Divide each partition at the centre of its closed leaf. The hinges
+  // are set 35 mm off the wall axis, beyond the face of the door rails.
+  bool longLibrary=upper && pos.x>(attic?-48.035:-47.965) && pos.x< -20.765 && pos.z> -11.535 && pos.z<0.;
+  if(cellar || (attic && !longLibrary)) {
     // Keep the service levels independent of chandeliers in the halls.
     float e=-11.-pos.z,s=abs(pos.x);
     vec3 delta;
@@ -708,12 +713,12 @@ void shadePalace(vec3 pos, vec3 view) {
   // at z = -9.53 and -2.84, where interpolated positions can straddle it.
   // The library gallery and stair have bespoke two-storey projections.
   bool gallery=(!upper || pos.x> -20.8) && pos.x< -10. && pos.x> -28. && pos.z> -9.60 && pos.z< -2.77;
-  float rayLight=gallery && solar.y>0.?0.:windowRay(pos,h,upper,N);
+  // Only the west casements admit sun. The panelled wall above them is blind.
+  bool shadedLibrary=longLibrary && (attic || sun.z<=0. || h>=4.76);
+  float rayLight=shadedLibrary || (gallery && solar.y>0.)?0.:windowRay(pos,h,upper,N);
   vec3 daylightBeam=beam*sunBand.w;
   float reflected=light.b*max(0.,dot(skyDir,sun))*(.065+.12*face);
   lit+=base*daylightBeam*occlusion*(reflected+1.12*rayLight);
-  // The surveyed library supplies its own lamps, including both end bays.
-  bool longLibrary=upper && pos.x< -20.8 && pos.x> -48. && pos.z> -11.5 && pos.z<0.;
   ${libraryLighting}
   if(!upper && abs(pos.x)<17.) {
     // Three entrance pendants, two over the garden hall.
@@ -770,7 +775,7 @@ void shadePalace(vec3 pos, vec3 view) {
   }
   ${privateShading}
   ${centralLighting}
-  ${passageLighting}
+  if(!longLibrary) { ${passageLighting} }
   if(!landing && h<.025) lit*=1.-.46*irradiance.a;
   bool hall=abs(pos.x)<13. && pos.z< -31. && pos.z> -44.5;
   if(upper && (hall || (abs(pos.x)<17. && pos.z> -13. && pos.z<2.5))) {

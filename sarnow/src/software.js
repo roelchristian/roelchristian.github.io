@@ -735,8 +735,20 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           }
           if(inside) {
             const fill=.65+.16*Math.abs(ny)+.06*nx;
-            const lamp=.11+.37*dusk+(roomView && dusk?.25*lights[0]:0);
-            r*=fill*ambient[0]+lamp;g*=fill*ambient[1]+.74*lamp;b*=fill*ambient[2]+.45*lamp;
+            let lamp=.11+.37*dusk+(roomView && dusk?.25*lights[0]:0);
+            // Keep the shaded eastern presses distinct from the bright
+            // west windows. Use one envelope per face on the CPU path.
+            let wash=1;
+            if(roomView && inPalace && kind!==100 && kind!==66) {
+              const k=i*5,s=m?m[12]:xyz[k],h=(m?m[13]:xyz[k+1])-palaceFloor-5.38;
+              const depth=-(m?m[14]:xyz[k+2]);
+              if(h>=-.001 && s>=(h>5.81?-48.035:-47.965) && s<=-20.765 && depth>6.9 && depth<=11.535) {
+                const east=smooth((depth-6.9)/4.35);
+                wash-=east*(.19+.12*(1-smooth((h-5.6)/.5)));
+                lamp*=1-east*(.17+.15*dusk);
+              }
+            }
+            r*=fill*wash*ambient[0]+lamp;g*=fill*wash*ambient[1]+.74*lamp;b*=fill*wash*ambient[2]+.45*lamp;
           } else {
             // A per-face wash keeps the software path independent of the fragment shader.
             if((kind===16 || kind===51) && Math.abs(xyz[i*5]-CASTLE.x)<32 && Math.abs(xyz[i*5+2]-CASTLE.z)<30) {

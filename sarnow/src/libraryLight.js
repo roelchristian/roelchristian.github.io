@@ -57,13 +57,12 @@ float planShade(vec2 q) {
 `;
 
 export const libraryLighting=`
-  if(upper && !attic && ((pos.x< -20.8 && pos.x> -48.) || (pos.x< -59. && pos.x> -66.)) && pos.z> -11.5 && pos.z< (pos.x< -59.?2.:0.)) {
+  if(longLibrary || (upper && !attic && pos.x< -59. && pos.x> -66. && pos.z> -11.5 && pos.z<2.)) {
     bool maps=pos.x< -59.;
     vec3 p=vec3(maps?pos.x:pos.x+18.43,pos.y-27.38,pos.z-(maps?0.:1.18));
     vec3 V=normalize(view),ray=reflect(-V,N);
     float side=westBay(p.x,maps);
-    vec3 window=vec3(side,p.y>5.1?8.26:2.66,maps?1.91:-1.27);
-    if(maps) window.y=2.66;
+    vec3 window=vec3(side,maps?2.66:2.935,maps?1.91:-1.27);
     vec3 lightDir=normalize(window-p);
     vec3 lamp=maps?vec3(-65.58,1.585,-7.76):vec3(-16.09,1.315,-6.93);
     vec3 low=lamp-p;
@@ -87,18 +86,28 @@ export const libraryLighting=`
     float resin=max(0.,dot(ray,lightDir));
     vec3 warm=vec3(1.,.72,.402);
     float daylightPatch=maps?librarySun(p,true):0.;
-    float screen=maps?1.:1.-.27*smoothstep(7.95,8.65,-pos.z)*smoothstep(.4,4.63,p.y);
+    // Fade the sky reflection under the gallery, with no hard stripe
+    // at the rail. The deck stops the pendants shining through its floor.
+    float east=maps?0.:smoothstep(6.9,11.25,-pos.z);
+    float shade=east*(1.-smoothstep(5.6,6.1,p.y));
+    float screen=1.-.19*east-.15*shade*smoothstep(.4,4.2,p.y);
+    float spill=maps?1.:1.-smoothstep(8.05,9.8,-pos.z)*smoothstep(5.55,6.02,p.y);
+    pool*=spill;
+    nearLamp*=spill;
     lit*=screen*(.887+.14*daylight*dot(N,lightDir));
     lit+=base*daylightBeam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
     if(maps) lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);
-    else lit+=base*warm*dusk*(1.56*nearLamp+.78*pool);
+    else lit+=base*warm*dusk*(1.56*nearLamp+.78*pool)*(1.-.42*east);
+    // Soft reflected lamplight keeps the bindings legible in the recess.
+    lit+=base*warm*(.094*dusk*east);
+    resin*=1.-.13*east;
     if(type==61. || type==65. || type==69. || type==107. || type==${glass}. || type==${glaze}.) {
       bool bright=type==69. || type==${glass}. || type==${glaze}.;
       float gloss=bright?.34:type==107.?.116:.073;
       float spec=bright?54.:16.;
       float moon=pow(resin,spec);
       float lampGlint=pow(max(0.,dot(ray,lampDir)),spec*.81);
-      lit+=gloss*(moon*ambientTint+warm*lampGlint*(.14+3.8*dusk)/(1.+d2));
+      lit+=gloss*(moon*ambientTint*screen+warm*spill*lampGlint*(.14+3.8*dusk)/(1.+d2));
       lit+=gloss*grazing*grazing*(.145*ambientTint+.09*dusk*warm);
       if(type==61.) {
         vec2 q=abs(N.y)>.62?p.xz:vec2(abs(N.x)>.62?p.z:p.x,p.y);
@@ -116,7 +125,7 @@ export const libraryLighting=`
       float glint=shoulder-.23*sideLight;
       float pores=noise(vec2(p.x+p.z,p.y)*182.);
       lit*=.94+.108*pores;
-      lit+=ambientTint*daylight*.084*exp(-78.*glint*glint)*(.5+.5*pores);
+      lit+=ambientTint*screen*daylight*.084*exp(-78.*glint*glint)*(.5+.5*pores);
       lit+=vec3(.062,.046,.03)*edgeWear;
       float raised=pow(max(0.,curl),4.);
       lit+=raised*(.045*ambientTint*resin+warm*.11*dusk*pool);
