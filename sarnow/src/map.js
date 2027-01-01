@@ -4021,12 +4021,24 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     mini.hidden=!visible;
     previous='';
   };
+  // Keyboard Escape can arrive after a series of native dialog cancels.
+  // Handle it before the browser closes the sheet, leaving Back to cancel.
+  function foldPlaces(e){
+    if(selected>=0 || !plan.classList.contains('directory-open') || !toggle.offsetWidth) return false;
+    e.preventDefault();
+    drawer(false);
+    toggle.focus({preventScroll:true});
+    return true;
+  }
+  plan.addEventListener('keydown',e=>{
+    if(e.key!=='Escape' || e.defaultPrevented || e.isComposing) return;
+    if(ui.hideMenu()) e.preventDefault();
+    else foldPlaces(e);
+  });
   plan.oncancel=e=>{
     if(ui.hideMenu()){e.preventDefault();return;}
     if(selected>=0) {e.preventDefault();clearChoice();paint();}
-    else if(plan.classList.contains('directory-open') && toggle.offsetWidth){
-      e.preventDefault();drawer(false);toggle.focus({preventScroll:true});
-    } else if(mapOnly) e.preventDefault();
+    else if(!foldPlaces(e) && mapOnly) e.preventDefault();
   };
   plan.onclick=e=>{
     if(e.target!==plan||mapOnly) return;
