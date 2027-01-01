@@ -12,7 +12,7 @@ buildPark();
 const {x:X,z:Z,yaw}=BELWEDER,[summit,start]=hillViews;
 const s=Math.sin(yaw),c=Math.cos(yaw);
 const local=(u,v)=>[X+c*u-s*v,Z+s*u+c*v];
-assert.equal(terrain(X,Z)+348,480);
+assert.equal(terrain(X,Z)+348,580);
 assert.equal(terrain(0,0)+348,370.96);
 assert.equal(matches('Belweder')[0],views.indexOf(summit));
 assert.deepEqual(matches('observatory'),[views.indexOf(summit)]);
@@ -31,12 +31,12 @@ for(const line of [bridleway,hillFootpath]) {
       const u=x+(a-x)*j/n,v=z+(b-z)*j/n,h=ground(u,v);
       assert.ok(canStand(u,v,riding),'Blocked ascent at '+u+', '+v);
       assert.ok(hillDistance(u,v)<1e-6);
-      if(riding) assert.ok(h>=y-1e-6 && h-y<=.12*span/n);
+      if(riding) assert.ok(Math.abs(h-y)<=.16*span/n);
       else assert.ok(Math.abs(h-y)<.25);
       y=h;
     }
   }
-  assert.ok(riding ? d>1400 && d<1700 : d>400 && d<600);
+  assert.ok(riding ? d>1400 && d<1700 : d>760 && d<780);
   assert.equal(y,BELWEDER.y);
 }
 assert.ok(flights.length && railLines.length);

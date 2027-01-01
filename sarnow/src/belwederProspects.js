@@ -12,7 +12,7 @@ const stations=[
 const village=[-759,-57,33],lake=[-91,436,5];
 const [sx,sz]=retreatCentres[1];
 const openings=[
-  ['meadow-tower',southernPromenade,150,lantern,1.1],
+  ['meadow-tower',southernPromenade,40,lantern,1.1],
   ['village-bend',woodlandWalk,155,village,2.4],
   ['shelter-approach',woodlandWalk,455,[sx,sz,69.25],2.5],
   ['upper-lake',woodlandWalk,925,lake,4.6],
@@ -27,7 +27,7 @@ function sight(x,z,target,key,width,limit=Infinity) {
   cuts.push({x,z,height,u:dx/len,v:dz/len,len,reach:Math.min(limit,len-1),width,view});
 }
 for(const [x,z,key] of stations)
-  sight(x,z,key==='deer-tower'?[CASTLE.x,CASTLE.z,142]:lantern,key,1.3);
+  sight(x,z,key==='deer-tower'?[CASTLE.x,CASTLE.z,CASTLE.y+10]:lantern,key,1.3);
 for(const [key,path,metres,target,width] of openings) {
   const [x,z]=along(path,metres);
   sight(x,z,target,key,width);
@@ -41,6 +41,10 @@ const cells=new Map(),cell=(i,j)=>i*4096+j;
 export function surveyProspects(terrain) {
   if(cells.size)return;
   for(const r of cuts) {
+    if(r.view===towerProspects['shelter-approach']) {
+      r.height=terrain(sx,sz)+1.79;
+      sightTargets['shelter-approach'][2]=r.height;
+    }
     r.eye=terrain(r.x,r.z)+1.68;
     r.slope=(r.height-r.eye)/r.len;
     r.view.pitch=Math.atan(r.slope)-.022;

@@ -210,7 +210,7 @@ export function hillHeight(x,z,base) {
   const shoulder=35*lobe(982,-241,620,438,-.09)
     +19*lobe(1080,-555,480,354,.18)+14*lobe(944,34,459,293,-.14);
   base+=shoulder;
-  if(x>1210 || z< -590 || z>200) return spur(x,z,base);
+  if(x>1210 || z< -590 || z>200) return foothills(x,z,spur(x,z,base));
   const dx=x-BELWEDER.x,dz=z-BELWEDER.z;
   const radius=Math.hypot(dx,dz),front=forwardX*dx+forwardZ*dz;
   const t=Math.hypot(dx/(dx<0?412:433),dz/(dz<0?300:466));
@@ -223,6 +223,7 @@ export function hillHeight(x,z,base) {
 
   }
   h=spur(x,z,shaped(x,z,h));
+  h=foothills(x,z,h);
   const cell=nearby(x,z);
   if(cell) {
     const path=nearest(cell,x,z,2);
@@ -252,6 +253,43 @@ export function hillHeight(x,z,base) {
   if(radius<21) {
     const apron=BELWEDER.y-1.2*ease((radius-3)/1.6)*ease((front-.2)/2.8);
     h=apron+(h-apron)*ease((radius-7)/14);
+  }
+  return h;
+}
+
+// Raise the lower contours while retaining the levels of the summit,
+// ridge and road junctions. A wider, shallower bank runs out towards
+// the brook. Its upper edge follows the curve of the lowest ride.
+function foothills(x,z,h) {
+  if(x<390 || x>1490) return h;
+  const dome=t=>t*t<1?(1-t*t)**2:0;
+  if(z>0) {
+    const u=(x-803)/435;
+    const rim=56-65*u*u-24*ease((x-835)/115);
+    // A descending profile avoids a second crest below the riding road.
+    const run=z-rim;
+    const toe=398-(x-1360)*4/11;
+    const extent=Math.min(438-rim,toe-rim-20);
+    const target=29+(52+.068*(x-770)-15*ease((770-x)/135))*(1-ease((run+63)/(extent+63)));
+    const lift=target-h;
+    const apron=.5*(lift+Math.sqrt(lift*lift+4))*dome(u)
+      *ease(run/29)*ease((extent-run)/75);
+    const skirt=11*dome((x-1190)/293)*dome((z-188)/230);
+    return h+apron*ease(z/50)+(skirt*ease(z/117)*ease((Math.min(440,toe)-z)/152)*ease((117-h)/52));
+  }
+  if(z< -254) {
+    // The outer cart road now circles beyond the eastern foot. Follow
+    // the brow down to the fields without cutting into the farm lanes.
+    const dx=x-782;
+    const run=z+798-.0027*(x-817)**2;
+    const rim=214-.0022*dx*dx;
+    const length=455-.0027*(x-817)**2;
+    if(run<=0 || length<=0 || rim<=53) return h;
+    const fraction=Math.min(1,run/length);
+    const target=52+(rim-52)*fraction*(.74+.26*fraction);
+    const lift=target-h;
+    return h+.5*(lift+Math.sqrt(lift*lift+9))*ease((x-508)/147)
+      *ease((1070-x)/157)*ease((run-34)/124)*ease((-z-301)/62);
   }
   return h;
 }
