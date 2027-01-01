@@ -245,7 +245,7 @@ function stove({p,B,R},w,d) {
   B(0,d/2+.064,.38,.448,.053,.504,0x363433);
   for(let i=-3;i<=3;i++) B(i*.054,d/2+.091,.437,.017,.028,.179,shade);
   // The flue runs into the masonry behind the upper courses.
-  B(0,-d*.48,2.76,.268,.27,.281,0x49443c);
+  B(0,-.585,2.76,.268,.33,.281,0x49443c);
   use(69);
   for(const h of [.431,.773]) B(-.227,d/2+.097,h,.061,.047,.078,shade);
   B(.175,d/2+.105,.711,.168,.042,.027,light);

@@ -98,7 +98,7 @@ for(const i of pair) {
   place(8.62,10.87*i,face,.78,.78,stand,i>0);
   place(11.58,2.02*i,'W',.77,.77,'armchair',velvet);
 }
-place(2.22,-5.18,'S',1.03,.94,'stove',0xb7c9b9);
+place(2.22,-5.18,'E',1.03,.94,'stove',0xb7c9b9);
 place(2.24,5.34,'N',1.23,.61,clock);
 for(const s of [-3.714,0,3.714]) detail(14.74,s,'W',s?1.59:1.85,0,'drapes',0x6e827d);
 detail(6.9,0,'S',4.25,7.7,'rug',0x65524b,true);

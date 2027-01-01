@@ -1,4 +1,4 @@
-import {palaceFires,extraStacks as palaceStacks} from './palaceFires.js';
+import {palaceFires,fireDepth,extraStacks as palaceStacks} from './palaceFires.js';
 import {estateFires,extraStacks as otherStacks} from './estateFires.js';
 import {linkFire} from './hearths.js';
 
@@ -10,7 +10,7 @@ export function firePlan(terrain) {
     f.id=id;
     f.palace=id<palaceFires.length;
     f.seed=Math.abs(Math.sin(f.x*17.31+f.z*13.69+f.y)*131.8)%1;
-    f.depth=({tile:.7,iron:.52,range:.72,open:.6})[f.kind]||0;
+    f.depth=fireDepth(f.kind);
     f.bounds={l:f.x-2,r:f.x+2,n:f.z-2,f:f.z+2,b:f.y,t:f.y+3.5};
     linkFire(f);
   }

@@ -1,3 +1,4 @@
+import {hearthBounds} from './palaceFires.js';
 import {bookStair} from './libraryGallery.js';
 import {survey} from './residenceSurvey.js';
 import {furnish} from './schemeFixtures.js';
@@ -88,7 +89,7 @@ function compile({rooms,doors},level) {
   }
   const fixtures=furnish(rooms,level);
   const furniture=fixtures.furniture;
-  const solids=[...(level===1?[bookStair]:[]),...walls,...furniture,...rails,...windows.map(([e,s,side,w])=>{
+  const solids=[...hearthBounds(level),...(level===1?[bookStair]:[]),...walls,...furniture,...rails,...windows.map(([e,s,side,w])=>{
     const a='NS'.includes(side)?w/2:.09,b=a===.09?w/2:.09;
     return [e-a,s-b,e+a,s+b];
   })];

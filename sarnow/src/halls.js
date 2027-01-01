@@ -835,7 +835,9 @@ function stoneBand(side) {
 // The new entrance hall spans the entire 26 m front. The old cloakroom
 // partitions have gone. Hang the glasses on the stair wall and keep the two
 // lobby doors clear. Both the collision plan and the mesh use these centres.
-const residenceFittings=fittings.filter(([e])=>e<0).map(([e,...rest])=>[e-.65,...rest]);
+const residenceFittings=fittings.filter(([e])=>e<0).map(([e,s,w,d,face,make])=>
+  // The garden hall now ends at depth 13. Return both flues to its east wall.
+  [make===stove?1.22:e-.65,s,w,d,face,make]);
 residenceFittings.push(
   [20.45,-8.92,1.23,.61,'E',clock],
   [20.49,8.92,2.06,.72,'E',press],

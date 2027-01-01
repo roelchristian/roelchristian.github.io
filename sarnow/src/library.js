@@ -1004,7 +1004,10 @@ function mapObjects(random,surveyed=false) {
 // The long room uses the residence survey directly. Only the loose groups
 // retain their plate coordinates, each with one rigid translation.
 const presses=[
-  [-8.42,-47.68,3.36,3,'S'],[-2.06,-47.68,3.36,3,'S'],
+  // Two end bays leave the serpentine grate and its stone returns
+  // beneath the western portrait. The overdoor stays on the room axis.
+  [-10.24,-47.61,.72,1,'S'],[-6.64,-47.61,.72,1,'S'],
+  [-2.06,-47.68,3.36,3,'S'],
   [-8.42,-21.12,3.36,3,'N','music'],[-2.06,-21.12,3.36,3,'N'],
   [.18,-38.66,4.94,5,'W']
 ];

@@ -32,7 +32,7 @@ function privateSuite({place,detail,lamp}) {
   effect(-9,54.05,'S',J.coffee);
   for(const e of [-10,-8])place(e,55.6,'N',.81,.81,J.fauteuil,slate);
   place(-6,53.2,'W',1.5,.48,J.table);
-  place(-11.8,58.15,'N',.88,.86,J.stove,0xe1d8bc);
+  place(-11.8,58.35,'N',.88,.86,(f,w,d)=>J.stove({...f,rearFlue:true},w,d,0xe1d8bc));
   effect(-6.39,61.22,'W',nightPot);
   place(-6.39,61.22,'W',.714,.652,J.table);
   for(const fn of [J.bedside,J.waterSet,J.oilLamp])effect(-6.39,61.22,'W',fn);
