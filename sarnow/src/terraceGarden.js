@@ -357,6 +357,39 @@ function seat({x,z,s}){
     ring(u,y+.3,v,.22,.07,.29,cream,8);
   }
 }
+// Dwarf box in groups of three. Uneven shoulders break up
+// the silhouette even in Basic. Leave the centre of each lawn open.
+function cushions(x,z,h,size){
+  for(const [dx,dz,r] of [[0,0,.55],[-.53,.26,.34],[.42,.4,.29]]){
+    const u=x+dx*size,v=z+dz*size,radius=r*size;
+    const base=h+.118-lift(u,v),height=radius*(.93+.09*sin(7*u+v));
+    const crown=(i,k,t)=>{
+      const a=i*TAU/9+.35*u;
+      const d=radius*k*(1+.073*sin(3*a+v)+.044*cos(5*a+u));
+      return [u+d*cos(a),base+t*height,v+d*sin(a)];
+    };
+    surface(34,gardenCap);
+    for(let i=0;i<9;i++){
+      const f=.96+.07*sin(i*7+u);
+      quad(crown(i,.84,0),crown(i+1,.84,0),crown(i+1,1,.52),crown(i,1,.52),tint(0x395431,f));
+      quad(crown(i,1,.52),crown(i+1,1,.52),crown(i+1,.65,.91),crown(i,.65,.91),tint(0x526e38,f));
+      tri(crown(i,.65,.91),crown(i+1,.65,.91),crown(i,0,1.07),tint(0x718849,f));
+    }
+    register([u,base+height*.5,v],radius*1.45,()=>{
+      surface(34,gardenCap);
+      for(let j=0;j<9;j++){
+        const tip=crown(j+.5,.8,1.02+.08*cos(j+z));
+        tri(crown(j,1,.52),tip,crown(j+1,.65,.91),j%2?0x718c48:0x58763b);
+      }
+    },()=>{
+      surface(34,gardenCap);
+      for(let j=0;j<9;j++){
+        const [a,b,c]=crown(j,.65,.91);
+        for(const s of [-1,1])tri([a,b-.026,c],[a+s*.046,b+.042,c+.016],[a,b+.018,c+.038],0x8da459);
+      }
+    });
+  }
+}
 function panel({p,kind}){
   if(kind==='green'){
     surface(38);
@@ -370,6 +403,11 @@ function panel({p,kind}){
   for(let i=0;i<m;i++){x+=p[i][0]/m;z+=p[i][1]/m}
   const h=z<flights[0].top?26.3:z<flights[1].top?21.5:15.5;
   if(kind==='ribbon')ribbon(x,z,h);
+  if(kind==='scroll')for(const s of [-1,1])for(const t of [-1,1])
+    cushions(x+s*8.45,z+t*10.72,h,1.18);
+  if(kind==='lawn')for(const s of [-1,1])cushions(x+s*5.35,z,h,1.07);
+  if(kind==='rose')for(const s of [-1,1])for(const t of [-1,1])
+    cushions(x+s*4.4,z+t*2.78,h,.76);
   if(kind==='oval')oval(x,z,h);
   if(kind==='rose'){
     rosette(x,z,h,3.65,4,x<0?(abs(x)<sideX?0xece4d0:0xb69abb):(abs(x)<sideX?0xc34a56:0xe5b565));
@@ -396,9 +434,26 @@ function panel({p,kind}){
     surface(38);
     tri(point(x,z,h+.125),v(i,1,.125),v(i+1,1,.125),kind==='lawn'?0x81954f:0x849a57);
     surface(34,gardenCap);
+    // A footprint must bend only the nearby stretch of hedge. Share
+    // longitudinal samples between the two faces and the cut crown.
+    const length=Math.hypot(p[i][0]-p[i+1][0],p[i][1]-p[i+1][1]);
+    const steps=Math.ceil(length/.56);
+    const row=(r,y)=>{
+      const a=v(i,r,y),b=v(i+1,r,y);
+      return Array.from({length:steps+1},(_,j)=>
+        point(a[0]+(b[0]-a[0])*j/steps,a[2]+(b[2]-a[2])*j/steps,h+y));
+    };
     const top=kind==='scroll'?.32:.22;
-    for(const [r,y,t,u,c] of [[1,.025,1,top,boxwood],[1,top,.956,top,0x678141],[.956,top,.956,.125,boxwood],[.915,.137,.898,.137,kind==='rose'||kind==='scroll'?0xa86554:0xd3bf93]])
-      quad(v(i,r,y),v(i+1,r,y),v(i+1,t,u),v(i,t,u),c);
+    const foot=row(1,.025),lip=row(1,top),back=row(.956,top),base=row(.956,.125);
+    for(let j=0;j<steps;j++){
+      const f=.98+.051*sin(j*2.7+x+z);
+      quad(foot[j],foot[j+1],lip[j+1],lip[j],tint(boxwood,f));
+      quad(lip[j],lip[j+1],back[j+1],back[j],tint(0x678141,f));
+      quad(back[j],back[j+1],base[j+1],base[j],boxwood);
+    }
+    surface(36,gardenCap);
+    quad(v(i,.915,.137),v(i+1,.915,.137),v(i+1,.898,.137),v(i,.898,.137),
+      kind==='rose'||kind==='scroll'?0xa86554:0xd3bf93);
   }
 }
 function arbour(x){

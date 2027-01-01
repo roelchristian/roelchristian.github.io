@@ -7,7 +7,7 @@ import {gardenBench,roundViews,sheltered as gardenRoof} from './gardenRounds.js'
 import {lift} from './gradeField.js';
 import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
-import {formalGrade,terraceStep,terraceBlocked,terraceViews,stagView} from './terracePlan.js';
+import {formalGrade,terraceStep,terraceBlocked,plantedBed,terraceViews,stagView} from './terracePlan.js';
 import {bosquetBlocked,bosquetViews} from './bosquetsPlan.js';
 import {cartBed,iceCart} from './parkroads.js';
 import {iceLandingView,iceLandingFloor,iceLandingBlocked} from './iceLanding.js';
@@ -784,7 +784,7 @@ export function ground(x,z,previousFloor) {
   if(floor!==null) return floor;
   const crossing=deck(x,z);
   if(typeof crossing==='number') return crossing;
-  return terrain(x,z)+gardenRise(x,z);
+  return terrain(x,z)+(plantedBed(x,z)?.125:gardenRise(x,z));
 }
 
 import {paddockRails,paddockView,paddockHorses} from './paddockPlan.js';
@@ -954,7 +954,7 @@ export function canStand(x,z,mounted=false,previousFloor) {
   }
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || (x> -633 && x< -450 && z> -164 && z< -8 && approachBlocked(x,z,mounted)) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(orangeBlocked(x,z) || productionBlocked(x,z,mounted) || gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
-  if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
+  if((mounted && inParterreBed(x,z)) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {

@@ -455,7 +455,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
     const fireworks=enclosed && !inPalace?null:fireworkFrame(camera.fireworks,still,12);
     const agl=surveyHeight(camera);
-    const key=[agl,pondRevision(),camera.snowMarks?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
+    const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
       camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.cold,weather.cycle[3],weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
@@ -529,6 +529,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const depthMetres=weather.snowDepth??0,deep=smooth((depthMetres-.008)/.202);
     const freeze=basinFreeze(weather);
     const snowTint=snow>0?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
+    const bedWear=camera.gardenWear?.active?camera.gardenWear:null;
     const marks=snowTint && camera.snowMarks?.active?camera.snowMarks:null;
     const roadSnow=marks ? .5*smooth((snow-.28)/.68)*(1-.45*wet) : 0;
     const high=smooth(((agl||y)-50)/59),horizon=softwareHorizon(y,agl,high);
@@ -690,9 +691,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const herb=tag>0 && (kind===3 || (kind>=70&&kind<80) || kind===92 || kind===93);
           const sway=!inside && breeze[2]>0 && ((tree && distance<128)||(herb && distance<46));
           const profile=sway?(tree?treeResponse[Math.floor((-6-tag)/10)]:8+Math.floor((tag-1)/31)):0;
+          const plant=bedWear&&!inside&&(kind===34||kind===92||kind===3);
+          let flattened=0;
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
-            if(kind===1 && depthMetres>0 && !inside) {
+            if(plant&&Math.abs(u)<82&&q>20&&q<178){
+              const rise=gradeLift(u,q),h=v+rise-(q<100?26.3:q<140?21.5:15.5);
+              const press=bedWear.sample(u,q)*(1-smooth((h-.97)/.33));
+              flattened+=press/3;
+              project(j,u,v-Math.max(0,h-.15)*press*(kind===34?.72:.92),q,rise);
+            } else if(kind===1 && depthMetres>0 && !inside) {
               const outside=Math.max(Math.abs(u)-85,Math.abs(q-96)-85);
               const rise=bankHeight(u,q,pathCover(u,q,walks,drive,roads,regional,hill),depthMetres);
               project(j,u,v+rise*(.06+.94*smooth(outside/5)),q);
@@ -865,6 +873,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const glow=Math.max(0,1-(dx*dx+dy*dy+dz*dz)/16);
             r+=bytes[a+16]*glow*.68;g+=bytes[a+17]*glow*.38;b+=bytes[a+18]*glow*.13;
           }
+          if(flattened){r*=1-.18*flattened;g*=1-.34*flattened;b*=1-.46*flattened;}
           let colour=rgb(r+(hazeR-r)*fog,g+(hazeG-g)*fog,b+(hazeB-b)*fog);
           if(kind===254) colour=rgb(255,201,75);
           if(parish===funeral && kind===64 && panel) colour=0;

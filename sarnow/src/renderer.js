@@ -152,7 +152,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade','ancestors','folios'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade','ancestors','folios','bedPressure'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     if(u.riverImage) gl.uniform1i(u.riverImage,2);
@@ -447,6 +447,23 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // without another sampler, draw command or geometry pass.
   const footMap=texture(20,512,1024,gl.R8,gl.RED,gl.UNSIGNED_BYTE);
   let trailVersion=-1;
+  const pressureMap=texture(24,512,512,gl.R8,gl.RED,gl.UNSIGNED_BYTE);
+  let pressureVersion=-1,pressedBeds=false;
+  function updateBeds(wear){
+    pressedBeds=!!wear?.active;
+    if(!wear?.data||wear.revision===pressureVersion)return;
+    const full=pressureVersion<0||wear.width<=0;
+    const x=full?0:wear.x,z=full?0:wear.z;
+    gl.activeTexture(gl.TEXTURE0+24);
+    gl.bindTexture(T,pressureMap);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH,512);
+    gl.texSubImage2D(T,0,x,z,full?512:wear.width,full?512:wear.height,
+      gl.RED,gl.UNSIGNED_BYTE,wear.data,z*512+x);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
+    gl.activeTexture(gl.TEXTURE2);
+    pressureVersion=wear.revision;
+    wear.uploaded();
+  }
   const cover=new Uint8Array(1600*1600*2);
   markDrive(cover,1600);
   for(const [a,b,r,kind] of trees) {
@@ -622,6 +639,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   let gardens=0,shadowGardens;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
+    if(u.pressedBeds) gl.uniform1i(u.pressedBeds,pressedBeds);
     if(u.islandParty) gl.uniform1i(u.islandParty,islandParty);
     if(u.breeze) gl.uniform4fv(u.breeze,breeze);
     if(u.advection) gl.uniform2fv(u.advection,travel);
@@ -946,6 +964,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       console.warn('Empty estate draw. Using the light landscape shader.');
     }
     const {x,y,z,yaw,pitch,parish}=camera;
+    updateBeds(camera.gardenWear);
     const agl=surveyHeight(camera);
     const level=levelOf(camera);
     const scale=classic?1:renderDensity(camera,budget.scale,now);
@@ -1577,7 +1596,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       (-x*forward[0]+(stagZ-z)*forward[2]+7)>Math.abs(x*right[0]+(z-stagZ)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
-    const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
+    const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');
     let mirrored=false;
     if(!mirrorLake) {
       reflectedView=null;

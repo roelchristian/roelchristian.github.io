@@ -229,6 +229,10 @@ vec3 movePart(int i,vec4 p) {
 ${curtainGLSL}
 uniform bool depthOnly, laundryOut;
 uniform highp int marketMask, gardenMask;
+#ifndef PALACE_INTERIOR
+uniform highp sampler2D bedPressure;
+uniform bool pressedBeds;
+#endif
 uniform mat4 model; // zero for static world coordinates
 uniform vec4 wickets;
 uniform vec4 gate; // x and z of axis, hinge offset, opening angle
@@ -563,6 +567,21 @@ void main(){
     pos.xz=pin.xy+turn*(vertex.xz-pin.xy);
     n.xz=turn*n.xz;
     pigment.a=paint.r>130.?18.:0.;
+  }
+#endif
+#ifndef PALACE_INTERIOR
+  // Displace the actual plant vertices in the camera, mirror and depth
+  // passes. Keep roots below the cut fixed and leave tall topiary alone.
+  if(pressedBeds && (kind==34. || kind==92. || kind==3.) &&
+     abs(pos.x)<82. && pos.z>20. && pos.z<178.) {
+    float load=textureLod(bedPressure,(vec2(256.,-48.)+3.*pos.xz)/512.,0.).r;
+    if(load>0.) {
+      float root=pos.z<100.?26.3:pos.z<140.?21.5:15.5;
+      float h=pos.y+gradeDelta(pos.xz)+eyeLift-root;
+      float crush=min(1.,load*(255./135.))*(1.-smoothstep(.97,1.3,h));
+      pos.y-=max(h-.15,0.)*crush*(kind==34.?.72:.92);
+      pigment.rgb*=mix(vec3(1.),vec3(.82,.66,.54),crush);
+    }
   }
 #endif
   if(kind==1. && snowDepth>0.) {

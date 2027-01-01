@@ -167,6 +167,9 @@ function inside(p,x,z){
   }
   return hit;
 }
+export function plantedBed(x,z){
+  return Math.abs(x)<=80 && z>=22 && z<=175 && beds.some(b=>b.kind!=='green'&&inside(b.p,x,z));
+}
 export function terraceBlocked(x,z,mounted=false){
   if(mounted&&x< -143&&x> -182&&abs(z-limeWalkZ)<4)return true;
   if(abs(x)>136&&towerBlocked(x,z,mounted))return true;
@@ -182,7 +185,9 @@ export function terraceBlocked(x,z,mounted=false){
     if(abs(d-seatRadius)<(mounted?1.35:.78) && abs(a-69)<3.75)return true;
     return d>arbourRadius-1.15&&d<arbourRadius+1.25&&abs(z-lowerZ)>2.3;
   }
-  return a<82&&beds.some(({p,kind})=>kind!=='green'&&inside(p,x,z));
+  if(mounted)return plantedBed(x,z);
+  // The clipped skirts yield. Leave the woody centres of the tall yews solid.
+  return a>=53&&a<=77&&z>=35&&z<=76&&firstYews.some(([u,v])=>(x-u)**2+(z-v)**2<.42**2);
 }
 export const terraceViews=[
   {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:98,yaw:PI,pitch:-.25},
