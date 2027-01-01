@@ -945,6 +945,36 @@ bool gardenSurface(float t) {
     (t==16. && abs(pos.x)<6.46 && pos.z>=13.99 && pos.z<19.32) ||
     (t==5. && abs(pos.x)<49.01 && pos.z>=12.5 && pos.z<=20.5));
 }
+// Keep the edges fixed in survey coordinates as the lamp passes over them.
+uniform float groundGlaze;
+vec3 icyPaving(vec3 lit,float id,float path,vec3 N,vec3 view,float d,float direct) {
+  if(groundGlaze<.005 || interior.w!=0. || N.y<.78 || d>34.) return lit;
+  bool flags=id==5. || id==14. || id==35. ||
+    ((id==16. || id==67.) && gardenSurface(id) && round(pictureUV.y)!=-${gardenCap}.);
+  float mask=flags?1.:(id==1.?smoothstep(.16,.84,path):0.);
+  if(mask<=0.) return lit;
+  vec2 q=pos.xz;
+  float grain=noise(q*8.3);
+  float field=.54*noise(q*.61)+.31*noise(q*1.74)+.15*grain;
+  float edge=field-(.77-.32*groundGlaze);
+  float sheet=mask*smoothstep(-.04,.035,edge)*smoothstep(0.,.21,groundGlaze)
+              *(1.-smoothstep(19.,34.,d))*(1.-.94*cycle.w);
+  if(sheet<=0.) return lit;
+  float rim=1.-smoothstep(.0,.054,abs(edge));
+  vec3 V=normalize(view);
+  vec3 R=reflect(-V,normalize(N+vec3(grain-.5,0.,field-.5)*.095));
+  float grazing=1.-max(0.,dot(N,V));
+  vec3 sky=ambientTint*vec3(.48,.64,.83)*(.46+.66*grazing+.27*rim);
+  vec3 shine=beam*direct*pow(max(0.,dot(R,sun)),60.);
+  vec3 ray=handLamp.xyz-pos;
+  float r2=dot(ray,ray);
+  if(handLamp.w>0. && r2<12.25 && ray.y>0.) {
+    float align=max(0.,dot(R,ray*inversesqrt(.001+r2)));
+    float power=handLamp.w*(1.-smoothstep(3.,12.25,r2))/(.65+r2);
+    shine+=vec3(1.,.65,.31)*power*(.24+.18*rim+1.65*pow(align,9.)+3.8*pow(align,74.));
+  }
+  return mix(lit,lit*.54+sky+shine,sheet);
+}
 float gardenCover(float t,float up,float grit,inout vec3 base,out vec3 crust) {
   float load=cycle.w;
   float drift=.64*noise(pos.xz*.21)+.28*noise(pos.xz*1.64)+.08*(grit+.5);
@@ -1579,6 +1609,7 @@ void main(){
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
   vec3 air=valleyAir(weatherAir(vec3(.72,.8,.85)*ambientTint,-view/max(.001,length(view)),length(view)),length(view));
   lit+=handGlow(pos,N,base);
+  lit=icyPaving(lit,t,road,N,view,length(view),direct);
   color=vec4(lakeMist(mix(lit,woodlandAir(air,pos,length(view),woods),mist),-view),t==22.?.24:1.);
 }`;
 
@@ -2691,6 +2722,7 @@ void main(){
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
   lit+=handGlow(pos,N,base);
+  lit=icyPaving(lit,type,pathCover,N,view,d,direct);
   color=vec4(lakeMist(mix(lit,woodlandAir(valleyAir(haze,d),pos,d,woods),mist),-view),opacity);
 }`;
 

@@ -269,6 +269,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   let wear,sections,materials;
   const section=new Float32Array(2),chips=new Uint8Array(256*256*4);
   aggregate(chips);
+  // Reuse the spare red channel for the same repeating grain as WebGL.
+  const iceSeed=randomStream(18);
+  for(let i=0;i<chips.length;i+=4) chips[i]=iceSeed()*256;
+  function iceGrain(x,z) {
+    const u=x-.5,v=z-.5,a=Math.floor(u),b=Math.floor(v);
+    const l=(a&255)*4,r=((a+1)&255)*4,t=(b&255)*1024,h=((b+1)&255)*1024;
+    const first=chips[t+l]+(u-a)*(chips[t+r]-chips[t+l]);
+    const next=chips[h+l]+(u-a)*(chips[h+r]-chips[h+l]);
+    return (first+(v-b)*(next-first))/255;
+  }
   const turfMap=softTurf(),trackSkiff=skiffTrail();
   const shadeField=footShade();
   function shingle(x,z) {
@@ -459,7 +469,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const agl=surveyHeight(camera);
     const patchVersion=patches.update(camera,weather);
     const key=[agl,patchVersion,pondRevision(),camera.snowMarks?.revision,camera.gardenWear?.revision,w,h,x,y,z,yaw,pitch,camera.fov,coat,mounted,camera.stride,inPalace,service,parish?.label,
-      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.cold,weather.cycle[3],weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
+      camera.boat?.stroke,weather.day,Math.floor(minutes*10),weather.temp,weather.ice,weather.glaze,weather.cold,weather.cycle[3],weather.rime,weather.windSpeed,weather.windFrom,weather.fog,weather.sky,weather.fx,camera.lightning?.power,still,fireworks].join();
     const now=performance.now();
     if(meter.enabled) meter.poll(now,false);
     const nearMill=service==='mill'||(!enclosed&&Math.abs(x+495.27)<55&&Math.abs(z-130.43)<55);
@@ -530,6 +540,18 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       beam[i]*=1-.87*storm;
     }
     const depthMetres=weather.snowDepth??0,deep=smooth((depthMetres-.008)/.202);
+    const glaze=weather.glaze??0;
+    const iceStrength=smooth(glaze/.21)*(1-.94*snow);
+    function iceFinish(face,wx,wz,inv) {
+      const field=.54*iceGrain(wx*.61,wz*.61)+.31*iceGrain(wx*1.74,wz*1.74)+.15*iceGrain(wx*8.3,wz*8.3);
+      const edge=field-(.77-.32*glaze);
+      if(edge<=-.04) return face;
+      const sheet=iceStrength*smooth((edge+.04)/.075)*(1-smooth((1/inv-19)/15));
+      const rim=1-smooth(Math.abs(edge)/.054);
+      const tint=sheet*(.72+.27*rim),k=1-.46*sheet;
+      return rgb((face&255)*k+122*ambient[0]*tint,((face>>8)&255)*k+163*ambient[1]*tint,
+        ((face>>16)&255)*k+212*ambient[2]*tint);
+    }
     const freeze=basinFreeze(weather);
     const snowTint=snow>0?rgb(208*ambient[0],214*ambient[1],222*ambient[2]):0;
     const bedWear=camera.gardenWear?.active?camera.gardenWear:null;
@@ -670,7 +692,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(age>launch/4.905) continue;
           }
           const tag=normals[a+15];
-          const winterWalk=snow>0 && !inside && (
+          const winterWalk=(snow>0 || glaze>.005) && !inside && (
             (tag===gardenWalk && (kind===5 || kind===14 || kind===16 || kind===67)) ||
             (kind===16 && Math.abs(xyz[i*5])<=6.46 && xyz[i*5+2]>=13.97 && xyz[i*5+2]<19.32) ||
             (kind===5 && xyz[i*5+2]>=12.5 && xyz[i*5+2]<20.5 && Math.abs(xyz[i*5])<=49));
@@ -901,6 +923,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if(marks && !inside && (kind===38 || (roadSnow && (kind===5 || kind===14 || kind===35))) &&
               Math.abs(ny)>.75 && Math.min(p[2],p[5],p[8])<20)
             colour=(colour&0xffffff)|(kind===38?0xfb000000:0xfd000000);
+          if(glaze>.005 && !inside && (kind===5 || kind===14 || kind===35) &&
+             Math.abs(ny)>.78 && Math.min(p[2],p[5],p[8])<34)
+            colour=(colour&0xffffff)|0xfd000000;
+          if(winterWalk && !snow && Math.abs(ny)>.78) colour=(colour&0xffffff)|0xfd000000;
           // Keep the raised beds as finely grained as the park gravel.
           // The snow imprint code takes precedence on a covered walk.
           if(!inside && kind===5 && !roadSnow && Math.abs(ny)>.75 &&
@@ -910,7 +936,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // zero for roads and the high alpha codes for water and ridges.
           if(!inside && kind===50 && tag>=0 && Math.min(p[2],p[5],p[8])<32)
             colour=(colour&0xffffff)|((1+tag)<<24);
-          if(winterWalk && Math.abs(ny)>.75)
+          if(winterWalk && snow>0 && Math.abs(ny)>.75)
             colour=(colour&0xffffff)|(shovelledTag<<24);
           if(!inside && kind===20 && tag===gardenWalk &&
              (freeze>.01 || weather.temp<=0 || weather.day<106 || weather.day>304))
@@ -1352,6 +1378,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             const k=1+smooth((32-1/inv)/18)*(.00145*grain-damp*(.145+.135*wet));
             pixels[i]=rgb((face&255)*k,((face>>8)&255)*k,((face>>16)&255)*k);
           }
+          if(glaze>.005 && inv>1/34 && (finishTag===253 || finishTag===gravelTag || finishTag===shovelledTag))
+            pixels[i]=iceFinish(pixels[i],x+(sy*d+cy*u)/inv,z+(-cy*d+sy*u)/inv,inv);
           continue;
         }
         const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
@@ -1481,6 +1509,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           road=rgb((road&255)*(1-f)+(mantle&255)*f,((road>>8)&255)*(1-f)+((mantle>>8)&255)*f,
             ((road>>16)&255)*(1-f)+((mantle>>16)&255)*f);
         }
+        if(glaze>.005 && inv>1/34) road=iceFinish(road,wx,wz,inv);
         q*=cover*footing;
         if(wx< -408 || (wx>0 && wz< -58)) {
           const mark=wear(wx,wz),mud=cover*(1-cover)*(1.42+wet);
