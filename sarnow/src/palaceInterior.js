@@ -751,6 +751,7 @@ void shadePalace(vec3 pos, vec3 view) {
     float e=-11.-pos.z,s=abs(pos.x);
     vec2 nearest=s<48.?vec2(e< -1.25?-5.37:e>1.33?5.95:0.,clamp(30.+5.*round((s-30.)/5.),30.,45.)):
       vec2(e<41.2?37.6:45.1,s<54.04?51.:s>56.18?59.:55.11);
+    if(!upper && pos.x>39. && pos.x<48. && e<.5)nearest=vec2(-5.25,43.5);
     vec3 delta=vec3(vec2(e,s)-nearest,h-3.2);
     lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(delta,delta));
   }

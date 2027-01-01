@@ -133,15 +133,15 @@ function buffet(f,i) {
   }
 }
 
-function curtains({B,p,use}){
+export function curtains({B,p,use},dye=wine){
   for(const i of pair) {
     drop(p,use,i,0,[[.052,1.015,.468,.06],[.39,1.02,.409,.046],
-      [1.47,1.06,.29,.028],[4.81,.986,.514,.059]],wine,'rep',gilt,12);
+      [1.47,1.06,.29,.028],[4.81,.986,.514,.059]],dye,'rep',gilt,12);
     use(69);
     B(i*1.06,0,1.44,.319,.123,.064,gilt);
   }
   B(0,0,4.805,2.69,.21,.079,gilt);
-  swag(p,use,2.59,.107,4.81,.267,wine,'rep');
+  swag(p,use,2.59,.107,4.81,.267,dye,'rep');
 }
 
 function sconce({B,R,use}){

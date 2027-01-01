@@ -361,7 +361,9 @@ export function decanters(f,h) {
     for(const z of [-.083,.083]) for(const a of [.36,.49]) goblet(f,i*a,z,b,false);
   }
 }
-function dining(f,w,d) {
+// Place the same twelve settings in either orientation. The older room
+// uses the original north-south frame, the family room faces the lake.
+function dining(f,w,d,at=(x,z,face)=>frame(-5.19+x,22.6+z,face)) {
   const {B}=f;
   use(61);
   for(const i of sides) for(const j of sides) B(i*.706,j*2,0,.117,.119,.769,walnut);
@@ -370,9 +372,9 @@ function dining(f,w,d) {
   for(const i of sides) {
     breadDish(f,i*1.436);
     cruet(f,.279*i,.49*i);
-    cover(frame(-5.19,22.6+i*2.06,i>0?'S':'N'));
-    for(let j=-2;j<=2;j++) cover(frame(-5.19+i*.626,22.6+.912*j,i>0?'E':'W'));
-    const {R}=frame(-5.19,22.6+i*.967);
+    cover(at(0,i*2.06,i>0?'S':'N'));
+    for(let j=-2;j<=2;j++) cover(at(i*.626,.912*j,i>0?'E':'W'));
+    const {R}=at(0,i*.967);
     use(69);
     R(0,0,.822,.114,.057,.056,gilt);
     R(0,0,.879,.04,.217,.018,gilt);
@@ -382,6 +384,16 @@ function dining(f,w,d) {
     R(0,0,1.353,.003,.013,.002,dark,5);
   }
 
+}
+
+export function familyTable({place},e,s) {
+  const turn={S:'E',E:'N',N:'W',W:'S'};
+  const at=(x,z,face='S')=>frame(e+z,s-x,turn[face]);
+  place(e,s,'E',1.76,4.696,(f,w,d)=>dining(f,w,d,at));
+  for(const i of sides){
+    for(let j=-2;j<=2;j++)place(e+j*.912,s+i*1.22,i>0?'N':'S',.51,.568,diningChair);
+    place(e+i*2.72,s,i>0?'W':'E',.61,.58,'armchair',leather,'morocco');
+  }
 }
 
 function folded({B},x,z,y,w,d,n) {

@@ -200,6 +200,35 @@ function kredens({place,detail,lamp}) {
   }
 }
 
+// Ground-floor family pantry. Keep the cross-route from the back
+// passage to the serving door clear of the central marshalling table.
+export function familyPantry({place,detail,lamp}) {
+  lamp(-4,55.5);
+  lamp(-10,55.5);
+  place(-1.23,52.61,'S',2.14,.84,warmingCupboard);
+  detail(-1.23,52.61,'S',f=>cloche(f,0,.922));
+  place(-7.7,52.57,'S',3.36,.76,'chest',oak);
+  detail(-7.7,52.57,'S',f=>{
+    napery(f,-.99,.95,3);
+    napery(f,-.36,.95,4);
+    cloche(f,.86,.95);
+  });
+  place(-7.7,55.5,'S',3.18,1.19,'table',oak);
+  detail(-7.7,55.5,'S',f=>{
+    f.use(0);
+    f.B(0,0,.79,3.2,1.21,.042,marble);
+    napery(f,.99,.832,2);
+    for(const x of [-1.06,-.4,.26])cloche(f,x,.832);
+  });
+  place(-10.84,58.44,'N',2.82,.72,'press',dark);
+  place(-3.46,58.44,'N',2.75,.72,'press',oak);
+  place(-12.38,55.5,'E',3.22,.76,'table',oak);
+  detail(-12.38,55.5,'E',f=>{
+    napery(f,.97,.79,2);
+    for(const x of [-.88,-.31])f.R(x,0,.79,.168,.145,.188,linen,10);
+  });
+}
+
 export function stateService(kit,level) {
   if(level!==0&&level!==1)return;
   pantry(kit,level===1);

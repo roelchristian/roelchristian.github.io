@@ -1,8 +1,9 @@
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
 import {hallGroups,residenceHallFurniture} from './halls.js';
-import {stateDining} from './stateDining.js';
+import {familyTable,decanters,posy} from './salons.js';
+import {stateDining,curtains} from './stateDining.js';
 import {stateApproach} from './stateApproach.js';
-import {stateService} from './stateService.js';
+import {stateService,familyPantry} from './stateService.js';
 import {buildUpperHall,upperHallFurniture} from './upperHall.js';
 import {writingDesk,ledger,bookcase} from './southCount.js';
 import {peonies,bath} from './southCountess.js';
@@ -565,6 +566,26 @@ function librarianRoom({place,detail,rug,lamp,furniture}) {
   lamp(35.5,-54.75);
 }
 
+function familyDining(kit) {
+  const {place,detail,rug,lamp}=kit;
+  const oak=0x70422d,green=0x40665a;
+  familyTable(kit,-5.25,43.5);
+  rug(-5.25,43.5,7.36,4.52,0x536958,false,'wilton');
+  lamp(-5.25,43.5,true);
+  for(const s of [41.25,45.75])detail(-10.68,s,'E',f=>curtains(f,green));
+  place(-10.87,43.5,'E',1.27,.07,'picture','palace');
+  place(-.23,40.38,'W',1.04,.98,'stove',0xe3dcc0);
+  place(-2.96,39.57,'S',2.85,.78,'chest',oak);
+  detail(-2.96,39.57,'S',f=>decanters(f,.95));
+  place(-2.96,39.14,'S',2.04,.08,'mirror');
+  place(-8.74,39.56,'S',2.38,.71,display,'china');
+  detail(-8.74,39.56,'S',({B})=>B(0,0,0,2.3,.65,.04,oak));
+  place(-5.36,47.43,'N',3.29,.78,'chest',oak);
+  place(-5.36,47.86,'N',2.62,.08,'picture',0x587260);
+  detail(-5.36,47.43,'N',f=>posy(f,.95));
+  place(-8.84,47.36,'N',1.91,.8,'sofa',green,'damask');
+}
+
 export function furnish(rooms,level) {
   const kit=suite(level===1,s=>s);
   if(level<2)stairHall(kit,level===1);
@@ -573,6 +594,7 @@ export function furnish(rooms,level) {
     const e=(t+b)/2-11,s=(l+r)/2,w=r-l,d=b-t,a=t-11;
     const colour=k==='B'?0x35594b:k==='F'?0x536976:0x843e38;
     if(k==='J'||name==='Great saloon'||k==='T'||!name)continue;
+    if(level===0&&(name==='Family dining room'||name==='Pantry'))continue;
     if(name==='Upper hall'||(level<2&&name==='Serving pantry'))continue;
     if(level===1&&['Great dining room','Anteroom','South lobby','Service lobby','Return lobby','Servery','China'].includes(name))continue;
     if(name==='Garden hall'||name==='Entrance hall') {
@@ -638,7 +660,11 @@ export function furnish(rooms,level) {
       kit.detail(e,s,face,({B})=>B(0,0,0,w-.08,d-.06,.072,0x462d24));
   }};
   if(level<2)stateService(diningKit,level);
-  if(level===0)furniture.push(...residenceHallFurniture);
+  if(level===0){
+    familyDining(diningKit);
+    familyPantry(diningKit);
+    furniture.push(...residenceHallFurniture);
+  }
   if(level===1 || level===2) {
     // North vestibule between the reading rooms and the loggia.
     rug(-3.95,-50,1.48,3.62,0x754035);
