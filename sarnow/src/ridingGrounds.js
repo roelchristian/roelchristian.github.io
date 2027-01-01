@@ -66,6 +66,29 @@ function passage(){
     box(x,y+3.9,-324.5,.32,.35,12.98,pine);
     box(x,y+4.25,-324.5,.44,.11,12.98,lime);
   }
+  // The brass lanterns hang from the ties, well above a mounted head.
+  for(const z of [-326.5,-322.5]){
+    box(141,y+3.82,z,.04,.22,.04,iron);
+    hip(141,y+3.68,z,.41,.41,.14,.087,.087,iron);
+    box(141,y+3.25,z,.29,.43,.29,0xf3d59a);
+    box(141,y+3.2,z,.37,.056,.37,pine);
+    for(const s of [-1,1])for(const t of [-1,1])
+      box(141+s*.147,y+3.25,z+t*.147,.026,.43,.026,iron);
+  }
+  for(const x of [138.25,143.75])for(const z of [-329,-324.5,-320.2]){
+    for(const s of [-1,1])box(x,y+.77,z+s*.56,.076,.56,.081,oak);
+    box(x,y+1.29,z,.12,.092,1.32,oak);
+    // Brass ties face the passage. A folded saddle cloth dries on the rail.
+    box(x,y+1.29,z,.32,.19,.18,iron);
+    box(x,y+1.34,z,.45,.069,.09,0xc7a460);
+    if(z===-324.5 || x<141){
+      box(x,y+1.37,z,.26,.073,1.04,0x713e33);
+      for(const side of [-1,1]){
+        box(x+side*.116,y+.87,z,.038,.55,1.04,0x713e33);
+        for(const h of [.94,1.02])box(x+side*.14,y+h,z,.015,.029,1.04,lime);
+      }
+    }
+  }
   for(const z of passagePosts)box(141,y+4.04,z,6.61,.21,.22,oak);
   surface(42);
   hip(141,y+4.36,-324.5,6.9,13.2,1.41,.08,10.3,0x525d60);

@@ -1,3 +1,4 @@
+import {schoolFittings} from './ridingHallPlan.js';
 import {ridingRails,arena,northPaddock,coveredRide} from './ridingGroundsPlan.js';
 import {rideSections} from './ridingRoutes.js';
 import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
@@ -2092,6 +2093,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       rect(129.6,-376.4,22.8,44.8,gravel,gravel);
       rect(147,-339,5.5,7.5,wood);
       rect(150,-347,2.5,8,stone);
+      for(const [x,z,w,d] of schoolFittings)rect(x-w/2,z-d/2,w,d,wood);
       if(close)for(let j=1;j<12;j++)line([[150,-347+j*2/3],[152.5,-347+j*2/3]],ink,.5);
       for(const z of [-377,-331])line([[139,z],[143,z]],gravel,Math.max(2,scale));
       line([[129,-357],[129,-353]],gravel,Math.max(2,scale));

@@ -602,6 +602,87 @@ export function buildStud(p,y,rigs=[]) {
         f.block(0,0,0,a+.05,.23,b,walnut);
         f.block(0,2.46,0,a+.11,.19,b,honey);
         break;
+      case 'chair':
+        for(const s of signs)for(const t of signs)
+          f.block(s*.244,0,t*.228,.055,t<0?.95:.43,.055,walnut);
+        f.block(0,.418,0,.57,.068,.51,oak);
+        f.block(0,.486,0,.52,.045,.46,p.id==='orders'?pine:honey);
+        for(let j=-2;j<=2;j++)f.block(j*.078,.49,-.23,.035,.42,.035,oak);
+        f.block(0,.89,-.23,.56,.108,.056,walnut);
+        break;
+      case 'wash':
+        for(const s of signs)for(const t of signs)f.block(s*.585,0,t*.294,.074,.85,.074,oak);
+        f.block(0,.79,0,1.32,.085,.75,honey);
+        f.block(0,.14,0,1.22,.055,.61,oak);
+        f.block(0,.875,-.34,1.32,.27,.066,oak);
+        f.round(-.18,.875,0,.139,.147,.266,linen,14);
+        f.round(-.18,1.022,0,.267,.018,.269,0x34577b,14);
+        f.round(-.18,1.04,0,.245,.005,.245,0xaab8b1,14);
+        f.round(.387,.875,-.04,.12,.203,.135,linen);
+        f.round(.387,1.078,-.04,.135,.119,.072,linen);
+        f.round(.387,1.197,-.04,.072,.114,.094,linen);
+        f.loop(.51,1.13,-.04,.072,.11,.021,linen,10);
+        f.block(-.489,.521,.384,.237,.364,.026,linen);
+        f.block(-.489,.57,.4,.237,.024,.012,pine);
+        f.round(.2,.195,0,.17,.32,.225,oak);
+        for(const y of [.24,.45])f.round(.2,y,0,.167+y*.118,.025,.175+y*.118,iron);
+        break;
+      case 'rugRail':
+        for(const s of signs){
+          f.block(s*1.51,0,0,.11,1.92,.11,walnut);
+          f.block(s*1.51,0,0,.175,.088,.83,oak);
+          f.round(s*1.51,1.92,0,.081,.075,.04,brass,7);
+          const u=s*.727,c=s>0?pine:0x75342a;
+          f.block(u,1.72,0,1.28,.092,.265,c);
+          for(const t of signs){
+            f.block(u,.643+.138*t,t*.105,1.28,1.11-.138*t,.057,c);
+            for(const h of [.06,.13])f.block(u,.643+.138*t+h,t*.137,1.26,.035,.012,linen);
+          }
+          for(const t of signs)f.block(u+.53*t,.92,.144,.051,.87,.036,leather);
+          f.block(u+.53,.98,.17,.083,.08,.017,brass);
+        }
+        f.block(0,1.68,0,3.15,.094,.091,oak);
+        break;
+      case 'coachChest':
+        f.block(0,.04,0,1.63,.71,.85,leather);
+        f.block(0,.75,0,1.655,.106,.88,walnut);
+        for(const s of signs){
+          f.block(s*.54,.855,0,.098,.026,.87,iron);
+          f.block(s*.54,.05,.44,.094,.82,.043,iron);
+          f.block(s*.54,.67,.47,.111,.123,.023,brass);
+          f.block(s*.836,.4,0,.074,.06,.29,brass);
+        }
+        f.block(0,.941,0,1.09,.038,.56,pine);
+        f.block(0,.855,0,1.12,.086,.588,0x854337);
+        f.block(.25,.977,0,.102,.009,.56,honey);
+        break;
+      case 'curry':
+        f.block(0,.045,0,1.46,.61,.75,pine);
+        f.block(0,.655,0,1.52,.078,.8,oak);
+        f.block(0,.52,.39,.16,.171,.037,brass);
+        for(const s of signs){
+          f.block(.55*s,.046,.384,.072,.61,.02,iron);
+          f.block(.55*s,.73,0,.072,.013,.78,iron);
+        }
+        f.block(-.25,.733,0,.37,.085,.16,walnut);
+        for(let j=-4;j<=4;j++)f.block(-.25+j*.039,.818,0,.026,.06,.15,straw);
+        f.loop(.26,.823,0,.096,.083,.021,iron,10);
+        f.block(.435,.813,0,.211,.05,.045,honey);
+        break;
+      case 'oatBin':
+        f.block(0,.03,0,2.24,.93,1.04,oak);
+        for(const s of signs) {
+          f.block(1.08*s,.07,0,.1,.96,1.13,walnut);
+          f.block(0,.92,.52*s,2.27,.096,.12,honey);
+        }
+        for(let j=-4;j<=4;j++)f.block(.22*j,.04,.524,.016,.88,.022,walnut);
+        f.block(-.51,.964,0,.99,.063,.975,walnut);
+        f.block(.51,.963,0,.99,.016,.92,straw);
+        f.round(-.54,1.027,0,.162,.271,.183,honey,10);
+        f.round(-.54,1.298,0,.187,.022,.184,iron,10);
+        f.round(-.54,1.32,0,.162,.003,.162,straw,10);
+        f.loop(-.34,1.18,0,.076,.089,.018,iron,10);
+        break;
       case 'files':
         f.block(0,0,0,a,2.57,b,walnut);
         for(let j=0;j<5;j++){

@@ -33,6 +33,8 @@ const both=[-1,1];
   }
   for(const u of [-21,-11,-7,-3,1,11,15,22])item('stall',u,-8,u===22?2.8:3.6,4.2,-1,-1);
   for(const u of [-18,-9,0,9,18])light(u);
+  item('curry',-22.65,-3.6,1.55,.87);
+  item('rugRail',20.65,4.3,3.23,.9);
   room('Riding horses',0,0,48,21);
 }
 {
@@ -48,6 +50,7 @@ const both=[-1,1];
     for(const v of [.1,5.3])item('pillar',s*10.5,v,.28,.28);
     for(const u of [6,16])light(s*u,3.9);
   }
+  for(const k of both)item('coachChest',k*18.8,9.45,1.76,.98);
   room('Coach house',0,0,48,21);
 }
 for(const work of [false,true]){
@@ -71,6 +74,8 @@ for(const work of [false,true]){
     light(s*10);
   }
   light(0);
+  if(work)item('curry',-9.6,-7.45,1.55,.87);
+  else item('curry',-14.4,3.38,1.55,.87);
   if(work)room('Shoeing floor',13,-5.55,6,7.9);
   room(work?'Draught horses':'Carriage horses',0,0,34,19);
 }
@@ -94,6 +99,8 @@ for(const tack of [true,false]){
       item('locker',19,k*7.8,9,.86);
     }
     for(const u of [-18,-12,9])item('stand',u,3.8,1.3,1);
+    item('rugRail',-15,-7.89,3.23,.9);
+    item('curry',9,-7.92,1.55,.87);
     room('Saddlery',-16,0,20,18);room('Harness store',19.5,0,13,18);
     room('Harness room',3.5,0,19,18);
   } else {
@@ -103,6 +110,8 @@ for(const tack of [true,false]){
     for(const u of [-22,-17])item('bed',u,5.5,1.45,2.3);
     for(const u of [-18,-9,6,21])item('locker',u,7.9,4,.9);
     item('desk',-19,-3,3.4,1.6);
+    for(const u of [15,-3,-19])item('chair',u,u===-19?-4.18:-3.18,.62,.59);
+    item('wash',-23.8,-5.61,1.4,.84);
     room('Coachman’s rooms',-19.5,0,13,18);room('Equerry’s office',16,0,20,18);
     room('Orders and accounts',-3.5,0,19,18);
   }
@@ -117,5 +126,8 @@ for(const tack of [true,false]){
   for(const u of [-15,-10])item('bed',u,6,1.45,2.3);
   for(const u of [1,12])item('locker',u,-8.44,9,.86);
   for(const u of [3.35,9.3,14])item('oats',u,5,3.1,3.4);
+  item('chair',-11,-4.18,.62,.59);
+  item('wash',-13.47,8.36,1.4,.84);
+  item('oatBin',2.82,-6.68,2.34,1.17);
   room('Night groom’s room',-11,0,12,19);room('Feed store',6.2,0,22.4,19);
 }

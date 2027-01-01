@@ -1,3 +1,4 @@
+import {furnishSchool} from './ridingFittings.js';
 // Long axis east–west, with the central north door opening into the manège.
 // Window openings, stair, lining and the full truss profile survive Basic.
 import {box,ring,hip,quad,tri,surface} from './mesh.js';
@@ -153,6 +154,7 @@ export function buildRidingHall() {
   // Boarded stair and a heated viewing box, clear of the stable door.
   const board=(x,y,z,w,h,d,c)=>b(x,y,z-3,w,h,d,c);
   const H=sand+rise;
+  furnishSchool(Y);
   surface(23);
   board(8.8,sand,21.8,5.6,rise,7.6,oak);
   for(let i=0;i<steps;i++)board(10.31,sand,10+(i+.5)*8/steps,2.62,(i+1)*rise/steps,8/steps,pine);
