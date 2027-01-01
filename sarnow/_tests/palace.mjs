@@ -54,7 +54,8 @@ assert.equal(axes.size,29,'Two former window axes are now open French doors');
 for(const [,x] of loggiaDoors) axes.add(Math.round(x*100));
 assert.equal(axes.size,31);
 assert.equal(upperBays.size,13,'seven raised central bays and two groups of three');
-assert.ok(ridges[0]>ridges[2]+2 && ridges[2]>ridges[1]+2 && ridges[1]>18,'Distinct central, terminal and linking roofs');
+for(const [i,h] of [25.60,18.57,24.55].entries())
+  assert.ok(Math.abs(ridges[i]-h)<.01,'VI central, gallery and lantern heights '+ridges);
 assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19]);
 const mask=wallWeather();
 assert.equal(mask.length,width*height);

@@ -237,7 +237,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
 
   function balconyHood() {
     for(const s of [-1,1]) {
-      block(s*1.635,5.97,.13,.19,3.91,.28,C.ivory);
+
       block(s*1.635,9.86,.15,.28,.13,.33,C.stone);
       block(s*1.635,9.99,.18,.41,.14,.38,C.ivory);
     }
@@ -274,7 +274,21 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
       }
     }
     if(west) guard(u);
-    if(i>0 && (end||west||east&&Math.abs(u-pitch/2)>4)) pilaster((u+upper[i-1].u)/2);
+    if(i>0 && (centre||end)) {
+      const axis=(u+upper[i-1].u)/2;
+      // The inner pair sits above the porch. Leave the carriage entrance clear.
+      if(east && Math.abs(axis)<pitch) {
+        block(axis,5.97,.18,.54,4.58,.37,C.ivory);
+        block(axis,10.55,.22,.82,.48,.46,C.stone);
+        block(axis,11.03,.24,.96,.14,.49,C.ivory);
+      } else pilaster(axis);
+      if(centre) {
+        // Carry the six axes through the attic to the five-bay pediment.
+        block(axis,11.81,.12,.58,3.14,.27,C.ivory);
+        block(axis,11.81,.16,.81,.25,.34,C.stone);
+        block(axis,14.76,.17,.84,.23,.36,C.ivory);
+      }
+    }
   }
   // Perforate the outer plaster itself. Interior and exterior sight lines
   // must pass through the whole wall, even at a splayed jamb.

@@ -28,7 +28,14 @@ for(let v=0;v<data.count;v+=3) {
 const roof=(x,z)=>heights[500*(245+Math.floor(4*z))+250+Math.floor(4*x)];
 for(const sign of [-1,1]) {
   const lake=roof(sign*55,-6.5), court=roof(sign*55,-54);
-  assert.ok(roof(0,-11)>lake+2 && lake>court+1.5 && court>22);
+  // VI pairs the court and lake lanterns beneath a 25.60 m central ridge.
+  assert.ok(Math.abs(roof(0,-11)-25.60)<.01);
+  assert.ok(Math.abs(lake-court)<.01 && lake>24 && lake<24.6);
+  for(const z of [-6.5,-54]){
+    const h=offset=>roof(sign*(55+offset),z);
+    assert.ok(h(2.5)>19.8 && h(2.5)<20.4,'copper shoulder below lantern');
+    assert.ok(h(5)>17.4 && h(5)<19.2 && h(7)<15.5,'curved skirt and flared foot');
+  }
   assert.ok(roof(sign*60,-6.5)<lake-4,'narrow lake crown');
   for(let s=0;s<61;s+=.25) for(let z=-20;z< -2;z+=.25)
     assert.ok(roof(sign*s,z)>12,'slate over the main range at '+[sign*s,z]);
