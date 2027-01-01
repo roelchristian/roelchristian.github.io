@@ -37,7 +37,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
   const previous=globalThis.document;
   globalThis.document={body,createElement:node};
   t.after(()=>globalThis.document=previous);
-  const cam={x:0,z:-67},c=carriageControls(cam,ground,()=>'pl',()=>{});
+  const cam={x:0,z:-31},c=carriageControls(cam,ground,()=>'pl',()=>{});
   c.step(.1,false,false,false);
   const [,start,pause,speed,leave]=body.children[0].children;
   assert.match(start.textContent,/klasztoru/);
@@ -56,7 +56,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
   assert.match(start.textContent,/pałacu/);
   start.onclick();
   for(let i=0;i<2000 && cam.carriage;i++) c.step(.1,false,false,false);
-  assert.ok(Math.abs(cam.z+67)<1);
+  assert.ok(Math.abs(cam.z+31)<1);
   c.step(.1,false,false,false);
   start.onclick();
   c.step(.1,false,false,false);
@@ -119,14 +119,14 @@ test('Rynek and station carriage stops, languages and return to the inn',t=>{
 });
 
 test('the same hill reverses, the bridge checks the team and slippery roads slow it',()=>{
-  const up=roadLoad(1200,1,ground),down=roadLoad(1200,-1,ground);
+  const up=roadLoad(1200-shift,1,ground),down=roadLoad(1200-shift,-1,ground);
   assert.ok(up.grade>.03 && down.grade<-.03);
   assert.ok(roadSpeed(up,1)<roadSpeed(down,1));
   const flat={grade:0,bend:0};
   assert.ok(roadSpeed({...flat,grade:-.09},2)<roadSpeed(flat,2));
   assert.ok(roadSpeed({...flat,bend:1},2)<roadSpeed(flat,2));
   for(const dir of [-1,1]){
-    const bridge=roadLoad(4824,dir,ground);
+    const bridge=roadLoad(4824-shift,dir,ground);
     assert.ok(bridge.bridge && roadSpeed(bridge,2)<1.7);
   }
   const wet=roadSpeed(flat,1,{wet:1,temp:7});

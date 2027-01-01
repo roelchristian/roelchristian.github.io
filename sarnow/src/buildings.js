@@ -356,8 +356,8 @@ export function finial(x,y,z,urn) {
 function courtPiers() {
   surface(16);
   for(const side of [-1,1]) {
-    const x=side*4.3,y=terrain(x,-70.2);
-    const {block}=frame(x,y,-70.2);
+    const x=side*5.15,y=terrain(x,-99.5);
+    const {block}=frame(x,y,-99.5);
     block(0,-.2,0,1.36,4.06,1.36,0xab987e);
     for(const [base,h,w] of [[-.22,.35,1.79],[.13,.29,1.64],[.42,.093,1.73],
       [.513,.081,1.56],[3.18,.087,1.57],[3.267,.24,1.47],[3.507,.085,1.58],
@@ -371,8 +371,8 @@ function courtPiers() {
       for(const a of [-1,1]) block(a*.49,.982,s*.784,.062,1.877,.089,0xeee0c6);
       for(const h of [.96,2.824]) block(0,h,s*.79,1.07,.069,.101,0xecdbbd);
     }
-    finial(x,y+4.014,-70.2,true);
-    trees.push([x,-70.2,1.24]);
+    finial(x,y+4.014,-99.5,true);
+    trees.push([x,-99.5,1.24]);
   }
   surface(0);
 }
@@ -423,7 +423,7 @@ function enclosures() {
     for(let j=0;j<=bays;j++) {
       const [x,z]=point(j), y=Math.max(levels[j-1]??-Infinity,levels[j]??-Infinity);
       const {block}=frame(x,y,z,angle);
-      if(screen && Math.abs(x)<5) continue;
+      if(screen && Math.abs(x)<5.2) continue;
       surface(screen?16:kitchenWall?30:0);
       block(0,-.81,0,.55,h+.95,.55,rail?cream:kitchenWall?0xdfd2b6:0xa06647);
       if(screen) {

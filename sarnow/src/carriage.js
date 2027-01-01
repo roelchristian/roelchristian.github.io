@@ -1,3 +1,4 @@
+import {courtOval} from './palaceThresholds.js';
 import {placeText} from './placeText.js';
 import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
@@ -16,7 +17,22 @@ import {farmRoads} from './farmPlan.js';
 import {lowerRoad,southRoad,pondDrive,pondLink} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
-const drive=roadRoutes[1].points;
+// A coach boards at the portico. Leave the horse circuit at the outer
+// tangent and ease the coach into the 8.5 m opening between the piers.
+const {rx,rz,z:cz}=courtOval;
+const sweep=Array.from({length:41},(_,i)=>{
+  const a=i*Math.PI/48;
+  return [rx*Math.sin(a),cz+rz*Math.cos(a)];
+});
+const [sx,sz]=sweep.at(-1);
+const [,gz]=cartRoad[0];
+for(let i=1;i<16;i++){
+  const t=i/16,r=1-t;
+  sweep.push([sx*r**3+3*(sx-rx*Math.sqrt(3)/6)*r*r*t,
+    sz*r**3+3*(sz-rz/6)*r*r*t+3*(gz+10)*r*t*t+gz*t**3]);
+}
+const drive=[...roadRoutes[1].points.slice(0,-1),...sweep.slice().reverse()];
+
 const line=[...drive.slice(17).reverse(),...coachTurn,
   ...highRoad.slice(10),...lowerRoad.slice(1)];
 for(const p of regionalRoad) {
@@ -112,12 +128,12 @@ function junction(line,p) {
 }
 function pondApproach(){
   const yard=farmRoads[5][0],barn=farmRoads[9][0];
-  return [drive.at(-1),...cartRoad,...yard.slice(junction(yard,cartRoad.at(-1))+1),
+  return [...sweep,...cartRoad,...yard.slice(junction(yard,cartRoad.at(-1))+1),
     ...barn.slice(1,3),...farmLane.slice(junction(farmLane,southLane[0]),-1).reverse(),
     ...southLane.slice(1),...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
 }
 function pondTurns(){
-  return [cartRoad[0],orchardRoad.at(-1),cartRoad.at(-1),farmRoads[9][0][2],southLane[0],pondDrive[0]];
+  return [orchardRoad.at(-1),cartRoad.at(-1),farmRoads[9][0][2],southLane[0],pondDrive[0]];
 }
 function pondConnection(){
   return {path:[...pondApproach(),...pondDrive.slice(0,junction(pondDrive,pondLink[0])),...pondLink],
@@ -176,11 +192,11 @@ export function lakeSpan(kind=true){
     // along the short eastern reach to the Seehaus branch and court.
     // Only fillet the entrance and exit, leaving the through lap on axis.
     const enter=[...south],leave=[...north];
-    const road=[drive.at(-1),...cartRoad.slice(0,at(cartRoad,southDrive[0])),
+    const road=[...sweep,...cartRoad.slice(0,at(cartRoad,southDrive[0])),
       ...southDrive.slice(0,-1),enter,...lap.slice(1),...lap.slice(0,at(lap,north)),leave,
       ...northDrive.slice(0,-1).reverse(),...seeBranch.slice(0,at(seeBranch,northDrive[0])).reverse(),
       ...drive.slice(at(drive,seeBranch[0])+1)];
-    const forks=[cartRoad[0],southDrive[0],enter,leave,northDrive[0],seeBranch[0]];
+    const forks=[southDrive[0],enter,leave,northDrive[0],seeBranch[0]];
     excursion=measureCoach(road,lakeBase,[drive.at(-1),erlenHalt,prospectHalt],forks);
   }
   return [lakeBase,excursion.end];
@@ -284,7 +300,7 @@ export function roadLoad(s,dir,ground) {
   // post-road bridge and Lisznia, several kilometres to their north.
   const bridge=(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
   const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
-    (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
+    (x< -510 && z> -350) || (Math.abs(x)<41&&z>=-109&&z<0) || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
   return {grade,bend,bridge,town,woodland,scenicLimit};

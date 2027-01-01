@@ -9,40 +9,23 @@ import {spray} from './canopy.js';
 import {treeWind,surface,tri,ring,randomStream,tint,TAU} from './mesh.js';
 
 const {cos,sin,hypot}=Math;
+// Preserve two clumps on the outer lawns. Keep the middle open all
+// the way to the gate and leave a view of the paddock through the gap.
 const fork={
-  oak:[[-54,-184,22],[-26,-183,24]],
+  oak:[[-54,-184,22],[-36,-191,20]],
   hornbeam:[[-43,-178,13]],
-  beech:[[-6,-186,19]],
   spruce:[[-64,-184,10],[-61,-181,8],[-58,-189,15],[-56,-179,7],
-    [-48,-188,13],[-45,-183,11],[-42,-187,9],[-36,-182,16],
-    [-27,-176,8],[-21,-181,12],[-12,-185,9],[-6,-179,13],[2,-178,8]],
-  fir:[[-60,-185,17],[-51,-181,12],[-40,-181,14],[-32,-186,16],
-    [-18,-188,18],[-11,-180,14],[1,-185,16],[7,-175,12]],
-  yew:[[-57,-183,4.8],[-49,-179,5.2],[-38,-177,4],[-33,-179,6.3],
-    [-24,-179,5.7],[-19,-174,4.4],[-13,-176,5.3],[-6,-169,5],[4,-172,5.8]]
+    [-48,-188,13],[-45,-183,11],[-42,-187,9],[-36,-182,16]],
+  fir:[[-60,-185,17],[-51,-181,12],[-40,-181,14],[-32,-186,16]],
+  yew:[[-57,-183,4.8],[-49,-179,5.2],[-38,-177,4],[-33,-179,6.3]]
 };
 const wood={
-  oak:[[5,-151,23],[24,-127,25]],
-  lime:[[28,-142,20]],
-  hornbeam:[[19,-139,12]],
-  maple:[[-9,-165,9],[21,-111,11]],
-  spruce:[[0,-166,10],[9,-168,12],[6,-161,9],[10,-156,8],
-    [15,-148,10],[22,-146,15],[18,-134,8],[27,-132,12],[26,-122,11],[19,-116,8]],
-  fir:[[-4,-174,17],[6,-182,12],[0,-155,12],
-    [20,-149,14],[24,-140,16],[25,-134,12],[27,-117,15],[21,-125,10]],
-  yew:[[-10,-170,4],[-3,-161,6],[4,-156,5.2],[10,-160,5],[12,-149,6.7],
-    [8,-145,4.3],[15,-143,5.6],[18,-124,5.7],[24,-119,5],[22,-117,4.6],[15,-118,5.1]]
+  lime:[[52,-163,20]],oak:[[37,-156,19]],
+  maple:[[46,-161,11]],hornbeam:[[38,-166,12]],
+  fir:[[54,-172,17],[59,-166,12],[50,-171,16]],
+  spruce:[[47,-170,8],[41,-167,10],[53,-167,11]],
+  yew:[[44,-166,5],[46,-163,4.3],[56,-169,5.6],[47,-172,5.7]]
 };
-const court={
-  hornbeam:[[26,-111,14],[28,-103,10]],
-  cherry:[[14,-114,8.6],[29.8,-97.5,9.8]],
-  maple:[[29,-96,9]],
-  fir:[[24,-105,12],[27,-99,14]],
-  spruce:[[19,-108.8,8.5],[31,-94,11]],
-  yew:[[16,-114,5],[24.4,-102,5.7],[26,-102,4.9],
-    [27,-98,5.3],[28,-100,5.1],[8,-87,3.9],[8,-91,3.5],[17,-108,4.3]]
-};
-
 // Test the actual walls, including their returns and openings, and the
 // complete store footprint. The road index alone does not include either.
 const lots=[...ranges,...buildings.map(([,x,z,w,d])=>[x,z,w,d])];
@@ -112,10 +95,7 @@ function evergreen(kind,x,y,z,h,w,rand) {
 // An uneven skirt of shrubs leaves pockets of turf between groups.
 const thickets=[
   [-61,-178,4,3,'hazel'],[-51,-177,5,3,'elder'],[-35,-175,5,3,'dogwood'],
-  [-22,-173,4,3,'hawthorn'],[-10,-166,6,3,'hazel'],[-2,-159,5,3,'spindle'],
-  [5,-150,4,4,'dogwood'],[12,-145,4,4,'hazel'],[19,-134,4,3,'elder'],
-  [16,-119,5,3,'hawthorn'],[12,-112,4,3,'dogwood'],[18,-102,3,4,'spindle'],
-  [15,-93,4,3,'hazel'],[19,-86,3,2,'hawthorn']
+  [51,-157,4,4,'dogwood'],[42,-171,4,4,'hazel'],[59,-165,4,3,'elder']
 ];
 
 // Keep fragments of leaf mould within the shade. Each little patch
@@ -170,7 +150,7 @@ function margin(x,z,rand) {
 export function stableGrove(occupied) {
   const rand=randomStream(187403);
   const litter=randomStream(189503);
-  for(const group of [fork,wood,court,{chestnut:[[66,-136,16],[76,-145,17]],lime:[[88,-89,17],[94,-115,18]],hornbeam:[[86,-95,12],[96,-127,13]],fir:[[96,-121,12],[88,-93,10],[95,-133,14]]}]) for(const [kind,sites] of Object.entries(group)) {
+  for(const group of [fork,wood,{chestnut:[[66,-136,16],[76,-145,17]],lime:[[88,-89,17],[94,-115,18]],hornbeam:[[86,-95,12],[96,-127,13]],fir:[[96,-121,12],[88,-93,10],[95,-133,14]]}]) for(const [kind,sites] of Object.entries(group)) {
     for(const [x,z,h] of sites) {
       const needles=kind==='yew'||kind==='spruce'||kind==='fir';
       const w=kind==='yew'?.16:kind==='oak'?h*.027:h*.02;

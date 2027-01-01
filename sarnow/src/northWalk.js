@@ -4,7 +4,7 @@ import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
 import {palaceFloor,courtOval} from './palaceThresholds.js';
 
 export const northStair={x:-63.7,top:6.32,foot:11,width:1.8,steps:14};
-export const northWicket={x:-52,z:-64.8,gap:3.2};
+export const northWicket={x:-56,z:-64.8,gap:3.2};
 const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);

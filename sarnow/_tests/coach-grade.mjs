@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {carriagePoint,carriageControls,stages} from '../src/carriage.js';
+import {carriagePoint,carriageControls,stages,boardingPoints} from '../src/carriage.js';
 import {ground} from '../src/estate.js';
 
 function board(t,dir) {
@@ -22,7 +22,7 @@ for(const dir of [-1,1]) test('Both axles absorb the park and valley deck joints
     let y,pitch;
     for(let i=0;i<=(b-a)*10;i++) {
       // Replay identical 10 cm intervals, isolating terrain from rut vibration.
-      c.s=(dir===1?a:b)+dir*i/10;
+      c.s=boardingPoints[6]-894+(dir===1?a:b)+dir*i/10;
       trip.step(0,false,false,false);
       if(i) {
         assert.ok(Math.abs(camera.y-y)<.012,'vertical jolt at '+c.s);
@@ -34,7 +34,7 @@ for(const dir of [-1,1]) test('Both axles absorb the park and valley deck joints
       pitch=camera.pitch;
     }
   }
-  c.s=1200;
+  c.s=boardingPoints[6]-894+1200;
   trip.step(0,false,false,false);
   assert.ok(c.slope*dir>.025);
   const pose=[camera.y,camera.pitch];

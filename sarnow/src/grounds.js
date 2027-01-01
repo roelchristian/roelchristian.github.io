@@ -1,7 +1,7 @@
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
-import {courtOval} from './palaceThresholds.js';
+import {courtGateZ,courtOval} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {roseApproach,rosePoint,roseAxis,roseWidth,roseGate} from './roseWalk.js';
 import {allParkSeats as parkSeats} from './parkSeats.js';
@@ -34,14 +34,24 @@ function walk(width,path,round=false) {
 function oval(x,z,rx,rz,width) {
   paths.push([Array.from({length:65},(_,i)=>[x+rx*Math.cos(i*Math.PI/32),z+rz*Math.sin(i*Math.PI/32)]),width]);
 }
-// Carriage approach, turning circles and the branch across the north lawn.
-// Ease the turn into the court over the whole sweep. The upper fork,
-// now clear of the coal lane, leaves the gate piers and oval in place.
-const approachSweep=walk(6,[serviceTurn,...[[1354,596],[1336,685],[1286,760],
-  [1235,809],[1174,840],[1068,840],[999.52,840]].map(fromPlate)],true);
-export const stableApproach=stableLane(approachSweep.find(([x])=>x>=-72));
+// Keep the two approach curves tangent at the stable fork. The final
+// 128 m run straight between the four lime rows before the iron gates.
+const gate=[0,courtGateZ], head=[0,courtGateZ-128], fork=[-48,-253];
+function bend(start,a,b,end,steps) {
+  return Array.from({length:steps},(_,i)=>{
+    if(!i) return start;
+    const t=i/steps,r=1-t;
+    return start.map((x,k)=>x*r**3+3*a[k]*r*r*t+3*b[k]*r*t*t+end[k]*t**3);
+  });
+}
+walk(6,[
+  ...bend(serviceTurn,[-71,-194],[-84,-242],fork,28),
+  ...bend(fork,[-24,-260-1/3],[0,-252],head,22),
+  head,gate,[0,courtOval.z-courtOval.rz]
+]);
+export const stableApproach=stableLane(fork);
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
-road(3.6,[[870,840],[858,840]]);
+walk(3.6,[[0,courtOval.z+courtOval.rz],[0,-27.25]]);
 
 import {seeSite as house,seePoint as toHill} from './parkroads.js';
 export {house,toHill};
@@ -226,7 +236,13 @@ for(const [line] of paths.slice(gardenStart))privateWalks.add(line);
 // The yard turn follows the relocated riding and carriage ranges.
 // Keep the centreline common to the ground, the plate and the walk test.
 // Keep a tangent beyond the stable gate when the coach rounds the fork.
-const yardRoad=[[0,-75],[127,-75]];
+// Peel off past the gateposts, between the grille and the first lime.
+const yardRoad=[
+  ...bend(gate,[0,-104],[3.5,-107.5],[8,-107.5],8),
+  ...bend([8,-107.5],[18,-107.5],[32,-108],[39,-106],9),
+  ...bend([39,-106],[55,-102],[59,-75],[75.4,-75],16),
+  [75.4,-75],[127,-75]
+];
 for(let j=0;j<=8;j++) {
   const a=j*Math.PI/16;
   yardRoad.push([142+11*Math.sin(a),-86+11*Math.cos(a)]);
@@ -266,6 +282,8 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 // Paths are narrower than the carriage threshold and join the old
 // grotto and lakeside walking circuits at their surveyed forks.
 for(const side of [-1,1]) {
+  walk(1.8,[[16*side,head[1]],[16*side,gate[1]],[16*side,gate[1]+3],[37*side,-96.5],
+    [46.9*side,-87],[46.9*side,-26],[40*side,-26]]);
   walk(2.25,[25,42.2,57,60,77.8,83,95,101,104].map(z=>[49*side,z]));
   walk(2,[[0,101],[43*side,101],[49*side,101]]);
   walk(2,[[49*side,104],[41*side,106.5],[41*side,145],[0,145]]);
@@ -339,12 +357,20 @@ export const wicketLeaves=wickets.flatMap(({x,z,u,v,turn,hinge},i)=>
   [-1,1].map(side=>({x:x+side*u*hinge,z:z+side*v*hinge,dx:-side*u,dz:-side*v,
     swing:-side*turn,span:hinge,index:i})));
 for(const sign of [-1,1]) {
-  wall(sign*4.1,-70.2,sign*52,-70.2,1.55,'iron');
+  // A recessed pedestrian wicket on each lime walk. The angled panels
+  // return to the original wing line, preserving the private north path.
+  wall(sign*5.15,courtGateZ,sign*14.3,courtGateZ,1.55,'iron');
+  wall(sign*17.7,courtGateZ,sign*40,courtGateZ,1.55,'iron');
+  wall(sign*40,courtGateZ,sign*56,-84,1.55,'iron');
   if(sign<0) {
     const {x,z,gap}=northWicket;
-    wall(x,-70.2,x,z-gap/2,1.55,'iron');
+    wall(x,-84,x,z-gap/2,1.55,'iron');
     wall(x,z+gap/2,x,-61,1.55,'iron');
-  } else wall(sign*52,-70.2,sign*52,-61,1.55,'iron');
+  } else {
+    // Leave the passage from the south wing to the pantry open.
+    wall(56,-84,56,-68.3,1.55,'iron');
+    wall(56,-64.9,56,-61,1.55,'iron');
+  }
 }
 // The office and cart shed sit in a walled recess beside the new gate.
 // Leave the lane clear from the entrance to the woodpile behind the shed.

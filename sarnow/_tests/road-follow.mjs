@@ -78,13 +78,13 @@ for(const speed of [5.5,11,16]) for(const dir of [1,-1]) for(const fps of [10,60
 }
 
 // The approach meets the palace oval at right angles. Follow the oval
-// through a complete turn, keeping the lawn clear even at a gallop.
+// through a complete turn, keeping the river fountains clear even at a gallop.
 {
-  const {camera,move}=trip(0,-85,Math.PI);
-  for(let i=0;i<95;i++) {
+  const {camera,move}=trip(0,-108,Math.PI);
+  for(let i=0;i<165;i++) {
     move({galloping:true});
     if(i<24) continue;
-    const radius=Math.hypot(camera.x/21,(camera.z+48.9)/18.1);
+    const radius=Math.hypot(camera.x/34,(camera.z+60)/29);
     assert.ok(Math.abs(radius-1)<.12,'Left the palace oval');
   }
 }

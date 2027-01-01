@@ -549,7 +549,7 @@ function woodland() {
   }
   // Leave the principal sightlines, buildings and both open lawns clear.
   for(const [x,z,a,b,count] of [[-77,-42,16,31,26],[-136,-103,23,32,22],
-      [-169,135,9,34,16],[16,-130,5,9,6],
+      [-169,135,9,34,16],
       [-107,151,24,17,6],[138,-20,12,24,11],[-186,-6,7,75,9]]) {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;

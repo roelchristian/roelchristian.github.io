@@ -1,5 +1,5 @@
 import {roseGrade} from './roseWalk.js';
-import {palaceFloor,palaceLift,westFoot,courtDrop} from './palaceThresholds.js';
+import {courtGrade,palaceFloor,palaceLift,westFoot,courtDrop} from './palaceThresholds.js';
 import {ranges} from './farmPlan.js';
 import {buildings} from './grounds.js';
 
@@ -181,6 +181,15 @@ export function rise(x,z,old) {
   if(z>-100 && z< -70 && Math.abs(x)<19) {
     const level=22.68-.95*((z+70)/30)**2;
     h+=(level-h)*fade(19,7,Math.abs(x))*fade(-100,-85,z);
+  }
+  // Keep the gravel and basin copings on the same datum. Make up
+  // the extra metre at the gate gradually along the lime avenue.
+  if(z< -24.5 && z> -175 && Math.abs(x)<72) {
+    const side=Math.abs(x);
+    const width=40.5+15.5*fade(-58,-84,z)-31*fade(-106,-155,z);
+    const flank=fade(width+(z> -58?7.5:7.5+8*fade(-58,-84,z)),width,side);
+    const level=courtGrade-2.62*fade(-100,-165,z);
+    h+=(level-h)*flank*fade(-175,-135,z);
   }
   return roseGrade(h,x,z);
 }

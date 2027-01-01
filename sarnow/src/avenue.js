@@ -5,6 +5,7 @@ import {grassWind,flowerWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {estateTree,plume} from './estateTrees.js';
 import {limeDrive} from './parkroads.js';
+import {courtGateZ} from './palaceThresholds.js';
 import {roads} from './grounds.js';
 import {gateX} from './parkGate.js';
 import {terrain,trees} from './estate.js';
@@ -57,7 +58,7 @@ function avenueTree(x,z,h,rand,chestnut) {
   const y=terrain(x,z);
   return treeWind(chestnut?'chestnut':'lime',y,h,()=>growAvenueTree(x,y,z,h,rand,chestnut));
 }
-function growAvenueTree(x,y,z,h,rand,chestnut) {
+function growAvenueTree(x,y,z,h,rand,chestnut,formal=false) {
   // Separate the surviving old limes from ordinary mature trees and
   // the staked replacements. Keep a separate stream for each renewal.
   const veteran=!chestnut && h>15 && x< -150 && Math.sin(67*x+17*z)>.66;
@@ -82,7 +83,7 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
   limb(foot,base,1.48*w,w,9);
   limb(base,fork,w,.72*w,9);
   limb(fork,[x,y+h*.83,z],w*.72,.035,6);
-  crownForks(chestnut?"chestnut":"lime",fork,[x,y+h*.83,z],phase,h,w,bark,true);
+  crownForks(chestnut?"chestnut":"lime",fork,[x,y+h*.83,z],phase,h,w,bark,!formal);
   for(let i=0;i<7;i++) {
     const t=phase+i*2.4,d=w*(1.75+rand()*1.1),u=cos(t),v=sin(t);
     const tip=[x+d*u,terrain(x+d*u,z+d*v)-.09,z+d*v];
@@ -113,8 +114,9 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
   plume([x,y+.71*h,z],phase,r*1.61,h*.66,hue,leaves);
   // A lime narrows to a high leader. Horse chestnut scaffolds sweep
   // outwards before turning up, ending in a broad, rounded dome.
-  for(let i=0;i<15;i++) {
-    const f=(i+rand()*.71)/15,t=phase+i*2.4;
+  const sprays=formal?10:15;
+  for(let i=0;i<sprays;i++) {
+    const f=(i+rand()*.71)/sprays,t=phase+i*2.4;
     const d=r*(.65+.25*rand())*(1-(chestnut?.38:.67)*f*f);
     const level=h*((chestnut?.43:.41)+f*.45);
     const tip=[x+d*cos(t),y+level,z+d*sin(t)];
@@ -125,10 +127,13 @@ function growAvenueTree(x,y,z,h,rand,chestnut) {
     limb(start,elbow,w*(.48-.25*f),w*.22,4);
     shoot(chestnut?'chestnut':'lime',tip,h,t,y,leaves);
     limb(elbow,tip,w*.22,.026,4);
-    twigSpray(chestnut?'chestnut':'lime',tip,t,h*(.105+.033*sin(3*t)),.026,bark,i<11);
+    if(!formal) twigSpray(chestnut?'chestnut':'lime',tip,t,h*(.105+.033*sin(3*t)),.026,bark,i<11);
     const width=r*(.84+.29*rand())*(1-.23*f);
     const height=h*((chestnut?.28:.32)+.088*rand())*(1-.19*f);
     plume(tip,t+1.57,width,height,col,leaves);
+    // Repeated avenue trees keep their full trunk and scaffold. Avoid
+    // generating thousands of fine twig forks in the four straight rows.
+    if(formal) continue;
     // Cream panicles stand upright on last year's shoots. Keep them
     // on the margins, where they catch the light in May.
     if(chestnut && h>10) {
@@ -212,20 +217,14 @@ function verge(point,run,occupied) {
   surface(0);
 }
 
-// Leave the court lawn open between the two groups on the inside of
-// the bend and the deeper belt along the stable wall. Distances are in
-// survey metres (south, west, height). Keep the row generator independent.
-function frameCourt(occupied) {
-  const inside=[[-53,-132,16],[-50,-128,13,1],[-51,-124,19],
-    [-33,-105,16],[-39,-109,17],[-31,-99,12]];
-  const stableSide=[[-25,-172,17],[-17,-169,19],[-10,-175,15],[-4,-165,19,-1],
-    [2,-159,16],[8,-164,14],[9,-151,18],[17,-145,16],[11,-141,15],
-    [22,-135,17],[21,-120,18],[24,-114,16],[25,-109,15],[29.6,-106,12],[29,-102,11]];
-  for(const group of [inside,stableSide]) for(const [x,z,h,side] of group) {
-    if(occupied(x,z)) continue;
-    const fork=avenueTree(x,z,h,randomStream(1777+x+13*z),x>0);
-    // The last pair of perches looks across the bend from the new groups.
-    if(side) perch('driveBend',side,...fork,h,h*.266,.6*side,-.8*side);
+// Each double row encloses a 1.8 m walk. The last 16 m are open to
+// the grille. A separate seed at each stool preserves the outer park.
+function frameCourt() {
+  for(const side of [-1,1]) for(const offset of [12,20]) for(let i=0;i<15;i++) {
+    const x=side*offset,z=courtGateZ-16-8*i,y=terrain(x,z);
+    const rand=randomStream(187504+1171*x+7919*i),h=16.8+2.6*rand();
+    const fork=treeWind('lime',y,h,()=>growAvenueTree(x,y,z,h,rand,false,true));
+    if(offset===12 && i===14)perch('driveBend',side,...fork,h,h*.266,-side,0);
   }
 }
 
@@ -262,7 +261,7 @@ function roofGlimpse(occupied) {
 
 export function buildAvenue(occupied) {
   const {spans,run}=alignment(),rand=randomStream(189504);
-  const insideEnd=run-139,outerEnd=run-64;
+  const insideEnd=run-186,outerEnd=run-153;
   function point(d,offset=0) {
     const s=spans.find(s=>d<=s.run+s.length)??spans.at(-1);
     return [s.x+s.u*(d-s.run)-s.v*offset,s.z+s.v*(d-s.run)+s.u*offset];
@@ -282,8 +281,8 @@ export function buildAvenue(occupied) {
     }
   }
   verge(point,run,occupied);
-  // Distances back from the turning circle. Release the inside (right)
-  // file first so the south wing appears before the central pavilion.
+  // Release both files before the formal avenue. The outer walk
+  // ends beside the last bend, well short of the first paired limes.
   for(let d=19;d<outerEnd;d+=10.6+rand()*1.55) {
     for(const side of [-1,1]) {
       if(side>0 && d>insideEnd) continue;
@@ -291,6 +290,6 @@ export function buildAvenue(occupied) {
       if(d<314 || (d>419 && d<484) || (side>0 && d<380)) row(d,side,true);
     }
   }
-  frameCourt(occupied);
+  frameCourt();
   roofGlimpse(occupied);
 }

@@ -22,8 +22,10 @@ export const portals=[...outerDoors,[6,82,'E',1.8]].map(([e,s,side,width])=>{
     depth:court?2.1:Math.abs(z-iz)+1.09};
 });
 
-// Retain the gate tangent at -67 and the positions of the carriage posts.
-export const courtOval={z:-48.9,rx:21,rz:18.1,width:5.1};
+// The entrance sweep is measured to the centre of the wheel tracks.
+export const courtOval={z:-60,rx:34,rz:29,width:5.8};
+export const courtGateZ=-99.5;
+export const courtFountains=[-19,19];
 // The gallery doors still require hinged leaves and linings, but no
 // longer cross the indoor/outdoor boundary.
 export const thresholds=portals.filter(p=>!p.wing);

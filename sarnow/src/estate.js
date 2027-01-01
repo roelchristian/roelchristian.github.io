@@ -577,7 +577,7 @@ export function canStand(x,z,mounted=false) {
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
-  if(Math.hypot(x,z-60)<fountainRadius+.2 || Math.hypot(x,(z-courtOval.z)*1.31)<7.3) return false;
+  if(Math.hypot(x,z-60)<fountainRadius+.2 || Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {
@@ -620,7 +620,7 @@ export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
 });
 export const views=[
   {label:'Parterre',x:0,z:89,yaw:0,pitch:.065},
-  {label:'Court',x:0,z:-67,yaw:Math.PI,pitch:.188},
+  {label:'Court',x:0,z:-93,yaw:Math.PI,pitch:.104},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI,pitch:-.105},
   {label:'Landing',x:0,z:339.88,yaw:Math.PI,pitch:-.025},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
@@ -718,3 +718,11 @@ export const roadViews=[
     slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
 });
 views.push(...roadViews,woodlandPier,...gardenAdditions,flowerView);
+
+// Preserve every existing saved view index.
+views.push(
+  {label:'Carriage porch',slug:'carriage-porch',x:0,z:-34,yaw:Math.PI,pitch:.28,aliases:'boarding carriage stop podjazd Vorfahrt'},
+  {label:'Lime avenue',slug:'lime-avenue',x:0,z:-223,yaw:Math.PI,pitch:.026,aliases:'Aleja lipowa Lindenallee'},
+  {label:'Dniester fountain',slug:'dniester',x:-13,z:-71,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
+  {label:'Stryj fountain',slug:'stryj',x:13,z:-71,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
+);

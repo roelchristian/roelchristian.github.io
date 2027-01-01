@@ -48,54 +48,42 @@ function approach(metres) {
   assert.fail('Beyond the drive');
 }
 
-// Project the silhouette of the evergreens on the inner bend onto
-// the end of the wing ridge. Keep a band of slate above the windows.
-function skyline(metres) {
-  const [x,z]=approach(metres),eye=ground(x,z)+eyeHeight(true);
-  const slope=(55-x)/(-54-z);
-  let high=-Infinity;
-  for(const {x:u,z:v,data} of batches.values()) {
-    if(u< -128 || u>32 || v< -224 || v> -32) continue;
-    const {bytes,xyz,count}=data;
-    for(let i=0;i<count;i+=3) {
-      if(bytes[i*20+19]!==69) continue;
-      for(let j=0;j<3;j++) {
-        const a=(i+j)*5,b=(i+(j+1)%3)*5;
-        if(xyz[a+2]< -148 || xyz[a+2]> -90) continue;
-        const l=xyz[a]-x-(xyz[a+2]-z)*slope,r=xyz[b]-x-(xyz[b+2]-z)*slope;
-        if((l<0)===(r<0)) continue;
-        const t=l/(l-r);
-        const y=xyz[a+1]+t*(xyz[b+1]-xyz[a+1]),d=xyz[a+2]+t*(xyz[b+2]-xyz[a+2]);
-        high=Math.max(high,eye+(y-eye)*(-54-z)/(d-z));
-      }
-    }
+// The four regular files end 16 m before the grille. No extra trunk or
+// off-axis planting should cut into the drive or its two sheltered walks.
+const formal=trees.filter(([x,z])=>Math.abs(x)<24 && z>=-227.5 && z< -99.5);
+assert.equal(formal.length,60,'Unexpected planting in the lime walks');
+for(const side of [-1,1]) {
+  for(const offset of [12,20]) for(let i=0;i<15;i++) {
+    const z=-115.5-i*8,x=side*offset;
+    assert(formal.some(([u,v])=>x===u && z===v),'Missing avenue lime at '+[x,z]);
+    assert(!canStand(x,z),'Walking through a lime');
   }
-  return high-ground(55,-54);
+  for(let z=-227.5;z< -100;z+=.5) {
+    assert.ok(canStand(side*16,z),'Blocked promenade at '+[side*16,z]);
+  }
 }
-// The wall ends at 11.8 m and the ridge is 18.32 m above the court.
-for(const distance of [157,153,150,147]) {
-  const h=skyline(distance);
-  assert(h>11.8 && h<18.32,'Keep the ridge above the screen at '+distance+' m');
-}
-
-// Allow for the spread of the crowns on the open lawn. The smaller
-// trees inside the iron railings belong to the court itself.
-for(const [metres,tx,tz] of [[135,55,-61],[95,55,-61],[95,0,-24.5],[75,0,-24.5],
-    [55,-55,-61],[45,-62,-61],[45,62,-61],[35,-62,-61],[35,62,-61]]) {
+for(const metres of [138.5,104,76,40,26.5]) {
   const [x,z]=approach(metres);
+  assert(Math.abs(x)<.001 && Math.abs(z+89+metres)<.001,'Entrance axis lost');
   for(const [u,v] of trees) {
-    if(v<=z || v>=-70.2) continue;
-    const sight=x+(tx-x)*(v-z)/(tz-z);
-    assert.ok(Math.abs(u-sight)>5,'Tree intrudes on the view at '+metres+' m');
+    if(v<=z || v>=-99.5) continue;
+    assert.ok(Math.abs(u)>5,'Tree intrudes on the portico view at '+metres+' m');
   }
 }
-assert.ok(trees.filter(([x,z])=>x>10 && x<27 && z< -84 && z> -145).length>=7,
-  'Keep the stable side screened');
+// Once clear of the last lime the two wing ends are simultaneously
+// visible. Leave at least five metres about both oblique sightlines.
+for(const side of [-1,1])for(const [x,z] of trees) {
+  if(z<=-115.5 || z>=-99.5) continue;
+  const sight=62*side*(z+115.5)/54.5;
+  assert(Math.abs(x-sight)>5,'Tree obscures a wing as the court opens');
+}
 // Check planted trunks against the as-built plan, including the
 // provision store, its wall line and both returns of the stable wall.
 const lots=[...ranges,...buildings.map(([,x,z,w,d])=>[x,z,w,d])];
 for(const [x,z,radius] of trees) {
   if(x< -68 || x>32 || z< -193 || z> -81) continue;
+  // The two stone piers use the trunk index for collision as well.
+  if(z===-99.5 && Math.abs(x)===5.15 && radius===1.24) continue;
   for(const [a,b,w,d] of lots) {
     assert(Math.abs(x-a)>=w/2+radius || Math.abs(z-b)>=d/2+radius,
       'Tree within a service building at '+[x,z]);
@@ -105,34 +93,22 @@ for(const [x,z,radius] of trees) {
     assert(Math.hypot(x-a-t*u,z-b-t*v)>=radius,'Tree crosses masonry at '+[x,z]);
   }
 }
-// Foliage material 69 keeps its needles in January. Check the upper
-// bend, the middle of the stable wall and its return by the court.
-const evergreen=[0,0,0],levels=[new Set(),new Set(),new Set()];
-for(const {x,z,data} of batches.values()) {
-  if(x< -64 || x>64 || z< -224 || z> -32) continue;
+// The stable screen has moved south of the paddock. Check evergreen
+// crowns and lower winter cover without masking the avenue or the court.
+let high=0,low=0;
+for(const {data,x,z} of batches.values()) {
+  if(x<0 || x>128 || z< -224 || z> -96)continue;
   const {bytes,xyz,count}=data;
   for(let i=0;i<count;i+=3) {
     if(bytes[i*20+19]!==69) continue;
     const a=xyz[i*5],b=xyz[i*5+2];
-    if(a< -42 || a>33 || b< -190 || b> -82) continue;
-    const group=b< -150?0:b< -110?1:2;
-    evergreen[group]++;
+    if(a<32 || a>70 || b< -180 || b> -150) continue;
     const h=xyz[i*5+1]-ground(a,b);
-    if(h>1 && h<3) levels[group].add('low');
-    if(h>8) levels[group].add('high');
+    if(h>8)high++;
+    if(h>1 && h<3)low++;
   }
 }
-assert(levels.every(s=>s.size===2),'Keep low and high winter cover in all three groups');
-assert.ok(evergreen.every(n=>n>500),'Gaps in the winter screen');
-// The door should enter the normal 16:9 picture early and approach
-// the centre progressively as the rider follows the curve.
-function bearing(m) {
-  const [x,z]=approach(m),[a,b]=approach(m+1),[c,d]=approach(m-2);
-  return Math.atan2(c-a,d-b)-Math.atan2(-x,-24.5-z);
-}
-assert.ok(bearing(95)<Math.atan(16/9*Math.tan(57*Math.PI/360)));
-for(let m=95;m>=50;m-=5)
-  assert.ok(bearing(m)>bearing(m-5),'Entrance slips back out of view at '+m+' m');
+assert(high>50 && low>50,'Restore the layered winter screen behind the paddock');
 for(const speed of [5.5,11,16]) {
   const [x,z,yaw]=approach(150),motion={speed};
   const camera={x,z,yaw,mounted:true,y:ground(x,z)+eyeHeight(true)};

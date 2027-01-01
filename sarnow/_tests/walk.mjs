@@ -219,8 +219,8 @@ for(let j=1;j<cartRoad.length;j++) {
     assert.ok(canStand(x+(u-x)*t,z+(v-z)*t),'Obstructed cart road');
   }
 }
-assert.equal(Math.round(distance),364);
-console.log('Plate XXIX levels, yard obstacles, west steps and 364 m cart road passed.');
+assert.equal(Math.round(distance),381);
+console.log('Plate XXIX levels, yard obstacles, west steps and 381 m cart road passed.');
 
 // Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
 import {forecourt,turf} from '../src/grounds.js';

@@ -8,7 +8,7 @@ test('Carriage follows a continuous tangent through the drive, fork and inn turn
   // Check the displacement as well as the view. Averaging the heading
   // alone can hide a sudden sideways change in the passenger's path.
   const step=.05;
-  for(const [start,end] of [[153,184],[844,912],[970,1010]]) {
+  for(const [start,end] of [[0,326],[boardingPoints[6]-50,boardingPoints[6]+18],[boardingPoints[6]+76,boardingPoints[6]+116]]) {
     let a=carriagePoint(start,1),b=carriagePoint(start+step,1);
     for(let s=start+2*step;s<=end;s+=step) {
       const c=carriagePoint(s,1);
@@ -29,11 +29,23 @@ test('Outbound and return carriages share a tangent and every boarding point',()
     assert.equal(p.z,q.z);
     assert.ok(Math.abs(Math.cos(p.heading-q.heading)+1)<1e-10,'Misaligned return at '+s);
   }
-  const stops=[[0,-67],[25,-4500],[1810,-6320],[3911.698355,-9600],
+  const stops=[[0,-31],[25,-4500],[1810,-6320],[3911.698355,-9600],
     [4380,-10550],[4020,-12900],[-653.162143,-159.244028],...Object.values(districtSites),northSites.wola,northSites.dobrowlany,northSites.nowoszyce,northSites.prusy,northSites.dublany,northSites.kranzberg,...Object.values(northForecourts),...medStops,...Object.values(luzekSites)];
   assert.equal(stops.length,boardingPoints.length);
   for(const [i,s] of boardingPoints.entries()) {
     const {x,z}=carriagePoint(s,1);
     assert.ok(Math.hypot(x-stops[i][0],z-stops[i][1])<1e-6,'Shifted stop '+i);
   }
+});
+
+test('Palace boarding follows the portico, the river fountains and the straight avenue',()=>{
+  let gate,head;
+  for(let s=0;s<=300;s+=.25) {
+    const {x,z}=carriagePoint(s,1);
+    assert.ok(Math.hypot(Math.abs(x)-19,z+60)>9.5,'Insufficient coach clearance at '+[x,z]);
+    if(z<=-99.5 && gate===undefined)gate=s;
+    if(z<=-227.5){head=s;break;}
+    if(gate!==undefined)assert.ok(Math.abs(x)<.1,'Drive misses the lime avenue at '+[x,z]);
+  }
+  assert.ok(gate>90 && Math.abs(head-gate-128)<.5);
 });

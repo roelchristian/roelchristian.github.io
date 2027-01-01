@@ -1506,21 +1506,6 @@ void main(){
       if(pos.z< -3400. && pigment.b>.6) base=cropColour(pigment.rgb,pos.xz,d);
       base=turfDetail(base,pos.xz,d,1.);
     }
-    // Oblique mower passes on the oval. Short, broken highlights follow
-    // the lay of the grass and fade into the existing turf at a distance.
-    if(abs(pos.x)<48. && pos.z< -22. && pos.z> -70.2 && d<56.) {
-      vec2 q=vec2(pos.x,pos.z+${-courtOval.z});
-      vec2 lay=mat2(.8,-.6,.6,.8)*q;
-      float oval=length(q/vec2(${courtOval.rx-2.61},${courtOval.rz-2.62}));
-      float cut=1.-smoothstep(.87,1.,oval);
-      float mowing=sin(3.17*lay.x+.47*blade+.29*swath);
-      float tips=noise(lay*vec2(102.,23.)+vec2(tex,.45*blade))-.5;
-      float fringe=smoothstep(.81,.98,oval)*(1.-smoothstep(.98,1.02,oval));
-      float growth=noise(q*.64+blade*.16)-.5;
-      float fade=(1.-pathCover)*(1.-smoothstep(32.,56.,d))*smoothstep(-70.2,-67.,pos.z);
-      base+=fade*(vec3(-.034,.012,.005)+vec3(.085,.094,.038)*growth+
-                 cut*(.031*mowing-.026*stripe)-.072*fringe+.23*tips);
-    }
     vec3 meadow=mix(base,base*vec3(.94,1.09,1.03),cycle.y);
     meadow=mix(meadow,base*vec3(1.12,.91,.81),cycle.z);
     meadow=mix(vec3(.475,.407,.283)+.17*swath+.12*blade+.08*tex,meadow,.19+.81*cycle.x);
@@ -1664,7 +1649,7 @@ void main(){
       vec2 uvLeaf=abs(N.y)>.57?pos.xz:(abs(N.x)>abs(N.z)?pos.zy:pos.xy);
       float leaves=noise(uvLeaf*(pos.y>25.?13.:42.))-.5;
       base+=vec3(.194,.22,.112)*leaves+.096*(noise(uvLeaf*3.)-.5);
-      if(type>=70. && abs(pos.x)<48. && pos.z> -70.2 && pos.z< -23. && d<55.) {
+      if(type>=70. && abs(pos.x)<48. && pos.z> -99.5 && pos.z< -23. && d<55.) {
         // Mottled light through clusters of leaves on the court limes.
         float spray=noise(uvLeaf*5.8+vec2(.68*leaves,.64*tex));
         float fleck=smoothstep(.51,.83,spray+.46*leaves)-.33;
@@ -1684,10 +1669,10 @@ void main(){
     float stone=smoothstep(.64,.92,grit)-smoothstep(.64,.92,1.-grit);
     base+=.079*tex+.061*(noise(pos.xz*2.)-.5)+.094*stone+.86*flint(pos.xz,d);
     if(type==5. && room>118.5) base=regionalGravel(base,pictureUV.x,d,tex);
-    if(type==35. && abs(pos.x)<25. && pos.z> -70.2 && pos.z< -25.) {
+    if(type==35. && abs(pos.x)<40. && pos.z> -99.5 && pos.z< -25.) {
       // The wheel lines follow the camber and converge on the apron.
-      vec2 q=vec2(pos.x,pos.z+${-courtOval.z});
-      float offset=(length(q/vec2(${courtOval.rx},${courtOval.rz}))-1.)*19.55;
+      vec2 q=vec2(pos.x,pos.z+${(-courtOval.z).toFixed(2)});
+      float offset=(length(q/vec2(${courtOval.rx.toFixed(2)},${courtOval.rz.toFixed(2)}))-1.)*31.5;
       float line=abs(abs(offset+.16*tex+.073*sin(q.x+q.y))-.82);
       float tracks=1.-smoothstep(.045,.24,line);
       float gritEdge=smoothstep(1.8,2.56,abs(offset));

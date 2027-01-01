@@ -196,14 +196,14 @@ path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819
 path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
 
 // Avenue through the gate lodges and the eastern service yards.
-const split=[1141.17,459.63], stable=plot([123,-225]), farm=plot([213,-232]);
+const split=plot([-96,-185]), stable=plot([123,-225]), farm=plot([213,-232]);
 const seeFork=[1161,432];
 export const seeTurn=site(seeFork),serviceTurn=site(split);
 export const limeDrive=path(6,[[995,22],[992,65],[1004,99],[1042,143],[1110,193],drive,[1215,300],
   [1225,337],[1217,375],[1187,409],seeFork,split]);
 // Leave the avenue on the outside of its bend. The green wedge screens the stable wall.
 export function stableLane(start) {
-  const line=path(4.7,[plot(start),...[[-56,-170],[-38,-191],[-12,-213],[28,-220],[79,-220]].map(plot),stable]);
+  const line=path(4.7,[plot(start),...[[-24,-271],[12,-272],[43,-247],[78,-229],[103,-226]].map(plot),stable]);
   line[0]=start;
   return line;
 }

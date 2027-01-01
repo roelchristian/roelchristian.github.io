@@ -131,7 +131,8 @@ export function createFlights(seed=1895) {
     }
     if(!locals.length && perches.size) plant();
     for(const b of locals) {
-      const a=b.from,r=b.kind==='crow'?165:85;
+      // Keep the far perch visible across the widened court.
+      const a=b.from,r=b.kind==='crow'?165:Math.max(85,b.span+12);
       if(distance2(camera,a.x,a.z)>(r*range+b.span)**2) continue;
       visit(b,t);
       show(b,r);

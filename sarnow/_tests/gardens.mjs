@@ -29,7 +29,7 @@ function check(build,expected) {
       const kind=data.bytes[k+19];
       if(build===buildPalaceLandscape && (kind===39 || kind>=70 && kind<80)) {
         const x=Math.abs(data.xyz[i*5]),z=data.xyz[i*5+2];
-        assert(x>10 && x<48 && z> -70.2 && z< -26,'Court lime crosses a wing, gate or central sightline');
+        assert(x>40 && x<49.5 && z> -90 && z< -28,'Court lime crosses a wing, gate or central sightline');
       }
       materials.add(kind);
     }
@@ -141,14 +141,15 @@ for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
   assert.ok(canStand(82,z) && canStand(82,z,true));
 }
-for(const s of [-1,1]) for(const z of [-35.5,-43.5,-51.5,-59.5]) assert.ok(!canStand(s*39,z));
-for(const side of [-1,1]) for(const [x,z] of [[26.8,-33.2],[26.8,-58.5]]) {
+for(const s of [-1,1]) for(const z of [-33,-41,-49,-57,-69,-77,-85]) assert.ok(!canStand(s*45,z));
+assert(canStand(0,-60) && canStand(0,-60,true));
+for(const side of [-1,1]) for(const [x,z] of [[19,-60],[25.4,-60],[19,-66.4]]) {
   assert(!canStand(side*x,z) && !canStand(side*x,z,true));
 }
 for(let i=0;i<360;i++) {
   const a=i*TAU/360;
   for(const d of [-2,0,2]) {
-    const x=(21+d)*Math.sin(a),z=-48.9+(18.1+d)*Math.cos(a);
+    const x=(34+d)*Math.sin(a),z=-60+(29+d)*Math.cos(a);
     assert(canStand(x,z) && canStand(x,z,true),'Carriage sweep obstructed at '+[x,z]);
   }
 }
