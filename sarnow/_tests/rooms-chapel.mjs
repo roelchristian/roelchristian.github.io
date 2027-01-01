@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {doors,doorAngle,palaceDoors} from '../src/palaceDoors.js';
-import {groundFurniture} from '../src/palacePlan.js';
+import {levels} from '../src/schemePlan.js';
 import {insidePalace} from '../src/palaceAccess.js';
 import {buildFamilyChapel,canWalkChapel,walkLoftStair,onLoft} from '../src/familyChapel.js';
 import {family,chapelDoors,churchDoor,crossThreshold} from '../src/churchPlan.js';
@@ -10,13 +10,13 @@ import {indoorBounds,indoorTitle} from '../src/indoorMap.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {localMesh,batches} from '../src/mesh.js';
 
-assert.equal(doors.length,101);
+assert.equal(doors.length,58);
 for(const door of doors) {
   assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
   assert.equal(doorAngle(door,100,100),0);
   assert.equal(doorAngle(door,100,100,true),Math.PI/2);
 }
-for(const [a,b,c,d] of groundFurniture) assert(!insidePalace((b+d)/2,-11-(a+c)/2));
+for(const [a,b,c,d] of levels[0].furniture) assert(!insidePalace((b+d)/2,-11-(a+c)/2));
 function checkMesh({data}) {
   assert(data.count>0 && data.count%3===0);
   for(let i=0;i<data.count;i++) {
@@ -39,15 +39,16 @@ const eye=eyeHeight(false);
 const enter=door=>({...crossThreshold(true,door),label:'Chapel',boats:[],y:22+eye});
 for(const door of chapelDoors) {
   const out=crossThreshold(false,door), inside=enter(door);
-  assert(canStand(out.x,out.z));
-  assert.equal(churchDoor(out),door);
+  // Retired garden doors must not open from the park. Preserve old indoor saves.
+  assert.equal(churchDoor(out),null);
   assert.equal(churchDoor(out,true),null);
   assert(canWalkChapel(inside.x,inside.z));
   assert.equal(churchDoor(inside),null);
   assert.equal(indoorBounds(inside).width,16);
-  assert.equal(resumePosition(position(inside,false,false)).parish,family);
+  const restored=resumePosition(position(inside,false,false));
+  assert(restored.inPalace && insidePalace(restored.x,restored.z));
   travel(inside,1.8,{f:-1},{});
-  assert.equal(churchDoor(inside),door);
+  assert.equal(churchDoor(inside),null);
 }
 const walker=enter(chapelDoors[0]);
 for(const [x,z] of [[84,136.19],[78.25,136.19],[78.25,138.2]]) {
@@ -69,15 +70,15 @@ for(const reduced of [true,false]) {
     assert.equal(churchDoor(c),null);
     walkLoftStair(c,1.6,eye,reduced);
     const resumed=resumePosition(position(c,false,false));
-    assert.equal(resumed.y,c.y);
+    assert(resumed.inPalace && !resumed.stair);
     if(!reduced) {
-      assert.equal(resumed.stair.time,1.6);
+      assert.equal(c.stair.time,1.6);
       walkLoftStair(c,3.3,eye);
     }
     assert.equal(c.loft,!down);
     assert((down?canWalkChapel:onLoft)(c.x,c.z));
     assert.equal(indoorTitle(c),down?'Family chapel':'Organ loft');
-    assert.equal(resumePosition(position(c,false,false)).loft,!down);
+    assert(resumePosition(position(c,false,false)).inPalace);
   }
 }
 console.log('Palace leaves and furniture, chapel portals, sacristy, organ stair and reload passed.');

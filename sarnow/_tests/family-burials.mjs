@@ -25,13 +25,18 @@ function walk(c,x,z) {
   assert(Math.hypot(c.x-x,c.z-z)<.001,'Blocked at '+[c.x,c.z]+' heading for '+[x,z]);
 }
 function enter(c,door,entering=true) {
-  assert.equal(churchDoor(c),door);
+  assert.equal(churchDoor(c),door===hatch || chapelDoors.includes(door) ? null : door);
   assert.equal(churchDoor(c,true),null);
   Object.assign(c,crossThreshold(entering,door));
   if(c.inChurch) {
     assert(inNave(c.x,c.z,c.parish));
     c.y=churchFloor(c.parish,c.x,c.z,terrain)+eyeHeight(false);
     const copy=resumePosition(position(c,false,false));
+    if(c.parish===family || c.parish===crypt){
+      assert.equal(copy.label,c.parish===family?'Chapel':funeralView.label);
+      assert(!copy.inChurch);
+      return;
+    }
     assert.equal(copy.parish,c.parish);
     assert.equal(copy.y,c.y);
     const b=indoorBounds(copy);
@@ -58,7 +63,7 @@ assert.equal(mapFloors(c).current,1);
 walk(c,84,136.2);
 walk(c,84,146.5);
 enter(c,chapelDoors[0],false);
-assert(canStand(c.x,c.z));
+assert.equal(churchDoor(c),null);
 
 buildPark();
 for(const g of graves) {
@@ -67,7 +72,7 @@ for(const g of graves) {
   assert(dx>1 || g.z<site.z || g.z-g.length>funeralPath[0][1]-.18);
 }
 assert(matches('kaplica grobowa').includes(views.indexOf(funeralView)));
-assert(matches('crypt').includes(views.findIndex(v=>v.label==='Chapel')));
+assert(matches('family vault').includes(views.indexOf(funeralView)));
 const a={...funeralView,boats:[],x:gate[0],z:gate[1]};
 walk(a,-824,-75);
 walk(a,...funeralPath[0]);

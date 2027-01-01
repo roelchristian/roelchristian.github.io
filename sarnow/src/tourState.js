@@ -196,6 +196,19 @@ export function resumePosition(saved) {
     const u=saved.x+139,v=saved.z-176;
     saved={...saved,x:house.x+c*u-s*v,z:house.z+s*u+c*v,yaw:saved.yaw+angle};
   }
+  // The old garden chapel and crypt no longer have working exits.
+  // Resume their bookmarks at the equivalent accessible destinations.
+  if(saved.parish===family.label || saved.parish===crypt.label){
+    const houseChapel=saved.parish===family.label;
+    const entry=views.find(v=>v.label===(houseChapel?'Chapel':funeral.label));
+    if(!entry || saved.survey || saved.riding || saved.skiff)return;
+    saved={...saved,label:entry.label,x:entry.x,z:entry.z,yaw:entry.yaw,pitch:entry.pitch,
+      parish:null,loft:false,stairTime:null,inPalace:houseChapel,palaceRise:0};
+    if(houseChapel){
+      const [e,x]=e2Plan(false).labels.find(q=>q[3]==='House chapel');
+      saved.x=x;saved.z=-11-e;
+    }
+  }
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;
   let {x,z,yaw,pitch}=saved;
