@@ -431,6 +431,8 @@ export const placeText={
   'Józef’s private saloon':['Salon prywatny Józefa','Józefs privater Salon'],
   'Józef’s private lobby':['Prywatny przedpokój Józefa','Józefs privater Vorraum'],
   'Józef’s study and books':['Gabinet i księgozbiór Józefa','Józefs Arbeitszimmer und Bücher'],
+  'Józef’s reading room':['Czytelnia Józefa','Józefs Lesezimmer'],
+  'Józef’s anteroom':['Przedpokój Józefa','Józefs Vorzimmer'],
   'Józef’s bedroom':['Sypialnia Józefa','Józefs Schlafzimmer'],
   'Józef’s dressing room':['Garderoba Józefa','Józefs Ankleidezimmer'],
   'Józef’s valet':['Pokój kamerdynera Józefa','Zimmer von Józefs Kammerdiener'],

@@ -8,13 +8,13 @@ import {palaceLight,windowLights} from '../src/illumination.js';
 // Shader geometry must describe the same rooms as the plan; in particular,
 // the former study and the new L-shaped service lobby must not turn back
 // into their old identities when day turns to night.
-const privateIDs=[15,17,18,26,35];
+const privateIDs=[15,16,17,18,26,35];
 for(const [e,s,id] of firstRooms.filter(q=>privateIDs.includes(+q[2]))) {
   assert.equal(privateRoomAt(e,s),+id);
   assert(palaceRoom(s,-11-e,storey).startsWith(id+' ·'));
 }
 for(const [e,s,id] of [
-  [-1.6,-60,17],[-4.7,-59.2,17],[-10,-56,17],
+  [-1.6,-60,17],[-4.7,-59.2,17],[-10,-56,16],
   [-4.8,-56.46,18],[-2.5,-55.2,35],[-2.6,-57,35],
   [3.2,-59,15],[-9,-50.1,26],[-3.1,-51.9,26],
   [0,-55.1,0],[5.1,-58.4,0],[-4.7,-26.4,0],[17.23,-59.13,0]

@@ -134,7 +134,7 @@ detail(5.196,-20.97,'N',1.54,.956,'picture');
 detail(2.957,-27.725,'S',1.084,1.216,'picture',0x655956);
 lamp(5.736,-24.231);
 
-// 36, the water closet and a small store off the service passage.
+// 36, the water closet beside the new anteroom.
 place(8.352,-33.441,'S',1.733,.624,'press',walnut);
 place(9.315,-29.843,'W',1.571,.656,'washstand',walnut);
 place(5.208,-32.828,'E',1.039,.544,glass);
@@ -148,12 +148,42 @@ detail(9.37,-32.06,'W',0,0,'linen',blue);
 detail(4.555,-31.13,'E',1.28,.86,'picture',sage);
 lamp(7.123,-31.211);
 place(2.027,-29.091,'E',.713,.765,'wc');
-place(2.882,-30.583,'N',2.223,.611,'press',walnut);
-place(3.813,-32.237,'W',1.232,.534,'chest',walnut);
-detail(3.813,-32.237,'W',0,0,'linen',sage);
-place(1.947,-32.34,'E',1.23,.598,trunk);
-detail(1.5,-32.32,'E',.88,0,'towel',sage);
-lamp(2.88,-31.98);
+
+
+// Keep the waiting bench clear of both through routes. A panelled
+// linen cupboard replaces the store, with a card table beside it.
+function hallPiece({B,use},w,d,bench) {
+  use(61);
+  const h=bench ? .43 : .76;
+  for(const a of [-1,1]) for(const b of [-1,1])
+    B(a*(w/2-.08),b*(d/2-.08),0,.065,.065,h,walnut);
+  B(0,0,h-.105,w-.075,d-.075,.105,walnut);
+  B(0,0,h,w,d,.042,walnut);
+  if(bench) {
+    B(0,0,h+.042,w-.04,d-.04,.085,blue);
+    B(0,-d/2+.035,h+.1,w,.07,.56,walnut);
+    B(0,-d/2+.08,h+.15,w-.12,.04,.45,blue);
+  } else {
+    B(0,0,.805,.4,.27,.02,brass);
+    for(const a of [-1,1]) B(.065*a,.03*a,.826,.105,.065,.006,0xfff4db);
+  }
+}
+place(3.87,-32.03,'W',1.64,.55,hallPiece,false);
+detail(4.26,-32.03,'W',.88,.06,'mirror');
+place(2.58,-33.42,'S',1.97,.58,({B,use},w,d)=>{
+  use(61);
+  B(0,0,0,w,d,2.18,walnut);
+  B(0,0,2.18,w+.08,d+.06,.08,0x483021);
+  for(const a of [-1,1]) {
+    B(a*.48,.3,.12,.94,.035,1.98,0x865738);
+    for(const y of [.19,1.14]) B(a*.48,.32,y,.81,.025,.87,walnut);
+    B(a*.08,.36,1.09,.04,.07,.06,brass);
+  }
+});
+place(2.53,-30.69,'N',1.78,.68,hallPiece,true);
+detail(2.53,-30.12,'N',1.23,.84,'picture',0x596651);
+detail(2.04,-31.98,'S',2.51,1.88,'rug',claret);
+lamp(2.08,-32.02);
 
 // 19. Maciek’s narrow bed is laid along the party wall with the audience room.
 place(12.802,-31.406,'S',.976,2.035,'bed',sage);

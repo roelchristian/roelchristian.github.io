@@ -9,11 +9,12 @@ function room(e,s,rise=storey) {
 }
 
 test('tiled stoves, shut apartments and the daily firing of the state rooms',()=>{
-  const bedroom=room(-8.46,-57.18),guest=room(5.87,-24.45);
+  const bedroom=room(-5.14,-59.58),guest=room(5.87,-24.45);
   const boudoir=room(-9.05,51.12),saloon=room(-6.23,0);
   const temp=(camera,hour=16)=>palaceTemperature(camera,-5,60*hour);
   assert.equal(temp(boudoir),19);
   assert.equal(temp(bedroom),16);
+  assert.equal(temp(room(-9.35,-56.93)),18);
   assert.equal(temp(guest),10);
   assert.equal(temp(saloon),17);
   assert.ok(temp(bedroom,5)<temp(bedroom));

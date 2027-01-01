@@ -115,7 +115,7 @@ detail(3.87,-36.72,'N',0,0,personal.oilLamp);
 detail(3.29,-36.72,'N',0,0,personal.pigeonholes);
 lamp(2.47,-38.88);
 
-// The enlarged bedroom has a separate reading area towards both lake
+// The bedroom and reading cabinet each retain one of the lake
 // windows. The bed faces west from the blind internal wall of the old study.
 place(-1.26,-39.85,'W',1.393,2.19,personal.bed);
 detail(-.70,-38.64,'W',0,0,nightPot);
@@ -125,7 +125,7 @@ detail(-.70,-38.64,'W',0,0,personal.bedside);
 detail(-.70,-38.64,'W',0,0,personal.waterSet);
 detail(-2.75,-39.95,'S',2.9,2.35,'rug',green);
 place(-5.3,-38.53,'N',1.65,.57,personal.commode);
-place(-7.589,-34.8,'W',.88,.86,personal.stove,0xe1d8bc);
+place(-8.06,-34.8,'W',.88,.86,personal.stove,0xe1d8bc);
 place(-9.9,-36.1,'E',.807,.826,personal.fauteuil,green,'wool');
 place(-9.42,-34.68,'N',.91,.623,personal.table);
 detail(-9.42,-34.68,'N',0,0,personal.reading);
@@ -133,19 +133,18 @@ detail(-9.71,-34.56,'N',0,0,personal.oilLamp);
 detail(-9.42,-34.211,'N',0,0,personal.pull);
 place(-8.84,-36.10,'E',.509,.364,personal.footstool);
 for(const sign of [-1,1]) detail(-9.24+.36*sign,-34.21,'N',.602,.737,personal.botanical,sign===1);
-detail(-9.05,-37.58,'S',3.3,4.65,personal.carpet,green);
+detail(-9.35,-36.03,'S',3.04,2.81,personal.carpet,green);
 for(const s of [-35,-39.52]) detail(-11.29,s,'E',1.48,0,personal.curtains,green);
 for(const e of [-9.56,-5.45,-1.32]) detail(e,-41.29,'S',1.47,0,personal.curtains,green);
-lamp(-9.1,-37.46);
+lamp(-9.35,-36.03);
 lamp(-3.25,-39.75);
 
-// The dressing room remains directly accessible from the bedroom;
-// the linen lobby is now a circulation space rather than a furnished room.
+// The dressing room opens only off the inner reading cabinet.
 place(-5.45,-37.47,'S',1.27,.59,personal.washstand);
 detail(-5.45,-37.47,'S',1.27,.59,personal.shaving);
 place(-4.99,-35.39,'W',.732,.309,personal.coatStand);
-place(-6.21,-35.43,'E',1.20,.607,'press',walnut);
-detail(-6.21,-35.43,'E',0,0,personal.travellingCase);
+place(-6.81,-35.43,'E',1.20,.607,'press',walnut);
+detail(-6.81,-35.43,'E',0,0,personal.travellingCase);
 place(-5.69,-34.518,'N',1.388,.536,personal.commode);
 detail(-5.69,-34.518,'N',0,0,personal.brushes);
 lamp(-5.49,-35.99);

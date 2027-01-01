@@ -61,7 +61,7 @@ for(let i=0;i<packed.length;i+=60) {
   finishes.add(packed[i+19]);
 }
 for(const finish of [mirror,glaze,glass,linenWeave,quilted,carpetPile]) assert(finishes.has(finish));
-for(const [name,number] of [['coffee',26],['papers',15],['reading',17],['lake',17],['bedside',17],['washstand',18],['lobby',35],['study',15],['bedroom',17]]) {
+for(const [name,number] of [['coffee',26],['papers',15],['anteroom','26a'],['reading',16],['lake',17],['bedside',17],['washstand',18],['lobby',35],['study',15],['bedroom',17]]) {
   const [e,s]=northViews['jozef-'+name];
   assert(palaceRoom(s,-11-e,storey).startsWith(number+' · Józef'),name);
 }
@@ -81,10 +81,10 @@ for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
   assert.equal(saved.x,x);
   assert.equal(saved.z,camera.z);
 }
-// Room 16 is absorbed by the enlarged bedchamber; the former lake
+// Room 16 is the private reading cabinet. The former lake
 // saloon is now the sole principal entrance, with its name on the plan.
 function roomAt(e,s) { return palaceRoom(s,-11-e,storey); }
-assert.equal(roomAt(-9,-57.11),'17 · Józef’s bedroom');
+assert.equal(roomAt(-9,-57.11),'16 · Józef’s reading room');
 assert.equal(roomAt(-2,-60),'17 · Józef’s bedroom');
 assert.equal(roomAt(-5,-56.9),'18 · Józef’s dressing room');
 assert.equal(roomAt(-2.16,-57.11),'35 · Józef’s private lobby');
@@ -153,7 +153,9 @@ for(const [rise,route] of [
   // Inner doorways lead from the lobby to the bedroom and the separate study.
   [storey,[[-2.28,-56.7],[-2.28,-57.15],[-2.68,-57.15],[-2.68,-59.52],[-10.97,-59.52]]],
   [storey,[[-2.28,-57.1],[1.0,-57.1]]],
-  // The dressing room opens from the bedroom rather than the public passage.
+  // The cabinet and dressing room are reached through the bedroom.
+  [storey,[[-5.14,-59.58],[-9.36,-59.58],[-9.36,-56.78],[-7.8,-56.78],[-7.8,-56.59]]],
+  [storey,[[0,-49.8],[0,-51.65],[2.06,-51.65],[0,-51.65],[0,-55.11]]],
   [storey,[[-7.8,-56.59],[-5.1,-56.59],[-4.05,-56.59],[-4.05,-55.55],[-4.05,-56.59]]]
 
 ]) {

@@ -3,11 +3,12 @@
 export const mirror=124,glaze=125,glass=126,linenWeave=127,quilted=128,wallSilk=129,carpetPile=130;
 
 // The private apartment occupies the north-west return, in the survey's
-// east/south coordinates. Keep the L-shaped bedroom and service lobby
+// east/south coordinates. Keep the bedroom, cabinet and service lobby
 // exact rather than extending the old rectangular wash across other rooms.
 const privateRooms=[
-  [17,[-12,-42,-6.72,-34.04],[-6.72,-42,.1,-38]],
-  [18,[-6.72,-38,-3.32,-34.04]],
+  [17,[-12,-42,.1,-38]],
+  [16,[-12,-38,-7.32,-34.04]],
+  [18,[-7.32,-38,-3.32,-34.04]],
   [35,[-3.32,-38,.1,-36.18],[-3.32,-36.18,-1.25,-34.04]],
   [15,[.1,-42,4.79,-36.18]],
   [26,[-12,-34.04,-1.25,-28]]
@@ -35,8 +36,9 @@ vec2 nearerPrivate(vec2 p,vec2 a,vec2 b) {
   return dot(p-a,p-a)<dot(p-b,p-b)?a:b;
 }
 vec2 privateWindow(vec2 p,int chamber) {
+  if(chamber==16) return vec2(-11.29,-35.);
   if(chamber==17) {
-    vec2 bay=nearerPrivate(p,vec2(-11.29,-35.),vec2(-11.29,-39.52));
+    vec2 bay=vec2(-11.29,-39.52);
     bay=nearerPrivate(p,bay,vec2(-9.56,-41.29));
     bay=nearerPrivate(p,bay,vec2(-5.45,-41.29));
     return nearerPrivate(p,bay,vec2(-1.32,-41.29));
@@ -112,7 +114,7 @@ export const privateShading=`
       vec3 at=vec3(es.y,h,pos.z), V=normalize(view), normal=normalize(N);
       bool bedroom=chamber==17, study=chamber==15,
         dressing=chamber==18, saloon=chamber==26, lobby=chamber==35;
-      vec2 lamp=bedroom?nearerPrivate(es,vec2(-.80,-38.85),vec2(-9.71,-34.56)):
+      vec2 lamp=bedroom?vec2(-.80,-38.85):chamber==16?vec2(-9.71,-34.56):
         study?nearerPrivate(es,vec2(3.42,-40.53),vec2(3.87,-36.72)):vec2(-4.15,-28.84);
       vec3 L=vec3(lamp.y-es.y,1.29-h,es.x-lamp.x);
       float d2=dot(L,L);
@@ -169,11 +171,11 @@ export const privateShading=`
         } else if(type==${carpetPile}.) {
           // The vine winds between the stepped flowers in the pile. Fit
           // the repeat to the knotted field, stopping at the guard stripes.
-          vec2 centre=bedroom?vec2(-9.05,-37.58):study?vec2(2.47,-38.88):vec2(-7.55,-30.9);
-          vec2 field=bedroom?vec2(1.65,2.325):study?vec2(1.65,1.525):vec2(2.95,2.3);
+          vec2 centre=chamber==16?vec2(-9.35,-36.03):study?vec2(2.47,-38.88):vec2(-7.55,-30.9);
+          vec2 field=chamber==16?vec2(1.52,1.405):study?vec2(1.65,1.525):vec2(2.95,2.3);
           field-=.23*min(field.x,field.y);
           vec2 p=abs(es-centre);
-          if((bedroom || study || saloon) && all(lessThan(p,field))) {
+          if((chamber==16 || study || saloon) && all(lessThan(p,field))) {
             vec2 cell=p*(round(field/.30)+.65)/field;
             vec2 leaf=abs(fract(cell+.5)-.5);
             float v=abs(leaf.x+leaf.y-.71-.05*sin(10.*leaf.x));
