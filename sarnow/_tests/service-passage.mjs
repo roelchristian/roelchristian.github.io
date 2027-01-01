@@ -44,9 +44,9 @@ test('Jambs, mounted movement and upper storeys remain protected at service door
   }
 });
 
-test('Lisznia, the posting inn and both sawmill doors fit the walkable apertures',()=>{
+test('Lisznia, the road keeper’s house, the posting inn and both sawmill doors fit the walkable apertures',()=>{
   const doors=liszniaLeaves(terrain);
-  assert.equal(doors.length,7);
+  assert.equal(doors.length,8);
   for(const {x,y,z,dx,dz,width} of doors) {
     assert.equal(dx*dx+dz*dz,1);
     assert(Math.abs(ground(x,z)-y)<.08);

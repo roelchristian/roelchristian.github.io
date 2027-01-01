@@ -206,9 +206,11 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     lamps.push([-4.58,2.26],[-3.77,-2.73],[4.62,1.73],[2.33,-1.14],[0,.12]);
   } else if(id==='village-fire') {
     room('Pump shed',-U,U,-V,V);
-    item('hand-pump',0,-.34,2.22,3.51);
-    item('fire-gear',-3.53,-2.85,3.85,.56);
-    item('tools',3.46,2.58,3.82,.89);
+    // Keep the engine aligned for a straight run out of either double door.
+    // Both 1.37 m arrival points must clear the beam and the walker radius.
+    item('hand-pump',0,0,2.22,3.51);
+    item('fire-gear',-3.79,-2.85,3.85,.56);
+    item('tools',3.8,2.58,3.82,.89);
     for(const x of [2.44,3.54,4.64]) item('keg',x,-2.44,.94,.96);
     item('wheel',-4.02,2.77,1.77,.41);
     lamps.push([-2.93,.07],[2.95,.07]);
