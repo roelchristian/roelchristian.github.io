@@ -19,7 +19,7 @@ import {CASTLE} from './castlePlan.js';
 import {gardenMask} from './gardenYear.js';
 import {marketMask} from './market.js';
 import {moonlight,guideStars} from './sky.js';
-import {cl,sl} from './seasons.js';
+import {cl,sl,islandFeast} from './seasons.js';
 import {rosePlantings,flowerVisible} from './rose-detail.js';
 import {basinLight} from './fountain.js';
 import {softwareCrops} from './cultivation.js';
@@ -503,6 +503,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const fruit=smooth((weather.day-186)/26)*smooth((282-weather.day)/23);
     const ripeness=smooth((weather.day-203)/44);
     const {sun,ambient,beam,dusk}=sky;
+    const party=islandFeast(weather.day,Number.isFinite(camera.fireworks));
     const curtainMask=curtains(sky,weather);
     if(dusk) windowLights(sky,lights,Number.isFinite(camera.fireworks),weather.day);
     const {sky:[cloud,rain,flakes,haze],wet,roof,storm,mist}=weather,snow=weather.cycle[3];
@@ -616,7 +617,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(run.max<limit || distance>horizon) continue;
         if(!matrix && (hidden(run) || ((roomView || inPalace) && !test(run)))) continue;
         for(let i=run.start;i<run.end;i+=3) {
-          if(sizes[i/3]<limit) continue;
+          if(sizes[i/3]<limit && bytes[i*20+15]!==122) continue;
           const a=i*20,cloth=bytes[a+19]===244;
           if(cloth && curtainState(curtainMask,bytes[a+18])!==bytes[a+16]) continue;
           const kind=cloth?(roomView?158:15):bytes[a+19];
@@ -657,6 +658,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             if(age>launch/4.905) continue;
           }
           const tag=normals[a+15];
+          const islandLamp=kind===0 && tag>=122 && tag<=124 && xyz[i*5+2]>393 && xyz[i*5+2]<495;
+          if(islandLamp && tag!==122 && !party) continue;
           if(!inside && tag<=-64 && tag>=-94 && (kind<=36 || kind===61) &&
               !(gardens & (1<<(-64-tag)))) continue;
           if(!inside && kind===0 && tag<0 && tag>=-31 && !(marketMask & (1<<(-1-tag)))) continue;
@@ -677,7 +680,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const profile=sway?(tree?treeResponse[Math.floor((-6-tag)/10)]:8+Math.floor((tag-1)/31)):0;
           for(let j=0,k=i*5;j<9;j+=3,k+=5) {
             const u=xyz[k],v=xyz[k+1],q=xyz[k+2];
-            if(profile) {
+            if(islandLamp && tag===122 && distance>115) {
+              const lift=2.7*dusk*smooth((distance-115)/340);
+              project(j,u+(u-Math.sign(u)*1.53)*lift,v+(v-1.75)*lift,q+(q-489.47)*lift);
+            } else if(profile) {
               const value=normals[k*4+15];
               const bend=tree?((-6-value)%10)/9:((value-1)%31)/30;
               windOffset(windShift,u,v,q,x,z,profile,bend,breeze);
@@ -795,6 +801,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               r*=shade*ambient[0]+light*beam[0];
               g*=shade*ambient[1]+light*beam[1];
               b*=(shade+.09)*ambient[2]+light*beam[2];
+            }
+            if(dusk && islandLamp && tag!==123) {
+              r+=360*dusk;g+=220*dusk;b+=82*dusk;
+            } else if(dusk && xyz[i*5+2]>486 && xyz[i*5+2]<496 && Math.abs(xyz[i*5])<5) {
+              const h=xyz[i*5+1],dx=Math.abs(xyz[i*5])-1.53,dz=xyz[i*5+2]-489.47;
+              const glow=dusk*(127*Math.max(0,1-h/4.3)/(1+dx*dx+dz*dz)+
+                (party?99*Math.exp(-.109*Math.abs(h-2)):0));
+              r+=glow;g+=glow*.61;b+=glow*.25;
             }
             if(dusk && (kind===15 || ((kind===0||kind===2||kind===245) && tag>0))) {
               const id=bytes[a+15];
@@ -1064,6 +1078,16 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               pixels[i]=rgb((c&255)+glow*(108+flare),
                 ((c>>8)&255)+glow*(54-22*evening+.65*flare),
                 ((c>>16)&255)+glow*(3-11*evening+.26*flare));
+            }
+            if(dusk && ice<.99 && z<487 && wz>300 && wz<488) {
+              const t=(wz-z)/(489.47-z),lateral=Math.abs(wx-x*(1-t))-1.53*t;
+              if(Math.abs(lateral)<1.65) {
+                const wave=Math.sin(wz*3.1+seconds*2.8);
+                const trail=smooth(1-Math.abs(lateral+.15*wave)/(.24-.0016*waterEye/dy))*
+                  smooth(1-Math.abs(waterEye*(1-t)-1.75*t)/2.65);
+                const f=trail*dusk*(1-ice)*(.56+.32*wave)*(party?1.52:1),c=pixels[i];
+                pixels[i]=rgb((c&255)+255*f,((c>>8)&255)+150*f,((c>>16)&255)+53*f);
+              }
             }
             if(silver>.0001) {
               const len=Math.sqrt(1+u*u+v*v),rise=my*len-dy;

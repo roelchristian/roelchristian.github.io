@@ -75,6 +75,7 @@ vec3 burstLight(vec3 point,vec3 normal) {
   return flashTint*((.21+.93*incidence)/(1.+d2/90000.));
 }
 uniform float hour, dusk;
+uniform bool islandParty;
 uniform vec4 cycle; // deciduous leaf cover, spring flush, autumn colour, snow
 uniform float ordinal;
 ${harvestColour}
@@ -219,6 +220,9 @@ void main(){
   // Clip whole plants consistently in the shadow, lake and camera passes.
   // Each crown has one material ID, shared by all its lobes and sprays.
   float kind=paint.a;
+  if(kind==0. && normal.w>122.5/127. && normal.w<124.5/127. && vertex.z>393. && vertex.z<495. && !islandParty) {
+    gl_Position=vec4(2.,2.,2.,1.); return;
+  }
   // Removable casements from 15 October through 14 April, including shadows.
   bool fitted=ordinal>=288. || ordinal<105.;
   if(kind==244.) {
@@ -540,6 +544,11 @@ void main(){
     pigment.a=paint.r>130.?18.:0.;
   }
 #endif
+  // Retain a pair of points at terrace distance without billboard draws.
+  if(kind==0. && room==122. && vertex.z>488. && vertex.z<490. && !depthOnly && dusk>.1) {
+    vec3 centre=vec3(sign(pos.x)*1.53,1.75,489.47);
+    pos+=(pos-centre)*smoothstep(115.,455.,distance(eye,centre))*dusk*2.7;
+  }
   vec3 d=pos-eye;
   if(!depthOnly)d.y+=gradeDelta(pos.xz);
   float z=dot(d,forwardDir);
@@ -1259,7 +1268,39 @@ vec3 cellarLight(vec2 p,float height,vec3 N,vec3 base,float material) {
 }
 `;
 
-export const lightFragment=leafMask+scene+'uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+'\n#define RIVER_LIGHT\n'+currentGLSL+`
+const islandLight=`
+vec3 islandGlow(float lamp,vec3 p,vec3 normal,vec3 base) {
+  if(dusk<.04) return vec3(0.);
+  float oil=smoothstep(.04,.72,dusk);
+  if(lamp==122. || lamp==124.) {
+    float wick=.97+.03*sin(clock*5.4+p.x*4.);
+    return vec3(1.34,.78,.28)*oil*wick;
+  }
+  vec3 q=p-vec3(0.,1.75,489.47);
+  if(abs(q.x)>5. || abs(q.z)>5.) return vec3(0.);
+  vec3 a=q-vec3(1.53,0.,0.),b=q+vec3(1.53,0.,0.);
+  float pool=1./(1.+1.3*dot(a,a))+1./(1.+1.3*dot(b,b));
+  float wash=1.-smoothstep(2.45,4.3,p.y);
+  float fire=0.;
+  if(islandParty) {
+    float grazing=.58+.42*abs(dot(normal.xz,vec2(.707,-.707)));
+    fire=(.8+.035*sin(clock*4.))*grazing*exp(-.109*abs(p.y-2.));
+  }
+  vec3 glow=base*vec3(1.,.61,.255)*oil*(pool*wash+fire);
+  if(p.y>2.1) {
+    float side=max(0.,dot(normal,moonDisc.xyz));
+    glow+=base*vec3(.31,.41,.59)*nightLight.z*(1.-front.x)*side;
+    if(p.y>12.87) {
+      bool gold=base.r>base.g;
+      if(gold) glow+=base*(.48*nightLight.z*(1.-front.x)*side+.23*fire);
+      if(flashTint.r>0.) glow+=base*burstLight(p,normal)*(gold?1.6:.56);
+    }
+  }
+  return glow;
+}
+`;
+
+export const lightFragment=leafMask+scene+'uniform vec4 moonDisc,nightLight; uniform vec4 sunBand;\n'+lakeMistGLSL+lightSpace+windowGlow+'\n#define RIVER_LIGHT\n'+currentGLSL+islandLight+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -1395,6 +1436,8 @@ void main(){
   if(t==7. || t==251.) lit=runningWater(pictureUV,pos,view,t==251.,shadow,0,N);
   if(dusk>.14 && abs(pos.x-keepOrigin.x)<3.38) lit=keepLamps(lit,base,pos,N);
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
+  if(interior.w==0. && dusk>.04 && pos.z>393. && pos.z<495.)
+    lit+=islandGlow(round(room),pos,N,base);
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
   if(interior.w>0.) {
     vec3 q=pos-interior.xyz;
@@ -1417,7 +1460,7 @@ void main(){
   color=vec4(lakeMist(mix(lit,woodlandAir(air,pos,length(view),woods),mist),-view),t==22.?.24:1.);
 }`;
 
-export const meshFragment=leafMask+frame+lakeMistGLSL+lightSpace+illumination+currentGLSL+villageFinish+`
+export const meshFragment=leafMask+frame+lakeMistGLSL+lightSpace+illumination+currentGLSL+villageFinish+islandLight+`
 in vec3 pos,n;
 in vec4 pigment;
 in vec2 pictureUV;
@@ -2343,6 +2386,8 @@ void main(){
     lit=mix(lit,poolLight(pos,view,shadow),pools*(.34+.56*grazing*grazing));
   }
   if(flashTint.r>0. && interior.w==0.) lit+=base*burstLight(pos,N);
+  if(interior.w==0. && dusk>.04 && pos.z>393. && pos.z<495.)
+    lit+=islandGlow(round(room),pos,N,base);
   if(interior.w==11.) {
     vec3 q=pos-interior.xyz;
     float windowLight=.63+.28*smoothstep(1.5,6.,length(q.xz))+.09*N.y+.044*N.z;
@@ -2634,6 +2679,21 @@ void main(){
     vec3 wave=normalize(vec3(ripple*.28,1.).xzy);
     float glint=max(dot(reflect(ray,wave),normalize(flashOrigin-p)),0.);
     water+=burstLight(p,wave)*(.15+.72*pow(glint,32.));
+  }
+  // Mirror the two lanterns across lake level. Broaden along the sightline
+  // only, leaving ice, banks, haze and foreground geometry to mask the trail.
+  if(dusk>.04 && distantWater<1. && eye.z<487. && q.y<488. && q.y>300.) {
+    float t=(q.y-eye.z)/(489.47-eye.z);
+    float across=abs(q.x-eye.x*(1.-t));
+    float error=abs(across-1.53*t);
+    if(error<1.65) {
+      float height=abs(eye.y*(1.-t)-1.75*t);
+      float width=.24+.0016*d;
+      float streak=1.-smoothstep(.0,width,abs(error+ripple.x*.57));
+      float facet=clamp(.56+2.9*ripple.y,.13,1.);
+      float power=streak*facet*(1.-smoothstep(.1,2.65,height))*smoothstep(.04,.72,dusk);
+      water+=vec3(1.22,.69,.21)*power*(islandParty?1.52:1.)*(1.-distantWater);
+    }
   }
   // Break the surface below the two stop-log crests. Keep the boils
   // local to the banks and let the existing ice mask cover them in winter.

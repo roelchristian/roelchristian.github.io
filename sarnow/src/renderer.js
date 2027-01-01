@@ -1,3 +1,4 @@
+import {islandFeast} from './seasons.js';
 import {curtainRound} from './curtains.js';
 import {schoolClock} from './ridingFittings.js';
 import {stagZ} from './terracePlan.js';
@@ -617,9 +618,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   }
   let lastShadow=-Infinity,lastKitchen=-Infinity;
   const curtains=curtainRound();
+  let islandParty=false;
   let gardens=0,shadowGardens;
   let origin,shadowAngle,shadowDir,shadowWickets,shadowDate,season,shadowLaundry,shadowFrost;
   function calendar(u) {
+    if(u.islandParty) gl.uniform1i(u.islandParty,islandParty);
     if(u.breeze) gl.uniform4fv(u.breeze,breeze);
     if(u.advection) gl.uniform2fv(u.advection,travel);
     if(u.fogDensity) gl.uniform1f(u.fogDensity,season.fog??0);
@@ -1020,6 +1023,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const paused=wasRunning && !running;
     wasRunning=running;
     const celebration=Number.isFinite(camera.fireworks);
+    islandParty=islandFeast(day,celebration);
     const relight=celebration!==(lights[0]>0) || paused || report!==season || minutes!==litMinute && (!running || !light ||
       // At fast time-lapse the disc can travel its own diameter
       // between two ordinary lighting updates. Keep the shadow budget

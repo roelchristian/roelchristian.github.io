@@ -15,7 +15,7 @@ export const islandWalk=[[-99,406],[-99,408],[-99.6,410],[-101.4,413],
   [-77,465],[-73,471],[-71,477],[-67,482],[-60,486],[-54,490.1],
   [-47,493.7],[-41,495.2],[-35,494.8],[-28,493],[-21,490.8],
   [-16,491.1],[-12,491.6],[-8,491.3],[-5,491.05],
-  [-2.25,491],[-2.1,489.6],[-1.5,488.95],[0,488.75],[1.5,489],
+  [-2.25,491],[-2.1,489.6],[-2.03,488.94],[-1.5,488.92],[0,488.75],[1.5,488.92],[2.02,488.94],
   [2.14,490.25],[2.14,491.4],[1.4,492.65],[0,493.16],[-1.6,493],
   [-2.25,492.3],[-2.25,491]];
 const seat={x:-101.4,z:427,angle:.36};
@@ -34,6 +34,7 @@ export function islandDeck(x,z) {
 }
 export function islandAccess(x,z) {
   if(Math.max(Math.abs(x),Math.abs(z-491))<1.21) return false;
+  if(Math.abs(Math.abs(x)-1.53)<.37 && Math.abs(z-489.47)<.37) return false;
   if(islandDeck(x,z)!==null) return true;
   const u=x-seat.x,v=z-seat.z;
   if(Math.abs(u*c+v*s)<1.34 && Math.abs(v*c-u*s)<.59) return false;
@@ -340,7 +341,69 @@ function islandColumn() {
   heracles(12.88);
 }
 
+// The stone plinths sit on the lowest tread, leaving the west tablet clear.
+// 122 is permanent glass, 123 removable metalwork, 124 festive glass or flame.
+function islandLights(terrain) {
+  const bronze=0x594635,brass=0xb99353;
+  for(const x of [-1.53,1.53]) {
+    const z=489.47;
+    surface(0);
+    box(x,.36,z,.43,.10,.43,0x91877b);
+    box(x,.46,z,.32,.76,.32,0xb6a998);
+    box(x,1.22,z,.42,.09,.42,0xd0bfa1);
+    ring(x,1.31,z,.19,.14,.12,bronze,8);
+    ring(x,1.45,z,.12,.06,.205,brass,8);
+    surface(0,122);
+    ring(x,1.51,z,.184,.48,.21,0xe9c692,8);
+    surface(0);
+    ring(x,1.99,z,.254,.15,.092,bronze,8);
+    ring(x,2.14,z,.082,.085,.082,bronze,8);
+    ring(x,2.225,z,.091,.12,.006,brass,8);
+    register([x,1.8,z],.61,()=>{
+      surface(0);
+      for(let i=0;i<8;i++){
+        const a=i*TAU/8;
+        box(x+.192*Math.cos(a),1.50,z+.192*Math.sin(a),.022,.50,.022,bronze);
+      }
+      ring(x,1.93,z,.215,.018,.215,brass,8);
+    });
+  }
+  for(const x of [-3.04,2.96]) for(const z of [489.12,492.74]) {
+    const y=terrain(x,z);
+    surface(0,123);
+    ring(x,y-.18,z,.225,.32,.105,bronze,8);
+    ring(x,y+.14,z,.079,1.94,.052,bronze,6);
+    ring(x,y+2.08,z,.115,.19,.29,brass,8);
+    ring(x,y+2.27,z,.29,.06,.29,bronze,8);
+    surface(0,124);
+    ring(x,y+2.33,z,.165,.46,.014,0xffb340,7);
+  }
+  // Low brass reflectors behind the projecting cornice. The rim screens
+  // the wick from the walk while leaving the upper side open to the shaft.
+  for(const x of [-.69,.69]) for(const z of [490.31,491.69]) {
+    surface(0,123);
+    ring(x,2.10,z,.091,.12,.151,bronze,8,1,false);
+    ring(x,2.217,z,.153,.013,.153,brass,8);
+    surface(0,124);
+    ring(x,2.23,z,.045,.078,.01,0xffce89,6);
+  }
+  // Glass cups on the four pile caps and low stakes along the point.
+  function cup(x,y,z) {
+    surface(0,123);
+    ring(x,y,z,.071,.23,.093,bronze,5,1,false);
+    surface(0,124);
+    ring(x,y+.23,z,.091,.17,.109,0xffce89,5);
+  }
+  for(const side of [-1,1]) for(const v of [-.8,.8])
+    cup(islandPier.x+side*2.8,1.31,islandPier.z+v);
+  for(const [x,z] of [[-12,490],[-9,490],[-6,490],[-4,489],[0,487.5],[2,488.6],
+      [3.65,491],[2,493],[-1,493.8],[-4,493],[-7,492],[-10,492]])
+    cup(x,terrain(x,z)-.04,z);
+  surface(0);
+}
+
 function monument(terrain) {
+  islandLights(terrain);
   const granite=0x887f74,light=0xb1a799,bronze=0x8d7346;
   const slab=(base,top,w,col)=>box(0,base,491,w,top-base,w,col);
   surface(16);

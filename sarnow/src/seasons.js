@@ -102,3 +102,9 @@ export function tourDay(phase,length) {
   }
   return dayAt(phase);
 }
+
+// Use the display itself as well as its calendar date, including previews.
+export function islandFeast(day,display=false) {
+  return display || fireworksDay(day) || day===347 || (day>=358 && day<=360) ||
+    day===365 || day===1 || day===6;
+}

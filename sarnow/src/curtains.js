@@ -1,6 +1,6 @@
 import {survey} from './residenceSurvey.js';
 import {principalFloors} from './residenceOpenings.js';
-import {sunPath} from './seasons.js';
+import {islandFeast,sunPath} from './seasons.js';
 import {surface,quad} from './mesh.js';
 
 // The household makes a round of rooms. Group adjoining lights on the
@@ -106,6 +106,9 @@ export function curtainRound() {
         else if(unused) state=1;
         else if(draught>.19+.67*threshold) state=2;
         else if(glare>.12 && shade>.08+.85*threshold) state=1;
+        // Hold the lake-view bay for the evening illumination only.
+        if(row.side==='W' && row.name==='Józef’s bedroom' && j===n-1 &&
+           minute>=set && minute<1350 && islandFeast(day)) state=0;
         mask[id>>4]|=state<<((id&15)*2);
       }
     }
