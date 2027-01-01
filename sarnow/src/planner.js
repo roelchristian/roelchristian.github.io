@@ -106,11 +106,16 @@ export function planner(card,camera,close) {
   const begin=document.createElement('button');
   modes.className='plan-modes';
   nav.className='plan-nav';
+  nav.setAttribute('role','group');
+  const hint=document.createElement('p');
+  hint.id='guidance-hint';
+  hint.setAttribute('aria-live','polite');
+  nav.setAttribute('aria-describedby',hint.id);
   actions.className='plan-actions';
   begin.id='begin-journey';
   actions.append(begin,jump);
   nav.before(modes,summary);
-  nav.after(actions);
+  nav.after(hint,actions);
   const buttons={},labels={foot:'On foot',horse:'Horseback',coach:'Carriage'};
   let mode,target,automatic=false,cache,survey,lakeRide;
   for(const key of Object.keys(labels)) {
@@ -125,6 +130,10 @@ export function planner(card,camera,close) {
     const localTrip=mode==='coach' && !leg.lake && leg.from===leg.to;
     const unavailable=!!camera.boat || survey || leg.bearing;
     const guided=automatic && !unavailable;
+    nav.hidden=localTrip||unavailable;
+    hint.hidden=localTrip;
+    hint.textContent=t(unavailable?'Direction only. Move manually.':guided?
+      'Travel hands-free. Steer to take over.':'Hold forward to move. Release to stop.');
     auto.disabled=unavailable;
     own.setAttribute('aria-pressed',String(!guided));
     auto.setAttribute('aria-pressed',String(guided));
@@ -136,7 +145,7 @@ export function planner(card,camera,close) {
     summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
       [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');
     begin.onclick=()=>{
-      try { localStorage.setItem('sarnow.journey.auto',guided?'1':'0'); } catch {}
+      if(!unavailable) try { localStorage.setItem('sarnow.journey.auto',guided?'1':'0'); } catch {}
       emit('beginjourney',{target:leg.lake&&!gardenTransfers[leg.lake]?stops[0]:target,mode,auto:guided,...leg});
       close();
     };
@@ -150,12 +159,13 @@ export function planner(card,camera,close) {
     cache={};
     survey=lastSurvey;
     const locked=!!v.y || !!camera.carriage;
-    own.textContent=t('Own pace');
-    auto.textContent=t('Automatic');
+    nav.setAttribute('aria-label',t('Route guidance'));
+    own.textContent=t('Follow');
+    auto.textContent=t('Auto');
     jump.hidden=custom;
     jump.textContent=local('Go instantly','Przenieś się','Sofort hin');
     begin.textContent=local('Begin journey','W drogę','Reise starten');
-    modes.hidden=summary.hidden=nav.hidden=begin.hidden=locked;
+    modes.hidden=summary.hidden=nav.hidden=hint.hidden=begin.hidden=locked;
     if(locked) return jump;
     for(const [key,b] of Object.entries(buttons)) b.textContent=t(labels[key]);
     buttons.horse.textContent=local('Horse\u00adback','Konno','Reiten');

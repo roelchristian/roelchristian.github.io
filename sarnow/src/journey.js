@@ -1,3 +1,4 @@
+import {routeControls,canGuide} from './routeControls.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {t} from './i18n.js';
 import {stops,travelSpeed,reachableStop} from './planner.js';
@@ -19,14 +20,17 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   dock.id='journey'; dock.hidden=true;
   prompt.id='journey-prompt'; prompt.className='context-action';prompt.hidden=true;
   prompt.setAttribute('aria-keyshortcuts','E');
-  dock.innerHTML=`<button id="j-pause" aria-keyshortcuts="K"></button>
+  dock.innerHTML=`<button id="j-pause" class="route-pause" aria-keyshortcuts="K"></button>
     <button id="j-place"><strong></strong><small></small></button>
-    <button id="j-auto" aria-keyshortcuts="U"></button><button id="j-more" aria-expanded="false" aria-controls="j-tools">•••</button>
+    <div class="route-modes"><button id="j-follow"></button><button id="j-auto"></button></div>
+    <button id="j-more" aria-expanded="false" aria-controls="j-tools">•••</button>
     <div id="j-tools" hidden><button id="j-gait"></button><button id="j-rate"></button>
     <button id="j-face"></button><button id="j-change"></button><button id="j-return"></button><button id="j-walk"></button><button id="j-end"></button></div>`;
   document.body.append(dock,prompt);
-  const [hold,place,auto,more,gait,rate,face,change,back,walk,end]=dock.querySelectorAll('button');
+  const hold=byId('j-pause'),place=byId('j-place'),more=byId('j-more');
   const tools=byId('j-tools');
+  const [gait,rate,face,change,back,walk,end]=tools.querySelectorAll('button');
+  const sync=routeControls(dock.querySelector('.route-modes'),hold,setMode,pause);
   function expand(open){
     tools.hidden=!open;
     more.setAttribute('aria-expanded',String(open));
@@ -85,7 +89,8 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   });
   listen('sarnowcarriagearrival',board);
   listen('endjourney',clear);
-  listen('togglejourney',toggleAuto);
+  listen('journeymode',setMode);
+  listen('pausejourney',pause);
   listen('routearrival',({auto,rate}={})=>{
     next=0;
     if(!sequence)return;
@@ -105,11 +110,15 @@ export function setupJourney(camera,coach,pads,modes,ride) {
   });
   function toggleAuto(){
     const c=camera.carriage,r=camera.mapRoute;
-    if(c)coach.setAuto(!c.auto);
-    else if(r?.target.promenade && !camera.boat && r.points.length>1 &&
-      Math.hypot(camera.x-r.points[0][0],camera.z-r.points[0][1])<4.1) r.auto=!r.auto;
-    else if(r && r.via!=='bearing' && !camera.boat) route(r.target,!r.auto);
-    else return;
+    setMode(!(c||r)?.auto);
+  }
+  function setMode(automatic){
+    const c=camera.carriage,r=camera.mapRoute;
+    if(!canGuide(camera,c||r) || !!(c||r).auto===automatic)return;
+    if(c)coach.setAuto(automatic);
+    else if(r.target.promenade &&
+      Math.hypot(camera.x-r.points[0][0],camera.z-r.points[0][1])<4.1) r.auto=automatic;
+    else route(r.target,automatic);
     if(sequence && r) sequence.auto=!!camera.mapRoute?.auto;
     try {localStorage.setItem('sarnow.journey.auto',(c||camera.mapRoute)?.auto?'1':'0');}catch{}
     next=0;
@@ -143,8 +152,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
     return true;
   }
   prompt.onclick=interact;
-  hold.onclick=pause;
-  auto.onclick=toggleAuto;
+  dock.setAttribute('aria-keyshortcuts','U');
   place.onclick=()=>byId('minimap').click();
   face.onclick=()=>{pads.recentre();expand(false);};
   gait.onclick=()=>{expand(false);modes.toggle();};
@@ -189,18 +197,13 @@ export function setupJourney(camera,coach,pads,modes,ride) {
     const seconds=metres/travelSpeed(camera,mode())+(trip?.stage==='approach'?
       Math.max(0,trip.minutes*60-trip.approach/travelSpeed(camera,mode())):0);
     const d=remaining>=1000?(remaining/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:2})+' km':Math.ceil(remaining)+' m';
-    const info=resting?t('Return to carriage'):[r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
+    const info=resting?t('Return to carriage'):[r.paused?t('Paused'):r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
     const title=trip?.lake&&!gardenTransfers[trip.lake]?[t(trip.lake==='grand'?'Lake and eastern park':trip.lake==='east'?'Eastern park':trip.lake==='guest'?'Lake house':trip.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(dest.label);
     write(place.firstElementChild,sequence ? (sequence.index+1)+'/'+sequence.legs.length+' · '+title : title);
     write(place.lastElementChild,info);
-    place.title=byId('route-status').textContent||title;
-    hold.hidden=auto.hidden=rate.hidden=face.hidden=!r;
-    auto.hidden=!r || r.via==='bearing'||!!camera.boat;
-    hold.title=t(r?.paused?'Resume':'Pause');
-    hold.setAttribute('aria-label',hold.title);
-    hold.dataset.paused=String(!!r?.paused);
-    write(auto,t(r?.auto?'Automatic':'Own pace'));
-    auto.setAttribute('aria-pressed',String(!!r?.auto));
+    place.title=t('Open map')+' · '+title;
+    rate.hidden=face.hidden=!r;
+    sync(camera,r);
     more.title=t('Journey options');more.setAttribute('aria-label',more.title);
     write(rate,t('Journey speed')+' · '+(r?.rate||1)+'×');
     const p=pads.paces();
