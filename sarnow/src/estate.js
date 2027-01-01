@@ -122,13 +122,17 @@ export const lake=[...surveyLake.slice(0,17),
   [-257,490],
   ...surveyLake.slice(32)];
 export const island=[
-  // The low spit turns back towards the palace at its rounded end.
-  [-49,499.9],[-40,496.8],[-30,495],[-20,494.5],[-10,494.2],
-  [-4,494.6],[0,495.3],[2.8,494.3],[4.2,491.8],[3.9,489.3],
-  [2,487.3],[-.6,486.8],[-5,488],[-11,488.6],[-20,489.2],
-  [-31,489.6],[-42,490.6],[-51.6,489.2],
-  ...trace([[397,376],[449,349],[442,327],[447,302],[429,304],[422,319],[375,352]])
-].reverse(); // retain survey winding
+  ...trace([[375,352],[422,319],[429,304],[447,302],[442,327],[449,349],[397,376]]),
+  // A hollow on the palace side and a longer, shelving outer bank.
+  // The neck narrows off-centre before sweeping back to the plinth.
+  [-56.3,471],[-52.7,478.6],[-48,484],[-42.2,487.6],
+  [-36,489.1],[-31.4,488.8],[-26,487.1],[-21,486.7],
+  [-15.2,488],[-10.6,488.6],[-6.4,487.9],[-2.1,486.4],
+  [.9,486.6],[3.3,488.2],[4.5,490.7],[4,492.9],[1.6,494.6],
+  [-2,495.4],[-7.3,495.1],[-12,494.3],[-16.7,494.5],
+  [-22,495.9],[-29,498.9],[-36,500.6],[-44,501.4],
+  [-51.5,500.8],[-60,498.6],[-69,495.1]
+];
 
 // Cache the fixed bank vectors. Terrain, the ice mask and the route
 // planner all query the same outline many times during the first draw.
@@ -296,6 +300,8 @@ function parkHeight(x,z) {
   const shelf=Math.abs(d)<25?wild*(.045-.023*Math.sin(.031*x+.052*z)):0;
   if(d<0) {
     const bed=d*(.25-(.11*wild+shelf)*(1-fall(0,4,-d)));
+    // Beyond 12.5 m the island slope is below the lake bed.
+    if(x< -160 || x>18 || z<388 || z>515) return Math.max(-3,bed);
     return Math.max(-3,bed,Math.min(4.6,-bankDistance(x,z,islandEdges)*.24));
   }
   // The small scallops in the waterline die out before the upper bank.
@@ -354,7 +360,7 @@ function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
 export function onIsland(x,z) {
-  return z>393 && z<501 && x<5 && x> -148 &&
+  return z>393 && z<502 && x<5 && x> -148 &&
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {

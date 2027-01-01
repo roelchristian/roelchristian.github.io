@@ -93,7 +93,10 @@ function undergrowth(terrain,rnd) {
   // spreading clumps of sedge and woodruff follow the shaded walk uphill.
   for(const [a,b] of [[-109,406.8],[-104,405.3],[-94.5,402.3],[-89,405],
       [-79,424],[-60,461],[-85,489],[-123,438],[-135,406],
-      [-96,411],[-106,414],[-97,418],[-104,422],[-104,427],[-99,429]]) {
+      [-96,411],[-106,414],[-97,418],[-104,422],[-104,427],[-99,429],
+      // Broken reed beds in the lee, with the tip and crest left open.
+      [-52,480],[-47,485],[-42,487.6],[-38,489.1],[-26,487.3],
+      [-22,487],[-34,499.7],[-15,494.3],[-7,488.1]]) {
     for(let j=0;j<13;j++) {
       const x=a+4*rnd()-2,z=b+2*rnd()-1,y=terrain(x,z);
       if(y<-.36) continue;
