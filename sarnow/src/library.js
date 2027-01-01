@@ -670,7 +670,7 @@ function northJoinery(upper) {
       B(x,.093,.932,width,.038,.016,bronze);
     }
   }
-  B(0,.026,head,11.31,.054,H-head);
+  B(0,.026,head,11.31,.054,H-head,walnut);
   B(door,.094,head,2.34,.13,.12,dark);
   B(door,.13,head+.12,2.41,.106,.052,edge);
   B(door,.164,head+.076,2.30,.012,.011,bronze);
