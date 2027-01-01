@@ -15,7 +15,11 @@ const banks={
   island:[.82,.82,0x565846]
 };
 function reach(x,z){
-  if(z>383 && z<516 && x> -160 && x<6)return banks.island;
+  if(z>383 && z<516 && x> -160 && x<6) {
+    if(x< -136 || (x< -103 && z>455))return banks.south;
+    if((x> -90 && z<424) || (x< -110 && z<414))return banks.brook;
+    return banks.island;
+  }
   if(z<354 && x> -61 && x<55)return banks.landing;
   if(z<365 && x> -181 && x<=-61)return banks.private;
   if(x<=-197 && z<458)return banks.weir;
@@ -104,7 +108,7 @@ export function buildShore(ground) {
   for(const p of [[-6,322.4,-.51],[-.46,320,.06],[-16,314.3,.9],[-21,309.6,-.27],
     [7,323.5,.38],[24,321.5,-.24],[-44,311,-.43],[-93,405,1.1]]) group(...p,19,1.04);
   for(const [x,z] of [[-15,319],[-22,312],[7,326],[21,325],[-43,314],[-82,336],
-    [-125,310],[-88,427],[-135,414],[100,418],[95,420],[119,400],[-65,586]]) {
+    [-125,310],[-82,418],[-119,409],[-118,451],[100,418],[95,420],[119,400],[-65,586]]) {
     for(let j=0;j<45;j++) {
       const a=x+(rng()-.5)*4.3,b=z+(rng()-.5)*2.95;
       if(sheltered(a,b)) continue;

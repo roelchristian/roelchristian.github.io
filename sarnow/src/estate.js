@@ -124,16 +124,32 @@ export const lake=[...surveyLake.slice(0,17),
   [-257,490],
   ...surveyLake.slice(32)];
 export const island=[
-  ...trace([[375,352],[422,319],[429,304],[447,302],[442,327],[449,349],[397,376]]),
+  // The wooded ridge runs down to a broad toe. Two small inlets
+  // interrupt the exposed flank, leaving a shoulder under the pavilion.
+  [-87.3,488.4],[-92.5,484.5],[-95.6,479.8],[-97,474.3],
+  [-99.4,471.8],[-105,469.9],[-110.5,466.7],[-114.1,461.6],
+  [-115.6,455.4],[-115,449.6],[-116.4,445.8],[-121.1,442.4],
+  [-124.8,438.6],[-127,433.9],[-130.4,431.4],[-137,429.8],
+  [-142.1,426.6],[-145,422.6],[-145.3,418.2],[-144.6,414.7],
+  [-146.3,409.4],[-146,406.4],[-143.7,403.8],[-139.4,402.8],
+  [-134,403.9],[-126.8,407.7],[-122.3,410.8],[-117.4,411.4],
+  // Preserve the gradient where the timber stage meets the walk.
+  [-111.7,408.4],[-105,405.56],[-94,402.06],[-90.6,401.8],
+  [-87.5,403.4],[-84.7,407.6],[-83.9,413.2],[-84.6,418.6],
+  [-83.4,422.7],[-79.6,425.8],[-74.2,428],[-70,431.8],
+  [-68.4,436.5],[-68.6,442.3],[-66.8,447.8],[-62,453],
+  [-59.2,458.1],[-58.4,465.4],
   // A hollow on the palace side and a longer, shelving outer bank.
   // The neck narrows off-centre before sweeping back to the plinth.
   [-56.3,471],[-52.7,478.6],[-48,484],[-42.2,487.6],
   [-36,489.1],[-31.4,488.8],[-26,487.1],[-21,486.7],
-  [-15.2,488],[-10.6,488.6],[-6.4,487.9],[-2.1,486.4],
-  [.9,486.6],[3.3,488.2],[4.5,490.7],[4,492.9],[1.6,494.6],
-  [-2,495.4],[-7.3,495.1],[-12,494.3],[-16.7,494.5],
+  [-15.2,488],[-11,488.6],[-7.7,489.2],[-6.3,489.28],[-5,489.05],
+  [-2.7,487.82],[-1.2,487.24],[.2,487.15],[1.54,487.58],[2.85,488.53],
+  [4.16,490.1],[4.65,490.65],[4.19,491.2],[3.05,492.48],[1.42,493.98],
+  [.15,494.62],[-1.26,494.72],[-2.8,494.3],[-4.9,493.34],[-6.7,493.08],
+  [-8.7,493.32],[-12,494.1],[-16.7,494.5],
   [-22,495.9],[-29,498.9],[-36,500.6],[-44,501.4],
-  [-51.5,500.8],[-60,498.6],[-69,495.1]
+  [-51.5,500.8],[-60,498.6],[-69,495.1],[-75.2,491.7],[-82.6,490.3]
 ];
 
 // Cache the fixed bank vectors. Terrain, the ice mask and the route
@@ -310,7 +326,13 @@ function parkHeight(x,z) {
     const bed=d*(.25-(.11*wild+shelf)*(1-fall(0,4,-d)));
     // Beyond 12.5 m the island slope is below the lake bed.
     if(x< -160 || x>18 || z<388 || z>515) return Math.max(-3,bed);
-    return Math.max(-3,bed,Math.min(4.6,-bankDistance(x,z,islandEdges)*.24));
+    const inland=-bankDistance(x,z,islandEdges);
+    // Flatten the silty margins in the lee. Blend back into the old
+    // hillside above the wash and below the shoal, keeping the zero contour.
+    const wash=(1-fall(1,7,Math.abs(inland)))*(1-fall(-72,-58,x))*
+      fall(5,12,Math.hypot(x+99,z-404));
+    const grade=.24+wash*(.048*Math.sin(.18*x-.103*z)+.031*Math.cos(.27*z+.09*x)-.022);
+    return Math.max(-3,bed,Math.min(4.6,inland*grade));
   }
   // The small scallops in the waterline die out before the upper bank.
   // Round the shoulder where the rising bank meets the higher meadow.

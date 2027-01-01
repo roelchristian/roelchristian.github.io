@@ -92,7 +92,8 @@ function undergrowth(terrain,rnd) {
   // Broken stretches of rushes leave the water at the pier clear. Lower,
   // spreading clumps of sedge and woodruff follow the shaded walk uphill.
   for(const [a,b] of [[-109,406.8],[-104,405.3],[-94.5,402.3],[-89,405],
-      [-79,424],[-60,461],[-85,489],[-123,438],[-135,406],
+      [-84.4,417],[-83.6,421],[-69,441],[-59,461],[-86,489],
+      [-97,475],[-115,451],[-123,437],[-132,431],[-120,411],
       [-96,411],[-106,414],[-97,418],[-104,422],[-104,427],[-99,429],
       // Broken reed beds in the lee, with the tip and crest left open.
       [-52,480],[-47,485],[-42,487.6],[-38,489.1],[-26,487.3],
