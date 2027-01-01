@@ -60,12 +60,7 @@ body.mobile-nav:has(#pads:not([hidden])) #render-stats { top:calc(var(--top) + 6
 .mobile-nav:has(#render-stats:not([hidden])) #ride-help { margin-top:95px }
 .mobile-nav .search input { font-size:16px }
 @media (max-width:380px) {
-  .mobile-nav header img,.mobile-nav .date { display:none }
-  .mobile-nav h1 { font-size:20px }
   .mobile-nav nav button { padding-inline:9px; font-size:14px }
-}
-@media (max-width:345px) {
-  .mobile-nav header { display:none }
 }
 
 /* Compact layout even when the browser cannot lock the orientation. */
@@ -123,9 +118,7 @@ body.mobile-nav.landscape-nav { --mini:82px; --cross:138px; --dock:calc(var(--bo
   .mobile-nav .actions,.mobile-nav nav { padding:1px }
   .mobile-nav .actions svg,.mobile-nav nav svg { width:17px; height:17px }
   .mobile-nav nav button { font-size:13px; padding-inline:9px; gap:4px }
-  .mobile-nav header img,.mobile-nav #mini-area,.mobile-nav #move span { display:none }
-  .mobile-nav h1 { font-size:18px }
-  .mobile-nav .date { font-size:10px }
+  .mobile-nav #mini-area,.mobile-nav #move span { display:none }
   .mobile-nav .orientation { top:calc(var(--top) + 52px); gap:6px }
   .mobile-nav #minimap { border-radius:12px; border-width:1px }
   .mobile-nav #minimap span { top:3px; right:3px; font:10px/15px sans-serif; width:15px }
@@ -297,15 +290,26 @@ body:not(.hide) #carriage.choosing { display:grid }
   #travel-menu #travel-paces button { flex:1 1 0; font-size:12px; padding:3px }
 }
 
-/* Keep the crest aligned with the title when the speed appears. */
+/* Keep the title centred against the toolbar as the readings change. */
+header {
+  --crest:32px; --title-gap:10px; gap:var(--title-gap); min-height:52px;
+  text-shadow:0 1px 3px #10212999,0 2px 10px #0c202b59;
+}
+header img { width:var(--crest); height:auto }
+header h1 { font-size:25px; font-weight:650; letter-spacing:-.032em }
+header .date {
+  margin-top:3px; font-weight:500; letter-spacing:.015em;
+  line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
 #short-date { display:none }
 #journey-readings {
-  position:absolute; top:calc(100% + 5px); left:0;
+  position:absolute; top:calc(100% + 4px); left:calc(var(--crest) + var(--title-gap));
   display:flex; gap:10px; align-items:center; white-space:nowrap;
   font-size:12px; font-weight:500; line-height:16px;
   font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000,0 0 7px #0009;
 }
-#journey-readings > span { display:flex; gap:3px; align-items:center }
+#journey-readings > span { display:flex; gap:4px; align-items:center }
+#journey-readings > span + span { border-inline-start:1px solid #ffffff70; padding-inline-start:9px }
 #journey-readings svg {
   width:14px; height:14px; stroke:currentColor; stroke-width:1.9;
   fill:none; stroke-linejoin:round; stroke-linecap:round; filter:drop-shadow(0 1px 2px #0009)
@@ -319,17 +323,15 @@ body:not(.hide) #carriage.choosing { display:grid }
   #journey-readings svg { width:13px; height:13px }
   body .orientation #ride-help { padding-top:20px }
   #graphics-notice,#render-stats { translate:0 24px }
-  .mobile-nav header { display:flex }
-  .mobile-nav header > div { display:block }
-  .mobile-nav .province,.mobile-nav #visit-date { display:none }
-  .mobile-nav #short-date { display:inline }
-  .mobile-nav header .date { display:block; font-size:10px; letter-spacing:0 }
+  header > div { display:block }
+  header .province,header #visit-date { display:none }
+  header #short-date { display:inline }
+  body header .date { display:block; font-size:11px; letter-spacing:0 }
 }
 @media (max-width:365px) {
   #journey-readings { gap:6px }
   #journey-readings > span { gap:2px }
   #journey-readings #air-sky svg { width:15px; height:15px }
-  .mobile-nav #travel-toggle { max-width:calc(100vw - 207px); padding-inline:9px }
 }
 
 /* Keep the whole top row on screen, including during a journey when the
@@ -341,34 +343,41 @@ body:not(.hide) #carriage.choosing { display:grid }
   content:''; position:absolute; top:6px; right:5px; width:6px; height:6px;
   background:var(--accent); border-radius:50%; box-shadow:0 0 0 1px var(--surface)
 }
-.actions #quick-lapse { align-content:center; gap:1px; font-size:10px; font-weight:600; line-height:1.05; font-variant-numeric:tabular-nums }
 .actions #quick-lapse svg { width:20px; height:20px; stroke-width:2 }
 #quick-lapse[aria-checked=true] { color:var(--blue); background:var(--selected) }
 #quick-lapse[aria-checked=true] .play,#quick-lapse[aria-checked=false] .pause { display:none }
 #quick-lapse .play { fill:currentColor }
-@media (max-width:520px) {
-  .actions #travel-picker #travel-toggle { max-width:calc(100vw - 2 * var(--edge) - 262px); padding-inline:9px; gap:5px }
-  .actions #travel-toggle span { font-size:13px }
+/* Separate the time and weather controls from the utility buttons. */
+.actions { --rule:color-mix(in srgb,currentColor 18%,transparent); border-radius:26px }
+.actions > button { width:44px; height:44px }
+.actions > button svg,#travel-toggle svg { width:20px; height:20px }
+.actions #quick-lapse {
+  border-radius:15px; margin-inline-end:11px; line-height:1.05; font-variant-numeric:tabular-nums;
+  display:flex; justify-content:center; align-items:center; gap:4px;
+  width:auto; padding-inline:10px; font-size:12px; font-weight:550;
 }
-@media (max-width:389px) {
-  .actions #travel-picker #travel-toggle { max-width:none; padding-inline:8px }
-  .actions #travel-toggle span { display:none }
+.actions > #journal-toggle { position:relative }
+.actions > #journal-toggle::before {
+  content:""; position:absolute; left:-6px; top:11px; height:22px;
+  border-right:1px solid var(--rule); pointer-events:none;
 }
-@media (max-width:360px) {
-  .actions #travel-toggle::after { display:none }
-  .actions #travel-picker #travel-toggle { justify-content:center }
+#travel-toggle[aria-expanded=true],#header-more[open] summary {
+  color:var(--teal); background:var(--mint); box-shadow:inset 0 0 0 1px var(--rule);
+}
+@media (min-width:751px) and (min-height:531px), (min-width:1051px) and (min-height:461px) {
+  #travel-menu { left:0; right:auto }
+  .actions #travel-toggle { max-width:min(24vw,240px) }
 }
 #travel-menu .travel-option { min-height:48px; padding-block:7px; gap:8px }
 #travel-menu .travel-option small { margin-top:1px; font-size:12px }
 #travel-menu .travel-option strong { font-size:14px }
 @media (orientation:landscape) and (max-height:460px) and (min-width:480px) {
   #travel-menu .travel-option { gap:3px }
-  #travel-menu #excursion-open,#travel-menu #choose-route { grid-column:span 3; min-height:44px }
   #travel-menu { grid-template-columns:repeat(6,minmax(0,1fr)) }
   #travel-menu .travel-option { grid-column:span 2 }
-  #travel-menu:has(#choose-route[hidden]) #excursion-open { grid-column:1/-1 }
 }
-@media (max-width:600px) {
+/* Hide readings only where the open panel crosses their row. */
+@media (max-width:860px), (orientation:landscape) and (max-height:460px) and (max-width:940px) {
   body:has(#travel-toggle[aria-expanded=true]) #journey-readings { visibility:hidden }
 }
 
@@ -384,6 +393,10 @@ body.economy-glass dialog::backdrop { -webkit-backdrop-filter:none; backdrop-fil
 /* Compact estate toolbar. Keep a full 44px hit area around each glyph. */
 @media (max-width:750px), (max-height:530px) and (max-width:1050px) {
   body .actions { padding:1px; border-radius:24px }
+  .actions #quick-lapse {
+    flex-direction:column; gap:1px; padding:0; width:44px; margin:0;
+    font-size:10px; font-weight:600; border-radius:14px;
+  }
   .actions > button, .actions #travel-picker #travel-toggle, #header-more summary {
     width:44px; height:44px; padding:0; justify-content:center; border-radius:50%;
   }
@@ -399,30 +412,44 @@ body.economy-glass dialog::backdrop { -webkit-backdrop-filter:none; backdrop-fil
     display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
   }
   #header-more summary svg { stroke:currentColor }
-  #header-more[open] summary { background:var(--selected); color:var(--blue) }
+  #header-more summary:focus-visible { outline:3px solid #3998ed; outline-offset:2px }
+  .actions:has(#header-more[open]) ~ .orientation { visibility:hidden }
   .actions:has(#header-more[open]) { z-index:3 }
   #header-more > div {
-    position:absolute; top:calc(100% + 7px); right:0; padding:4px;
+    position:absolute; top:calc(100% + 8px); right:0; padding:6px; width:max-content; min-width:204px;
     background:var(--surface); border:1px solid var(--rim); border-radius:18px;
     box-shadow:0 6px 22px #04172530; max-width:calc(100vw - 2 * var(--edge));
     max-height:calc(100dvh - var(--top) - var(--bottom) - 58px); overflow:auto;
   }
   #header-more button {
-    display:flex; align-items:center; justify-content:flex-start; gap:12px; width:100%;
-    padding:0 14px; height:44px; border-radius:14px; font-weight:600;
+    grid-template-columns:22px minmax(0,1fr); column-gap:10px; justify-items:start;
+    width:100%; min-height:44px; height:auto; padding:8px 12px;
+    border-radius:12px; font-weight:550; text-align:start;
   }
-  #header-more button::after { content:attr(aria-label); font-size:14px; white-space:nowrap }
-  #header-more button svg { width:18px; height:18px; flex:none }
-  #header-more #help { padding-left:18px; gap:15px }
-  body header { min-height:48px; gap:6px }
-  header h1 { font-size:19px; line-height:1.12 }
-  body header img { display:block; width:24px }
-  header #journey-readings { top:47px; gap:9px }
+  #header-more button::after { content:attr(aria-label); font-size:14px; overflow-wrap:anywhere }
+  #header-more button svg { width:19px; height:19px; justify-self:center; color:var(--teal) }
+  body header { --crest:24px; --title-gap:7px; min-height:48px }
+  body header h1 { font-size:19px; line-height:1.1 }
+  body header img { display:block; width:var(--crest) }
+  header #journey-readings { top:calc(100% + 2px); left:0; gap:7px }
+  #journey-readings > span + span { padding-inline-start:7px }
 }
-@media (max-width:365px) {
+@media (min-width:561px) and (max-width:800px) and (max-height:500px) {
+  header #visit-date { display:inline }
+}
+@media (max-width:374px) {
   body header img { display:none }
-  header h1 { font-size:17px }
-  body header .date { font-size:10px; letter-spacing:0; font-variant-numeric:tabular-nums }
+  body header h1 { font-size:17px }
+  body header .date { font-size:10px }
+  header #journey-readings { gap:4px; font-size:10px }
+  #journey-readings > span + span { padding-inline-start:4px }
+}
+@media (max-width:314px) {
+  body header > div { display:none }
+  body header img { display:block }
+}
+@media (max-width:530px) {
+  body:has(#header-more[open]) #journey-readings { visibility:hidden }
 }
 
 /* Phone navigation shares the header's 48px capsule and 44px tap areas. */
