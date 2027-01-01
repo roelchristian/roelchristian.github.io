@@ -1,8 +1,18 @@
+import {firing} from './firing.js';
+// One surveyed outlet may serve several flues. Keep their schedules even
+// when the exterior builder registers the same stack again on a reload.
+export function linkFire(f) {
+  const [x,y,z]=f.flue,key=x+','+z;
+  if(!flues.has(key)) hearth(f.flue,'linked');
+  const stack=flues.get(key);
+  (stack.sources??=new Set()).add(f);
+}
 // Each builder supplies the mouth of its own flue. A stable phase per
 // household staggers the fires, independently of visits and the frame rate.
 export const flues=new Map();
 export function hearth([x,y,z],use='house') {
   const seed=Math.abs(Math.sin(x*17.31+z*13.69)*131.8)%1;
+  if(flues.get(x+','+z)?.sources) return;
   if(use==='house' && seed>.68) return;
   flues.set(x+','+z,{x,y,z,use,seed,l:x-17,r:x+17,n:z-17,f:z+17,b:y-.1,t:y+11});
 }
@@ -31,15 +41,28 @@ export function draught({use,seed},hour,{day,temp}) {
 const count=32;
 export function plumes() {
   const data=new Float32Array(count*4);
+  const distances=new Float32Array(count);
   function collect(x,z,seen,hour,weather) {
     let n=0;
     if(seen) for(const f of flues.values()) {
       const d2=(x-f.x)**2+(z-f.z)**2;
       if(d2>420**2 || !seen(f)) continue;
-      const strength=draught(f,hour,weather)*clamp((420**2-d2)/90000);
+      let heat=0;
+      if(f.sources) {
+        for(const source of f.sources) heat=Math.max(heat,firing(source,hour,weather));
+      } else heat=draught(f,hour,weather);
+      const strength=heat*clamp((420**2-d2)/90000);
       if(strength<.045) continue;
-      data[n++]=f.x;data[n++]=f.y;data[n++]=f.z;data[n++]=strength;
-      if(n===data.length) break;
+      // Keep nearby working chimneys even in a crowded winter view.
+      let slot=n/4;
+      if(slot===count) {
+        slot=0;
+        for(let i=1;i<count;i++) if(distances[i]>distances[slot]) slot=i;
+        if(distances[slot]<=d2) continue;
+      } else n+=4;
+      distances[slot]=d2;
+      const i=slot*4;
+      data[i]=f.x;data[i+1]=f.y;data[i+2]=f.z;data[i+3]=strength;
     }
     return n/4;
   }

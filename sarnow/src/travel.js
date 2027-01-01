@@ -1,3 +1,4 @@
+import {fireBlocked} from './firePlan.js';
 import {lift as gradeLift} from './gradeField.js';
 import {pondWater} from './ponds.js';
 import {CASTLE,towerFloors} from './castlePlan.js';
@@ -93,6 +94,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     // Leave room for the neck and head on approach. Backing and side
     // steps remain available if the rider turns to face a nearby wall.
     const clear=(x,z)=>{
+      if((camera.service || camera.inPalace || camera.inSee || (Math.abs(x+21)<3 && Math.abs(z-318)<3)) && fireBlocked(camera,x,z,terrain)) return false;
       if(!riding && !camera.inPalace && !camera.inChurch && !camera.service) {
         const step=courtStep(camera,x,z);
         if(step!==null) return step;

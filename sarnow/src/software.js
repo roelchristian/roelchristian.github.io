@@ -32,6 +32,7 @@ import {villageRooms} from './villageRoomsPlan.js';
 import {buildVillageRooms} from './villageRooms.js';
 import {household} from './household.js';
 import {createBirds} from './birds.js';
+import {fireView} from './fireView.js';
 import {plumes,softwareSmoke} from './hearths.js';
 import {roadSheet,roadSection} from './roadSurface.js';
 import {skiffTrail,wakeStrips} from './wake.js';
@@ -241,6 +242,7 @@ function grove(i,j) {
 export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const p=new Float64Array(9),rooms=new Map(),woods=new Map(),leaves=new Map();
   const ridgeContrast=new Float32Array(7);
+  const hearthView=fireView(terrain,block=>({...prepare(block),hearth:true}),()=>{});
   const smoke=plumes(),foliage=leafSheet();
   // Project a fixed sidereal field in the fallback. Only visible points
   // need a cloud sample, with no extra full-screen sky pass.
@@ -473,7 +475,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       if(!districts.advance(camera,w/h,predict(camera,now)))return false;
       orderLand();
     }
-    if(last===key && !staffDue && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
+    if(last===key && !hearthView.due(still,seconds-lastWater) && !staffDue && !windDue && !waterDue && !birdDue && !millDue && !meter.needsFrame && !(movingStud && !still && seconds-lastStud>=1/12)) return true;
     windFrame(weather,seconds,enclosed && !throughWindow,breeze);
     const travel=drift(seconds,breeze),[snowLine,cloudBase,scud,pool]=mountainWeather(weather);
     movingStud=false;
@@ -801,6 +803,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               ((colour>>8)&255)*(1-snow)+((snowTint>>8)&255)*snow,
               ((colour>>16)&255)*(1-snow)+((snowTint>>16)&255)*snow);
           }
+          if(mesh.hearth && kind===62) colour=rgb(255,Math.min(237,75+bytes[a+17]),35+bytes[a+18]);
           if(!inside && kind===1) colour&=0x00ffffff; // road mask after the depth test
           // Fields and gravel also occur as raised meshes. Keep their
           // finish through the depth test, avoiding a second raster pass.
@@ -857,6 +860,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       portals??=palacePortals(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
       portals(x,z,still,camera.palaceRise,throughWindow || seen);
     }
+    if(camera.service) projectY=worldY-shift;
+    hearthView.paint(camera,camera.service?roomSeen:visible,sky.hour,weather,seconds,still,
+      (mesh,matrix)=>draw(mesh,matrix,false,false,inPalace));
+    projectY=worldY;
     const feast=feasts.update(weather.day,minutes,false);
     const festal=feasts.get(inPalace?'palace':parish?'church':'village');
     if(festal) draw(festal,null,false,false,inPalace);

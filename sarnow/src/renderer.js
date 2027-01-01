@@ -101,6 +101,7 @@ import {farmyards,roadMask} from './grounds.js';
 import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
 import {localMesh,sceneSteps,loadSteps,cross,randomStream} from './mesh.js';
+import {fireView} from './fireView.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
 import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
 import {shadowFragment,frame,meshVertex,meshFragment,lightFragment,screenVertex,screenFragment,fallVertex,fallFragment} from './shaders.js';
@@ -311,6 +312,11 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,20,16);
   }
   upload.release=buffer=>memory.buffer(buffer,0);
+  const hearthView=fireView(terrain,block=>{upload(block);return block;},block=>{
+    upload.release(block.buffer);
+    gl.deleteVertexArray(block.vao);
+    gl.deleteBuffer(block.buffer);
+  });
   const clapper=makeClapper(),towerBase=terrain(latin.x,latin.z);
   upload(clapper);
   const glazing=localMesh(buildGlass);
@@ -1063,6 +1069,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         entranceLeaves(camera,seen,still,false,true);
         gl.uniformMatrix4fv(portalModel,false,resetModel);
       }
+      function hearths(shader,test) {
+        if(reflect) return;
+        hearthView.paint(camera,test,light.hour,report,seconds,still,(block,matrix)=>{
+          gl.uniformMatrix4fv(shader.u.model,false,matrix||resetModel);
+          draw(block);
+        });
+        gl.uniformMatrix4fv(shader.u.model,false,resetModel);
+      }
       const yard=yardPlans.get(roomId);
       if(yard) {
         const interior=indoor.get(yard.id);
@@ -1083,6 +1097,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1f(yardShader.u.sill,['cottage','laundry'].includes(yard.kind)?1:1.45);
         gl.uniform1f(yardShader.u.roofHeight,yard.kind==='glass'?-yard.h:yard.h);
         drawRoom(interior,roomSeen);
+        if(camera.service) hearths(yardShader,roomSeen);
         if(yard.kind==='cottage') ornaments('village',seen);
         if(camera.detailed && !reflect && interior.rigs.length)
           moreExteriors=studDetail(yard,interior.rigs,seen,x,z);
@@ -1101,6 +1116,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         if(roomId==='annexe') admitLight(serviceShader.u,'annexe');
         gl.uniform3fv(serviceShader.u.kitchenSun,kitchenSun??light.sun);
         gl.uniform1f(serviceShader.u.kitchenScale,kitchenSize/size);
+        if(camera.service) hearths(serviceShader,roomSeen);
         drawRoom(interior,wallVisibility(camera,seen,roomId==='kitchen'?kitchenWalls:annexeWalls));
         if(!overlap) return;
       }
@@ -1121,6 +1137,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
         ornaments('palace',seen);
+        if(camera.inPalace) hearths(palace,seen);
         if(!outdoors) return;
       }
       const inRoof=camera.inPalace && y>palaceFloor+11.12 && !reflect;
@@ -1172,7 +1189,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.uniform1f(land.u.clock,seconds);
       gl.uniform3fv(land.u.shadowOrigin,origin??position);
       gl.uniform1i(land.u.mirrored,reflect);
+      if(!camera.inPalace && !camera.service) hearths(land,seen);
       if(roomId==='mill') {
+        if(camera.service) hearths(land,seen);
         gl.uniform4f(land.u.interior,mill[0],millBase,mill[1],10);
         drawRoom(localRoom(mill,buildMillRooms),seen);
         if(seen(driveBounds)) {
@@ -1460,7 +1479,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     // view at a limited rate, leaving shadows and reflections on their budgets.
     const windDue=!still && breeze[2]>0 && !parish && !camera.inSee && seconds-lastWater>1/(lightweight?15:24);
     const mistDue=lakeVisible && !still && report.mist>.01 && seconds-lastWater>1/12;
-    if(estateCheck.retry || staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
+    if(hearthView.due(still,seconds-lastWater) || estateCheck.retry || staffDue || cartDue || moreExteriors || mistDue || windDue || birdDue || smokeDue || millDue || studDue || meter?.needsFrame || recast || mirrored || relight || key!==last || pose!==lastHorse || (camera.inPalace && outdoors && !still && rain>.05 && seconds-lastWater>1/15) || (!enclosed && !still && (falling || mirrorLake || fountainVisible || nearStream) && seconds-lastWater>1/30)) {
       moreExteriors=false;
       pass(false);
       drawWalker?.();
