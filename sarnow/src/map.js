@@ -55,8 +55,8 @@ import {BELWEDER,bridgePoint,southernPromenade,woodlandWalk,hillPathKind} from '
 import {veteranTrees} from './parkSpecimens.js';
 import {specimens,trialBed,woodLots} from './parkCollection.js';
 import {croquet,breakfastLoop} from './playLawn.js';
-import {courtBays,chapelBeds} from './residence.js';
-import {breakfast,carpet,breakfastLane} from './houseGardens.js';
+import {courtBays} from './residence.js';
+import {breakfast,breakfastLane} from './houseGardens.js';
 import {groveGroups} from './parkGroves.js';
 import {northReady,northTrees} from './northPlanting.js';
 import {brookGaps} from './parkPlanting.js';
@@ -84,16 +84,16 @@ import {seePier,seeDeck,seeArcadePlan,seeArcadeRoof} from './seeWalk.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth,gateScreens,gateApron,gateFurniture} from './parkGate.js';
 import {demesne} from './demesne.js';
-import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
+
 import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
 import {churchLots,churchRoads,funeralView,funeralLot,villageRoads} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
-import {flights as gardenFlights,beds as terraceBeds,bowls,terraceViews} from './terracePlan.js';
+import {flights as gardenFlights,beds as terraceBeds,pools,terraceViews} from './terracePlan.js';
 import {bosquetViews,drawBosquets} from './bosquetsPlan.js';
 import {roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd,roseCross,roseCorners,roseSeats} from './roseWalk.js';
-import {parterreOutline,parterreScroll,urnCentres,frontageBeds} from './garden-detail.js';
-import {fountainRadius,apronRadius} from './fountain.js';
+import {parterreScroll,frontageBeds} from './garden-detail.js';
+
 import {loggiaPlan} from './erlenLoggia.js';
 import {gardenWalks} from './crossingGardens.js';
 import {bridges} from './waterways.js';
@@ -107,7 +107,7 @@ import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmP
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,palaceWalks,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,limeSeat,rectoryHedges,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
+import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -182,8 +182,8 @@ const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // the buildings, while the blue arrow stays at the observer's feet.
 const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Carpet bed':carpet.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
-  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[roseAxis,148],Rectory:[122,136],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[120,23],'Rose garden':[roseCentre,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
+const sites={'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
+  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[95,29],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[120,23],'Rose garden':[roseCentre,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
 const positions=views.map(v=>sites[v.label]||v.lot?.slice(0,2)||[v.x,v.z]);
@@ -330,9 +330,8 @@ export function areaTitle({x,z},span,index) {
   if(z< -231 && z> -462 && x> -270 && x<300) return 'Eastern park';
   if(span<=360) {
     if(Math.hypot(x-153,z+115)<60) return 'Stable yard';
-    if(Math.hypot(x-roseAxis,z-148)<21) return 'Chapel';
     if(x>=roseLeft && x<=roseRight && z>=roseGate && z<=roseEnd) return 'Rose garden';
-    if(x>=113.6 && x<=130.4 && z>=126 && z<=146) return 'Rectory';
+
   }
   if(x> -380 && x< -196 && z> -250 && z<185) return lowerView.label;
   if(x> -205 && x<150 && z> -178 && z<180) return 'Palace grounds';
@@ -366,7 +365,7 @@ function searchIndex() {
     const area=region(i);
     const names=[...(placeText[landmarks[i]]??[]),
       ...(retreatViews.includes(view)?placeText['Woodland walk']:[]),
-      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'rectory sacristy family crypt krypta':'',
+      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'house chapel kaplica pałacowa':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
       view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages wash-house':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
@@ -2105,19 +2104,18 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     ctx.restore();
   }
   if(!building && here(0,70,344)) drawBosquets({ellipse,rect,line,hedge,stone,gravel,water,lawn,rose,here},scale);
-  if(!building && here(0,112,124) && scale>=.12){
+  if(!building && here(0,112,180) && scale>=.12){
     line([[-49,16],[49,16],[85,56],[85,96],[-85,96],[-85,56],[-49,16]],gravel,.6,gravel);
     rect(-67,112,134,42,gravel,stone);
     rect(-84,174,168,30,gravel,stone);
     for(const {p,kind} of terraceBeds)line(p,hedge,.7,kind==='rose'&&detail?rose:lawn);
-    for(const [x,z,r] of bowls)ellipse(x,z,r,r,water,stone);
-    ellipse(0,133,9,5.7,water,stone);
+    for(const [x,z,w,d] of pools)rect(x-w/2,z-d/2,w,d,water,stone);
     for(const x of [-69,69]) {
       ellipse(x,189,9,9,gravel,hedge,Math.max(1,1.9*scale));
       line([[x-11,189],[x+11,189]],gravel,Math.max(1,scale*4));
     }
     for(const {top,foot,runs,intervals} of gardenFlights){
-      rect(-67,top,134,foot-top,lawn,hedge);
+      rect(-137,top,274,foot-top,lawn,hedge);
       for(const [l,r] of runs){
         rect(l,top,r-l,foot-top,stone,ink);
         if(walking) for(const [offset,n] of intervals)
@@ -2128,22 +2126,14 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       }
     }
     rect(-5,154,10,20,water,stone);
-    rect(67,123.5,13.6,3,stone,ink);
-    if(walking)for(let i=1;i<34;i+=scale>4?1:4)line([[67+.4*i,123.5],[67+.4*i,126.5]],ink,.48);
     if(detail)for(let z=155;z<174;z+=2)line([[-5,z],[5,z]],stone,.7);
     for(const sx of [-1,1]) for(const sz of [-1,1]) {
-      line(parterreOutline(sx,sz),hedge,.7,lawn);
+
       if(detail && scale>1.25) for(const side of [-1,1])
         line(parterreScroll(sx,sz,side),hedge,.35,hedge);
     }
   }
   if(close) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);
-  if(scale>.65) ellipse(0,60,apronRadius,apronRadius,gravel,stone,.6);
-  if(street) ellipse(0,60,fountainRadius,fountainRadius,water,lakeInk);
-  if(detail && scale>2.5) {
-    for(const [x,z] of urnCentres) ellipse(x,z,.8,.8,gravel,stone,.75);
-    ellipse(0,60,1.24,1.24,stone,gravel,.8);
-  }
   if(walking && !camera.inPalace && (here(-79,-3,14)||here(79,-3,14)))
     drawCabinetGardens({ellipse,line,rect,hedge,stone,rose,gravel});
   if(estate && (!building || !camera.inPalace) && here(0,0,150))
@@ -2169,17 +2159,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     }
     if(here(...forecourt,6))ellipse(...forecourt,4.4,3.5,gravel,stone);
     if(detail){
-      ellipse(...beech,1.83,1.83,wood,ink);
-      ellipse(...beech,.71,.71,hedge);
-      rect(trellis[0]-2,trellis[1]-1.2,4,2.4,hedge,ink);
       for(const [x,z] of seats)if(here(x,z,3)){
         if(scale>1.2)ellipse(x,z,.48,.48,ink);
       }
       if(scale>1.2){
         for(const [x,z] of lamps)ellipse(x,z,.36,.36,ink);
-        const [x,z]=cross;
-        line([[x-1,z],[x+1,z]],ink,1.15);
-        line([[x,z-1.35],[x,z+1.35]],ink,1.15);
       }
     }
   }
@@ -2212,21 +2196,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       rect(115,21,10,4,hedge,ink);
       line([[115,23],[125,23]],gravel,Math.max(1,1.6*scale));
     }
-    if(here(roseAxis,150,8)){
-      rect(roseAxis-6,148,12,6,gravel,stone);
-      rect(roseAxis-1.65,148.61,3.3,2.69,colours().park.flags,stone);
-      for(const [u,v] of chapelBeds)ellipse(u,v,.68,.45,gravel,hedge,.7);
-    }
     if(scale>1.2 && here(0,court.z,10) && tubsOutside(camera))
       for(const [u,v] of courtBays)ellipse(u,v,.55,.55,hedge,stone,.65);
     if(here(breakfast[0],breakfast[1],19)){
       line(breakfastLane,gravel,Math.max(1,1.6*scale));
       line(breakfastLoop,gravel,Math.max(1,1.55*scale));
-    }
-    if(here(carpet[0],carpet[1],8)){
-      const [u,v,r,s]=carpet;
-      ellipse(u,v,r,s,rose,hedge,.8);
-      if(scale>2.5)ellipse(u,v,r*.52,s*.52,hedge,gravel,.7);
     }
   }
   // Open crowns distinguish the eight old park trees at local scales.
@@ -2261,9 +2235,6 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
   if(detail) for(const arc of roseCorners) line(arc,gravel,.65,gravel);
   if(detail) for(const {x,z} of roseSeats) line([[x,z-2.6],[x,z+2.6]],ink,Math.max(1,.5*scale));
-  if(detail) line([limeSeat.slice(0,2),limeSeat.slice(2)],ink,.85);
-  if(detail) for(const [a,b,c,d] of rectoryHedges) line([[a,b],[c,d]],hedge,detail?1.35:.7);
-  if(street) for(const outline of [chapel,porch,sacristy,rectory]) line(outline,ink,.72,roof);
   if(detail) for(const [x,z] of roses) ellipse(x,z,3.7,3.7,rose,stone,.6);
   if(street) for(const [name,x,z,a,b] of buildings) {
     if(!here(x,z,a+b) || (!houses && Math.max(a,b)<20))continue;
@@ -2353,7 +2324,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     ...[4,2,0,-2,-4].map(x=>[hall.x+x,hall.z+deckEdge(x)])],ink,.73,bridge);
   if(yardsVisible){
     ellipse(-27,255,5,5,roof);
-    ellipse(111,189,5.2,5.2,roof);
+
     ellipse(172,111,9.6,9.6,lawn);
     rect(162.6,109,4,4,wall);
   }

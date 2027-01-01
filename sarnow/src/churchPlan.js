@@ -53,8 +53,7 @@ export const churchPortals=[
   {parish:latin,x:churchX,z:churchZ-westDoor,dz:1,width:2.58,height:3.24,clear:.84,depth:1.56,approach:3.85},
   {parish:greek,x:greekX,z:greekZ-greek.door,dz:1,width:1.92,height:2.12,clear:.69,depth:1.56,approach:1.94},
   {parish:funeral,x:funeral.x,z:funeral.z+4.5,dz:1,width:1.62,height:2.32,clear:.54,depth:.77,approach:2.8},
-  {parish:family,x:chapelDoors[0].x,z:chapelDoors[0].z,dz:1,width:1.52,height:2,clear:.51,depth:.91,approach:2.1},
-  {parish:family,x:chapelDoors[1].x,z:chapelDoors[1].z,dz:-1,width:.91,height:2.03,clear:.27,depth:.91,approach:1.98,single:true}
+
 ];
 const westLimit=Math.min(...churchPortals.map(p=>p.z))-5;
 const eastLimit=Math.max(...churchPortals.map(p=>p.z))+5;
@@ -85,8 +84,6 @@ export function churchApproachHeight(x,z,terrain) {
     const d=z-greekZ+greek.door;
     if(d>=0 && d<1.165) return terrain(greekX,greekZ)+(d<.29?.5:d<.765?.33:.14);
   }
-  if(Math.abs(x-chapelDoors[0].x)<1.67 && z>=148 && z<148.59) return z<148.28?22.057:21.931;
-  if(Math.abs(x-chapelDoors[1].x)<.86 && z<=135 && z>134.46) return 21.942;
   return null;
 }
 
@@ -103,15 +100,9 @@ export function churchDoor({x,z,inChurch,parish,loft,stair,belfry},survey=false)
   const dx=Math.abs(x-funeral.x),dz=z-funeral.z;
   if(parish===vault) return dx<.82 && dz> -2.34 && dz< -1.2?vaultHatch:null;
   if(parish===funeral && dx<1.1 && Math.abs(dz)<1.72) return vaultHatch;
-  if(parish===crypt) return x>crypt.x+.7 && Math.abs(z-136.2)<.75?hatch:null;
-  if(parish===family && x>family.x+.55 && z>135.23 && z<136.78) return hatch;
   if(!inChurch || parish===funeral) {
     const d=z-funeral.z-4.5;
     if(Math.abs(x-funeral.x)<1.22 && (inChurch?d<0 && d> -1.23:d>0 && d<3.6)) return funeral;
-  }
-  if(!inChurch || parish===family) for(const site of chapelDoors) {
-    const d=(z-site.z)*site.sign;
-    if(Math.abs(x-site.x)<site.width && (inChurch ? d<0 && d>-(site.inset-.2) : d>0 && d<3.8)) return site;
   }
   for(const site of [latin,greek]) {
     if(inChurch && (parish||latin)!==site) continue;

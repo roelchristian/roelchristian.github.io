@@ -194,7 +194,7 @@ export function buildResidence(ground=terrain){
   avenue(ground);
   lodge();
   for(const [x,z] of courtBays)standard(x,z);
-  chapel();
+
   perron();
   surface(0);
 }

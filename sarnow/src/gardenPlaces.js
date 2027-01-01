@@ -2,17 +2,17 @@
 export const gardenPlaces=[
   {label:'Palace prospect',slug:'western-terrace',x:-7,z:719,yaw:.0097,pitch:-.004,aliases:'woodland walks western bank viewing terrace meadow promenada Waldweg'},
   {label:'Breakfast garden',slug:'breakfast-garden',x:136,z:34,yaw:0,pitch:-.17,aliases:'southern lawn coffee'},
-  {label:'Carpet bed',slug:'carpet-bed',x:-102,z:125,yaw:Math.PI,pitch:-.27,aliases:'carpet bedding orangery'},
+  {label:'North lawn',slug:'carpet-bed',x:-102,z:152,yaw:0,pitch:-.14},
   {label:'Tree nursery trials',slug:'tree-nursery',x:-241.76,z:-37,yaw:Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},
   {label:'Croquet lawn',slug:'croquet',x:222,z:125,yaw:Math.PI,pitch:-.14},
   {label:'North terrace prospect',slug:'terrace-north',x:-4.65,z:8.15,yaw:Math.PI+.026,pitch:-.057},
   {label:'South terrace prospect',slug:'terrace-south',x:4.65,z:8.15,yaw:Math.PI-.026,pitch:-.057},
 ];
 export const gardenAdditions=[
-  {label:'Lime lawn',slug:'lime-lawn',x:-130,z:121,yaw:Math.PI-.15,pitch:-.035,aliases:'old terrace copper beech'},
+  {label:'Lime lawn',slug:'lime-lawn',x:-130,z:121,yaw:Math.PI-.15,pitch:-.035,aliases:'north terrace'},
   {label:'Lower lawns',slug:'lower-lawns',x:0,z:189,yaw:Math.PI,pitch:.04},
   {label:'Reading arbour',slug:'reading-arbour',x:122,z:23,yaw:-Math.PI/2,pitch:.06,aliases:'reading pergola Pergola'},
-  {label:'Rectory',slug:'chapel-rectory',x:122,z:146,yaw:0,pitch:-.12}
+  {label:'South loggia steps',slug:'chapel-rectory',x:101,z:68,yaw:0,pitch:.08}
 ];
 export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z:42,yaw:Math.PI-.065,pitch:-.1,
   aliases:'southern flower walk promenade borders Blumenweg aleja kwiatowa'};
@@ -20,7 +20,7 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
   'north-terrace':'North terrace halt','south-terrace':'South terrace halt',
-  'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'Chapel halt','lake-halt':'Lake walk halt',
+  'glasshouse-halt':'Glasshouse halt','north-garden':'North garden halt','south-garden':'South garden halt','south-chapel':'South lawn halt','lake-halt':'Lake walk halt',
   'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
   'workers-halt':'Farm labourers’ houses'
 };
@@ -30,9 +30,9 @@ export function gardenTransfer(target){
     case 'north-tower-terrace': return 'north-terrace';
     case 'south-tower-terrace': return 'south-terrace';
     case 'north-tower-walk': case 'south-tower-walk': return null;
-    case 'north-fountain-garden': case 'north-lime-grove': case 'hornbeam-labyrinth':
+    case 'north-fountain-garden': case 'north-stair': case 'hornbeam-labyrinth':
     case 'great-lime-walk': return 'north-garden';
-    case 'south-fountain-garden': case 'south-lime-grove': case 'green-theatre': return 'south-garden';
+    case 'south-fountain-garden': case 'south-stair': case 'green-theatre': return 'south-garden';
     case 'lower-lawns': case 'garden-cascade': return 'lake-halt';
   }
   switch(target.label){
@@ -44,7 +44,7 @@ export function gardenTransfer(target){
     case 'Farm labourers’ houses': case 'Hryniuks’ former cottage': return 'workers-halt';
     case 'Home farm': case 'Farm smithy': case 'Granary': case 'Threshing barn': return 'farm-halt';
   }
-  return target.label==='Chapel'||target.label==='Rectory'||target.label==='Chapel promenade'?'south-chapel':
+  return target.label==='South lawn'||target.label==='South promenade'?'south-chapel':
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
@@ -65,10 +65,12 @@ export const gardenNames={
   'Glasshouse halt':['Przystanek przy szklarniach','Halt an den Gewächshäusern'],
   'North garden halt':['Przystanek przy ogrodzie północnym','Halt am Nordgarten'],
   'South garden halt':['Przystanek przy ogrodzie południowym','Halt am Südgarten'],
-  'Chapel halt':['Przystanek przy kaplicy','Halt an der Kapelle'],
+  'South lawn halt':['Przystanek przy południowym trawniku','Halt an der Südwiese'],
   'Lime lawn':['Polana lipowa','Lindenwiese'],
   'Reading arbour':['Altana do czytania','Leselaube'],
-  'Rectory':['Kapelania','Kaplanshaus'],
+  'South loggia steps':['Schody południowej loggii','Südliche Loggientreppe'],
+  'North lawn':['Trawnik północny','Nordrasen'],
+  'South lawn':['Trawnik południowy','Südrasen'],
   'Lower lawns':['Dolne trawniki','Untere Rasenflächen'],
   'Palace prospect':['Widok na pałac','Schlossblick'],
   'Breakfast garden':['Ogród śniadaniowy','Frühstücksgarten'],
@@ -82,13 +84,13 @@ export const gardenNames={
 // New walks are appended after all previously saved destinations.
 export const westernViews=[
   {label:'Lime stair',slug:'lime-stair',x:-58,z:95,yaw:Math.PI,pitch:-.33,aliases:'west garden steps'},
-  {label:'Beech walk',slug:'beech-walk',x:-74,z:127,yaw:-.515,pitch:-.145,aliases:'circular seat shade'},
-  {label:'Chapel promenade',slug:'chapel-promenade',x:80,z:170,yaw:2.18,pitch:-.14,aliases:'trellis roses'},
+  {label:'North promenade',slug:'beech-walk',x:-84,z:114,yaw:-.515,pitch:-.145,aliases:'terrace lawn'},
+  {label:'South promenade',slug:'chapel-promenade',x:84,z:152,yaw:2.18,pitch:-.14,aliases:'terrace lawn'},
   {label:'Lake promenade',slug:'lake-promenade',x:0,z:299.65,yaw:Math.PI,pitch:-.14,aliases:'landing lanterns shore'}
 ];
 Object.assign(gardenNames,{
   'Lime stair':['Schody lipowe','Lindentreppe'],
-  'Beech walk':['Aleja bukowa','Buchenweg'],
-  'Chapel promenade':['Promenada przy kaplicy','Kapellenpromenade'],
+  'North promenade':['Promenada północna','Nordpromenade'],
+  'South promenade':['Promenada południowa','Südpromenade'],
   'Lake promenade':['Promenada nad jeziorem','Seepromenade']
 });

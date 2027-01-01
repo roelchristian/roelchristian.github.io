@@ -1,4 +1,5 @@
-import {TAU, cross, unit, tri, quad, ring, tint, surface, randomStream} from './mesh.js';
+import {lift} from './gradeField.js';
+import {filterTriangles,TAU, cross, unit, tri, quad, ring, tint, surface, randomStream} from './mesh.js';
 
 // Plate XVIII, no. 6 fixes the concentric circles and twelve spouts.
 // All vertical dimensions are measured from the finished gravel walk.
@@ -152,7 +153,7 @@ function castStag(base) {
 // Software rasteriser. Resolve rings only on visible water, folding the
 // plan into a sector per nozzle, or a sector per spillway close to the bowl.
 export function basinLight(x,z,t,upper=false) {
-  z-=60;
+  x+=197; z-=49.5;
   const r=Math.sqrt(x*x+z*z),sheet=!upper && r<2.45;
   const step=sheet||upper?TAU/6:TAU/12,phase=sheet?TAU/8:upper?TAU/24:0;
   const a=Math.round((Math.atan2(z,x)-phase)/step)*step+phase;
@@ -166,7 +167,12 @@ export function basinLight(x,z,t,upper=false) {
     Math.max(0,r-3.61)*72-Math.max(0,1.48-r)*37;
 }
 
-export function buildFountain(gravel=20.351) {
+export function buildFountain(){
+  // Preserve the bronze and carved basin in their original local frame.
+  const at=([x,y,z])=>[x-197,y-lift(x-197,z-10.5),z-10.5];
+  filterTriangles(write=>(a,b,c,...rest)=>write(at(a),at(b),at(c),...rest),()=>stagBasin(20.051));
+}
+function stagBasin(gravel){
   const point=(r,h,a)=>[r*Math.cos(a),gravel+h,60+r*Math.sin(a)];
   const rng=randomStream(1885);
 

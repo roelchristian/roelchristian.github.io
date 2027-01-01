@@ -20,7 +20,7 @@ export const parkFixtures=[
   fixture('mounting',[91,-248],.87,1.33,.69),
   fixture('deer',[279,175],2.82),
   fixture('landing',[6,294],pi+.32),
-  fixture('tea',[109.42,187.42],0,.79,.86),
+
   fixture('croquet',[lawnEdge+1.5,croquet[1]-1.4],-1.44,.54,.57),
   fixture('croquet',[lawnEdge+1.39,croquet[1]-.39],-1.74,.54,.57),
   fixture('gallery',[-272.93,-5.7],1.37,.54,.57),
@@ -271,15 +271,6 @@ function countingRoom(g){
 }
 export function buildParkAmenities(terrain){
   for(const f of parkFixtures){
-    if(f.kind==='tea'){
-      const y=terrain(111,189)+.588;
-      surface(24);
-      box(f.x,y+.67,f.z,.79,.052,.86,oak,f.angle);
-      ring(f.x,y,f.z,.21,.075,.12,green,8);
-      ring(f.x,y+.075,f.z,.064,.6,.045,green,7);
-      tray(f.x,y+.722,f.z,true);
-      continue;
-    }
     const local=frame(f,terrain);
     if(f.kind==='mounting'){
       surface(16);
@@ -291,7 +282,6 @@ export function buildParkAmenities(terrain){
     else if(f===hut)shelter(local);
     else bench(local,f.kind);
   }
-  tray(-134,terrain(-134,121)+.771,121,false);
   cove(terrain);
   fernery(terrain);
   countingRoom(terrain);

@@ -118,7 +118,7 @@ import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
 import {buildPaddock} from './stableGrove.js';
 import {buildAvenue,stableGrove} from './avenue.js';
-import {toHill,roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
+import {toHill,roads,lodges} from './grounds.js';
 
 let rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
@@ -223,19 +223,15 @@ function* meadow() {
       if(!i || !j) return false;
       const dx=x-coords[i-1],dz=z-coords[j-1];
       const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
-      // Keep the turf below the treads, especially where the lateral
-      // stair cuts across the steep bank below the family chapel.
-      if(u>93-r&&u<107+r&&Math.abs(v-189)<2+r)return 3;
-      if(u>63-r&&u<85+r&&v>121-r&&v<129+r)return 3;
+      if(Math.abs(u)<145+r&&((v>95-r&&v<113+r)||(v>153-r&&v<175+r))&&
+        (Math.abs(u)<18+r||Math.abs(Math.abs(u)-58)<5+r||Math.abs(Math.abs(u)-140)<5+r))return 3;
+      if(Math.abs(u)<145+r && ((v>=93-r&&v<=114+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
       // Closely sample the landing nosings without refining the whole lawn.
       if(Math.abs(Math.abs(u)-140)<4+r && v>72-r && v<232+r){
         if(v<82+r||v>118-r&&v<125+r||v>171-r&&v<178+r||v>209-r&&v<216+r)return 3;
         return true;
       }
       if(Math.abs(Math.abs(u)-148)<13+r&&v>230-r&&v<259+r)return true;
-      if(Math.abs(u)<65+r&&((v>95-r&&v<113+r)||(v>153-r&&v<175+r))&&
-        (Math.abs(u)<18+r||Math.abs(Math.abs(u)-58)<5+r))return 3;
-      if(Math.abs(u)<92+r && ((v>=93-r&&v<=114+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
       if(u> -485-r && u< -419+r && v>225-r && v<261+r) return 3;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
@@ -438,6 +434,7 @@ function tree(x,z,h,detail=false,colour,kind) {
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   const clearance=Math.max(.5,h*.57);
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
+  if(Math.abs(x)<145&&z>73&&z<=204)return;
   // Overlapping woodland ellipses can put two full-grown trunks on
   // the same root plate. Thin only after the usual colour and crown
   // draws, leaving the next stand, named specimens and the drive intact.
@@ -658,44 +655,6 @@ function woodland() {
   }
 }
 
-// Plate XLV. The lime shades a seat facing the chapel forecourt.
-function chapelGrounds() {
-  tree(76.5,148,16,true,0x70863e,'lime');
-  const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
-  surface(16);
-  for(const z of [start+.49,end-.49]) {
-    box(seat,level-.1,z,.62,.17,.36,0xb9a78a);
-    box(seat,level+.07,z,.48,.085,.28,limestone);
-    box(seat,level+.155,z,.39,.164,.23,0xb69f82);
-    box(seat,level+.319,z,.545,.067,.29,limestone);
-  }
-  box(seat,level+.386,151,.636,.074,end-start-.07,0xc3ae92);
-  box(seat,level+.46,151,.677,.059,end-start,limestone);
-  // The porch now opens on a balustraded terrace by the lake lawn.
-  surface(0);
-  for(const [x,z] of [[94,155],[98,139],[79,-33],[73,-23],[70,-30],[71,-44],[73,-59]])
-    tree(x,z,10+rng()*4,true);
-  for(const [x,z] of [[78,-43],[77,-56],
-      [75,-54],[80,-25],[82,-41]]) tree(x,z,6.5,true,0x637b39);
-
-  // Clipped hedge with a gap on each side for the chaplain's walk.
-  surface(34);
-  for(const [a,b,c,d] of rectoryHedges) {
-    const n=Math.ceil(Math.hypot(c-a,d-b)/.55);
-    const w=Math.abs(c-a)/n||.6, depth=Math.abs(d-b)/n||.6;
-    for(let i=0;i<n;i++) {
-      const x=a+(c-a)*(i+.5)/n,z=b+(d-b)*(i+.5)/n,y=terrain(x,z);
-      box(x,y-.12,z,w,1.14,depth,hedge);
-      for(const s of [-1,1]) {
-        boxSprig(x+(a===c?s*.24:0),y+1.05,z+(b===d?s*.24:0),1.76);
-        boxSprig(x+(a===c?s*.3:0),y+.54+.24*Math.sin(i*7),z+(b===d?s*.3:0),1.26);
-      }
-      crown(x,y+.96,z,.39,.22,0x536a32);
-    }
-  }
-  surface(0);
-}
-
 function garden() {
   const y=terrain(0,60), finish=.051;
   // Keep the paths on grade, with a central oval on the entrance drive.
@@ -725,7 +684,7 @@ function garden() {
   buildTerraces();
   buildBosquets(terrain);
   buildTowerWalks(terrain);
-  buildFountain(y+finish);
+  buildFountain();
   // Preserve the original seed for the outlying woodlands independently
   // of the number of flowers and leaves in the formal beds.
   rng=randomStream(2680339218);
@@ -751,7 +710,7 @@ export function* parkSteps() {
   buildGardenFittings(renderedGround);
   yield 53;
   woodland(); yield 54;
-  chapelGrounds(); buildFollies();
+  buildFollies();
   buildBridges(); buildFootbridges(); buildLodges(); buildMill(villageTree,terrain); buildFarm(planted('apple'),planted('pear'));
   yield 55;
   buildPaddock();

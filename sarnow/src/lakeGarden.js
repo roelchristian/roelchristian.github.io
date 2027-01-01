@@ -128,26 +128,11 @@ export function lakeGarden(terrain,trees) {
     climbingRose(s,terrain,rnd);
     shoreRushes(s,terrain,rnd);
   }
-  // Tea on the lawn below the north flower border.
-  const tableY=terrain(-134,121);
-  surface(18);
-  ring(-134,tableY,121,.28,.72,.055,0x374640,8);
-  ring(-134,tableY+.72,121,.59,.051,.6,0xd6c9ae,12);
-  trees.push([-134,121,.65,'fixture']);
-  for(const sign of [-1,1]){
-    const x=-134+sign*1.25,y=terrain(x,121);
-    for(const dx of [-.19,.19]) for(const dz of [-.19,.19])
-      box(x+dx,y+.21,121+dz,.042,.49,.042,0x435247);
-    box(x,y+.45,121,.5,.05,.51,0x996842);
-    for(const dz of [-.2,.2]) box(x+sign*.22,y+.66,121+dz,.03,.44,.04,0x435247);
-    box(x+sign*.22,y+.82,121,.043,.115,.51,0x996842);
-    trees.push([x,121,.32,'fixture']);
-  }
   surface(0);
   shrubbery(terrain,trees);
   wingGardens(terrain,trees);
   for(const s of [-1,1]) lamp(...toHill(s*12.1,14.97),house.floor+.894,trees);
-  for(const [x,z] of [[-73,20.5],[-83,99],[-79,106],[-110,119]])
+  for(const [x,z] of [[-73,20.5]])
     lamp(x,z,terrain(x,z),trees);
 }
 
@@ -406,7 +391,7 @@ function shrubbery(terrain,trees) {
     [-51,134,9,'willow'],[-54,136,8,'alder'],[-31,126,8.7,'willow']
   ]) {
     const [x,z]=eastLawn(u,v),y=terrain(x,z);
-    if(clearParkTree(x,z)){
+    if((Math.abs(x)>149||z>210||z<70)&&clearParkTree(x,z)){
       estateTree(x,y,z,h,h*.019,kind,v<50);
       const crown=kind==='lime'?h*.32:kind==='alder'?h*.25:undefined;
       trees.push([x,z,.23+h*.019,undefined,crown]);

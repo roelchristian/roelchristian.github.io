@@ -67,13 +67,13 @@ test('Terrace stonework, seats and lime trees are present in the shared estate m
   assert.equal(found.size,2);
 });
 
-test('The new crosswalks meet the existing arbours and summer-house steps',()=>{
+test('The lower crosswalks meet both arbours on one level',()=>{
   for(const s of [-1,1]){
     let h=world(s*84,189);
     for(let n=1;n<=560;n++){
       const x=s*(84+n/10),y=world(x,189);
       assert(canStand(x,189),'crosswalk obstruction at '+x);
-      assert(Math.abs(y-h)<.19,'crosswalk lip at '+x+' '+h+' to '+y);
+      assert(Math.abs(y-15.5)<.001 && Math.abs(y-h)<.001,'crosswalk lip at '+x+' '+h+' to '+y);
       h=y;
     }
   }

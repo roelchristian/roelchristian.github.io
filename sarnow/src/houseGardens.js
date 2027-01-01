@@ -216,31 +216,6 @@ function embroidery(){
 }
 
 function lawnGroups(g,rng){
-  const x=-78,z=130,y=g(x,z);
-  estateTree(x,y,z,19,.67,'beech');
-  trees.push([x,z,1.04]);
-  treeWind('beech',y,19,()=>{
-    surface(39);
-    for(let j=0;j<6;j++){
-      const a=j*2.4,r=5.38+.94*rng(),u=x+r*cos(a),v=z+r*sin(a);
-      const p=[u,g(u,v)+1.64+rng(),v];
-      sideLimb('beech',[x,y+4.4,z],p,.168,0x777069,a);
-      plume(p,a,3.78,2.62,0x557232,72);
-    }
-  });
-  surface(36);
-  oval(g,[x,z,3.46,2.7],16,[[1,-.038],[.53,.046,0x655738],[0,.071,0x463b2c]]);
-  for(let i=0;i<6;i++){
-    const t=i*2.4,u=x+2.7*cos(t),v=z+2.3*sin(t);
-    fern(u,g(u,v),v,rng);
-    for(let j=0;j<7;j++){
-      const X=u+rng(),Z=v+rng();
-      flowers(X,g(X,Z),Z,.38,j%2);
-    }
-  }
-  for(const [u,v,c] of [[92,158,0xe7c0cd],[90,159,0xf5edd9],
-    [129,148,0xf5edd9],[127,148,0xe1bd5c],[126,149,0xe1bd5c]])
-    floweringStool(u,v,g(u,v),1.5+rng(),c,rng);
   playingGreen(g);
   // A temporary family croquet setting with painted hoops and ash mallet.
   gardenSurface(24,'reading');
@@ -302,24 +277,8 @@ function playingGreen(g){
 export function buildHouseGardens(ground=terrain){
   const rng=randomStream(18850418);
   breakfastGarden(ground,rng);
-  carpetBed(ground,rng);
+
   embroidery();
-  // A deposit on the damp inside face of the coping and a few leaves
-  // trapped along the quieter side of the basin after the autumn gales.
-  const rim=terrain(0,60)+.051;
-  const polar=(a,r,h)=>[r*cos(a),rim+h,60+r*sin(a)];
-  surface(16);
-  for(let i=0;i<26;i++){
-    const a=i*2.4,d=.02+.065*(.5+.5*cos(i));
-    tri(polar(a,3.888,.589),polar(a+d,3.888,.589),
-        polar(a+.46*d,3.888,.602+.031*Math.abs(sin(i))),0xbbb59c);
-  }
-  gardenSurface(3,'autumn');
-  for(let i=0;i<18;i++){
-    const a=2.3+.012*i+.2*sin(i),r=3.71+.13*cos(4*i);
-    tri(polar(a,r,.601),polar(a+.03,r+.033,.601),polar(a+.018,r-.038,.61),
-        i%2?0xb8893d:0x915d2b);
-  }
   lawnGroups(ground,rng);
   surface(0);
 }

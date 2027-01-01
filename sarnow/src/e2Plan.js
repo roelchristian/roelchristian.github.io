@@ -132,6 +132,29 @@ function schedule(upper) {
     if(upper) wall(foot,inner,foot+.11,outer);
     else wall(head-.11,inner,head,outer);
 
+    // The lake extension keeps a straight, unobstructed passage to the loggia.
+    if(!north&&!upper){
+      for(const side of [99,103]){
+        let start=-49.45;
+        for(const door of side===99?[-45,-32]:[-41]){
+          wall(start,side-.14,door-.9,side+.14);
+          lintels.push(rect(door-.9,side-.14,door+.9,side+.14));
+          start=door+.9;
+        }
+        wall(start,side-.14,-30,side+.14);
+      }
+      for(const [a,b] of [[90.55,94],[96,99]])wall(-36.14,a,-35.86,b);
+      lintels.push(rect(-36.14,94,-35.86,96));
+      add(-37.4,94.8,'W',4.2,1.8,'altar');
+      for(const e of [-40.8,-43.4,-46])for(const s of [92.65,97.05])
+        add(e,s,'E',2.25,.58,'bench',0x604634);
+      add(-32,91.2,'S',3.1,.8,'chest');
+      add(-34.9,97.4,'E',1.8,.72,'press');
+      add(-47,108,'E',1.8,2.2,'bed',0x616a51);
+      add(-33,110.65,'N',2.4,.93,'desk',fabric);
+      add(-38,110.9,'N',2.6,.83,'books');
+      for(const x of [-39,-44])add(x,94.8,'E',0,0,'lamp');
+    }
     label(2.79,p-2,'Pavilion stair hall');
     label(-.36*d,p,upper?(north?'Collector’s anteroom':'China anteroom'):(north?'Music anteroom':'Summer anteroom'));
     label(-1.26*d,p,upper?(north?'Connoisseur’s cabinet':'Porcelain cabinet'):(north?'Garden music room':'Summer drawing room'));
@@ -196,6 +219,7 @@ function schedule(upper) {
     for(const s of [p+4.1,p+7.3])add(lake-1.72,s,'W',.78,.82,'chair',north?0x425551:0xb68459);
     add(lake-1.72,p+5.7,'E',.91,.8,'tea');
   }
+  if(!upper)labels.push([-44,95,'62','House chapel'],[-33,95,'63','Sacristy'],[-41,106,'64','Chaplain’s rooms']);
   return {walls,labels,steps,floors,furniture,items,windows,lintels,lights};
 }
 const plans=[schedule(false),schedule(true)];
@@ -227,7 +251,11 @@ export function e2Height(x,z,upper=false) {
 export function e2Room(x,z,upper=false) {
   if(!e2Inside(x,z,upper)) return null;
   const s=Math.abs(x),e=-11-z;
-  const labels=e2Plan(upper).labels,base=x<0?0:labels.length/2;
+  const labels=e2Plan(upper).labels,base=x<0?0:5;
+  if(!upper&&x>0&&e< -30){
+    if(s<99)return labels[e< -36?10:11];
+    if(s>103)return labels[12];
+  }
   const room=s<galleryEnd?0:e>=0 || (s>=bypass && e>=-2*suiteDepth)?1:
     e>=-suiteDepth?2:e>=-2*suiteDepth?3:4;
   return labels[base+room];

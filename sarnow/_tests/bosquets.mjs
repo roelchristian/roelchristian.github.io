@@ -7,8 +7,8 @@ import {collectExteriors} from '../src/exteriorDetail.js';
 import {localMesh} from '../src/mesh.js';
 import {lift} from '../src/gradeField.js';
 
-test('The six gardens and two alleys share unobstructed through paths',()=>{
-  assert.deepEqual(bosquetRooms.map(r=>r.kind),['fountain','grove','labyrinth','grove','fountain','theatre']);
+test('The four gardens and two alleys share unobstructed through paths',()=>{
+  assert.deepEqual(bosquetRooms.map(r=>r.kind),['fountain','labyrinth','fountain','theatre']);
   const ends=[];
   for(const [line,width] of bosquetPaths) {
     if(width===8)ends.push(line.at(-1));
@@ -30,18 +30,18 @@ test('The six gardens and two alleys share unobstructed through paths',()=>{
   for(const {line:[[x,z],[u,v]]} of bosquetHedges)assert(bosquetBlocked((x+u)/2,(z+v)/2));
   assert(!bosquetBlocked(labyrinthX,49.5));
   assert(bosquetBlocked(labyrinthX,65.9));
-  assert(bosquetBlocked(-182.5,49.5));
-  assert(bosquetBlocked(237.5,49.5));
-  assert(bosquetBlocked(296.5,40.25));
-  for(const s of [-1,1])assert(bosquetBlocked(118.5*s,106));
+  assert(bosquetBlocked(-197,49.5));
+  assert(bosquetBlocked(197,49.5));
+  assert(bosquetBlocked(284,40.25));
+  for(const s of [-1,1])assert(!bosquetBlocked(118.5*s,106));
 });
 
-test('Small-scale maps omit individual hedges, preserving all six enclosures',()=>{
+test('Small-scale maps omit individual hedges, preserving all four enclosures',()=>{
   for(const scale of [.2,2]){
     let rooms=0,hedges=0;
     drawBosquets({rect:(x,z,w,d)=>{if(d===49)rooms++;},ellipse:()=>{},hedge:'green',
       line:(p,col)=>{if(col==='green')hedges++;}},scale);
-    assert.equal(rooms,6);
+    assert.equal(rooms,4);
     assert.equal(hedges>=bosquetHedges.length,scale>1);
   }
 });
@@ -63,7 +63,7 @@ test('Both renderers share the garden silhouettes and horizontal fountain water'
   }
   const triangles=check(mesh);
   assert(triangles<29000);
-  assert.equal(cells.length,3);
+  assert.equal(cells.length,2);
   const detail=cells.reduce((sum,c)=>sum+check(localMesh(()=>c.parts.forEach(f=>f()))),0);
   assert(detail<1800);
 });

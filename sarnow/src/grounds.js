@@ -168,30 +168,20 @@ walk(1.85,[[-152,24],[-152,22]]);
 import {northPaths,northWicket} from './northWalk.js';
 paths.push(...northPaths);
 // Restore the footpath across the north lawn to the old mill walk.
-const guestFork=[-104,162];
-export const limeWalk=walk(2.25,[[-88,116],[-105,119],[-121,133],[-120,147],guestFork],true);
-const lawnWalk=walk(2.25,[guestFork,[-128,175],[-155,186],lowerWalk[0]],true);
-export const beechWalk=walk(2.7,[[-67,133],[-82,133],[-88,141],[-91,152],guestFork],true);
-for(const line of [limeWalk,lawnWalk,beechWalk])throughWalks.add(line);
-walk(2.25,[northGardenHalt,[-296.5,106],[-296.5,85.5]],true);
-walk(2.05,[[-149,116],[-158,124],seeJoin],true);
+export const limeWalk=walk(3,[[-140,114],[-149,116],[-158,124],seeJoin]);
+export const beechWalk=walk(3,[[-140,189],[-155,186],lowerWalk[0]]);
+walk(2.25,[northGardenHalt,[-284,106],[-284,85.5]],true);
+
 // The wing steps and garden seats are reached from the lake terrace.
 walk(2.25,[[0,13.86],[0,18.4],[0,20.55]].map(p=>toHill(...p)));
 walk(2.1,[[0,13.86],[17,13.86],[25.5,12.8],[28,12.6]].map(p=>toHill(...p)));
 export const privateWalks=new Set([...galleryPaving,...northPaths].map(([line])=>line));
-export const gardenLink=walk(2.05,[guestFork,[-92,167],[-88,181],[-84,189]],true);
-walk(2.05,[[-84,189],[-85,203],[-75,209],[-51,208],grottoWalk[0]],true);
+export const gardenLink=walk(3,[[-58,202],[-58,208],grottoWalk[0]]);
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 // The staff lane follows the outside of the south wing. The gallery service door remains at x=92.
 const staffLane=70;
 export const gravelCourts=[
-  [serviceAxis,-26.6,4.35,14],[staffLane,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-86,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
-];
-export const limeSeat=[roseAxis-5,149.5,roseAxis-5,152.5];
-export const rectoryHedges=[
-  [113.6,126,113.6,146],[130.4,126,130.4,146],
-  [113.6,126,120.75,126],[123.25,126,130.4,126],
-  [113.6,146,120.75,146],[123.25,146,130.4,146]
+  [serviceAxis,-26.6,4.35,14],[staffLane,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-86,12,11],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 import {breakfastLoop} from './playLawn.js';
 import {southDrive,southFork} from './parkroads.js';
@@ -212,29 +202,14 @@ for(const sign of [-1,1]){
 // through any of its four gates, keeping the croquet lawn clear.
 const roseSpine=walk(roseWidth,[85.5,roseGate,roseCross,roseEnd,163].map(z=>[roseCentre,z]));
 walk(roseWidth,[[149,116],[165,124],[roseLeft,roseCross],[roseCentre,roseCross],[roseRight,roseCross],[222,125]]);
-walk(2.2,[[237.5,85.5],[237.5,107],[237,128],gardenHalt],true);
+walk(2.2,[[240.5,85.5],[237.5,107],[237,128],gardenHalt],true);
 walk(2,[[222,125],[237,128]]);
 walk(2,[[roseRight,roseCross],[214,140],[230,143],gardenHalt],true);
-walk(2,[[roseAxis,85.5],[roseAxis,116],[roseAxis,125]]);
-walk(2,[[0,125],[-2,125],[-3,127],[-5,127],[-10,131],[-11,141],[-10,150],[-8,155],[-5,157],[0,156],[6,157],[8,154],[8,148],[8,138],[6,130],[0,125]].map(([d,z])=>[roseAxis+d,z]),true);
-walk(2,[[roseAxis,148.6],[roseAxis,156]]);
-// The descending return stays between the summer-house and the new
-// terrace wall. Join the shore walk beyond its lowest lawn.
-export const chapelWalk=walk(2.35,[[roseAxis,156],[96,157],[103,161],[102,166],[92,175],
-  [91,181],[96,193],[94,199],[89,203],southFork],true);
-walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
-// The former diagonal crosses the summer rooms. Turn along their
-// garden elevation and pass between the posts of the reading arbour.
 walk(1.8,[[115,23],[120,23],[124,23],[126.7,26],[123,26]]);
-walk(1.6,[[122,128.5],[122,126],[122,122],[135,116]],true);
 walk(1.85,[[149,85.5],[154,69],[154,36],[152,26],[146,12],[125,8],[114,-10],[114,-50.5]],true);
 walk(1.65,[[149,26],[152,26],[155,26]]);
-const sacristyWalk=walk(1.65,[[122,143.5],[122,146],[116,152],[99,152],[roseAxis+8,148]]);
-export const sacristyLink=walk(1.75,[[116,152],[125,156],[140,156]],true);
-export const chapelLink=walk(1.75,[[140,156],[157,156],[168,162],chapelHalt],true);
-walk(1.6,[[102,116],[106,124],[109,139],[113,149],[116,152]],true);
-walk(2.05,[[67,133],[65,133],[65,125],[67,125],[80.6,125],[84,125]],true);
-walk(2.2,[[149,116],[145,129],[151,153],chapelHalt],true);
+walk(3,[[140,114],[149,116],[165,124]]);
+walk(3,[[140,189],[151,183],chapelHalt]);
 walk(1.55,breakfastLoop);
 import {bosquetPaths} from './bosquetsPlan.js';
 import {terracePaths} from './terracePlan.js';
@@ -308,8 +283,8 @@ for(const side of [-1,1]) {
   walk(1.8,[[side*loggiaStair.axis,loggiaStair.foot],[side*101,77.8],[side*101,85.5]]);
 }
 
-export const lowerCrossWalk=walk(2.35,[[84,189],[84,194],southFork],true);
-for(const line of [lowerCrossWalk,limeWalk,beechWalk,chapelWalk]){
+export const lowerCrossWalk=walk(2.35,[[58,202],[58,208],southFork],true);
+for(const line of [lowerCrossWalk,limeWalk,beechWalk,gardenLink]){
   privateWalks.add(line);
   throughWalks.add(line);
 }
@@ -321,7 +296,7 @@ const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));
 for(const [line,w] of paths) {
   const [x,z]=line[0];
   if(dressed.has(line) || w===roseWidth && x===roseCentre) designate(line,'flags');
-  else if(line===sacristyWalk) designate(line,'brick');
+
   else if(privateWalks.has(line)) designate(line,'garden');
   else if(line===coalLane || line===yardRoad) designate(line,'setts',true);
   else if(w>=3) designate(line,w>=4.5?'estate':'stone',true);

@@ -712,6 +712,9 @@ const addedViews=Object.fromEntries([false,true].flatMap(upper=>
     [e,s,e>0?Math.PI:0,-.12,upper]
   ])));
 const palaceViews={
+  'chapel-interior':[-44,95,0,-.06,false],
+  'sacristy':[-33,95,Math.PI,-.1,false],
+  'chaplains-rooms':[-41,106,0,-.1,false],
   ...Object.fromEntries([false,true].flatMap(upper=>e2Plan(upper).labels
     .filter(r=>r[3]!=='Pavilion stair hall')
     .map(([e,x,,name])=>['pavilion-'+name.toLowerCase().replaceAll('’','').replaceAll(' ','-'),[e,x,Math.PI,-.12,upper]]))),
@@ -860,7 +863,7 @@ async function openTour(recovery,webgl,progress,recover) {
   const entry=params.get('view');
   riding=params.has('ride');
   const destinations={refractor:'Belweder',panorama:'Belweder','tower-gallery':'Belweder','star-charts':'Belweder',ruins:'Belweder',postern:'Belweder',castle:'Belweder',observatory:'Belweder',zamczysko:'Belweder',telescope:'Belweder','lower-park':'Lower park',belweder:'Belweder',hill:'Belweder',summit:'Belweder',bridleway:'Bridleway',footpath:'Hill footpath',cemetery:'Burial ground',churchyard:'Burial ground',peonies:peonyView.label,kitchen:'Kitchen','kitchen-court':'Kitchen court',annexe:'Servants’ annexe',annex:'Servants’ annexe',wood:'Forest ride',belvedere:'Island Belvedere',island:'Island Belvedere',wolka:'Wólka Sarnowska',zalesie:'Zalesie farm',bereznica:'Bereźnica',upper:'Upper village',east:'Eastern crofts',deer:'Deer park',fields:'Long fields overlook',church:'Latin church',belfry:'Latin church','bell-stair':'Latin church','church-lane':'Latin church',cerkiew:'Cerkiew',fountain:'Parterre',garden:'Parterre','west-front':'Parterre',orangery:'Orangery',orangerie:'Orangery',seehaus:'Lake house','seehaus-garden':'Lake house','seehaus-terrace':'Lake house','seehaus-interior':'Lake house',boathouse:'Boathouse',landing:'Landing',boats:'Landing',seehalle:'Seehalle',pavilion:'Seehalle',stables:'Stable yard',granary:'Granary',orchard:'Orchard fork',folwark:'Home farm',farm:'Home farm',terrace:'Terrace','terrace-door':'Terrace',court:'Court','court-door':'Court',chapel:'Chapel','chapel-interior':'Chapel',sacristy:'Chapel',roses:'Rose garden',village:'Well',mill:'Lower mill',gate:'Main park gate',bridge:'Park bridge',survey:'Village survey'};
-  destinations.gazebo=destinations['summer-house']='Summer-house';
+  destinations.gazebo=destinations['summer-house']='South lawn';
   destinations.grotto='Marian grotto';
   destinations['ice-house']='Ice-house';
   destinations.obelisk=destinations.carpathians=destinations.sunrise='Belweder';
@@ -966,11 +969,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='funerary-interior' || entry==='family-vault') passDoor(funeral);
   if(entry==='family-vault') passDoor(vaultHatch);
-  if(entry==='crypt') {
-    passDoor(chapelDoors[0]);
-    passDoor(hatch);
-  }
-  if(entry==='chapel-interior' || entry==='sacristy') passDoor(chapelDoors[Number(entry==='sacristy')]);
+
   if(entry==='ruins' || entry==='postern') {
     const gate=entry==='postern',x=CASTLE.x+(gate?8:-8),z=CASTLE.z+(gate?11.6:9.2);
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:gate?Math.PI/2:-1.79,pitch:gate?.06:.12});
@@ -1046,12 +1045,12 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
   }
   if(entry==='old-roses' || entry==='stag') {
-    const [x,z,yaw,pitch]=entry==='old-roses'?[roseCentre-.4,123.5,-1.59,-.303]:[-1.56,64.69,.324,.175];
+    const [x,z,yaw,pitch]=entry==='old-roses'?[roseCentre-.4,123.5,-1.59,-.303]:[-198.56,58.6,.17,.175];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='fountain') {
-    const x=-1.75,z=70.5;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-60),pitch:.065});
+    const x=-198.75,z=60;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-197-x,z-49.5),pitch:.065});
   }
   if(entry==='seehalle' || entry==='pavilion') {
     const x=camera.x,z=306;

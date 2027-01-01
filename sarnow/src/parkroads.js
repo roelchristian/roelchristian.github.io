@@ -265,7 +265,7 @@ export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(
 
 
 // Short gravel spurs at both open ends of the summer-house.
-const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
+const summerWalk=path(1.65,[[789.24,693.85],plot([140,152]),plot([155,181]),plot([155,211]),[706,678],[682,665]]);
 
 // Keep links across water and between walks at intermediate map scales.
 export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,landingWalk,seeBankWalk,exedraWalk,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);

@@ -13,10 +13,10 @@ import {dripCourse,serviceRange,annexeDetails,annexeCasement} from './serviceExt
 import {lakeGarden} from './lakeGarden.js';
 import {yardKinds} from './glassPlan.js';
 import {buildOrangery} from './orangery-detail.js';
-import {buildChapel} from './chapel-detail.js';
+
 import {buildRoseWall} from './roseWall.js';
 import {buildRoseGarden} from './rose-detail.js';
-import {rectory} from './chapelPlan.js';
+
 import {terrain,trees} from './estate.js';
 
 const cream=0xf2dfb6, trim=0xfff0cd, plinth=0xb6a48c, slate=0x525e60;
@@ -507,99 +507,11 @@ function enclosures() {
   trees.push([149,-89,.97]);
 }
 
-function chaplainsHouse() {
-  const [north,west]=rectory[0], [south,east]=rectory[2];
-  const x=(north+south)/2, z=(west+east)/2, y=terrain(x,z);
-  const w=south-north, d=west-east;
-  const {block,roof,bay}=frame(x,y,z);
-  surface(30);
-  block(0,-.36,0,w,4.39,d,0xe3d3b0);
-  surface(16);
-  block(0,.49,0,w+.27,.088,d+.27,0xcbb99b);
-  block(0,3.55,0,w+.21,.132,d+.21,0xcebc9f);
-  block(0,3.86,0,w+.56,.137,d+.56,0xe6d9bf);
-  block(0,-.4,0,w+.17,.91,d+.17,plinth);
-  block(0,3.66,0,w+.35,.24,d+.35,trim);
-  roof(0,4.03,0,w+.8,d+.8,3.24,.14,6.3,slate);
-  roofTrim(x,y,z,w,d,4.03,.4);
-  // The chaplain's larger windows take a second removable sash on
-  // the outer sill. Leave the little service lights single.
-  const light=(face,u,sill,width,height,shutters)=>{
-    casement(face,u,sill,width,height,shutters);
-    if(width<1) return;
-    surface(245);
-    const rail=(x,h,w,t)=>face.block(u+x,sill+h,.164,w,t,.048,0xebe2cc);
-    for(const k of [-1,1]) {
-      face.block(u+k*(width/2-.039),sill,.119,.072,height,.144,0xded3b6);
-      if(width>1.19) rail(k*width/4,.057,.026,height-.114);
-    }
-    rail(0,.057,.052,height-.114);
-    for(const t of [0,height-.057]) rail(0,t,width-.143,.057);
-    for(const t of [1,2]) rail(0,height*t/3,width-.143,.031);
-    surface(0);
-  };
-  for(const side of [-1,1]) {
-    const front=side>0;
-    const end=elevation(x,y,z+side*d/2,'z',side);
-    doorHood(end,front?1.27:1.06,2.64,front,front);
-    bay(0,.22,side*(d/2+.065),front?1.27:1.06,2.42,side,'door');
-    block(0,-.25,side*(d/2+.28),1.68,.32,.56,plinth);
-    block(0,.07,side*(d/2+.14),1.68,.15,.28,trim);
-    for(const u of [-1,1]) {
-      light(end,u*(front?3.03:1.8),front?.95:1.52,front?1.27:.71,front?1.84:1.11,front);
-      block(u*(w/2-.2),.51,side*(d/2-.2),.57,3.15,.57,trim);
-    }
-    if(!front) light(end,3.94,1.09,1.11,1.62);
-    const flank=elevation(x+side*w/2,y,z,'x',side);
-    const openings=front?[[4.4,1.26],[-.2,1.27],[-4.6,1.26]]:
-      [[4.6,1.4],[-.2,1.35],[-3.27,.9],[-5.66,.82]];
-    for(const [u,width] of openings)
-      light(flank,u,width<1?1.52:.95,width,width<1?1.11:1.84,width>=1);
-    surface(17);
-    for(const u of [-1,1]) for(const [h,l] of [[.521,.639],[1.431,.791]]) {
-      end.panel(u*.237,h,.201,.401,l,0x452e23);
-      end.panel(u*.237,h+.033,.212,.346,l-.074,0x735337);
-    }
-    surface(18);
-    ring(x+.336,y+1.36,z+side*(d/2+.244),.046,.22,.042,0x96753e,8);
-    surface(37);
-    block(.9*side,5.7,2.68*side,.72,2.52,.79,brick);
-    surface(16);
-    block(.9*side,8.15,2.68*side,.88,.19,.97,plinth);
-    for(const u of [-.18,.18]) {
-      ring(x+.9*side+u,y+8.34,z+2.68*side,.154,.36,.132,0x965537,10);
-      ring(x+.9*side+u,y+8.7,z+2.68*side,.156,.066,.161,0xb56e4c,10);
-      ring(x+.9*side+u,y+8.766,z+2.68*side,.109,.004,.109,0x534237,10);
-    }
-    surface(0);
-  }
-}
-
-function hillside(crown) {
-  for(const points of [
-    // The flowering screen shelters the tea table below the lime walk.
-    [[-125,124],[-130,125],[-136,126],[-136,129]],
-    [[-125,131],[-123,129],[-122,125],[-125,124]]
-  ]) {
-    for(let i=1;i<points.length;i++) {
-      const [x,z]=points[i-1],[u,v]=points[i],n=Math.ceil(Math.hypot(x-u,z-v)/1.48);
-      for(let j=0;j<n;j++) {
-        const a=x+(u-x)*j/n,b=z+(v-z)*j/n;
-        crown(a,terrain(a,b)+1,b,1.7,1.58,0x4d6c36,7);
-        trees.push([a,b,.85]);
-      }
-    }
-  }
-  lakeGarden(terrain,trees);
-}
-
 export function buildCourts(crown) {
   buildings.forEach(outbuilding);
   buildSeehaus();
   buildOrangery();
   enclosures();
   buildRoseGarden();
-  buildChapel();
-  chaplainsHouse();
-  hillside(crown);
+  lakeGarden(terrain,trees);
 }

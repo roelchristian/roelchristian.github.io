@@ -350,9 +350,8 @@ const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...
 let network;
 function buildRoads() {
   const nodes=[],cells=new Map(),arcades=new Set();
-  // The parterre, terrace steps and lake walk are drawn separately from
-  // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89]],1.6],[[...lakeAxis,[0,342]],1.6]];
+  // Keep gravel walks at either side of the uninterrupted lawn.
+  const garden=[[[[0,7.2],[0,20]],3],[[...lakeAxis,[0,342]],1.6]];
   function walk(line) {
     garden.push([line,2]);
     onFoot.add(line);
@@ -363,8 +362,7 @@ function buildRoads() {
   walk([landingWalk.at(-1),point(seePier)]);
   walk(promenade);
   for(const sign of [-1,1]) {
-    const x=sign*6.4;
-    garden.push([[[0,52],[x,56],[x,60],[x,64],[0,68]],2],[[[x,60],[sign*48,60]],2]);
+    walk([[0,20],[sign*19.5,20],[sign*19.5,91],[0,91]]);
     // Approach each court along its vaulted gate, keeping the turn to
     // the roof stair clear of the wall at the far end of the passage.
     const gate=sign*courtWell.gate;

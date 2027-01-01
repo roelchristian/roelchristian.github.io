@@ -5,7 +5,7 @@ import {lift} from './gradeField.js';
 import {towerWalks} from './towerWalkPlan.js';
 import {lakeCircuit,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {eastDrive} from './eastPark.js';
-import {roads,seeBranch,stableApproach,chapelWalk,sacristyLink,chapelLink} from './grounds.js';
+import {roads,seeBranch,stableApproach} from './grounds.js';
 import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -137,12 +137,6 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       p.weight=ease((b.s-p.s)/3);
     }
   }
-  if(line===chapelWalk){
-    for(const p of points){
-      p.h=a.y+(15.5-a.y)*p.s/b.s;
-      p.weight=ease(p.s/3);
-    }
-  }
   // Hold the dismount point on the porch datum. The return lane climbs
   // to the through drive, while the footpath stays on the lower shelf.
   if(line===guestSweep || line===exedraWalk || line===alderLink){
@@ -200,12 +194,7 @@ export function setParkGrades(base){
   // Take the steepest pitches out of the long return, grading in
   // finished metres before tying the mill path to the common bend.
   form(grottoWalk,2,6,.088,at,0,Infinity,6,.014);
-  form(chapelWalk,2.35,9,.165,at,0,Infinity,3,.014);
-  // Hold the chapel crossing level over the tower walk, with the
-  // fall on either side continuing to the sacristy and the drive.
-  const chapelLevel=(x,z)=>x>=123&&x<=158?
-    23.8+.116*(Math.max(0,137-x)-Math.max(0,x-143)):at(x,z);
-  form([...sacristyLink,...chapelLink.slice(1)],1.75,7,.116,chapelLevel,0,Infinity,4,.01);
+
   form(southWalk,2.1,6,.108,at,0,Infinity,4,.014);
   // Where the two footpaths skirt the drive below the grotto, retain
   // a gentle continuous grade for the full width of the carriage.
@@ -227,7 +216,7 @@ export function parkGrade(x,z,h){
   if(x< -465 || x>399 || z< -433 || z>990)return h;
   h=meadow(x,z,h);
   const layers=grid.get(cell(x,z));
-  if(!layers)return summerSlope(x,z,h);
+  if(!layers)return h;
   const liftY=lift(x,z);
   for(const {line,radius,bank,segments,crown} of layers){
     let nearest=(radius+bank)**2,weight=0,y=0;
@@ -255,21 +244,5 @@ export function parkGrade(x,z,h){
       line===inlandArc && z<243 ? bank-13*ease((15-Math.abs(x))/10) : bank;
     h+=(y-liftY-cross-h)*weight*ease((radius+verge-d)/verge);
   }
-  return summerSlope(x,z,h);
-}
-
-// Fit the summer-house between the fixed chapel platform and the lower
-// carriageway. Hold the foot of both flights level and carry the grade
-// of the crossing through the gap between the two road formations.
-function summerSlope(x,z,h){
-  if(x<88 || x>132 || z<153 || z>222)return h;
-  const centre=111-.34*Math.max(0,z-201);
-  const edge=Math.abs(x-centre);
-  if(edge>=19)return h;
-  const ground=18.12+.089*Math.max(0,183-z)-.095*Math.min(16,Math.max(0,z-195))-.055*Math.max(0,z-211);
-  const width=19-14.5*ease((z-195)/10);
-  // Keep the carriage camber intact where walker and driver cross.
-  const crossing=1-ease((z-199)/6)+ease((z-211)/4)*ease((x-102)/3);
-  const bank=ease((x-99)/7)*ease((width-edge)/Math.min(13,width-1.35))*crossing*ease((z-153)/7)*(1-ease((z-217)/5));
-  return h+bank*(ground-h);
+  return h;
 }

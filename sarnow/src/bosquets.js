@@ -1,4 +1,4 @@
-import {towerWalks,arbourLevel,arbourRuns} from './towerWalkPlan.js';
+import {towerWalks} from './towerWalkPlan.js';
 // Both renderers receive the clipped silhouettes, paths, jets, theatre
 // and winter branchwork. Smaller fittings use the estate ornament budget.
 import {box,quad,tri,ring,tint,surface,TAU,treeWind,winterBoughs,randomStream} from './mesh.js';
@@ -198,9 +198,9 @@ export function buildBosquets(g){
   for(const {line,h,w} of bosquetHedges)panel(g,...line,h,w,rand);
   for(const tree of bosquetTrees)lime(g,tree,rand);
   for(const seat of bosquetBenches)stoneSeat(g,seat);
-  for(const {x,z,kind} of bosquetRooms)if(kind==='fountain')waterGarden(g,x,z);
+  for(const {x,z,kind} of bosquetRooms)if(kind==='fountain'&&x>0)waterGarden(g,x,z);
   theatre(g);
-  for(const s of [-1,1])flowerBorder(g,s);
+
   surface(0);
 }
 
@@ -215,7 +215,7 @@ function towerStair({x,level,top,n,going,rise,w}){
     for(let j=0;j<3;j++){
       const u=l+j*w/3,v=u+w/3;
       quad(p(u,a,h),p(v,a,h),p(v,b,h),p(u,b,h),j===1?0xe5d7bc:limestone);
-      quad(p(u,b,h),p(v,b,h),p(v,b,h-(landing?.08:rise+.14)),p(u,b,h-(landing?.08:rise+.14)),shade);
+      quad(p(u,b,h),p(v,b,h),p(v,b,h-(landing?.08:Math.abs(rise)+.14)),p(u,b,h-(landing?.08:Math.abs(rise)+.14)),shade);
     }
     for(const t of [-1,1]){
       const u=t*r,v=u-t*.24;
@@ -226,7 +226,7 @@ function towerStair({x,level,top,n,going,rise,w}){
     }
   };
   if(top===73.3)section(71.97,73.3,level+.035,true);
-  for(let i=0;i<n;i++)section(top+i*going,top+(i+1)*going,level-i*rise+.053);
+  for(let i=0;i<n;i++)section(top+i*going,top+(i+1)*going,level-(i+(rise<0?1:0))*rise+.053);
 }
 // At the bend the two edges have different radii. Lay the paving, coping,
 // balusters and their collision lines on the same short chords.
@@ -269,7 +269,6 @@ function outerTerrace({s,terrace:h,bend}){
     stoneSeat((x,z)=>h+.075-lift(x,z),{x:158.75*s,z,angle:Math.PI/2});
 }
 export function buildTowerWalks(g){
-  arbourSteps();
   const rng=randomStream(1784);
   for(const walk of towerWalks){
     for(const f of walk.flights)towerStair(f);
@@ -277,22 +276,4 @@ export function buildTowerWalks(g){
     for(const [x,z] of walk.outerTrees)lime(g,{x,z,h:8.4,r:2.45},rng);
   }
   surface(0);
-}
-
-function arbourSteps(){
-  surface(16);
-  for(const start of arbourRuns){
-    const level=arbourLevel(start);
-    for(let i=0;i<15;i++){
-      const x=start+i*.32,v=level+.16*(i+1)+.046;
-      const p=(u,z,h)=>[x+u,h-lift(x+u,189+z),189+z];
-      quad(p(0,-1.35,v),p(0,1.35,v),p(.32,1.35,v),p(.32,-1.35,v),limestone);
-      quad(p(0,-1.35,v),p(0,1.35,v),p(0,1.35,v-.2),p(0,-1.35,v-.2),shade);
-      for(const s of [-1,1]){
-        const z=189+s*1.35;
-        box(x+.16,v-lift(x+.16,z)-.46,z,.32,.95,.32,shade);
-        box(x+.16,v-lift(x+.16,z)+.49,z,.32,.08,.38,limestone);
-      }
-    }
-  }
 }

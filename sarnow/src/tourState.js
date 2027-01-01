@@ -151,7 +151,7 @@ export function resumePosition(saved) {
   if(![x,z,yaw,pitch].every(Number.isFinite) || !insideBoundary(x,z) ||
      pitch<(survey?-Math.PI/2:-1.48) || pitch>1.4 || typeof riding!=='boolean' || typeof survey!=='boolean') return;
   const view=views.find(v=>v.label===label);
-  const parish=[latin,greek,family,crypt,funeral,vault].find(p=>p.label===saved.parish) || null;
+  const parish=[latin,greek,funeral,vault].find(p=>p.label===saved.parish) || null;
   if(!view || (saved.parish && !parish) || (survey && !view.y)) return;
   const service=saved.service??null;
   const inCastle=saved.inCastle===true,castleLevel=inCastle?saved.castleLevel:0;

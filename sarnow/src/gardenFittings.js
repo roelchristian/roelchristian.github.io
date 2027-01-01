@@ -11,7 +11,7 @@ import {lantern} from './illumination.js';
 export const gardenFittings={
   exedrae:[],trellis:[88,175.5],cross:[69,142],beech:[-78,130],
   seats:gardenBenches,forecourt:[0,308],
-  lamps:[[-3.12,309.4],[3.12,309.4],[82.33,153.8],[85.67,153.8]]
+  lamps:[[-3.12,309.4],[3.12,309.4]]
 };
 const {sin,cos}=Math;
 const stone=0xd4c3a5,edge=0xe6d9bd,base=0xa89576,oak=0x856243,iron=0x294941,
@@ -310,20 +310,11 @@ export function buildGardenFittings(g=terrain) {
     terraceGroup(s*15.9,false);
     terraceGroup(s*25.2,true);
   }
-  beechSeat(g,...beech);
-  trellis(g,...arbour);
+
   for(const [i,[x,z]] of seats.entries()){
     // Ground and map share a flared gravel bay at each seat.
     bench(g,x,z,[-.09,-Math.PI/2,-.22,-.55][i],i>1);
   }
-  const [x,z]=cross,y=g(x,z);
-  surface(16);
-  box(x,y-.17,z,.97,.39,.97,base);
-  box(x,y+.22,z,.73,.5,.73,stone);
-  box(x,y+.72,z,.82,.09,.82,edge);
-  box(x,y+.81,z,.216,1.66,.225,stone);
-  box(x,y+1.82,z,.239,.211,1.04,stone);
-  block(x,z,.78);
   gravel(g,...forecourt,4.4,3.5,true);
   for(const [u,v] of lamps){
     const tall=v>300;

@@ -1,23 +1,14 @@
 import {citrusCrown} from './citrus.js';
 import {sward,boxSprig,foldedLeaf} from './botany.js';
-// Plate XVIII. Draw one quarter in metres from the fountain, then
-// reflect it about the two gravel walks. The broad mitre leaves room
-// for a continuous circular promenade (11 / sqrt(2) m to the edging).
+// Mirrored scrolls on the long sides of the central green.
 import {carveBasRelief} from './sarnRelief.js';
 import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
-const outline=[[3,8],[7.5,3.5],[27.5,3.5],[29,5],[29,29],[27.5,30.5],[4.5,30.5],[3,29],[3,8]];
-// Cut a broader mitre at the two corners beneath the terrace loggias.
-const houseOutline=outline.map(([u,v],i)=>[u-(i===5?1.5:0),v-(i===4?1.5:0)]);
-const world=(sx,sz,[u,v])=>[sx*u*45/29,60+sz*v*(sz>0?28:39)/30.5];
-export const parterreOutline=(sx,sz)=> (sz<0?houseOutline:outline).map(p=>world(sx,sz,p));
-
-export function inParterreBed(x,z) {
-  const u=Math.abs(x)*29/45,v=Math.abs(z-60)*30.5/(z>60?28:39);
-  if(u<2.75 || u>29.25 || v<3.25 || v>30.75) return false;
-  // A visitor's shoulder clears even the diagonally cut corners.
-  return u+v>=10.64 && u+v<=(z<60?56.86:58.36) && u-v<=24.36 && v-u<=26.36;
+const world=(sx,sz,[u,v])=>[sx*(34+(u-16)*.96),54+sz*v];
+export const parterreOutline=(sx,sz)=>[[23,0],[45,0],[45,32],[23,32],[23,0]].map(([u,v])=>[sx*u,54+sz*v]);
+export function inParterreBed(x,z){
+  return Math.abs(Math.abs(x)-34)<11.28&&Math.abs(z-54)<32.28;
 }
 
 const lerp=(a,b,t)=>a.map((v,i)=>v+t*(b[i]-v));
@@ -76,41 +67,6 @@ function sweep(rows,profile,y,rng) {
     previous=current;
   }
 }
-function edging(sx,sz,y,rng) {
-  const outer=parterreOutline(sx,sz);
-  const inside=[[3.8,8.33],[7.83,4.3],[27.17,4.3],[28.2,5.33],[28.2,sz<0?27.17:28.67],
-    [sz<0?25.67:27.17,29.7],[4.83,29.7],[3.8,28.67],[3.8,8.33]].map(p=>world(sx,sz,p));
-  const rows=[];
-  surface(38);
-  for(let k=1;k<outer.length;k++) {
-    const a=outer[k-1],b=outer[k],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.12);
-    tri(at(a,y+.105),at(b,y+.105),[24.83*sx,y+.105,60+22.3*sz],0x7c904f);
-    for(let i=0;i<n;i++) rows.push([lerp(a,b,i/n),lerp(inside[k-1],inside[k],i/n)]);
-  }
-  for(let i=0;i<rows.length;i++) for(const d of [.42,.79]) {
-    const t=.33+.29*Math.sin(i*4+d*8);
-    const [x,z]=lerp(lerp(...rows[i],d),lerp(...rows[(i+1)%rows.length],d),t);
-    boxSprig(x,y+.392,z,.83+.37*Math.cos(x*5+z));
-  }
-  rows.push(rows[0]);
-  surface(16);
-  sweep(rows,[[0,.04],[0,.122,0xa39378],[.04,.145,0xe0ceac],[.27,.145,0xd8c5a1],
-    [.27,.103,0xa39676],[1,.11,0x685135]],y,rng);
-  // A narrow lime joint at each change of stone, continued down the
-  // face visible from the gravel. The arris is slightly worn at the foot.
-  for(let i=0;i<rows.length-1;i++) {
-    const [a,b]=rows[i], [c,d]=rows[i+1];
-    const p=(t,h)=>at(lerp(a,b,t),y+h);
-    const q=(t,h)=>at(lerp(lerp(a,b,t),lerp(c,d,t),.014),y+h);
-    quad(p(.042,.147),p(.268,.147),q(.268,.147),q(.042,.147),0xa69a80);
-    quad(p(-.002,.057),p(-.002,.122),q(-.002,.122),q(-.002,.057),0x897e68);
-  }
-  surface(34);
-  sweep(rows,[[.29,.105],[.33,.34,0x2d492e],[.44,.407,0x49633d],[.84,.407,0x547042],
-    [.97,.35,0x415d38],[1,.105,0x334b30]],y,rng);
-}
-
-// Small irregular crowns behind the flowers.
 function tuft(x,y,z,r,h,col,rng,n=5,base=y-h) {
   const phase=rng()*TAU;
   const point=i=>{
@@ -174,7 +130,7 @@ function bed(rows,y,col,rng) {
 
 // A flower vase on each of the four mitres. The long face and the
 // armorial panel look in towards the stag across the circular walk.
-export const urnCentres=[-1,1].flatMap(sx=>[-1,1].map(sz=>[9.83*sx,60+9.4*sz]));
+export const urnCentres=[];
 function gardenVase(x,y,z,rng,landing=false) {
   // The smaller limestone dies on the perron carry the same marble
   // bowls as the fountain. Their shields face directly down the allée.
@@ -343,14 +299,6 @@ function yew(x,y,z) {
 }
 
 function quarter(sx,sz,y,trees,rng) {
-  edging(sx,sz,y,rng);
-  // The cut turf is raised above the gravel, inside the box edging.
-  const turf=randomStream(72314+sx*53+sz);
-  for(let i=0;i<880;i++) {
-    const u=4.1+23.8*turf(),v=4.6+24.8*turf();
-    if(u+v<12.7 || u+v>(sz<0?54.7:56.2) || u-v>22.2 || v-u>24.2) continue;
-    sward(sx*u*45/29,y+.105,60+sz*v*(sz>0?28:39)/30.5,.039+.031*turf());
-  }
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
     for(let i=1;i<rows.length;i++) {
@@ -370,23 +318,13 @@ function quarter(sx,sz,y,trees,rng) {
     bed(reflect(sx,sz,side,inner),y,0xeee7d2,rng);
   }
   // One low rose boss at the head of each pair of volutes.
-  const cx=24.83*sx,cz=60+sz*8.85;
+  const cx=34*sx,cz=54+sz*5;
   surface(36);
   ring(cx,y+.1,cz,1.05,.035,1.05,0x594b36,24);
   for(let i=0;i<8;i++) {
     const a=i*TAU/7,d=i===7?0:.65;
     surface(3);
     flowering(cx+d*Math.cos(a),y+.5+rng()*.11,cz+d*Math.sin(a),.47,0xe7c9bc,rng,y+.08);
-  }
-  // Three yews per quarter, paired with the armorial vase on the mitre.
-  for(const [u,v] of [[6.1,27.6],[25.9,27.6],[25.9,6.4]]) {
-    const [x,z]=world(sx,sz,[u,v]);
-    trees.push([x,z,.88,'fixture']);
-    surface(36);
-    ring(x,y+.1,z,.92,.04,.92,0x564831,24);
-    surface(0);
-    ring(x,y+.13,z,.105,.37,.086,0x50432b,7);
-    yew(x,y,z);
   }
 }
 

@@ -9,13 +9,13 @@ import {journeyFor} from '../src/excursions.js';
 import {planRoute} from '../src/mapRoutes.js';
 
 const corners=[-1,1].flatMap(s=>[-1,1].flatMap(t=>parterreOutline(s,t)));
-for(const [axis,low,high] of [[0,-45,45],[1,21,88]]) {
+for(const [axis,low,high] of [[0,-45,45],[1,22,86]]) {
   const values=corners.map(p=>p[axis]);
   assert.equal(Math.min(...values),low);
   assert.equal(Math.max(...values),high);
 }
 for(const [x,z] of corners)assert(inParterreBed(x,z));
-assert(!canStand(0,60) && canStand(0,51));
+assert(canStand(0,60) && canStand(0,51));
 for(const [x,z] of orangeTubs)assert(!inParterreBed(x,z));
 assert.deepEqual([palm.x,palm.z,house.x,house.z],[-280,-24,-57,706]);
 import {lift} from '../src/gradeField.js';
@@ -36,3 +36,17 @@ for(const target of trip.legs) {
   previous=target;
 }
 console.log('Garden B dimensions, landings, translated map pins and evening circuit passed.');
+
+for(const [z,level] of [[86,26.3],[133,21.5],[189,15.5]]){
+  for(let x=-140;x<=140;x+=2)
+    assert(Math.abs(terrain(x,z)+lift(x,z)-level)<.001,'transverse grade '+[x,z]);
+}
+for(const x of [-36,36])assert(!canStand(x,133));
+for(const point of [[84,140],[122,136],[111,189],[-130,121],[0,133]])assert(canStand(...point));
+import {e2Height,e2Room} from '../src/e2Plan.js';
+import {churchDoor} from '../src/churchPlan.js';
+assert.equal(churchDoor({x:84,z:149}),null);
+for(const [x,z,name] of [[95,33,'House chapel'],[95,22,'Sacristy'],[106,30,'Chaplain’s rooms']]){
+  assert.equal(e2Height(x,z),0);
+  assert.equal(e2Room(x,z)[3],name);
+}

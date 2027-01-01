@@ -32,6 +32,8 @@ export const placeText={
   'Flower gallery':['Galeria kwiatowa','Blumengalerie'],
   'Garden music room':['Ogrodowy salon muzyczny','Gartenmusikzimmer'],
   'Summer drawing room':['Salon letni','Sommersalon'],
+  'House chapel':['Kaplica pałacowa','Schlosskapelle'],
+  'Chaplain’s rooms':['Mieszkanie kapelana','Kaplanswohnung'],
   'Pavilion stair hall':['Sień schodowa pawilonu','Pavillontreppenhaus'],
   'Connoisseur’s cabinet':['Gabinet kolekcjonera','Sammlerkabinett'],
   'North loggia':['Loggia północna','Nordloggia'],

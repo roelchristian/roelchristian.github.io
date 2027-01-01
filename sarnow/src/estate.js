@@ -75,14 +75,14 @@ import {funeralView,highBridge} from './villagePlan.js';
 import {serviceExteriorStep,serviceLanding} from './servicePlan.js';
 import {churchOutside,churchApproachHeight,funeral,funeralSteps,churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
-import {chapel,porch,sacristy,rectory} from './chapelPlan.js';
+
 import {hall,hallAccess} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {gardenViews,gardenSummer,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
 
-import {fountainRadius} from './fountain.js';
+
 import {bridgeView} from './parkBridge.js';
 import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
 import {rise,nurseryGrade} from './relief.js';
@@ -91,7 +91,7 @@ import {farmBuildings} from './farmPlan.js';
 import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
 import {millBuildings,millRace,raceBed} from './mill.js';
 import {roseSeats,roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
-import {guestHalt,wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
+import {guestHalt,wicketLeaves,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -473,8 +473,7 @@ function parkHeight(x,z) {
     const blend=(1-fall(10,44,Math.abs(x+7)))*fall(700,711,z)*(1-fall(757,779,z));
     height+=(rise-height)*blend;
   }
-  const hut=Math.hypot(x-111,z-189);
-  return hut<15?20.62+(height-20.62)*fall(6,15,hut):height;
+  return height;
 }
 function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
@@ -553,7 +552,7 @@ export function ground(x,z) {
 
 import {paddockRails,paddockView,paddockHorses} from './paddockPlan.js';
 const boundaries=[...paddockRails,...paddockHorses.map(([x,z,a])=>
-  [x,z,x+1.45*Math.sin(a),z+1.45*Math.cos(a)]),...railLines,...gardenWalls,limeSeat,...rectoryHedges,...fences];
+  [x,z,x+1.45*Math.sin(a),z+1.45*Math.cos(a)]),...railLines,...gardenWalls,...fences];
 const properties=[...villageLots,...innYardLots,...domesticLots].map(lot=>{
   const [x,z,w,d,angle=0]=lot;
   return [x,z,w/2+.38,d/2+.38,Math.cos(angle),Math.sin(angle),farmAccess.get(lot)];
@@ -576,7 +575,7 @@ const walls=[
   ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   ...roseSeats.map(({x,z})=>[x-.5,x+.5,z-2.6,z+2.6])
 ];
-const chapelBuildings=[chapel,porch,sacristy,rectory];
+
 export const trees=[];
 // A galloping horse takes several samples per frame. Index each obstacle
 // in every 32 m square it touches, with clearance for the rider.
@@ -680,9 +679,6 @@ export function canStand(x,z,mounted=false) {
   }
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
   if(!insideBoundary(x,z) || nearby(x,z,mounted?1.45:1.17) || hitsTrunk(x,z,mounted)) return false;
-  // Follow the canted east end as well as the two side passages.
-  if(x>73 && x<129 && z>128 && z<149)
-    for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
   const access=hallAccess(x,z);
   if(access!==null) return access;
   if(onLanding(x,z)) return true;
@@ -708,7 +704,7 @@ export function canStand(x,z,mounted=false) {
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
-  if(Math.hypot(x,z-60)<fountainRadius+.2 || Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
+  if(Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
   if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {
@@ -760,9 +756,9 @@ export const views=[
   {label:'Orangery',x:-265,z:-24,yaw:-Math.PI/2,pitch:.028},
   {label:'Rose garden',x:roseCentre,z:110,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
-  {label:'Chapel',x:roseAxis,z:156,yaw:0,pitch:.27},
+  {label:'Chapel',x:101,z:43,yaw:0,pitch:.02,aliases:'house chapel south wing'},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
-  {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
+  {label:'South lawn',x:103,z:152,yaw:0,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
