@@ -42,6 +42,7 @@ export function weatherPicker(modes,choose) {
   const group=document.getElementById('weather-mode');
   const symbols=document.querySelectorAll('.sky-symbol');
   const reading=document.getElementById('air-sky');
+  const shortcut=document.getElementById('quick-weather');
   const afterDark={clear:'moon',partly:'moonCloud',haze:'nightHaze'};
   let shown;
   const byName=Object.fromEntries(Object.entries(modes).map(([key,name])=>[name,key]));
@@ -85,6 +86,7 @@ export function weatherPicker(modes,choose) {
     const glyph=(night && afterDark[sky])||sky;
     if(reading && shown!==glyph) {
       reading.innerHTML=icon(glyph);
+      if(shortcut) shortcut.innerHTML=reading.innerHTML;
       shown=glyph;
     }
     if(reading && reading.title!==t(report.condition)) {

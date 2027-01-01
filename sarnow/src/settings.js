@@ -20,6 +20,14 @@ function toggle(name,label,hint) {
   </label>`;
 }
 
+// The disclosure and switch are independent touch targets.
+function expandable(name,label,options) {
+  return `<div class="setting-fold">
+    <button type="button" aria-expanded="false" aria-controls="${options}">${label}</button>
+    <label class="setting-switch"><input type="checkbox" role="switch" name="${name}" aria-label="${label}"></label>
+  </div>`;
+}
+
 function slider(name,label,min,max,step) {
   return `<div class="setting-range">
     <label for="setting-${name}">${label}</label>
@@ -34,8 +42,8 @@ export function createSettings(onChange,onReset) {
   dialog.setAttribute('aria-labelledby','settings-heading');
   dialog.innerHTML=`
     <div class="settings-head">
-      <h2 id="settings-heading">Settings</h2>
-      <button class="close" aria-label="Close settings">×</button>
+      <h2 id="settings-heading"><span>Settings</span><span>Weather</span></h2>
+      <button class="close done" title="Close settings">Done</button>
     </div>
     <div class="settings-pages" role="group" aria-labelledby="settings-heading">
       <button data-page="general" aria-controls="settings-general">General</button>
@@ -60,7 +68,7 @@ export function createSettings(onChange,onReset) {
             <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
           </div>
         </fieldset>
-        ${toggle('minimap','Minimap')}
+        ${expandable('minimap','Minimap','map-options')}
         <div id="map-options">
           ${toggle('mapElevation','Elevation overlay','Show shaded relief, contours and heights in metres above sea level on both maps.')}
           <label class="setting-language">Map size
@@ -71,7 +79,7 @@ export function createSettings(onChange,onReset) {
           </label>
           <small>Hold to enlarge. Pinch to zoom, tap with two fingers to reset. Automatic turns the map when riding or rowing.</small>
         </div>
-        ${toggle('pads','On-screen controls')}
+        ${expandable('pads','On-screen controls','touch-options')}
         <div id="touch-options">
           ${toggle('swipeLook','Swipe to look','Move with your left thumb and swipe across the scene with your right. Turn off for two pads.')}
           <div id="landscape-option">
@@ -131,11 +139,9 @@ export function createSettings(onChange,onReset) {
         ${slider('sensitivity','Look sensitivity',50,200,10)}
         ${slider('fov','Field of view',45,85,1)}
       </section>
-    </div>
-    <div class="settings-buttons">
       <button class="reset">Restore defaults</button>
-      <button class="done">Done</button>
-    </div>`;
+    </div>
+    <button id="all-weather" type="button">Weather settings</button>`;
 
   // Only preference inputs belong to this form. The clock keeps its own
   // handlers, including a partly typed time while the estate clock runs.
@@ -174,7 +180,22 @@ export function createSettings(onChange,onReset) {
 
   const pages=dialog.querySelectorAll('[data-page]');
   const body=dialog.querySelector('.settings-body');
-  function selectPage(name) {
+  const folds=Array.from(dialog.querySelectorAll('.setting-fold button'),button=>{
+    const input=button.parentElement.querySelector('input');
+    const panel=dialog.querySelector('#'+button.getAttribute('aria-controls'));
+    function sync() {
+      button.disabled=!input.checked;
+      if(button.disabled) button.setAttribute('aria-expanded','false');
+      panel.hidden=button.getAttribute('aria-expanded')!=='true';
+    }
+    button.onclick=()=>{
+      button.setAttribute('aria-expanded',panel.hidden);
+      sync();
+    };
+    return sync;
+  });
+  function selectPage(name,quick=false) {
+    dialog.classList.toggle('quick-sky',quick);
     dialog.dataset.section=name;
     for(const button of pages) {
       const selected=button.dataset.page===name;
@@ -185,10 +206,12 @@ export function createSettings(onChange,onReset) {
     body.scrollTop=0;
   }
   for(const button of pages) button.onclick=()=>selectPage(button.dataset.page);
-  document.getElementById('weather-shortcut').onclick=()=>{
+  function showWeather() {
     selectPage('weather');
     dialog.querySelector('[data-page=weather]').focus({preventScroll:true});
-  };
+  }
+  document.getElementById('weather-shortcut').onclick=showWeather;
+  dialog.querySelector('#all-weather').onclick=showWeather;
   function openSettings() {
     selectPage('general');
     dialog.showModal();
@@ -203,7 +226,24 @@ export function createSettings(onChange,onReset) {
   mapSettings.onclick=openSettings;
   document.getElementById('overview').after(mapSettings);
   dialog.onclose=()=>{if(!dialog.open) selectPage('general');};
-  dialog.querySelector('.close').onclick=dialog.querySelector('.done').onclick=()=>dialog.close();
+  dialog.querySelector('.done').onclick=()=>dialog.close();
+  const skyButton=document.getElementById('quick-weather');
+  skyButton.onclick=()=>{
+    settingsButton.click();
+    selectPage('weather',true);
+  };
+  weather.querySelector('#weather-mode').addEventListener('click',event=>{
+    if(dialog.classList.contains('quick-sky') && event.target.closest('[data-mode]')) dialog.close();
+  });
+  // Dismiss on a backdrop tap, never on the end of a slider drag.
+  let outside=false;
+  const onBackdrop=e=>{
+    if(e.target!==dialog) return false;
+    const r=dialog.getBoundingClientRect();
+    return e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom;
+  };
+  dialog.onpointerdown=e=>{outside=onBackdrop(e);};
+  dialog.onclick=e=>{if(outside && onBackdrop(e)) dialog.close();};
   dialog.querySelector('.reset').onclick=()=>onReset();
   dialog.oninput=({target})=>{
     if(clock.contains(target) || weather.contains(target)) return;
@@ -213,9 +253,7 @@ export function createSettings(onChange,onReset) {
   };
 
   return function sync(settings) {
-    dialog.querySelector('#touch-options').hidden=!settings.pads;
     dialog.querySelector('#landscape-option').hidden=!settings.swipeLook;
-    dialog.querySelector('#map-options').hidden=!settings.minimap;
     for(const key of ['mapSize','mapOrientation']) dialog.querySelector('[name='+key+']').value=settings[key];
     language.value=settings.language||'en';
     for(const input of inputs) {
@@ -229,6 +267,7 @@ export function createSettings(onChange,onReset) {
         input.parentElement.querySelector('output').value=display;
       }
     }
+    for(const sync of folds) sync();
     const chosen=COATS.find(coat=>coat.id===settings.coat);
     coatName.value=chosen ? `${chosen.stableName} · ${t(chosen.name)}` : '';
   };
