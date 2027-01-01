@@ -6,7 +6,7 @@ import {register} from './exteriorDetail.js';
 import {ring,box,quad,surface,tri,sceneLayer} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
-import {lakeWalk,courtLayer} from './courtPlan.js';
+import {lakeWalk,courtLayer,courtStairPath} from './courtPlan.js';
 const deck=Y+lakeWalk.height+.055;
 const shade=0xb9aa94;
 function colonnade(f,span,n,opening=-1){
@@ -271,6 +271,212 @@ function coveredWalk(){
     }
   }
 }
+// Inner-court stairs. Work in the same positive half-plan as courtStairPath,
+// reflecting only the finished points. The return passes under a roof light.
+const stairBase=Y+.055, stairDado=0x839083;
+function stairFlight(s,k){
+  const [x,,h]=courtStairPath[2*k],dir=k===1?-1:1;
+  const y=stairBase+h,rise=5.5/32,going=10/32;
+  const p=(u,t,v=0)=>[s*(x+u),y+rise*t+v,-23+dir*(t-16)*going];
+  const slope=(a,b,c,d,col)=>quad(p(a,0,b),p(c,0,d),p(c,32,d),p(a,32,b),col);
+  // A continuous plastered soffit and stone strings close the saw-tooth
+  // edge. The outer faces run into the landing beams at either end.
+  slope(-1.32,-.21,1.32,-.21,C.plaster);
+  for(const a of [-1,1]){
+    const wall=a*(a===-dir?1.7:1.44);
+    slope(a*1.32,-.21,wall,-.21,C.plaster);
+    slope(a*1.32,.18,wall,.18,shade);
+    slope(a*1.32,-.21,a*1.32,.21,C.plinth);
+    slope(a*1.32,.21,a*1.264,.21,C.stone);
+    slope(a*1.264,.21,a*1.264,0,shade);
+    const u=a*1.21;
+    slope(u-.049,1.16,u+.049,1.16,0x956840);
+    slope(u-.049,1.16,u-.049,1.093,C.oak);
+    slope(u+.049,1.16,u+.049,1.093,C.oak);
+    slope(u-.049,1.093,u+.049,1.093,0x503321);
+    slope(u-.019,.247,u+.019,.247,gunmetal);
+    slope(u,.21,u,.25,C.iron);
+    for(const t of [0,32]){
+      const [px,py,pz]=p(u,t);
+      box(px,py,pz,.115,1.16,.115,C.iron);
+      box(px,py,pz,.154,.15,.154,C.plinth);
+      box(px,py+1.16,pz,.143,.052,.143,bronze);
+      ring(px,py+1.212,pz,.069,.068,.018,bronze,6);
+    }
+  }
+  // A painted dado follows the pitch on the spine and outer wall.
+  const walls=k===1?[-1.436,1.696]:[-1.696,1.436];
+  for(const u of walls){
+    slope(u,-.18,u,.2,C.plinth);
+    slope(u,.2,u,1.105,stairDado);
+    slope(u,1.105,u,1.153,oxide);
+    slope(u,1.153,u,1.177,0xc8aa72);
+  }
+  // The blind return has shallow sunk panels between the pilasters.
+  if(k===1)for(const a of [-1,1]){
+    const panel=(t,b,h,w,d,c)=>{
+      const corner=(i,v)=>p(a*(a<0?1.44-d:1.7-d),t+i*w,v);
+      quad(corner(-1,b),corner(1,b),corner(1,h),corner(-1,h),c);
+    };
+    for(const t of [4,12,20,28]){
+      panel(t,1.47,3.57,3.36,.012,shade);
+      panel(t,1.52,3.52,3.2,.018,C.ivory);
+      panel(t,1.61,3.43,2.96,.024,C.plaster);
+    }
+  }
+  const stone=[C.stone,0xd5c6aa,0xdecfb5,0xdacbb2,0xd4c5ab];
+  for(let j=0;j<32;j++){
+    const q=(a,v=0,d=0)=>p(a*1.267,j+d,rise*(1-d)+v);
+    quad(q(-1),q(1),q(1,0,1),q(-1,0,1),stone[(j*3+k)%5]);
+    quad(q(-1),q(1),q(1,-rise),q(-1,-rise),shade);
+    quad(q(-1,.004,-.046),q(1,.004,-.046),q(1,.004,.125),q(-1,.004,.125),0xe7dcc6);
+    quad(q(-1,.004,-.046),q(1,.004,-.046),q(1,-.031,-.046),q(-1,-.031,-.046),0xc5b799);
+    for(const a of [-1,1]){
+      // Two crossed faces keep each square bar legible from the turns.
+      const u=a*1.21,t=j+.5;
+      for(const d of [-1,1]){
+        const b=(w,v)=>p(u+w,t,v+d*w*dir*.55);
+        quad(b(-.019,rise/2),b(.019,rise/2),b(.019,1.1),b(-.019,1.1),C.iron);
+      }
+    }
+  }
+  register(p(0,16,.45),6.6,()=>{
+    surface(16);
+    for(const a of [-1,1]){
+      const u=a*1.21;
+      slope(u-.024,.924,u+.024,.924,bronze);
+      slope(u,.893,u,.93,C.iron);
+      for(let j=0;j<32;j+=4){
+        const t=j+1.5;
+        box(...p(u,t,.19),.069,.107,.069,C.iron);
+        box(...p(u,t,.883),.066,.063,.066,bronze);
+        // Forged lozenges between the bars, raked with the handrail.
+        const v=(n,b)=>p(u,t+n,b);
+        for(const i of [-1,1])for(const d of [-1,1])
+          quad(v(.49*i,.571),v(.49*i,.611),v(0,.611+d*.29),v(0,.571+d*.29),gunmetal);
+      }
+    }
+  },()=>{
+    surface(16);
+    for(const a of [-1,1]){
+      slope(a*1.18,1.163,a*1.19,1.163,0xc29860);
+      for(let j=0;j<32;j+=4)
+        ring(...p(a*1.21,j+1.5,.535),.052,.092,.052,bronze,6);
+    }
+  });
+}
+
+function stairReturn(s,k,z,y){
+  const dir=k%2?-1:1,wall=z-dir*1.391;
+  const block=(u,h,v,w,t,d,c)=>box(s*u,y+h,v,w,t,d,c);
+  // The end walls have limewashed panels above the stone skirting.
+  if(k<3){
+    block(48.5,.34,wall,6.55,.78,.052,stairDado);
+    block(48.5,1.12,wall,6.56,.065,.082,oxide);
+    block(48.5,1.185,wall,6.56,.041,.094,C.ivory);
+    for(const a of [-1,1]){
+      const x=48.5+a*1.97;
+      block(x,1.48,wall,1.91,2.39,.054,shade);
+      block(x,1.56,wall+dir*.029,1.75,2.23,.049,C.ivory);
+      block(x,1.61,wall+dir*.056,1.65,2.13,.018,C.plaster);
+      // A painted wind rose repeats the landing inlay in the end panel.
+      const rose=(i,r,d)=>[s*(x+r*Math.cos(i*Math.PI/4)),
+        y+2.66+r*Math.sin(i*Math.PI/4),wall+dir*d];
+      for(let i=0;i<8;i++){
+        quad(rose(i,.676,.074),rose(i+1,.676,.074),rose(i+1,.617,.074),rose(i,.617,.074),stairDado);
+        const tip=rose(i,i%2?.36:.6,.077),root=rose(i,0,.077);
+        tri(root,rose(i-.5,.175,.077),tip,oxide);
+        tri(root,tip,rose(i+.5,.175,.077),0xc2a26e);
+      }
+    }
+  }
+  // Close the short return over the end of the spine, leaving the
+  // turn on the landing clear. The feet of the posts sit on the slab.
+  if(k===1 || k===2){
+    const edge=z+dir*1.5;
+    block(48.45,1.092,edge,.68,.068,.096,C.oak);
+    block(48.45,.214,edge,.68,.037,.049,gunmetal);
+    for(const u of [48.28,48.45,48.62])block(u,0,edge,.033,1.1,.033,C.iron);
+  }
+  // Flush stone compass set into each landing. The long point faces
+  // north in both towers, irrespective of the reflected plan.
+  const centre=s*(k?48.5:46.9);
+  const at=(i,r)=>[centre+r*Math.cos(i*Math.PI/4),y+.009,z+r*Math.sin(i*Math.PI/4)];
+  for(let i=0;i<8;i++){
+    quad(at(i,.76),at(i+1,.76),at(i+1,.68),at(i,.68),oxide);
+    const tip=at(i,i%2?.44:.675),centre=at(i,0);
+    tri(centre,at(i-.5,.191),tip,i===4?0x9c5138:C.plinth);
+    tri(centre,tip,at(i+.5,.191),i===4?0xc38352:C.ivory);
+  }
+  register([s*48.5,y,z],4,()=>{
+    surface(16);
+    for(const a of [-1,1]){
+      for(const u of [1.04,1.79,2.54])block(48.5+a*u,.001,z,.009,.002,2.43,shade);
+      block(48.5,.001,z+a*.94,6.12,.002,.011,shade);
+    }
+    ring(centre,y+.009,z,.095,.003,.095,bronze,8);
+  });
+}
+
+// The tall court windows light the first climb. Some lower panes sit
+// behind the rising dado, so the inner reveal starts above the string.
+function stairWindows(s){
+  for(const [z,b,t] of [[-26.2,2.94,4.23],[-23,4.07,4.23],[-26.2,6.38,10.07],
+      [-23,6.38,10.07],[-19.8,6.38,10.07],[-16.6,6.38,10.07],[-29.4,6.38,10.07]]){
+    const point=(u,h,d)=>[s*(45.2+d),Y+h,z+u];
+    const panel=(w,h,v,d,col)=>quad(point(-w,h,d),point(w,h,d),point(w,v,d),point(-w,v,d),col);
+    const arch=t<5;
+    panel(.846,b-.09,t+.09,.012,C.ivory);
+    panel(.741,b,t,.019,0x5f6056);
+    surface(15);
+    panel(.695,b+.045,t-.04,.026,0x94a8a8);
+    surface(16);
+    if(arch){
+      const p=(i,r)=>point((.69+r)*Math.cos(i*Math.PI/10),t+(.49+r)*Math.sin(i*Math.PI/10),.034);
+      for(let i=0;i<10;i++){
+        quad(p(i,0),p(i,.159),p(i+1,.159),p(i+1,0),C.ivory);
+        tri(point(0,t,.034),p(i,0),p(i+1,0),0x90a4a4);
+      }
+      panel(.716,t-.05,t+.023,.047,C.frame);
+    }
+    panel(.035,b,t,.053,C.frame);
+    for(let h=t-.92;h>b+.12;h-=.92)panel(.706,h,h+.045,.048,C.frame);
+    box(...point(0,b-.149,.088),.185,.111,1.84,C.stone);
+    register(point(0,(b+t)/2,0),2.44,()=>{
+      surface(16);
+      for(const u of [-.718,.718])box(...point(u,b,.044),.057,t-b,.066,C.frame);
+      for(const u of [-.42,.42])box(...point(u,b-.316,.071),.154,.173,.138,shade);
+    });
+  }
+}
+
+function stairLight(s){
+  // Glazed saddle over the second run. The last flight remains open
+  // to the sky. A short slate roof covers the high turning landing.
+  roofSlab(48.5*s,deck-.22,-29.5,6.8,.22,3,C.slate);
+  const half=1.62;
+  for(const a of [-1,1]){
+    const p=(w,z,d=0)=>[s*(50.1+a*w),deck+.71-.34*w+d,z];
+    box(s*(50.1+a*half),deck-.21,-23,.15,.4,10,lead);
+    surface(11);
+    quad(p(0,-28),p(half,-28),p(half,-18),p(0,-18),0x738c92);
+    surface(16);
+    for(const z of [-28,-18]){
+      tri(p(0,z),p(half,z),p(0,z,-.34*half),0x91a5a3);
+      box(50.1*s,deck-.21,z,3.3,.39,.125,oxide);
+    }
+    for(let i=0;i<=10;i++){
+      const z=-28+i;
+      quad(p(0,z-.036,.022),p(half,z-.036,.022),p(half,z+.036,.022),p(0,z+.036,.022),oxide);
+      for(const d of [-.036,.036])
+        quad(p(0,z+d,.022),p(half,z+d,.022),p(half,z+d,-.06),p(0,z+d,-.06),oxide);
+      quad(p(0,z-.036,-.06),p(half,z-.036,-.06),p(half,z+.036,-.06),p(0,z+.036,-.06),gunmetal);
+    }
+  }
+  box(50.1*s,deck+.646,-23,.126,.114,10.12,oxide);
+  for(const z of [-27,-25,-23,-21,-19])box(50.1*s,deck-.05,z,3.22,.105,.095,gunmetal);
+}
+
 function stair(s){
   surface(16);
   const slab=(x,b,z,w,h,d,c)=>box((x+4)*s,Y+.055+b,z-4,w,h,d,c);
@@ -283,9 +489,10 @@ function stair(s){
   slab(44.5,0,-26.95,7,16.5,.14,C.ground);
   slab(44.5,0,-11.04,7,16.5,.12,C.ground);
   for(let k=0;k<=3;k++) {
-    const h=5.5*k,dir=k%2?-1:1,x=k===1?46:42.9;
+    const h=5.5*k,dir=k%2?-1:1;
     slab(44.5,h-.22,k%2?-12.5:-25.5,6.8,.22,3,C.stone);
     const landing=k%2?-16.5:-29.5,level=Y+.055+h;
+    stairReturn(s,k,landing,level);
     const edge=landing-1.28*dir;
     // Inset stone margins on each return, with a darker skirting at the wall.
     for(const a of [-1,1]){
@@ -306,41 +513,34 @@ function stair(s){
       }
       break;
     }
-    for(let j=0;j<32;j++){
-      const z=-23+(j-15.5)*dir*10/32,top=h+(j+1)*5.5/32;
-      const point=(side,v,d)=>[s*(x+4+side*1.27),Y+.055+top+v,z+d*dir*5/32];
-      quad(point(-1,0,-1),point(1,0,-1),point(1,0,1),point(-1,0,1),C.stone);
-      quad(point(-1,0,-1),point(1,0,-1),point(1,-5.5/32,-1),point(-1,-5.5/32,-1),shade);
-      const lip=(a,t)=>point(a,.004,t);
-      quad(lip(-1,-1),lip(1,-1),lip(1,-.8),lip(-1,-.8),0xe7dcc6);
-      if(j%2===0)for(const a of [-1,1]){
-        const rail=(v,d)=>[s*(x+4+a*1.21),Y+.055+top+v,z+d];
-        quad(rail(0,-.031),rail(0,.031),rail(1.075,.031),rail(1.075,-.031),C.iron);
-        if(j%8===0){
-          box(s*(x+4+a*1.21),Y+.055+top,z,.109,.119,.111,C.plinth);
-          box(s*(x+4+a*1.21),Y+.055+top+.92,z,.088,.06,.088,bronze);
-        }
-      }
-    }
-    for(const a of [-1,1]){
-      const u=(x+4+a*1.21)*s;
-      const p=(t,w,v=0)=>[u+w,Y+.055+h+1.16+t*5.5+v,-23+dir*10*(t-.5)];
-      quad(p(0,-.06),p(0,.06),p(1,.06),p(1,-.06),0x8c6040);
-      for(const w of [-.06,.06])
-        quad(p(0,w),p(1,w),p(1,w,-.075),p(0,w,-.075),C.oak);
-      for(const t of [0,1]){
-        const [px,py,pz]=p(t,0);
-        box(px,py-1.16,pz,.115,1.2,.115,C.iron);
-        box(px,py+.04,pz,.143,.055,.143,bronze);
-      }
-    }
+    stairFlight(s,k);
   }
-  // Narrow screens through the central well and open railing to the court.
+  // Screen the dead space beneath the return from the foot of the stair.
+  slab(46,0,-24.07,3.12,5.5,.14,C.ground);
+  slab(44.45,0,-25.5,.22,5.5,3,C.plaster);
+  for(const u of [-1,1]){
+    slab(44.32,0,-25.5+u*.43,.06,2.28,.84,C.oak);
+    for(const h of [.32,1.24])slab(44.28,h,-25.5+u*.43,.032,.78,.66,0x805737);
+    for(const h of [.28,2.06])slab(44.25,h,-25.5+u*.65,.031,.063,.39,gunmetal);
+    slab(44.21,1,-25.5+u*.11,.092,.132,.064,bronze);
+  }
+  slab(44.28,2.28,-25.5,.21,.15,2.04,C.stone);
+  stairLight(s);
+  stairWindows(s);
   slab(44.45,0,-19,.22,16.5,10,C.plaster);
-  slab(44.5,16.5,-26.87,6.8,1.03,.18,C.stone);
   for(const x of [41.14,47.83])slab(x,16.5,-19,.18,1.05,16,C.stone);
-  slab(46,16.5,-14,2.8,1.04,.16,C.stone);
-  slab(44.51,16.5,-19,.17,1.03,10.2,C.stone);
+  for(const [x,z,w] of [[46.1,-14,3.23],[44.5,-26.87,6.8]]){
+    slab(x,16.5,z,w,1.05,.18,C.stone);
+    slab(x,17.46,z,w,.052,.24,shade);
+    slab(x,17.55,z,w-.22,.12,.31,C.ivory);
+    slab(x,17.67,z,w-.22,.026,.316,lead);
+  }
+  slab(44.45,16.5,-19,.22,1.05,10,C.stone);
+  for(const x of [41.14,44.45,47.83]){
+    const length=x===44.45?10:16;
+    slab(x,17.55,-19,.31,.12,length,C.ivory);
+    slab(x,17.67,-19,.316,.026,length,lead);
+  }
   roofSlab(48.5*s,deck-.22,-9.53,3,.22,10.94,C.stone,true);
   for(const x of [43.14,45.86]){
     slab(x,16.5,-5.59,.18,1.06,11.05,C.stone);
@@ -350,7 +550,6 @@ function stair(s){
   }
   for(const x of [42.03,46.97])slab(x,16.5,-11,2.02,1.04,.19,C.stone);
   for(const x of [41.5,47])roofSlab((x+4)*s,deck-.21,-9.53,2,.18,11,C.slate);
-  slab(46,16.5,-25.4,2.8,1.06,.18,C.stone);
 }
 function promenade(){
   surface(16);

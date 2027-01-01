@@ -4,7 +4,7 @@ import {e2Plan,chapelSteps} from './e2Plan.js';
 import {loggiaBounds,loggiaStair as stair,loggiaDoors,balconyDoors,loggiaWalls,balconyBounds,
   arcadeOutline,summerOctagon,arcadePoint,arcadeEnd} from './loggiaPlan.js';
 import {terraceOutline} from './esplanadePlan.js';
-import {courtWell,lakeWalk} from './courtPlan.js';
+import {courtWell,lakeWalk,courtStairPath} from './courtPlan.js';
 
 const {inner,outer,back,front}=loggiaBounds;
 const entry=(back+front)/2;
@@ -65,8 +65,14 @@ export function gardenWings(rect,line,c,scale,above=false) {
     flight(sign*stair.axis,stair.half,stair.top,stair.foot,stair.steps);
     if(detail || above) {
       span(well.outer,walk.end,well.back,well.front-well.back,deck,stone);
-      if(steps)for(let z=well.back+1;z<well.front;z+=1)
-        line([[sign*well.outer,z],[sign*walk.end,z]],stone,.56);
+      if(steps || above) {
+        // The first and last flights coincide. Leave both turns clear.
+        for(const i of [0,2]) {
+          const x=sign*courtStairPath[i][0],dir=i===0?1:-1;
+          flight(x,1.27,-28,-18,32);
+          line([[x-.48,-23-dir*.62],[x,-23+dir*.62],[x+.48,-23-dir*.62]],ink,.94);
+        }
+      }
       span(walk.stair-1.1,walk.stair+1.1,well.front,walk.back-well.front,deck,stone);
     }
   }

@@ -568,11 +568,14 @@ export function buildRoofs(face) {
       stack(face(sign*u,-36.5,0),18.57);
     }
     const outer=face(sign*66,-39,-sign*Math.PI/2);
-    const inner=face(sign*52,-39,sign*Math.PI/2);
+    // Behind the roof stairs the inner gutter sits in the thickness
+    // of the wall. Keep the ridge at 59 m and the dormers on the pitch.
+    const recess=.46;
+    const inner=face(sign*(52+recess),-39,sign*Math.PI/2);
     const wingPitch=range(outer,48,7.56,wingRidge);
-    range(inner,48,7.56,wingRidge);
+    const innerPitch=range(inner,48,7.56-recess,wingRidge);
     for(const e of [11,19.2,26.5,34,42,49]) dormer(outer,sign*(e-28),eave,wingPitch);
-    for(const e of [15,22,29,34,42,49]) dormer(inner,sign*(28-e),eave,wingPitch);
+    for(const e of [15,22,29,34,42,49]) dormer(inner,sign*(28-e),eave,innerPitch);
     box(x,base+wingRidge-.075,-39,.22,.16,48,zinc);
     stack(face(x,-39,Math.PI/2),wingRidge,true);
     vents(sign,wingPitch);

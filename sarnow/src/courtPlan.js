@@ -42,7 +42,10 @@ export function courtHeight(x,z,h=0) {
     }
     if(z>=-28 && z<=-18) {
       const t=(z+28)*.55;
-      const next=u<47.76?t+(h>8?11:0):u>49.22?11-t:-2;
+      // Keep the walker between the two handrails, including the
+      // outer edges where the stone string meets the wall.
+      const next=Math.abs(u-46.9)<.98?t+(h>8?11:0):
+        Math.abs(u-50)<.98?11-t:-2;
       if(Math.abs(next-h)<.24) return next;
     }
   }

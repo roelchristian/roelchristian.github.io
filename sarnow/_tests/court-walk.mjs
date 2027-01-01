@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {buildPalace} from '../src/palace.js';
+import {buildPalace,face} from '../src/palace.js';
+import {buildRoofs} from '../src/palaceRoofs.js';
 import {localMesh,sceneBlocks} from '../src/mesh.js';
 import {travel,eyeHeight} from '../src/travel.js';
 import {position,resumePosition} from '../src/tourState.js';
@@ -37,6 +38,13 @@ for(const sign of [-1,1]) {
     assert.equal(saved.courtRise,h);
     if(h>0)assert(Math.abs(saved.y-palaceFloor-.055-h-eyeHeight(false))<.01);
   }
+  for(const i of [0,2,4]){
+    const [u,,h]=courtStairPath[i];
+    for(const side of [-1,1]){
+      assert.equal(courtHeight(sign*(u+side*.92),-23,h+2.75),h+2.75);
+      assert.equal(courtHeight(sign*(u+side*1.22),-23,h+2.75),null);
+    }
+  }
   assert.equal(courtHeight(25,-1.6,lakeWalk.height),null);
   assert.equal(courtHeight(25,-4.25,lakeWalk.height),null);
 }
@@ -54,6 +62,13 @@ for(let i=0;i<count*5;i+=15) {
   assert(l>=51.45 || r<=-51.45 || front<=lakeWalk.back+.34 || back>=lakeWalk.front-.34,
     'Blocked roof walk at '+[l,r,b,t,back,front]);
 }
+// The inner wing gutter and its drip must stay behind the plaster
+// along the second climb, even above the visitor's head.
+const roofs=localMesh(()=>buildRoofs(face)).data;
+for(let i=0;i<roofs.count*5;i+=5){
+  const u=Math.abs(roofs.xyz[i]),z=roofs.xyz[i+2];
+  if(z>-28 && z< -18)assert(u<45 || u>51.7,'Gutter inside stair at '+[u,z]);
+}
 // Both exterior staircases must survive spatial batching, without
 // obscuring the retained room survey indoors.
 const blocks=sceneBlocks(buildPalace);
@@ -65,6 +80,37 @@ for(const block of courts){
   assert(!visibleFromPalace(block));
   const {bytes,count}=block.data;
   assert(count>0 && block.radius>0);
+  // A transverse triangle spanning the passage can obstruct a flight
+  // even when neither end vertex lies over the route. Bound each face
+  // against the occupied width and headroom at every tread centre.
+  const p=block.data.xyz;
+  for(const k of [0,2,4]){
+    const [u,,h]=courtStairPath[k],x=Math.sign(block.x)*u;
+    for(let j=0;j<32;j++){
+      const z=-23+(k===2?-1:1)*(j-15.5)*10/32;
+      const y=palaceFloor+.055+h+(j+1)*5.5/32;
+      let tread=false;
+      for(let i=0;i<count*5;i+=15){
+        if(Math.min(p[i],p[i+5],p[i+10])>x+.88 || Math.max(p[i],p[i+5],p[i+10])<x-.88 ||
+           Math.min(p[i+2],p[i+7],p[i+12])>z || Math.max(p[i+2],p[i+7],p[i+12])<z) continue;
+        // Intersect the triangle with this cross-section so a sloping
+        // soffit below the flight is measured at the correct height.
+        let low=Infinity,high=-Infinity;
+        for(let n=0;n<3;n++){
+          const a=i+5*n,b=i+5*((n+1)%3);
+          if(p[a+2]===p[b+2])continue;
+          const t=(z-p[a+2])/(p[b+2]-p[a+2]);
+          if(t<0 || t>1)continue;
+          const level=p[a+1]+(p[b+1]-p[a+1])*t;
+          low=Math.min(low,level);
+          high=Math.max(high,level);
+        }
+        if(Math.abs(y-low)<.001 && Math.abs(y-high)<.001)tread=true;
+        assert(high<y+.03 || low>y+2.25,'Stair obstruction at '+[x,y,z,low,high]);
+      }
+      assert(tread,'Missing tread at '+[x,y,z]);
+    }
+  }
   // Five landing lamps and one arch lamp. Scheduled light belongs only on glass.
   const windows=new Map();
   let panes=0;

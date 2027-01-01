@@ -73,11 +73,15 @@ test('Generated walk banks stop at the covered passage and roof caps accept snow
   }
   const core=survey(buildPalace),wings=survey(buildE2Exterior);
   for(const side of [-1,1]){
-    assert.equal(core(side*20.1,lakeWalk.back+.13),238);
-    assert.equal(core(side*20.1,lakeWalk.front-.13),238);
+    // The first 23 cm include a lead drain above the boarding.
+    assert.equal(core(side*20.1,lakeWalk.back+.13),16);
+    assert.equal(core(side*20.1,lakeWalk.front-.13),16);
+    assert.equal(core(side*20.1,lakeWalk.back+.31),238);
+    assert.equal(core(side*20.1,lakeWalk.front-.31),238);
     assert.equal(core(side*20.1,-2.78),239);
+    assert.equal(core(side*50.43,-22.7),11);
     assert.equal(core(side*48.51,-7.28),239);
-    assert.equal(core(side*47.4,-7.28),238);
+    assert.equal(core(side*47.31,-7.28),238);
     assert.equal(core(side*45.68,-7.28),11);
     assert.equal(wings(side*(pavilionAxis+.37),11.13),11);
   }
