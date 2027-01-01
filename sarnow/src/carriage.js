@@ -3,12 +3,12 @@ import {courtOval} from './palaceThresholds.js';
 import {placeText} from './placeText.js';
 import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
-import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
+import {southernNames,districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
 import {erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
-import {crossingAt,villageNear} from './districtLand.js';
+import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
 import {coachTurn} from './approach.js';
@@ -116,6 +116,9 @@ for(const [i,s] of boardingPoints.entries()) {
 }
 
 boardingPoints.push(...villageStops);
+// At the two church stops and the near field the working frontage is on
+// the right. Draw up on the opposite verge, clear of the visitor's view.
+const leftVerge=new Set([9,27,29].map(i=>boardingPoints[i]));
 stops.push(...districtStops);
 const district=districtCoach(route,stops,boardingPoints,pondConnection);
 export const coachSpan=district.span;
@@ -307,7 +310,7 @@ const words={
 const villages=['Niedźwiedza','Uniatycze','Nahujowice','Jasienica Solna','Bronica','Wola Jakubowa','Dobrowlany','Nowoszyce','Prusy','Dublany','Kranzberg'];
 const parish=['Łużek Dolny','Broniczary','Kawna'];
 for(const [lang,w] of Object.entries(words)){
-  const labels=[...villages,'Dobrowlany station','Dublany–Kranzberg station',...medNames,...parish];
+  const labels=[...villages,'Dobrowlany station','Dublany–Kranzberg station',...medNames,...parish,...southernNames];
   const names=labels.map(key=>lang==='en'?key:(placeText[key]?.[lang==='pl'?0:1]??key));
   w.stops.push(...names);
   w.to.push(...names);
@@ -343,7 +346,7 @@ export function roadLoad(s,dir,ground) {
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
   const bridge=(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
-  const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
+  const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||nahujStreet(x,z)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || (Math.abs(x)<41&&z>=-109&&z<0) || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
   const woodland=!!lane&&s>=lane[0]&&s<=lane[1];
@@ -624,10 +627,11 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake,parking.dir):w.stops[parking.index]);
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
-      ?[[0,11],[2,9],[8,10],[9,8],[7,14],
+      ?[[0,11],[2,28],[27,28],[9,8],[7,14],
          [11,13],[18,12],[11,17],[14,12],[19,17],[19,14],[13,12],[17,16],
          [22,23],[7,20],[20,23],[20,22],
-         [26,11],[7,26],[25,24]][stop-7]
+         [26,11],[7,26],[25,24],
+         [9,28],[9,8],[31,30],[29,9],[29,30]][stop-7]
       :[stop===0?1:stop===6?0:stop-1,stop===6?1:stop===0||stop===5?-1:stop+1];
     for(const [b,i] of [[back,previous],[onward,following]]){
       b.hidden=!!c||stop<0||!w.stops[i];
@@ -802,8 +806,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const key=s+':'+dir;
     if(camera.waitingCoach?.key!==key){
       const pos=alignment(s,dir);
-      pos.x+=Math.cos(pos.heading)*1.6;
-      pos.z+=Math.sin(pos.heading)*1.6;
+      const offset=leftVerge.has(s)?-1.6:1.6;
+      pos.x+=Math.cos(pos.heading)*offset;
+      pos.z+=Math.sin(pos.heading)*offset;
       camera.waitingCoach={...pos,key,y:ground(pos.x,pos.z),slope:roadLoad(s,dir,ground).grade,
         stride:moving?summon.stride:1.7,pull:moving?summon.pull:0,velocity:moving?summon.velocity:0,phase:moving?summon.phase:0,wheel:moving?65-s:0,motion:moving?Math.min(1,summon.velocity/1.5):0,bob:0};
     }

@@ -177,5 +177,18 @@ export function harvest(clear,reserve,inside) {
     [512,-992],[681,-1039],[777,-1065],[176,-714],[192,-615],[207,-516],
     [-197,-407],[-47,-405],[1192,-177],[1229,-270],[1322,-541],[1355,-636],
     [496,-473],[534,554],[611,457],[659,537]]) row(x,z);
+  // Oats behind the yard and the glade's rye and oats. The sheaves
+  // lean across the furrows. Reuse the existing seasonal draw windows.
+  const farm=randomStream(18850910);
+  for(const [x,z,slope] of [[1077,869,.5],[2185,887,.35],[2280,792,.35]]){
+    for(let i=-2;i<=2;i++){
+      const d=5.2*i+.5*farm();
+      stook(x+slope*d,z+d,-Math.atan(slope),farm);
+    }
+  }
+  for(let i=0;i<3;i++){
+    rick(1065+i*4,934+i*6,false,farm);
+    swath(1064+i*3,968+i*7,farm,clear);
+  }
   surface(0);
 }

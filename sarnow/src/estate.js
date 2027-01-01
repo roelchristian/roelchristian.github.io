@@ -22,7 +22,8 @@ import {northStationViews,northStationBlocked} from './northStations.js';
 import {yardBlocked} from './districtYards.js';
 import {districtFieldBlocked} from './districtFields.js';
 import {surveyDistrict,districtHeight,districtWet,crossingAt,bridgeLevel} from './districtLand.js';
-import {luzekViews,districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
+import {fieldViews} from './bereznicaPlan.js';
+import {nahujowiceViews,luzekViews,districtViews,districtBuildings,districtBlocked} from './districtVillages.js';
 import {northWalkHeight,northWalkTerrain} from './northWalk.js';
 import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
@@ -765,3 +766,6 @@ views.push(...westernViews,
   {label:'Threshing barn',slug:'threshing-barn',x:-132,z:-606,yaw:-Math.PI/2,pitch:.04},
   {label:'Farm smithy',slug:'farm-smithy',x:-172,z:-532,yaw:Math.PI/2,pitch:.045}
 );
+
+// Preserve bookmarks in all earlier releases.
+views.push(...fieldViews,...nahujowiceViews);

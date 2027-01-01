@@ -1,3 +1,4 @@
+import {fieldHay,fieldGate} from './bereznicaPlan.js';
 import {bush,flowers,sward} from './botany.js';
 import {hearth} from './hearths.js';
 // Plate II supplies the yard centres. The four elevations are reconstructed
@@ -570,6 +571,16 @@ function orchardBay({p,block}) {
 }
 
 function bereznicaCountry() {
+  fieldHay.forEach(hayBarrack);
+  for(const [[x,z],[a,b]] of fieldGate) {
+    const y=terrain(x,z),h=terrain(a,b),angle=Math.atan2(b-z,a-x);
+    surface(52);
+    box(x,y-.37,z,.25,2.16,.25,wood);
+    box(a,h-.1,b,.12,1.55,.12,wood);
+    for(const t of [.25,.77,1.29])
+      box((a+x)/2,(y+h)/2+t,(b+z)/2,Math.hypot(x-a,z-b),.115,.12,0x93673f,angle);
+    for(const t of [.25,1.29]) ring(x,y+t,z,.19,.104,.19,iron,8);
+  }
   for(const shed of bereznicaSheds) dependency(shed);
   bereznicaHay.forEach((lot,i)=>hayBarrack(lot,i+1));
   for(const [x,z] of bereznicaLogs) logs(x,terrain(x,z),z);

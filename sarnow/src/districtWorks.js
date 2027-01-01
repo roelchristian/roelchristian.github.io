@@ -61,6 +61,23 @@ function carriageway(path,width,ground){
   let a=station(path,0),left=slice(a);
   for(let i=1;i<path.length;i++){
     const b=station(path,i),right=slice(b);
+    // On a straight, constant-grade reach, a single pair of chords
+    // carries exactly the same ruts and crown. Keep junctions and all
+    // sampled stations in the travel graphs. Test both verges as well
+    // as the crown before omitting a redundant rendering section.
+    if(!ridge&&i+1<path.length&&!villageNear(b[0],b[1],86)&&
+       !crossingAt(b[0],b[1])&&!medDeck(b[0],b[1])){
+      const c=station(path,i+1);
+      const u=c[0]-a[0],v=c[1]-a[1],t=((b[0]-a[0])*u+(b[1]-a[1])*v)/(u*u+v*v);
+      if(t>.35&&t<.65&&Math.hypot(b[0]-a[0]-u*t,b[1]-a[1]-v*t)<.12){
+        const next=slice(c);
+        if(right.every((p,k)=>Math.abs(p[1]-(left[k][1]*(1-t)+next[k][1]*t))<.022)){
+          strip(a,c,left,next);
+          a=c;left=next;i++;
+          continue;
+        }
+      }
+    }
     strip(a,b,left,right);
     if(ridge&&i>22&&i<path.length-5)woodlandVerge(a,b,path,i,ground);
     a=b;left=right;

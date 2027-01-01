@@ -1,6 +1,8 @@
 // Plate I fixes the five settlements and marks a church at each.
 // Individual holdings, the form of the timber churches and the extent of
 // cultivation are interpretations. Use one plan for the map and the walk.
+import {buildNahujPlan,nahujBlocked,cottage,lowerChurchRoof,forestOffice} from './nahujowice.js';
+export {nahujowiceViews} from './nahujowice.js';
 import {districtClearance} from './districtLand.js';
 import {addLuzek,parishDetails} from './luzekVillage.js';
 import {districtRoutes,districtSites,northSites,luzekRoadStart} from './districtPlan.js';
@@ -35,6 +37,11 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   const lots=[],trees=[],stooks=[],roads=[],points=[];
   const yard=[];
   villages.push({x,z,slug,lots,trees,stooks,roads,roof,style,yard});
+  if(slug==='nahujowice'){
+    const [a,b]=buildNahujPlan(villages.at(-1),districtBuildings);
+    districtViews.push({label,slug,aliases:aliases+' Nahujowice Niżne Nizne Lower Нижні',x,z,yaw:Math.atan2(a-x,z-b),pitch:.055});
+    continue;
+  }
   // Sample all arms of each fork. Avoid placing even the backs of
   // outbuildings across a second road or the upper farm approach.
   for(const [line,width] of [...districtRoutes.slice(0,luzekRoadStart),...valleyRoads]){
@@ -175,7 +182,7 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
       }
     }
   }
-  const extra={nahujowice:[-120,-130,5],jasienica:[163,-40,6],bronica:[-135,63,7]}[slug];
+  const extra={jasienica:[163,-40,6],bronica:[-135,63,7]}[slug];
   if(extra){
     const [dx,dz,form]=extra,w=form===5?6.8:7.4,d=form===5?13:15;
     let next,score=Infinity;
@@ -195,8 +202,9 @@ addLuzek(villages,districtViews,districtBuildings);
 export const luzekViews=districtViews.slice(-3);
 
 export function districtBlocked(x,z){
+  if(x>2400&&z> -200&&nahujBlocked(x,z))return true;
   for(const village of villages){
-    if(Math.abs(x-village.x)>245||Math.abs(z-village.z)>245)continue;
+    if(village.slug==='nahujowice'||Math.abs(x-village.x)>245||Math.abs(z-village.z)>245)continue;
     for(const [a,b,w,d] of village.lots)
       if(Math.abs(x-a)<w*.5+.4&&Math.abs(z-b)<d*.5+.4)return true;
     for(const [a,b,w,d] of village.yard)
@@ -242,12 +250,13 @@ function crown(x,y,z,r,form){
 function church(x,y,z,w,d,form,foot){
   const wood=[0xa27953,0x69513c,0x7d5e41,0x896145,0x966d47,0x775438,0x624934,0x624d3d][form];
   const central=d*.4,end=d*.3,small=d<17;
-  const triple=form===3||form===2;
+  const triple=form===3;
   // The sanctuary faces east (negative z). A skirt of shingles shades
   // the lower logs, leaving the high nave windows above the eaves.
   for(const i of [-1,0,1]){
-    const Z=z+i*(central+end)*.5,W=i?w*.75:w,D=i?end:central;
-    const h=(i?4.81:5.91)-(small?.77:0)-(form===1?.45:0);
+    const lowerGable=form===2&&i>=0;
+    const Z=z+i*(central+end)*.5,W=i&&!lowerGable?w*.75:w,D=i?end:central;
+    const h=(i&&!lowerGable?4.81:5.91)-(small?.77:0)-(form===1?.45:0);
     surface(16);
     box(x,foot,Z,W+.16,y+.45-foot,D,stone);
     surface(25);
@@ -276,6 +285,7 @@ function church(x,y,z,w,d,form,foot){
         box(X+s*.024,y+3.05,Z+k*.72,.065,h-3.05,.048,oak);
     }
     hip(x,y+2.42,Z,W+2.13,D+.94,.61,W-.04,D-.14,shingles);
+    if(lowerGable)continue;
     const high=!i||triple;
     const r=W*(i?.282:form===5?.39:.346);
     const rise=high?(i?1.62:1.35):W*.42;
@@ -283,6 +293,7 @@ function church(x,y,z,w,d,form,foot){
     if(high)crown(x,y+h+rise-.05,Z,r,form);
     else cross(x,y+h+rise-.1,Z,.97,iron);
   }
+  if(form===2)lowerChurchRoof(x,y,z,w,d);
   if(form===4)for(const s of signs){
     const X=x+s*(w*.42),Z=z-d*.34;
     box(X,foot,Z,1.6,y+2.57-foot,4.91,0x80583a);
@@ -605,10 +616,6 @@ function schoolOrGable(x,y,z,w,d,school){
 
 export function buildDistrictVillages(_m,height){
   for(const {slug,lots,trees,stooks,style,roof,yard} of villages){
-    // The Franko homestead account records a working forge. Interpret
-    // one existing outbuilding in Nahujowice as a smithy, keeping all
-    // the inherited parcels, doorway approaches and random draws.
-    const smithy=style===2?lots.find(p=>p[4]==='barn'):null;
     for(const lot of lots){
       const [x,z,w,d,kind,f]=lot;
       // On the Bar slope carry the masonry sill high enough to keep
@@ -632,10 +639,13 @@ export function buildDistrictVillages(_m,height){
         schoolOrGable(x,y,z,w,d,true);
       }
       else if(kind==='church'||kind==='chapel')church(x,y,z,w,d,kind==='chapel'?f:style,foot);
+      else if(kind==='forestry')forestOffice(x,y,z,w,d,foot);
+      else if(kind==='forge')dwelling(x,y,z,w,d,true,f,roof,foot,style,true);
+      else if(style===2&&kind!=='belfry')cottage(x,y,z,w,d,kind,f,foot);
       else if(kind==='granary'||kind==='byre')farmWing(x,y,z,w,d,kind==='granary',f,foot);
       else if(kind==='belfry')belfry(x,y,z,w,f,foot);
-      else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style,lot===smithy);
-      if(slug==='luzek')parishDetails(x,y,z,w,d,kind);
+      else dwelling(x,y,z,w,d,kind==='barn',f,roof,foot,style,false);
+      if(slug==='luzek'||style===2&&kind==='school')parishDetails(x,y,z,w,d,kind);
       if(slug==='kranzberg'&&kind==='house')schoolOrGable(x,y,z,w,d,false);
     }
     for(const [x,z,,,masonry,h] of yard){

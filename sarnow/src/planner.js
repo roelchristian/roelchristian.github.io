@@ -1,3 +1,4 @@
+import {southernNames} from './districtCoach.js';
 import {medNames} from './medPlan.js';
 import {northStationViews} from './northStations.js';
 import {districtViews,luzekViews} from './districtVillages.js';
@@ -7,7 +8,7 @@ import {ground} from './estate.js';
 import {boardingPoints as stages,carriagePoint,boardingRadius,coachSpan,lakeSpan,roadLoad,roadSpeed} from './carriage.js';
 import {t} from './i18n.js';
 
-const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn',...[...districtViews.filter(v=>!luzekViews.includes(v)),...northStationViews].map(v=>v.label),...medNames,...luzekViews.map(v=>v.label)];
+const names=['Court','Monastery of St Elijah','Lisznia','Drohobycz outskirts','Drohobycz','Drohobycz station','Inn',...[...districtViews.filter(v=>!luzekViews.includes(v)),...northStationViews].map(v=>v.label),...medNames,...luzekViews.map(v=>v.label),...southernNames];
 export const stops=stages.map((s,i)=>({...carriagePoint(s,1),label:names[i],carriageStop:true}));
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function travelSpeed(camera,mode) {

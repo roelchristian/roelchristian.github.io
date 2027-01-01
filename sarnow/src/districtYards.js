@@ -2,6 +2,7 @@
 // and hay barracks draw on the Franko holding at Nahujowice, as described
 // before its reconstruction (https://kamenyar.info/sadyba/). The parcels
 // and the distribution of trades here are interpretations of Plate I.
+import {frontageIndex} from './nahujowice.js';
 import {villages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
 import {box,quad,hip,ring,surface,randomStream,tint,treeWind,leafQuad} from './mesh.js';
@@ -12,38 +13,42 @@ function layOut(v) {
   const {x,z,slug,lots,trees,stooks,roads,yard}=v;
   const rng=randomStream(3928+x*17+z);
   const beds=[],rails=[],objects=[],aprons=[],reserved=[];
-  districtYards.push({x,z,slug,beds,rails,objects,aprons});
+  const long=slug==='nahujowice',setbacks=long&&frontageIndex();
+  const record={x,z,slug,beds,rails,objects,aprons};
+  districtYards.push(record);
+  const reserve=rect=>long?setbacks.add(rect,rect[2],rect[3],5):reserved.push(rect);
+
   for(const [a,b,w,d,kind,side] of lots) {
     const pad=kind==='church'||kind==='chapel'?9:kind==='belfry'?2:1;
-    reserved.push([a,b,w+2*pad,d+2*pad]);
+    reserve([a,b,w+2*pad,d+2*pad]);
     // Keep the return wings' doors clear when the new fork displaces yard furniture.
-    if(kind==='granary'||kind==='byre'){
+    if(!long&&(kind==='granary'||kind==='byre')){
       const door=kind==='byre'?-1.42:0;
       reserved.push(w<d?[a+side*(w/2+1.8),b+door,3.6,2.2]:
         [a+door,b+side*(d/2+1.8),2.2,3.6]);
     }
-    if(kind!=='barn' && kind!=='house')continue;
+    if(kind!=='barn' && kind!=='house' && (!long||!['granary','byre','forge'].includes(kind)))continue;
     const wide=kind==='barn'?4.7:2.35,deep=kind==='barn'?6:3.6;
     for(const s of signs) {
       const p=d>w?[a+s*(w+deep)/2,b,deep,wide]:[a,b+s*(d+deep)/2,wide,deep];
-      reserved.push(p);
+      reserve(p);
       aprons.push([a,b,w,d,s,kind==='barn']);
     }
   }
-  reserved.push(...yard);
-  for(const [a,b] of trees) reserved.push([a,b,2.2,2.2]);
-  for(const [a,b] of stooks) reserved.push([a,b,5.4,2]);
+  for(const p of yard)reserve(p);
+  for(const [a,b] of trees) reserve([a,b,2.2,2.2]);
+  for(const [a,b] of stooks) reserve([a,b,5.4,2]);
   // Test the same setback against the quiet lanes and the main roads.
   // Reserve a cart's turning space opposite the centre of each barn.
   function clear(a,b,w,d) {
-    if(Math.abs(a-x)>207 || Math.abs(b-z)>207)return false;
+    if(!long&&(Math.abs(a-x)>207 || Math.abs(b-z)>207))return false;
     const r=.5*Math.hypot(w,d)+1.55;
     if(districtClearance(a,b,r))return false;
-    for(const [u,v,du,dv,len,h] of roads) {
+    if(!long)for(const [u,v,du,dv,len,h] of roads) {
       const t=Math.min(1,Math.max(0,((a-u)*du+(b-v)*dv)/len));
       if((a-u-du*t)**2+(b-v-dv*t)**2<(h+r)**2)return false;
     }
-    for(const [u,v,W,D] of reserved)
+    for(const [u,v,W,D] of long?setbacks.near(a,b):reserved)
       if(Math.abs(a-u)<(w+W)/2+.25 && Math.abs(b-v)<(d+D)/2+.25)return false;
     return true;
   }
@@ -55,7 +60,7 @@ function layOut(v) {
       for(const [u,v] of d>w?[[U,V],[X,Z]]:[[X,Z],[U,V]]){
         if(!clear(u,v,W,D))continue;
         const bounds=[u,v,W,D];
-        reserved.push(bounds);
+        reserve(bounds);
         (kind==='bed'?beds:objects).push([...bounds,kind,rng()]);
         return true;
       }
@@ -63,24 +68,31 @@ function layOut(v) {
     return false;
   }
   let wells=0,bees=0,ricks=0,troughs=0;
-  for(const lot of lots){
+  // Spread a finite set of working yards along all four reaches. Include
+  // the smithy household, and avoid loading every doorway with a hurdle.
+  const furnished=long?lots.filter((lot,i)=>i<10||i%4===0):lots;
+  let part;
+  for(const lot of furnished){
+    if(long&&part!==lot[6]){
+      part=lot[6];wells=bees=ricks=troughs=0;
+    }
     const [a,b,w,d,kind]=lot;
     if(kind==='barn'){
-      if(ricks<3 && rng()<.54 && sidePlot(lot,3.9,3.9,'rick'))ricks++;
-      else if(troughs<3 && sidePlot(lot,2.6,.93,'trough'))troughs++;
+      if(ricks<(long?1:3) && rng()<.54 && sidePlot(lot,3.9,3.9,'rick'))ricks++;
+      else if(troughs<(long?1:3) && sidePlot(lot,2.6,.93,'trough'))troughs++;
       continue;
     }
     if(kind!=='house')continue;
-    if(wells<(slug==='kranzberg'?5:3) && sidePlot(lot,2.25,2.25,'well'))wells++;
-    else if(bees<(slug==='nahujowice'?3:1) && (slug==='nahujowice'||rng()<.18) && sidePlot(lot,3.6,1.25,'apiary'))bees++;
-    else if(rng()<.3)sidePlot(lot,2.8,1.12,'fuel');
+    if(wells<(long?1:slug==='kranzberg'?5:3) && sidePlot(lot,2.25,2.25,'well'))wells++;
+    else if(bees<(part==='sloboda'?2:1) && (slug==='nahujowice'||rng()<.18) && sidePlot(lot,3.6,1.25,'apiary'))bees++;
+    else if(rng()<(long?.12:.3))sidePlot(lot,2.8,1.12,'fuel');
     if(rng()>(slug==='kranzberg'?.93:.73))continue;
     const W=3.4+1.1*rng(),D=4.7+2*rng();
     sidePlot(lot,W,D,'bed');
   }
   // Broken runs of hurdle or split rail beside the street. Set each run
   // along the nearest road tangent and leave both cart and foot gaps open.
-  for(const [a,b,w,d,kind] of lots) {
+  for(const [a,b,w,d,kind] of furnished) {
     if(kind!=='house'||rng()<.13)continue;
     let lane,best=Infinity;
     for(const [p,q,u,v,l,h] of roads) {
@@ -99,19 +111,25 @@ function layOut(v) {
       let open=true;
       for(let i=0;i<=8;i++)if(!clear(p+du*i/8,q+dv*i/8,.45,.45)){open=false;break;}
       if(!open)continue;
-      reserved.push(bounds);
+      reserve(bounds);
       rails.push([p,q,du,dv,length,rng()]);
     }
+  }
+  if(long){
+    record.tools=frontageIndex();
+    record.fences=frontageIndex();
+    for(const item of objects)record.tools.add(item);
+    for(const rail of rails)record.fences.add(rail,16,16);
   }
 }
 for(const village of villages)layOut(village);
 
 export function yardBlocked(x,z){
   for(const yard of districtYards){
-    if(Math.abs(x-yard.x)>216 || Math.abs(z-yard.z)>216)continue;
-    for(const [a,b,w,d] of yard.objects)
+    if(!yard.tools&&(Math.abs(x-yard.x)>216 || Math.abs(z-yard.z)>216))continue;
+    for(const [a,b,w,d] of yard.tools?.near(x,z)??yard.objects)
       if(Math.abs(x-a)<w*.5+.31 && Math.abs(z-b)<d*.5+.31)return true;
-    for(const [a,b,u,v,l] of yard.rails){
+    for(const [a,b,u,v,l] of yard.fences?.near(x,z)??yard.rails){
       const dx=x-a,dz=z-b;
       if(Math.abs(dx)>l+1||Math.abs(dz)>l+1)continue;
       const f=Math.min(1,Math.max(0,(dx*u+dz*v)/(l*l)));

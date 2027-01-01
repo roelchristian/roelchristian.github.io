@@ -1,13 +1,13 @@
 import {medRoads} from './medPlan.js';
 // Plate I. The outer sheet runs across the watersheds, independently of
 // the roads. Preserve a margin beyond every road and both railway ends.
-import {districtRoutes,luzekRoadStart,districtRail,districtSites,northSites,luzekSites,districtRivers,districtBridges} from './districtPlan.js';
+import {districtRoutes,nahujSites,nahujRoadStart,luzekRoadStart,districtRail,districtSites,northSites,luzekSites,districtRivers,districtBridges} from './districtPlan.js';
 import {riverLevel,railLevel,riverX,halfChannel} from './regionPlan.js';
 export const districtBoundary=[[-12280,2970],[-12420,540],[-12340,-3640],[-12450,-7950],
   [-12320,-11600],[-12300,-14210],[-12040,-17190],[-8180,-17320],[-4230,-17200],
   [-630,-17340],[2130,-17300],[2800,-15700],[3400,-13600],[5400,-13580],
   [6650,-13500],[6800,-10600],[6610,-7600],[6790,-4700],[6630,-1600],[6770,2400],
-  [6090,3110],[4150,3210],[2710,3130],[620,3240],[-1490,3180],[-4020,3250],
+  [6090,3110],[5520,4320],[4920,4850],[4220,4830],[3380,4590],[2880,3980],[2460,3180],[620,3240],[-1490,3180],[-4020,3250],
   [-6890,3120],[-9750,3220],[-12280,2970]];
 export function districtEdge(x,z){
   let inside=false,d=Infinity;
@@ -20,11 +20,12 @@ export function districtEdge(x,z){
   return (inside?1:-1)*Math.sqrt(d);
 }
 export const districtInside=(x,z)=>Math.abs(x)<5600&&z<3000&&z> -13250||districtEdge(x,z)>0;
-const sites=[...Object.values(districtSites),...Object.values(northSites),...Object.values(luzekSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
+const sites=[...Object.values(districtSites),...Object.values(northSites),...Object.values(nahujSites),...Object.values(luzekSites),[-5100,-15100],[-10500,-2750]],cells=new Map(),empty=[];
 const key=(x,z)=>Math.floor(x/96)*512+Math.floor(z/96);
 const fade=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
 function register(path,width,kind){
-  const localLane=medRoads.some(route=>route[0]===path);
+  const localLane=medRoads.some(route=>route[0]===path)||
+    districtRoutes.slice(nahujRoadStart+2).some(route=>route[0]===path);
   for(let i=1;i<path.length;i++){
     const [x,z]=path[i-1],[a,b]=path[i],u=a-x,v=b-z,len=u*u+v*v;
     if(!len)continue;
@@ -50,6 +51,18 @@ function distance(x,z,s){
 }
 export function districtClearance(x,z,pad){
   for(const s of cells.get(key(x,z))??empty)if(distance(x,z,s)<(s.width*.5+pad)**2)return true;
+  return false;
+}
+// The coach keeps a collected trot along the inhabited frontages,
+// even at a distance from either of the two church stops.
+export function nahujStreet(x,z){
+  if(x<2550||x>4700||z<40||z>4580)return false;
+  for(const s of cells.get(key(x,z))??empty){
+    if(s.kind!==0)continue;
+    if((s.path===districtRoutes[nahujRoadStart][0]||
+      s.path===districtRoutes[nahujRoadStart+2][0]&&(z>670||z<445)||
+      s.path===districtRoutes[2][0]&&z>=2180)&&distance(x,z,s)<24**2)return true;
+  }
   return false;
 }
 export function villageNear(x,z,r){
@@ -81,6 +94,10 @@ function stationPad(x,z){
 // Local datums in metres. The tributary descends quickly over the
 // southern lip, then joins the Bar at its exact water level.
 export function streamLevel(reach,x,z){
+  // Rise from the Bar at Uniatycze to the two Nahujowice terraces.
+  // Keep the level at both existing confluences. The second source
+  // brook (reach 1) has its own profile beyond the common mouth.
+  if(reach===0)return barLevel(z)+20*fade((z+2290)/3520)+.00075*Math.max(0,z-2400);
   if(reach===3)return barLevel(-2700)+.067*(3270-x)+22*fade((3220-x)/290);
   if(reach===4)return -30+.00485*(z+5740)+.00195*Math.max(0,-z-10700);
   if(reach===6)return streamLevel(4,x,-4410)+.008*(z+4410)+9*fade((z+3940)/1880);
@@ -117,6 +134,16 @@ function contourHeight(x,z,h){
   const ridge=fade((x-3920)/2060);
   const basin=-11+.005*z+ripple+ridge*(71+16*Math.sin(z/535+x/314));
   h+=(basin-h)*south;
+  // The village occupies streamside benches between 364 and 376 m.
+  // Above the western bend the valley climbs towards Kruhelnica.
+  // Retain the original water divide at the southern woodland ride.
+  if(x>2310&&z> -1160&&x<5750){
+    const lip=3120+Math.max(0,z-2510)*.78;
+    const rise=Math.abs(x-lip);
+    const fold=.037*rise+Math.min(1,rise/520)*ripple;
+    const blend=fade((x-2310)/510)*fade((z+1160)/1580)*fade((4290-x+1410*fade((z-2000)/1200))/1000);
+    h+=(streamLevel(0,x,z)+2+fold-h)*blend;
+  }
   const north=fade((-x-1700)/1780)*Math.max(fade((-z-850)/2250),fade((-x-4700)/1650));
   h+=(-9+z*.004+ripple-h)*north;
   // 1880 spot heights relative to Bronica (292 m, local y ≈ -25).
@@ -213,7 +240,8 @@ export function surveyDistrict(terrain,buildings){
       uses.get(String(line[i]))>1 || districtBridges.some(b=>Math.hypot(x-b.x,z-b.z)<b.length/2+16));
     if(line===ridge)pinned[fork]=false;
     if(line===spur)profile[0]=grades.get(ridge)[fork];
-    for(let pass=0;pass<84;pass++){
+    const passes=line===districtRoutes[nahujRoadStart+2][0]?150:84;
+    for(let pass=0;pass<passes;pass++){
       const a=profile.slice();
       for(let i=1;i<a.length-1;i++){
         if(pinned[i])continue;

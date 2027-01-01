@@ -135,6 +135,44 @@ road(4.7,luzek,[-6290,-2530],[-6600,-2650],[-6870,-2840],[-7050,-3160],
 road(3.8,luzek,[-6120,-2320],[-6150,-2130],[-6100,-1800],[-5970,-1550],
   [-5860,-1180],[-5820,-850]);
 
+// Nahujowice. The 1880 Spezialkarte, Zone 8 XXVIII–XXIX, shows
+// the two church sites astride the sheet join, c. 1.8 km apart.
+// Keep the old junction at the lower village. Attach each new lane at
+// an actual road vertex so the walking and coach graphs share the pins.
+export const nahujRoadStart=districtRoutes.length;
+export const nahujSites={wyzne:[4210,3730],sloboda:[2910,180]};
+const {wyzne,sloboda}=nahujSites;
+const upperEnd=[3240,2940];
+road(5.65,[4645,4540],[4530,4370],[4395,4100], [4310,3940],wyzne,
+  [4040,3530],[3920,3460],[3730,3290],[3600,3210],[3410,3040],upperEnd);
+road(5.15,[3440,4440],[3550,4290],[3730,4160],[3960,3950],wyzne,
+  [4370,3570],[4570,3480],[4760,3260],[4970,2980],[5260,2810]);
+
+// A street set slightly above the houses on the Zbór and the field
+// road behind the farms. Break the frontage before the newer settlement.
+const lowerEnds=[[3025,1730],[2960,1430],[2990,1160],[2940,880]];
+const upperEnds=[[2780,1750],[2790,1440],[2780,1170],[2795,905]];
+road(4.85,nahujowice,[3050,2150],[3040,1980],lowerEnds[0],lowerEnds[1],
+  lowerEnds[2],lowerEnds[3],[2975,670],[2990,510],[2955,365],sloboda,
+  [2830,90],[2720,50],[2630,16],[2580,-50]);
+road(3.7,[2960,2180],[2860,2090],westFork,upperEnds[0],upperEnds[1],
+  upperEnds[2],upperEnds[3],[2760,710],[2650,580],[2540,342]);
+// Wide stock lanes from the rear field road to drinking places.
+// Leave the last few metres of each descent in grass.
+for(let j=0;j<4;j++){
+  const [a,b]=upperEnds[j],[u,v]=lowerEnds[j];
+  road(3.75,upperEnds[j],[(a+u)/2,(b+v)/2+13*Math.cos(j*3)],
+    lowerEnds[j],[u+52,v-3],[u+102,v-13]);
+}
+const upperStreet=districtRoutes[nahujRoadStart][0];
+const lowerStreet=districtRoutes[nahujRoadStart+2][0];
+export const nahujStreets={
+  upper:upperStreet,
+  lower:[...districtRoutes[2][0].filter(([,z])=>z>2360),...lowerStreet.filter(([,z])=>z>=870)],
+  farms:districtRoutes[nahujRoadStart+3][0].filter(([,z])=>z>=670),
+  sloboda:lowerStreet.filter(([x,z])=>z<=470&&x>2700)
+};
+
 // The two new station tangents and the intervening curves approximate
 // the gazetteer chainages of 13 and 29 km from Drohobycz.
 // The Dniester line follows the developed approach curves at either
@@ -156,8 +194,12 @@ export const districtRail=[
 ];
 const barMouth=[riverX(-6320),-6320],tributary=[3270,-3180];
 export const districtRivers=[
-  [alignment(17,[[3440,2940],[3490,2700],[3420,2440],[3460,2120],[3350,1760],
-    [3270,1350],[3160,1060],[3110,770],[3150,320],[3120,-70],[3200,-450],
+  [alignment(17,[[4870,4700],[4780,4480],[4670,4320],[4560,4070],[4530,3940],
+    [4400,3760],[4375,3670],[4290,3590],[4150,3420],[4030,3350],[3920,3230],
+    [3780,3160],[3670,3020],[3480,2910],[3360,2800],[3300,2660],[3240,2400],
+    [3215,2300],[3170,2120],[3195,1890],[3165,1710],[3150,1570],[3100,1430],
+    [3140,1240],[3120,1050],[3095,910],[3150,695],[3175,490],
+    [3105,290],[3120,-70],[3200,-450],
     [3180,-880],[3210,-1370],[3260,-1900],[3310,-2260],[3270,-2700],tributary,
     [3200,-3550],[3155,-3980],[3020,-4510],[2870,-5050],[2800,-5410],
     [2710,-5750],[2570,-6050],barMouth]),6.8],
@@ -255,6 +297,8 @@ for(const reach of [4,5,6]){
   if(reach===5)cross([districtRail[0],4.8],true,reach);
   for(let i=northRoadStart;i<districtRoutes.length;i++)cross(districtRoutes[i],false,reach);
 }
+
+cross(districtRoutes[nahujRoadStart+1],false,0);
 
 // Append only. Saved carriage stops use the original district indices.
 export const coachSites=[...Object.values(districtSites),wola,dobrowlany,nowoszyce,prusy,

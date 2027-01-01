@@ -1,5 +1,6 @@
 // Close arable detail. Keep a rolling set of small, world-anchored tiles
 // around the walker or horse, independent of the size of the holdings.
+import {bereznicaPlots,fieldHay} from './bereznicaPlan.js';
 import {inFarmyard} from './grounds.js';
 import {cropStrips,woods,meadows,park} from './landPlan.js';
 import {outCentres} from './outfarmPlan.js';
@@ -12,6 +13,16 @@ function bounds(points) {
 }
 const plots=cropStrips().reverse().map(p=>({...p,...bounds(p.points),
   c:Math.cos(p.angle),s:Math.sin(p.angle)}));
+// Reuse the bounded crop tiles in both renderers. Each outfield baulk
+// is shared with its neighbour, keeping 1.7 m clear on either side.
+for(const {points,crop,slope} of bereznicaPlots){
+  if(crop==='hay'||crop==='pasture')continue;
+  const c=1/Math.hypot(1,slope),edges=points.map(([a,b],i)=>{
+    const [u,v]=points[(i+1)%points.length],dx=u-a,dz=v-b;
+    return {a,b,dx,dz,inv:1/(dx*dx+dz*dz)};
+  });
+  plots.push({...bounds(points),c,s:slope*c,edges,kind:crop==='clover'?2:0});
+}
 const excluded=[park,...woods,...meadows].map(bounds);
 function contains(p,x,z) {
   return x>=p.l && x<=p.r && z>=p.n && z<=p.f && inside(p.points,x,z);
@@ -24,7 +35,16 @@ function intersects(p,x,z,r) {
 // order as landMask. Never carry a row across a boundary or a wheel track.
 export function cropAt(x,z,road,near=plots) {
   const p=near.find(p=>contains(p,x,z));
-  if(!p || excluded.some(q=>contains(q,x,z)) || road(x,z) || inFarmyard(x,z) ||
+  if(!p || road(x,z))return -1;
+  if(p.edges){
+    for(const {a,b,dx,dz,inv} of p.edges){
+      const u=x-a,v=z-b,t=Math.max(0,Math.min(1,(u*dx+v*dz)*inv));
+      if((u-t*dx)**2+(v-t*dz)**2<1.7**2)return -1;
+    }
+    for(const [a,b] of fieldHay)if(Math.abs(x-a)<3&&Math.abs(z-b)<3)return -1;
+    return p.kind;
+  }
+  if(excluded.some(q=>contains(q,x,z)) || inFarmyard(x,z) ||
       outCentres.some(([a,b])=>Math.abs(x-a)<54 && Math.abs(z-b)<74)) return -1;
   const u=(x-p.x)*p.c+(z-p.z)*p.s;
   const strip=p.strips.find(k=>u>k.a+k.baulk+.2 && u<k.a+k.w-.35);

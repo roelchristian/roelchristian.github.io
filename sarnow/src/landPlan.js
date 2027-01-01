@@ -1,5 +1,6 @@
 // Upper valley, plates II–III. Preserve the atlas' eastings and southings
 // here, rotating into the walk's [south, west] axes only once.
+import {bereznicaPlots} from './bereznicaPlan.js';
 import {eastBoundary} from './eastPark.js';
 import {outCentres} from './outfarmPlan.js';
 import {randomStream} from './mesh.js';
@@ -231,6 +232,17 @@ export function landMask(size,span,farmyards=[]) {
       }
       g.restore();
     }
+  }
+  // The near field cuts into the beech wood. Paint both outfields last,
+  // on the existing 4.8 km texture, including a grass baulk at each edge.
+  for(const {points,colour,slope,crop} of bereznicaPlots){
+    const blue=crop==='pasture'||crop==='hay'?colour&255:192+Math.round(100*slope);
+    path(points);
+    g.fillStyle='rgb('+(colour>>16)+','+((colour>>8)&255)+','+blue+')';
+    g.fill();
+    g.strokeStyle='#7e914d';
+    g.lineWidth=3.4;
+    g.stroke();
   }
   g.globalCompositeOperation='destination-out';
   g.fillStyle='#000';

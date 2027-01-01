@@ -1,6 +1,6 @@
 // Small working groups against the sheltered court elevations. Keep them in
 // the first blind bays each side of the passage, away from the cart doors.
-import {quad,ring,surface,tint,TAU} from './mesh.js';
+import {quad,tri,ring,surface,tint,TAU} from './mesh.js';
 
 export function farmCraft({block,p,W,D,h,i,use,solid}) {
   const house=use==='house',timber=use==='shed'||use==='barn',v=D/2;
@@ -23,14 +23,17 @@ export function farmCraft({block,p,W,D,h,i,use,solid}) {
   function tub(u,r) {
     const z=v+.64;
     solid(u,z,2*r,2*r);
-    const course=(y,a,b,c,col)=>ring(...p(u,y,z),a,b,c,col,12);
-    course(-.09,r*.81,.64,r,0x987049);
+    ring(...p(u,-.09,z),r*.81,.64,r,0x987049,12);
+    // Open iron bands, with flat discs for the rim and water.
     for(const y of [.07,.44]) {
       const a=r*(.85+.3*y)+.012;
-      course(y,a,.049,a+.004,iron);
+      ring(...p(u,y,z),a,.049,a+.004,iron,12,1,false);
     }
-    course(.551,r*.91,.006,r*.91,0x483627);
-    course(.558,r*.84,.006,r*.84,0x677473);
+    for(const [h,R,col] of [[.553,r*.91,0x483627],[.556,r*.84,0x677473]]) {
+      const edge=j=>p(u+R*Math.cos(j*TAU/12),h,z+R*Math.sin(j*TAU/12));
+      const start=edge(0);
+      for(let j=1;j<11;j++) tri(start,edge(j),edge(j+1),col);
+    }
   }
   // Air gaps and transverse stickers separate the courses of sawn boards.
   function boards(u,rows) {
@@ -78,8 +81,12 @@ export function farmCraft({block,p,W,D,h,i,use,solid}) {
       else {
         const rake=j===2;
         block(a,.22,v+.335,rake?.58:.27,.055,.07,rake?wood:iron);
-        for(let t=-1;t<=1.001;t+=rake?.25:1)
-          block(a+t*(rake?.265:.12),0,v+.335,.023,.225,.025,rake?deal:iron);
+        // Two crossed faces keep the slender tines visible end-on.
+        for(let t=-1;t<=1.001;t+=rake?.25:1) {
+          const x=a+t*(rake?.265:.12),z=v+.335;
+          for(const [dx,dz] of [[.0115,0],[0,.0125]])
+            quad(p(x-dx,0,z-dz),p(x+dx,0,z+dz),p(x+dx,.225,z+dz),p(x-dx,.225,z-dz),rake?deal:iron);
+        }
       }
     }
   }

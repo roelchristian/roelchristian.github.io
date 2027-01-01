@@ -1,3 +1,4 @@
+import {fieldTint,fieldHay,fieldTracks,fieldViews} from './bereznicaPlan.js';
 import {pondPost} from './pondFieldPlan.js';
 import {buildPondFields} from './pondFields.js';
 import {buildPondVerges} from './pondVerges.js';
@@ -45,9 +46,9 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels].map(([p])=>p));
+const newRides=new Set([...fieldTracks,...growthRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels].map(([p])=>p));
 for(const line of [pondLink,pondDrive,pondPath,keeperWalk]) newRides.add(line);
-const workLots=new Set([keeper,skiff,...growthLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
+const workLots=new Set([...fieldHay,keeper,skiff,...growthLots,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
   const openings=new Map(),cells=new Map(), key=(i,j)=>128*i+j;
   function reserve(x,z,r,index=cells) {
@@ -72,7 +73,7 @@ function clearance() {
     if(workLots.has(lot)) reserve(x,z,Math.hypot(w,d)/2+7,openings);
     else reserve(x,z,Math.hypot(w,d)/2+9);
   }
-  const additions=new Set([...medPins,...medViews,...forestViews]);
+  const additions=new Set([...fieldViews,...medPins,...medViews,...forestViews]);
   for(const view of views) {
     const {x,z}=view;
     if(additions.has(view)){reserve(x,z,8,openings);continue;}
@@ -264,7 +265,7 @@ export function buildValleyLand() {
       const crown=kind==='hornbeam'?.72:kind==='oak'?.93:1.04;
       h*=crown*(1+(growth-1)*(h<14?.4:1));
     }
-    if(cut(x,z) || medClearing(x,z,4) || forestOpening(x,z) || pondMargin(x,z)<1.7) {reserve(x,z,5.5);return;}
+    if(fieldTint(x,z) || cut(x,z) || medClearing(x,z,4) || forestOpening(x,z) || pondMargin(x,z)<1.7) {reserve(x,z,5.5);return;}
     estateTree(x,y,z,h,h*.022,kind);
     if(kind==='beech' && shape<.18)
       estateTree(x+1.55,terrain(x+1.55,z-.64),z-.64,2.3+shape*8,.058,'hazel');

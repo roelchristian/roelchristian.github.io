@@ -1,3 +1,4 @@
+import {fieldTint} from './bereznicaPlan.js';
 import {railNear} from './lembergLine.js';
 import {pondClearing} from './pondFieldPlan.js';
 import {inLozy,bankDistance} from './lozy.js';
@@ -12,7 +13,7 @@ import {outCentres} from './outfarmPlan.js';
 // Southings and westings, in metres. The inner line follows the ends of
 // the strips, rising into the older woods above the farms. The outer line
 // takes a separate course along the ridges beyond the valley survey.
-export const valleyLimit=3500;
+export const valleyLimit=4900;
 // Conservative central clearance for skipping distant tree queries.
 export const clearCentre=1220;
 const inner=[
@@ -102,6 +103,14 @@ export const insideBoundary=(x,z)=>districtInside(x,z) || (z< -13050 && railNear
 // Preserve the surveyed district field sequence when opening the glade.
 export const originalStand=(x,z)=>stand(x,z)===255;
 function stand(x,z) {
+  // Old open fields reach back from the Zbór and taper towards the
+  // woods. The gap between the two village groups remains pasture.
+  if(x>2370&&z> -160){
+    const centre=3080+Math.max(0,z-2490)*.78;
+    const flank=72*Math.sin(z/249)+41*Math.cos(z/119);
+    if(x>Math.max(2390,centre-655+flank)&&x<centre+900+flank&&
+       z<4620+61*Math.sin(x/138))return 0;
+  }
   if(villageNear(x,z,205)||districtClearance(x,z,4))return 0;
   if(inCzertyz(x,z))return workingGlade(x,z)?0:255;
   if(x< -3100 && x> -6700 && z> -5540 && z<950){
@@ -188,7 +197,7 @@ const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
   .map(contour);
 export function fringeCover(x,z) {
-  if(pondClearing(x,z))return 0;
+  if(pondClearing(x,z)||fieldTint(x,z))return 0;
   if(x< -1700&&inCzertyz(x,z))return stand(x,z);
   if(z<=-3314 || !verge.contains(x,z)) return stand(x,z);
   const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;

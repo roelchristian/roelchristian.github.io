@@ -1,3 +1,4 @@
+import {fieldTint} from './bereznicaPlan.js';
 import {pondFieldTint,pondPost} from './pondFieldPlan.js';
 import {sedgeWind} from './herbs.js';
 import {bankDistance} from './lozy.js';
@@ -7,7 +8,7 @@ import {forestWorkBlocked,inCzertyz} from './czertyz.js';
 // of crops, hay and pasture. Lots, orchard rows and wayside objects are
 // interpretations, not individual parcels taken from a cadastral survey.
 import {register as nearby} from './exteriorDetail.js';
-import {districtRoutes,districtSites,northSites,northRoadStart,luzekRoadStart,districtRivers,districtBridges} from './districtPlan.js';
+import {nahujStreets,districtRoutes,districtSites,northSites,northRoadStart,luzekRoadStart,districtRivers,districtBridges} from './districtPlan.js';
 import {districtClearance,districtInside,villageNear} from './districtLand.js';
 import {roadX,riverX} from './regionPlan.js';
 import {originalStand as inWoods} from './forestPlan.js';
@@ -17,7 +18,7 @@ import {drying,sheaves,stubble} from './harvestSeason.js';
 export const districtPlots=[],districtFruit=[];
 const fields=new Map(),obstacles=new Map(),markers=[],work=[];
 const key=(i,j)=>i*512+j;
-const random=randomStream(18850907);
+let random=randomStream(18850907);
 const between=(a,b)=>a+(b-a)*random();
 const sites=[...Object.values(districtSites),...Object.values(northSites)];
 const linear=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -32,6 +33,8 @@ function inside(plot,x,z){
 }
 const at=(x,z)=>fields.get(key(Math.floor(x/128),Math.floor(z/128)));
 export function districtFieldTint(x,z){
+  const farm=fieldTint(x,z);
+  if(farm)return farm;
   const smallholding=pondFieldTint(x,z);
   if(smallholding)return smallholding;
   if(Math.abs(x)<2000&&Math.abs(z)<2000)return 0;
@@ -95,7 +98,7 @@ function intersects(a,b){
   return true;
 }
 let markerLimit=Infinity;
-function parcel(points,kind,colour){
+function parcel(points,kind,colour,nahuj=false){
   // Where the new lane cuts the headlands, keep the original outer
   // boundaries. Taper the kitchen plot and set back the cereal strip.
   // Fit these before measuring so harvest rows follow the new edges.
@@ -113,7 +116,10 @@ function parcel(points,kind,colour){
   const a=linear(points[0],points[1],.5),b=linear(points[3],points[2],.5);
   for(const f of [0,.5,1]){
     const p=linear(points[0],points[1],f),q=linear(points[3],points[2],f);
-    for(const t of [0,.25,.5,.75,1])if(!clear(...linear(p,q,t)))return;
+    for(const t of [0,.25,.5,.75,1]){
+      const [x,z]=linear(p,q,t);
+      if(nahuj? !districtInside(x,z)||inWoods(x,z)||districtClearance(x,z,20):!clear(x,z))return;
+    }
   }
   for(let i=Math.floor(plot.minX/128);i<=Math.floor(plot.maxX/128);i++)
     for(let j=Math.floor(plot.minZ/128);j<=Math.floor(plot.maxZ/128);j++){
@@ -132,6 +138,12 @@ function parcel(points,kind,colour){
   Object.assign(plot,{width,depth,ux:width*ez/det,uz:-width*ex/det,vx:-depth*dz/det,vz:depth*dx/det});
   districtPlots.push(plot);
   register(fields,plot,128,plot);
+  if(nahuj){
+    // Ground colour and the map carry every parcel. Only a handful
+    // of harvest groups in the new valley need permanent geometry.
+    if(work.length<harvestLimit+5 && kind==='grain' && fieldRandom()<.065)work.push([a,b,kind]);
+    return;
+  }
   if(kind==='orchard'){
     for(let i=0;i<3;i++)for(let j=0;j<5;j++){
       if(random()<.13)continue;
@@ -161,10 +173,11 @@ const palettes={
   garden:[0x83934c,0x788c45,0x879c54],
   orchard:[0x708345,0x738447],meadow:[0x768946,0x7f9255,0x829554]
 };
-function strips(id,start,end,depth,grass){
+function strips(id,start,end,depth,grass,side=0,seed){
   const line=districtRoutes[id][0];
-  for(const sign of [-1,1]){
-    let i=start+Math.floor(random()*4);
+  if(seed)random=randomStream(seed);
+  for(const sign of side?[side]:[-1,1]){
+    let i=side?start:start+Math.floor(random()*4);
     while(i<Math.min(end,line.length-1)){
       const next=Math.min(i+2+Math.floor(random()*3),line.length-1);
       const a=line[i],b=line[next],dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
@@ -175,7 +188,7 @@ function strips(id,start,end,depth,grass){
       const [x,z]=p(span*.5,near);
       if(!clear(x,z))continue;
       let kind=random()<grass?'meadow':random()<.34?'garden':'grain';
-      if(districtFruit.length<(id<7?155:208)&&random()<.19&&sites.some(([m,n])=>(m-x)**2+(n-z)**2<765**2))kind='orchard';
+      if(districtFruit.length<(id<7?127:180)&&random()<.19&&sites.some(([m,n])=>(m-x)**2+(n-z)**2<765**2))kind='orchard';
       if(id>=luzekRoadStart&&bankDistance(x,z)<56)kind='meadow';
       const palette=palettes[kind];
       let ink=palette[Math.floor(random()*palette.length)];
@@ -193,12 +206,16 @@ function strips(id,start,end,depth,grass){
 // from arable lots at Nahujowice to a high share of pasture at Uniatycze.
 strips(0,4,112,185,.44);
 strips(1,51,166,116,.42);
-strips(2,0,216,159,.28);
-strips(2,219,461,174,.56);
+// Start each surviving row with its old seed, so the new strips do
+// not move the holdings beside Staw Długi and the railway stations.
+// The two omitted orchard groups formerly accounted for 28 trees.
+strips(2,102,134,159,.28,-1,2227789615);
+strips(2,179,216,159,.28,-1,1901404011);
+strips(2,180,216,159,.28,1,1811232162);
+strips(2,219,461,174,.56,0,3722645098);
 // The cultivated side of Jasienica faces north-east. Keep the wooded
 // south-western heights clear. Bronica has long runs of peasant tillage.
-strips(3,0,112,165,.37);
-strips(3,171,428,201,.29);
+strips(3,171,428,201,.29,0,853681099);
 strips(5,4,282,291,.14);
 strips(5,290,515,203,.25);
 strips(6,39,160,132,.32);
@@ -226,6 +243,47 @@ const harvestLimit=work.length+4;
 for(const [offset,depth,grass] of [[1,104,.59],[2,188,.27],[3,218,.2],[4,148,.39],[5,104,.67]]){
   strips(luzekRoadStart+offset,0,Infinity,depth,grass);
   if(work.length>harvestLimit)work.length=harvestLimit;
+}
+
+// The 1853 cadastral study (Parkhuts and Atroshko, figs. 4–5)
+// distinguishes long, narrow north–south possessions from the shorter,
+// scattered allotments of Słoboda. Derive their ends from the same
+// channel and street vertices as the map. Leave grass at the water
+// and avoid the southern wood ride and the back doors of every yard.
+export const nahujPlots=[];
+const fieldRandom=randomStream(18530319);
+function acrossValley(line,z){
+  const i=line.findIndex(p=>p[1]<=z);
+  if(i<1)return line[i===0?0:line.length-1][0];
+  const [x,a]=line[i-1],[u,b]=line[i];
+  return x+(u-x)*(z-a)/(b-a);
+}
+function allot(z,side,span,length,skew){
+  const centre=z+span*.5;
+  const upper=centre>=2940,sloboda=centre<750;
+  const line=sloboda?nahujStreets.sloboda:upper?nahujStreets.upper:
+    centre<2120?nahujStreets.farms:nahujStreets.lower;
+  const bank=t=>acrossValley(districtRivers[0][0],t);
+  const start=t=>side===1?bank(t)+68:acrossValley(line,t)-(upper?125:95);
+  const x=start(z),u=start(z+span);
+  if(side===-1)length=Math.min(length,Math.min(x,u)-2400);
+  if(length<90)return;
+  const a=[x,z],b=[u,z+span],c=[u+length*side,z+span+skew*length],d=[x+length*side,z+skew*length];
+  const pts=side===1?[b,a,d,c]:[a,b,c,d];
+  const kind=fieldRandom()<.27?'meadow':fieldRandom()<(sloboda?.49:.11)?'garden':'grain';
+  const palette=palettes[kind],colour=palette[Math.floor(fieldRandom()*palette.length)];
+  const before=districtPlots.length;
+  parcel(pts,kind,colour,true);
+  if(before<districtPlots.length)nahujPlots.push(districtPlots.at(-1));
+}
+for(const side of [-1,1]){
+  for(let z=20;z<4420;){
+    const upper=z>2900,sloboda=z<750;
+    const span=(upper?22:sloboda?55:35)*(1+.56*fieldRandom());
+    const length=(sloboda?215:upper?415:490)*(.69+.34*fieldRandom());
+    allot(z,side,span,length,side*(upper?.06:sloboda?-.08:-.04));
+    z+=span+2.4;
+  }
 }
 
 // The Sarnów lane lies inside the upper-valley parcel mask. Keep its

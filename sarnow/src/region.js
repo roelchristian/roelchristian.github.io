@@ -1,7 +1,7 @@
 import {railNear} from './lembergLine.js';
 import {districtFieldTint} from './districtFields.js';
 import {districtClearance} from './districtLand.js';
-import {inWoods} from './forestPlan.js';
+import {valleyLimit,inWoods} from './forestPlan.js';
 // The same transverse sections carry the visible banks and carriageway.
 // Stitch rows of unequal density, retaining the exact edge of the old survey.
 import {finishSteps,tri,quad,box,tint,surface,randomStream,localMesh,batches} from './mesh.js';
@@ -300,6 +300,7 @@ export function* regionSteps(seam,bankRows) {
       prev=row;
     }
   }
+  yield* westernGround(seam,wings[1]);
   let a=section(2244,[...wings[0],...seam,...wings[1]]);
   const stream=ribbon();
   for(let e=2244;e<17400;) {
@@ -328,6 +329,31 @@ export function* regionSteps(seam,bankRows) {
   crossing();
   railway();
   panorama(17400,a);
+}
+
+// Carry the original 24 m grid across the western seam at Nahujowice.
+// Keep the other three edges fixed. Share every seam vertex with the
+// meadow and southern wing, refining the roadbeds and Zbór banks only.
+export function* westernGround(seam,south){
+  const start=seam.at(-1),end=valleyLimit+360;
+  const columns=seam.filter(x=>x>=1790).concat(south.filter(x=>x<6710));
+  surface(1);
+  let prev;
+  for(let z=start;z<=end;z+=24){
+    if((z-start)%192===0)yield 33+(z-start)/(end-start);
+    const row=columns.map(x=>[x,terrain(x,z),z]);
+    if(prev)for(let i=1;i<row.length;i++){
+      const x=columns[i]-12,v=z-12;
+      const ink=districtFieldTint(x,v)||(inWoods(x,v)?0x67733c:0x899350);
+      const a=prev[i-1],b=prev[i],c=row[i],d=row[i-1];
+      if(districtClearance(x,v,26)){
+        refine(a,b,c,ink);refine(a,c,d,ink);
+      }else{
+        tri(a,b,c,ink,ink,ink,512);tri(a,c,d,ink,ink,ink,512);
+      }
+    }
+    prev=row;
+  }
 }
 
 // Bisect long chords only under the district roadbeds and banks.

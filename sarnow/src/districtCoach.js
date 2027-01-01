@@ -2,12 +2,20 @@ import {medRoads,medStops} from './medPlan.js';
 // Preserve the original post-road chainage. Give each unordered pair of
 // district stops a separate interval so the map, axles and driver can
 // sample different journeys concurrently, including a parked carriage.
-import {districtRoutes,coachSites,luzekRoadStart,luzekSites} from './districtPlan.js';
-import {valleyRoads} from './valleyPlan.js';
+import {fieldTracks,fieldViews} from './bereznicaPlan.js';
+import {districtRoutes,coachSites,nahujSites,nahujRoadStart,luzekRoadStart,luzekSites} from './districtPlan.js';
+import {valleyRoads,southRoad,pondDrive} from './valleyPlan.js';
 import {townRoads} from './drohobyczPlan.js';
-const coachRoads=[...districtRoutes,...medRoads];
+// Retain the two Zbór streets and the pass, keeping hired carriages off
+// the droves and the short working spur to the hayrack. The pond turn
+// connects these roads to the palace without cutting across the park.
+const cartRoad=southRoad.slice(southRoad.findIndex(([x,z])=>x===pondDrive[0][0]&&z===pondDrive[0][1]));
+const coachRoads=[...districtRoutes.slice(0,nahujRoadStart+3),...medRoads,
+  [cartRoad,4.2],...fieldTracks.slice(0,2)];
+export const southernNames=['Nahujowice Wyżne','Słoboda',...fieldViews.map(v=>v.label),'Bereźnica'];
 // Keep the railway and Medweża stop numbers stable across map revisions.
-export const districtStops=[...coachSites,...medStops,...Object.values(luzekSites)];
+export const districtStops=[...coachSites,...medStops,...Object.values(luzekSites),
+  nahujSites.wyzne,nahujSites.sloboda,...fieldViews.map(({x,z})=>[x,z]),fieldTracks[0][0][0]];
 const sites=districtStops,stride=65536;
 // Both the long drive and its spur rise through the forest. Use interior
 // vertices only so through traffic on the Sambor road stays on dry footing.
@@ -142,8 +150,12 @@ export function districtCoach(spine,stops,boarding,pondConnection){
   const baseId=sites.length+1;
   function lookup(id){
     if(trips.has(id))return trips.get(id);
-    const pair=id-baseId,i=Math.floor(pair/stops.length),j=pair%stops.length;
-    if(i<0||j<7||j<=i)return;
+    // One slot per unordered pair. The old square addressing would
+    // run into the lake circuit at the next expansion of the network.
+    const pair=id-baseId;
+    if(pair<0)return;
+    const j=Math.floor((1+Math.sqrt(1+8*pair))/2),i=pair-j*(j-1)/2;
+    if(i<0||j<7||j<=i||j>=stops.length)return;
     if(!shortest){
       const connection=pondConnection();
       shortest=network(spine,stops,connection.path);
@@ -163,7 +175,7 @@ export function districtCoach(spine,stops,boarding,pondConnection){
   }
   function span(a,b){
     if(a===b||Math.max(a,b)<7)return [boarding[a],boarding[b]];
-    const i=Math.min(a,b),j=Math.max(a,b),id=baseId+i*stops.length+j,base=id*stride;
+    const i=Math.min(a,b),j=Math.max(a,b),id=baseId+j*(j-1)/2+i,base=id*stride;
     const end=lookup(id).end;
     return a===i?[base,end]:[end,base];
   }

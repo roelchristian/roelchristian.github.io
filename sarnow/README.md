@@ -28,6 +28,14 @@ Plate I supplies the regional control points. The terrain between them, the vill
 
 For a circuit by carriage, choose [Niedźwiedza](./?view=niedzwiedza) from the court, continue to St Elijah’s, then drive through Lisznia to [Uniatycze](./?view=uniatycze). The return approaches Sarnów by the long fields. From Uniatycze the direct road along the Bar and the longer road over the saddle through [Jasienica Solna](./?view=jasienica) both reach [Nahujowice](./?view=nahujowice). [Bronica](./?view=bronica) is on the northern approach to Drohobycz. Choose each stop separately to specify a circuit. Direct bookings use the shortest available coach route between the selected stops on the new roads.
 
+### Nahujowice and the Bereźnica outfields
+
+Follow the Zbór from the [lower church](./?view=nahujowice) to [Nahujowice Wyżne](./?view=nahujowice-upper), or follow the lower street east past the [school](./?view=nahujowice-school) towards [Słoboda](./?view=sloboda). The [smithy](./?view=sloboda-forge) stands in the detached hamlet. The [forest and domains office](./?view=nahujowice-forestry) is in the upper village. Behind the lower houses a field road gives access to four cattle lanes descending towards the water. The two churches, belfries, public buildings, 262 dwellings and farm buildings are exteriors.
+
+The [1885 geographical dictionary](https://kresy.pl/kresopedia/nahujowice/) and the [study of the Franko holding and village cadastre](https://kamenyar.info/wp-content/uploads/2020/05/Sadyba_Franka_Kn_1_2020.pdf#page=27) inform the settlement pattern and farmsteads. The local topography, house count, individual sites and 142 agricultural plots are a reconstruction for the walk. The [Austrian military survey](https://igrek.amzp.pl/maplist.php?cat=KUK075&listsort=sortoption1&listtype=standard) gives the broader setting.
+
+At Bereźnica, take the carriage through the farm gate to the [near field](./?view=near-field), then follow the southern road to the spur for the [southern glade](./?view=southern-glade). The first clearing has hay, oats and pasture. The second has rye, clover and oats. Both belong to the fictional Sarnów estate in the walk. The 11.13 hectares and their attribution to Bereźnica are conjectural.
+
 ### Niedźwiedza and the Medweżanka
 
 The original [church stop](./?view=niedzwiedza) and the region’s through roads retain their positions. Beyond the western bend, take a carriage to [Górny Koniec](./?view=gorny-koniec), with branches to [Łan Gromadzki](./?view=lan-gromadzki) and [Łan Sołtyski](./?view=lan-soltyski). The road to [Dolny Koniec](./?view=dolny-koniec) leaves the forest road beyond the church. The four extraction tracks can be followed on foot or horseback. The map also locates the [school](./?view=niedzwiedza-school), [inn](./?view=niedzwiedza-inn), [smithy](./?view=niedzwiedza-smithy), [presbytery](./?view=niedzwiedza-presbytery) and [headman’s house](./?view=niedzwiedza-headman).

@@ -1,3 +1,4 @@
+import {fieldTracks,fieldHay,fieldGate} from './bereznicaPlan.js';
 import * as northwest from './northwestPlan.js';
 import * as oak from './oakPlan.js';
 import * as wolka from './wolkaPlan.js';
@@ -15,7 +16,8 @@ const names=['North-west farm','Zalesie farm','Bereźnica','Oak wood farm','Wól
 const farms=[
   [[-36,0,13,84],[0,-52,58,12],[13,43,45,17],[38,-5,10,63],[-19,-9],[15,8]],
   [[-39,-10,14,69],[-4,-54,64,13],[6,46,45,17],[37,-12,13,70],[-22,8],[9,-17]],
-  [[-37,8,12,62],[8,-49,66,11],[10,45,45,17],[41,5,12,73],[-16,-18],[22,13]],
+  // Slide the southern byre east along its platform to open the west cart gate.
+  [[-37,8,12,62],[8,-49,66,11],[10,45,45,17],[41,-5.5,12,73],[-16,-18],[22,13]],
   [[-40,-7,12,75],[-6,-53,60,14],[-2,45,45,17],[38,-10,14,67],[-21,-14],[-8,18]],
   [[-34,-6,14,74],[4,-51,55,12],[15,41,45,17],[39,-11,11,61],[9,-20],[6,12]],
   [[-39,4,13,81],[-5,-49,51,11],[4,46,45,17],[37,4,14,63],[-15,19],[-7,-19]],
@@ -159,7 +161,14 @@ export const bereznicaEdges=[
   [[816,755],[827,770],[848,786],[852,797]],
   [[846,738],[844,714],[876,712],[879,717]],
   [[849,827],[849,843],[882,845],[892,838],[912,840]],
-  [[918,840],[942,837],[947,826],[945,818]]
+  [[918,840],[942,837],[947,826],[945,818]],
+  // Leave the diagonal opening behind the dwelling clear for loaded carts.
+  [[943,812],fieldGate[0][0]],
+  [[949,798],fieldGate[1][0]],
+  [[1040,838],[1042,852],[1045,864]],
+  [[1061,826],[1076,824],[1092,819]],
+  [[2169,890],[2176,902],[2184,912]],
+  [[2197,924],[2208,928],[2220,935]]
 ];
 outRoads.push(...bereznicaTracks);
 outLots.push(...bereznicaLots);
@@ -195,5 +204,7 @@ for(const plan of [northwest,oak,wolka,upper]) {
     countryRails.push([...line[i-1],...line[i]]);
 }
 outLots.push(...countryLots);
-outRoads.push(...countryTracks);
+outRoads.push(...countryTracks,...fieldTracks);
+outLots.push(...fieldHay);
 outFences.push(...countryRails);
+for(const [a,b] of fieldGate)outFences.push([...a,...b]);
