@@ -192,7 +192,7 @@ export function drawBosquets({ellipse,rect,line,hedge,stone,gravel,water,lawn,ro
   for(const {outer:[l,n,w,d],x,z,kind} of bosquetRooms) {
     if(!here(x,z,48))continue;
     rect(l,n,w,d,scale<.6?hedge:lawn,hedge);
-    if(kind==='fountain')ellipse(x,z,x<0?4.35:7,x<0?4.35:7,water,stone,.8);
+    if(kind==='fountain')ellipse(x,z,7,7,water,stone,.8);
     if(kind==='theatre')rect(x-10,37.9,20,4.7,stone,stone);
   }
   for(const s of [-1,1]){

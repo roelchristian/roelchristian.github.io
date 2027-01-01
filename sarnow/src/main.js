@@ -1,3 +1,4 @@
+import {stagView} from './terracePlan.js';
 import {walkingStick,bendView,mobileLoad} from './mobileTravel.js';
 import {esplanadeFloor} from './esplanadePlan.js';
 import {loggiaHeight} from './loggiaPlan.js';
@@ -881,7 +882,7 @@ async function openTour(recovery,webgl,progress,recover) {
   if(Object.hasOwn(serviceViews,entry)) destinations[entry]=entry==='estate-office'?'Estate administration':entry==='annexe-yard'?'Servants’ annexe':'Stable yard';
   destinations['rose-walk']='Terrace';
   destinations['old-roses']='Rose garden';
-  destinations.stag='Parterre';
+  destinations.stag=destinations.fountain='Stag fountain';
   destinations.meadows='Water meadows';
   const millViews={'mill-interior':[0,1.06,3.64,-2.77,-.12],'mill-gears':[1,-1.21,8.02,Math.PI,.022],'mill-stones':[2,-1.32,7.59,Math.PI,-.1]};
   if(entry==='millrace'||Object.hasOwn(millViews,entry)) destinations[entry]='Lower mill';
@@ -1044,13 +1045,13 @@ async function openTour(recovery,webgl,progress,recover) {
     const x=-1.65,z=32;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
   }
-  if(entry==='old-roses' || entry==='stag') {
-    const [x,z,yaw,pitch]=entry==='old-roses'?[roseCentre-.4,123.5,-1.59,-.303]:[-198.56,58.6,.17,.175];
+  if(entry==='old-roses') {
+    const [x,z,yaw,pitch]=[roseCentre-.4,123.5,-1.59,-.303];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
-  if(entry==='fountain') {
-    const x=-198.75,z=60;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-197-x,z-49.5),pitch:.065});
+  if(entry==='fountain'||entry==='stag'||entry===stagView.slug) {
+    const {x,z,yaw,pitch}=stagView;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='seehalle' || entry==='pavilion') {
     const x=camera.x,z=306;

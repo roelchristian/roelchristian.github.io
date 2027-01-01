@@ -1,3 +1,4 @@
+import {stagZ} from './terracePlan.js';
 import {parkSheltered} from './parkAmenities.js';
 import {nearNahujChurch} from './nahujParish.js';
 import {nahujShelter} from './districtVillages.js';
@@ -1419,8 +1420,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const flick=camera.mounted && !still ? earFlick(seconds) : 0;
     const pose=camera.mounted ? [camera.stride,camera.pace,camera.wake,flick,camera.coat].join(',') : '';
     // Keep the jets moving when the camera faces back towards the palace.
-    const fountainVisible=report.temp>0 && day>=106 && day<=304 && Math.hypot(x+197,z-49.5)<95 &&
-      (-(x+197)*forward[0]+(49.5-z)*forward[2]+5)>Math.abs((x+197)*right[0]+(z-49.5)*right[2])*fx;
+    const fountainVisible=report.temp>0 && day>=106 && day<=304 && Math.hypot(x,z-stagZ)<110 &&
+      (-x*forward[0]+(stagZ-z)*forward[2]+7)>Math.abs(x*right[0]+(z-stagZ)*right[2])*fx;
     const rowing=camera.boat?.aboard?camera.boat:null;
     const cartDue=cart.update(camera,seconds,still,minutes);
     const key=[agl,pondRevision(),camera.snowMarks?.revision,camera.walker?.time,camera.walker?.pace,camera.walker?.turn,camera.walker?.phase,camera.walker?.amount,camera.walker?.heading,camera.carriage?.heading,camera.waitingCoach?.x,camera.detailed,showBotany && vegetation.limit,x,y,z,yaw,pitch,width,height,fy,still,camera.inPalace,camera.service,camera.inSee,parish?.label,rowing?.yaw,rowing?.stroke,pulse[3],flash?display:fireworks].join(',');

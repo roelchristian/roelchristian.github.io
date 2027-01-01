@@ -1,3 +1,4 @@
+import {stagScale} from './terracePlan.js';
 import {districtLoad} from './districtLoad.js';
 import {approachPoint} from './mobileTravel.js';
 import {lift as gradeLift} from './gradeField.js';
@@ -1111,7 +1112,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         }
         if((pixels[i]>>>24)===252) {
           const wx=x+(sy*d+cy*u)/inv,wz=z+(-cy*d+sy*u)/inv;
-          const light=basinLight(wx,wz,seconds,y+dy/inv>21.8)+32*(1-Math.min(1,-dy*2));
+          const light=basinLight(wx,wz,seconds,y+dy/inv>26.41+1.5*stagScale)+32*(1-Math.min(1,-dy*2));
           visibleWater=true;
           pixels[i]=rgb((79+light)*ambient[0],(119+light)*ambient[1],(118+light)*ambient[2]);
           if(flash) pixels[i]=brighten(pixels[i],46*flashStrength(flash,wx,y+dy/inv,wz,0,1,0));

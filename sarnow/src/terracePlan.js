@@ -81,6 +81,9 @@ function gardenPlanes(x,z,h){
       y=min(y,tread(f,z))-.16*min(1,z-f.top,f.foot-z);
   return h+(y-off-h)*fade;
 }
+// Centre of the 32 by 64 metre tapis vert, between the two embroidered beds.
+export const stagZ=54, stagScale=1.26, stagRadius=4.35*stagScale, stagApron=6.65*stagScale;
+export const stagView={label:'Stag fountain',slug:'stag-fountain',aliases:'deer fountain bronze stag jeleń jelenia Hirschbrunnen',x:0,z:stagZ+15,yaw:0,pitch:.12};
 export const beds=[],pools=[],terracePaths=[];
 const walk=(w,...p)=>terracePaths.push([p,w]);
 function panel(p,kind){beds.push({p:[...p,p[0]],kind});}
@@ -124,6 +127,7 @@ export function terraceBlocked(x,z,mounted=false){
   if(abs(x)>136&&towerBlocked(x,z,mounted))return true;
   const a=abs(x);
   if(z<19||z>205||a>143.3)return false;
+  if(a<8 && hypot(a,z-stagZ)<stagRadius+(mounted?1.15:.48))return true;
   for(const f of flights)if(z>f.top-.36&&z<f.foot+.36)
     return mounted||!f.runs.some(([l,r])=>x>l+.46&&x<r-.46);
   if(z>175&&a>58){
@@ -138,6 +142,7 @@ export const terraceViews=[
   {label:'Garden cascade',slug:'garden-cascade',x:0,z:182,yaw:0,pitch:.24}
 ];
 export const terraceNames={
+  'Stag fountain':['Fontanna z jeleniem','Hirschbrunnen'],
   'Grand staircase of the gardens':['Wielkie schody ogrodowe','Große Gartentreppe'],
   'Flower parterre':['Parter kwiatowy','Blumenparterre'],
   'Garden cascade':['Kaskada ogrodowa','Gartenkaskade']

@@ -1,7 +1,7 @@
 import {lift} from './gradeField.js';
 import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
-import {formalGrade,terraceStep,terraceBlocked,terraceViews} from './terracePlan.js';
+import {formalGrade,terraceStep,terraceBlocked,terraceViews,stagView} from './terracePlan.js';
 import {bosquetBlocked,bosquetViews} from './bosquetsPlan.js';
 import {gardenGrade} from './gardenGrade.js';
 import {esplanadeFloor,esplanadeRail} from './esplanadePlan.js';
@@ -895,7 +895,7 @@ export const palaceWalks=[
     ];
   })
 ];
-views.push(...palaceWalks,...terraceViews,...bosquetViews);
+views.push(...palaceWalks,...terraceViews,...bosquetViews,stagView);
 
 // Keep the old house bookmark and add the new stops after all saved indices.
 // Look down the covered walk from the bend, towards the guest porch.

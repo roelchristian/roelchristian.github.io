@@ -1,9 +1,10 @@
+import {stagZ,stagScale,stagRadius,stagApron} from './terracePlan.js';
 import {lift} from './gradeField.js';
 import {filterTriangles,TAU, cross, unit, tri, quad, ring, tint, surface, randomStream} from './mesh.js';
 
 // Plate XVIII, no. 6 fixes the concentric circles and twelve spouts.
 // All vertical dimensions are measured from the finished gravel walk.
-export const fountainRadius=4.35, apronRadius=6.65;
+export const fountainRadius=stagRadius, apronRadius=stagApron;
 const water=.58, lip=1.94;
 const cream=0xefdfc2, stone=0xd9c9ab, shade=0xae9d83, bronze=0x42655a;
 
@@ -153,7 +154,9 @@ function castStag(base) {
 // Software rasteriser. Resolve rings only on visible water, folding the
 // plan into a sector per nozzle, or a sector per spillway close to the bowl.
 export function basinLight(x,z,t,upper=false) {
-  x+=197; z-=49.5;
+  // The two smaller pools have plain water, without the twelve impact rings.
+  if(Math.abs(x)>150)return 4*Math.sin(x*9+z*6+t*2);
+  x/=stagScale; z=(z-stagZ)/stagScale;
   const r=Math.sqrt(x*x+z*z),sheet=!upper && r<2.45;
   const step=sheet||upper?TAU/6:TAU/12,phase=sheet?TAU/8:upper?TAU/24:0;
   const a=Math.round((Math.atan2(z,x)-phase)/step)*step+phase;
@@ -169,8 +172,11 @@ export function basinLight(x,z,t,upper=false) {
 
 export function buildFountain(){
   // Preserve the bronze and carved basin in their original local frame.
-  const at=([x,y,z])=>[x-197,y-lift(x-197,z-10.5),z-10.5];
-  filterTriangles(write=>(a,b,c,...rest)=>write(at(a),at(b),at(c),...rest),()=>stagBasin(20.051));
+  const at=([x,y,z])=>{
+    const u=x*stagScale,v=stagZ+(z-60)*stagScale;
+    return [u,26.41+y*stagScale-lift(u,v),v];
+  };
+  filterTriangles(write=>(a,b,c,...rest)=>write(at(a),at(b),at(c),...rest),()=>stagBasin(0));
 }
 function stagBasin(gravel){
   const point=(r,h,a)=>[r*Math.cos(a),gravel+h,60+r*Math.sin(a)];
@@ -198,7 +204,7 @@ function stagBasin(gravel){
   // Three staggered courses of radial flags. The slight fall drains
   // towards the gravel. No steps or upstand interrupt the cross-walk.
   surface(16);
-  const courses=[4.3,5.08,5.86,apronRadius], heights=[.029,.024,.019,.014];
+  const courses=[4.3,5.08,5.86,6.65], heights=[.029,.024,.019,.014];
   for(let j=0;j<3;j++) {
     const r=courses[j], s=courses[j+1]-.014, y=heights[j], h=heights[j+1];
     let col=0;
@@ -218,8 +224,8 @@ function stagBasin(gravel){
   // drip mould. The darker inner return continues below the waterline.
   turn([[4.39,0],[4.39,.109,shade],[4.36,.137,stone],[4.29,.137,cream],
     [4.29,.183,stone],[4.22,.224,stone],[4.19,.224,shade],[4.19,.53,stone],
-    [4.24,.553,shade],[4.24,.588,stone],[4.31,.61,shade],[fountainRadius,.64,cream],
-    [fountainRadius,.704,stone],[4.32,.738,cream],[3.935,.738,cream],
+    [4.24,.553,shade],[4.24,.588,stone],[4.31,.61,shade],[4.35,.64,cream],
+    [4.35,.704,stone],[4.32,.738,cream],[3.935,.738,cream],
     [3.9,.702,stone],[3.9,.622,shade],[3.9,.605,0xc2bba0],
     [3.9,.587,0x888669],[3.9,.53,0x636854]],96,24);
 
@@ -301,7 +307,11 @@ function stagBasin(gravel){
   gadroons(18,[[.32,2.46,0,0],[.47,2.49,.008,.028],
     [.68,2.57,.012,.044],[.80,2.68,0,0]]);
   // Oval bronze platform with a worn edge below the hooves.
-  const edge=0x887956;
+  const edge=0xb59151;
+  // Gilt bronze collars below the two lips and a fine line on the coping.
+  surface(32);
+  for(const [r,h,w] of [[1.244,1.887,.032],[.854,2.748,.032],[4.251,.554,.026]])
+    turn([[r-.014,h],[r,h+.006,edge],[r,h+w,0xd6b36a],[r-.014,h+w+.006,edge]],r>2?96:48);
   surface(32);
   ring(0,plinth+1.88,60,.54,.116,.50,bronze,40,.72);
   ring(0,plinth+1.99,60,.50,.125,.69,0x304e46,40,.72);

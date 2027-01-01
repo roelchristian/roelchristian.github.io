@@ -1,3 +1,4 @@
+import {stagScale,stagZ} from './terracePlan.js';
 import {surveyDepthGLSL} from './airVisibility.js';
 import {CASTLE} from './castlePlan.js';
 import {votiveLight,cragFinish} from './grottoCraft.js';
@@ -1717,12 +1718,14 @@ void main(){
     direct*=.31;
   }else if(type==20. && (frostShutdown || ordinal<106. || ordinal>304.)){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
+  }else if(type==20. && abs(pos.x)>150.){
+    base+=.045*(noise(pos.xz*7.+clock*.7)-.5);
   }else if(type==20.){ // Parterre basin and tazza
-    vec2 p=pos.xz-vec2(-197.,49.5);
+    vec2 p=(pos.xz-vec2(0.,${stagZ}.))/${stagScale};
     float r=length(p);
     // Fold the pool into sectors centred on each jet's point of impact.
     // The lower pool continues underneath the overhanging tazza.
-    bool upperPool=pos.y>21.8;
+    bool upperPool=pos.y>26.41+1.5*${stagScale};
     float sector=upperPool?1.04719755:.52359878;
     float phase=upperPool?.26179939:0.;
     float angle=floor((atan(p.y,p.x)-phase)/sector+.5)*sector+phase;
@@ -1754,13 +1757,13 @@ void main(){
     base+=vec3(.36,.32,.28)*(1.-smoothstep(.07,.23,w+.1*grainB));
     direct*=.72;
   }else if(type==21.){ // Moving glints follow the falling water
-    float travel=length(pos.xz-vec2(-197.,49.5))-.34*pos.y;
+    float travel=length((pos.xz-vec2(0.,${stagZ}.))/${stagScale})-.34*pos.y;
     float sparkle=pow(max(0.,dot(reflect(-normalize(view),N),sun)),35.);
     base+=.47*sparkle*strength+.084*(1.-abs(dot(N,normalize(view))));
     float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
     float glint=smoothstep(.7,.93,fleck);
     base+=.24*(fleck-.45)+.26*glint;
-    if(length(pos.xz-vec2(-197.,49.5))<2.12) {
+    if(length((pos.xz-vec2(0.,${stagZ}.))/${stagScale})<2.12) {
       float streak=noise(pos.xz*32.+clock*vec2(1.,.35));
       base+=.26*(streak-.53);
     }

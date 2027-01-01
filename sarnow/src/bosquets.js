@@ -100,12 +100,12 @@ function waterGarden(g,x,z){
   surface(20);
   ring(x,y+1.98,z,1.57,.01,1.57,0x608681,20);
   surface(21);
-  // The two gardens have different heads, with broad low sprays north.
+  // Both tazze throw the same eight jets.
   for(let j=0;j<8;j++){
     const a=TAU*j/8;
     function jet(t,s){
-      const r=1.6+(x<0?3.6:2.6)*t;
-      const h=1.96-1.55*t+(x<0?3.8:6.6)*t*(1-t);
+      const r=1.6+2.6*t;
+      const h=1.96-1.55*t+6.6*t*(1-t);
       const u=x+cos(a)*r-sin(a)*s,v=z+sin(a)*r+cos(a)*s;
       return [u,level+h-lift(u,v),v];
     }
@@ -198,7 +198,7 @@ export function buildBosquets(g){
   for(const {line,h,w} of bosquetHedges)panel(g,...line,h,w,rand);
   for(const tree of bosquetTrees)lime(g,tree,rand);
   for(const seat of bosquetBenches)stoneSeat(g,seat);
-  for(const {x,z,kind} of bosquetRooms)if(kind==='fountain'&&x>0)waterGarden(g,x,z);
+  for(const {x,z,kind} of bosquetRooms)if(kind==='fountain')waterGarden(g,x,z);
   theatre(g);
 
   surface(0);
