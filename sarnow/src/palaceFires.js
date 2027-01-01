@@ -31,7 +31,7 @@ for(const i of [-1,1]){
   fixture(first,17*i,6.38,front,1.12,'insert','saloon',celadon,ridge(i*18));
 }
 fixture(first,-48,5.40,S,2.05,'open','library',serpentine,ridge(-47));
-fixture(first,-30.68,3.42,E,.94,'insert','library',celadon,ridge(-28));
+fixture(first,-32.457,.57,E,.94,'insert','library',celadon,ridge(-28));
 fixture(ground,-17,8.75,N,2.22,'open','study',slate,ridge(-18));
 fixture(ground,-24.95,11.5,W,1.04,'tile','study',celadon,ridge(-28));
 fixture(ground,-27,8.25,N,.86,'tile','service',green,ridge(-28));

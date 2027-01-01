@@ -7,7 +7,7 @@ import {peonies,bath} from './southCountess.js';
 import {suite,nightPot,waterCloset} from './southFittings.js';
 import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
-import {furniture as stacks,buildLibrary} from './library.js';
+import {longFurniture,buildLongRoom} from './library.js';
 import {buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
 import {quad,filterTriangles} from './mesh.js';
 import {storey} from './palaceStairs.js';
@@ -102,20 +102,43 @@ function readingRooms({place,detail,rug,lamp},name) {
       place(-10.34,-59.53,'N',3.52,.54,'chest');
       return true;
     case 'Library':
-      for(let i=0;i<7;i++)window(-10.85,-48+(i+.5)*27.2/7,green);
+      for(let i=0;i<7;i++)window(-10.91,-48+(i+.5)*27.2/7,green);
       // The north end is for work in the stacks, the south for reading.
-      lamp(-5.2,-46.66);
-      lamp(-5.25,-24.03,true);
+      lamp(-5.25,-46.66);
+      lamp(-5.25,-22.14,true);
       rug(-6.37,-24.1,6.32,4.24,green,true);
       lampTable(-8.44,-24.24,'S');
       readingChair(-8.44,-23.17,'N',green);
-      place(-4.86,-24.21,'S',2.14,1.02,writingDesk,green);
-      detail(-4.86,-24.21,'S',catalogue);
-      for(const i of [-1,1])place(-4.86,-24.21+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
+      place(-5.25,-24.21,'S',2.14,1.02,writingDesk,green);
+      detail(-5.25,-24.21,'S',catalogue);
+      for(const i of [-1,1])place(-5.25,-24.21+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
+      lampTable(-8.42,-31.18,'N');
       place(-8.72,-42.17,'W',1.52,.73,writingDesk,green);
       detail(-8.72,-42.17,'W',ledger);
       place(-9.62,-42.17,'E',.58,.58,'chair',green);
-      return false;
+      // Paired presses with a common back leave a passage to the hearth.
+      for(const x of [-44.06,-40.96]) {
+        place(-4.88,x,'S',4.38,.56,bookcase,0x71442b);
+        place(-4.88,x-.63,'N',4.38,.56,bookcase,0x71442b);
+        // Panel the exposed ends and tie both halves to a common base.
+        detail(-4.88,x-.315,'S',({B,use})=>{
+          B(0,0,0,4.42,1.20,.076,0x43291e);
+          B(0,0,.076,4.38,.071,2.034,0x43291e);
+          for(const side of [-1,1]) {
+            B(side*2.20,0,.076,.028,1.19,1.98,0x644028);
+            for(const z of [-.49,0,.49]) B(side*2.22,z,.13,.021,.067,1.86,0x835337);
+            for(const y of [.13,1.92]) B(side*2.22,0,y,.021,1.05,.07,0x835337);
+            use(69);
+            B(side*2.235,0,1.49,.022,.23,.098,0xba9054);
+            use(61);
+            B(side*2.247,0,1.49,.004,.188,.06,0x43291e);
+          }
+        });
+      }
+      // Stop short of the entrance and the tall run with its ladder.
+      for(const x of [-45.62,-42.72,-31.46,-28.56,-25.66,-22.76])
+        place(.14,x,'W',2.76,.54,bookcase,0x71442b);
+      return true;
     default:return false;
   }
 }
@@ -289,19 +312,8 @@ export function furnish(rooms,level) {
       continue;
     }
 
-    if(name==='Library') {
-      for(const x of [-43.8,-40.6]) {
-        place(-4.8,x,'S',4.5,.62,'books');
-        place(-4.8,x-.65,'N',4.5,.62,'books');
-      }
-      for(const x of [-46.45,-43.5,-40.55,-37.6,-31.25,-28.3,-25.35,-22.4])
-        place(-.01,x,'W',2.75,.53,'books');
-      for(const x of [-47.56,-21.24])for(const y of [-9,-2.4])
-        place(y,x,x<-30?'S':'N',3.3,.54,'books');
-      continue;
-    }
     if(name==='Library gallery') {
-      for(const x of [-44,-40.9,-37.8,-31,-27.9,-24.8])place(.05,x,'W',2.9,.45,'books');
+      for(const x of [-44,-40.9,-37.8,-31,-27.9,-24.8])place(.18,x,'W',2.9,.45,bookcase,0x71442b);
       continue;
     }
     if(Math.min(w,d)>4&&k!=='W'&&k!=='R')rug(e,s,d*.55,w*.65,colour,w>7);
@@ -358,7 +370,7 @@ export function furnish(rooms,level) {
     for(const [a,b,c,d] of dining.furniture)furniture.push([a+21.69,b+18.325,c+21.69,d+18.325]);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);
     privateSuite(kit);
-    furniture.push(...greatSaloonFurniture,...stacks.map(([a,b,c,d])=>{const offset=(b+d)/2< -20.8?38.12:17;return [a,b-offset,c,d-offset];}));
+    furniture.push(...greatSaloonFurniture,...longFurniture);
   }
   return {furniture,lights:kit.lights,presses:kit.presses,build(){
     if(level===2)relocate(([x,y,z])=>[x,y+atticRise,z],kit.build);
@@ -368,13 +380,7 @@ export function furnish(rooms,level) {
       relocate(([x,y,z])=>[x+18.325,y,z-21.69],dining.build);
       relocate(([x,y,z])=>[x,y,z-18.55],buildUpperHall);
       buildGreatSaloon();
-      // The two original rooms shared a wall. Translate whole triangles
-      // on each side to keep the globe, charts and cases together.
-      filterTriangles(next=>(a,b,c,...rest)=>{
-        const dx=(a[0]+b[0]+c[0])/3< -20.8?38.12:17;
-        const move=([x,y,z])=>[x-dx,y+storey,z];
-        next(move(a),move(b),move(c),...rest);
-      },()=>buildLibrary(true));
+      relocate(([x,y,z])=>[x,y+storey,z],()=>buildLongRoom(relocate));
     }
   }};
 }

@@ -1,11 +1,12 @@
 // Positions here are in the unraised palace frame used by shadePalace.
-// The library has two ranks of west windows. The map room has only one.
+// The seven garden bays share the ordinary palace window projection.
 import {glass,glaze,wallSilk} from './jozefLight.js';
 
 export const libraryFunctions=`
 float westBay(float x,bool maps) {
   if(maps) return x< -24.7?-26.4:-23.;
-  return x< -16.8?-18.9:x< -13.?-14.7:-11.3;
+  float pitch=27.2/7.;
+  return -15.97+pitch*clamp(floor((x+15.97)/pitch+.5),-3.,3.);
 }
 float libraryPane(vec2 hit,vec2 slope,bool maps,float penumbra) {
   float centre=westBay(hit.x,maps);
@@ -57,12 +58,12 @@ float planShade(vec2 q) {
 `;
 
 export const libraryLighting=`
-  if(upper && !attic && ((pos.x< -27. && pos.x> -37.8) || (pos.x< -59. && pos.x> -66.)) && pos.z> -9.60 && pos.z< -2.77) {
-    bool maps=pos.x< -37.8;
-    vec3 p=vec3(pos.x+(maps?38.12:17.),pos.y-27.38,pos.z);
+  if(upper && !attic && ((pos.x< -20.8 && pos.x> -48.) || (pos.x< -59. && pos.x> -66.)) && pos.z> -11.5 && pos.z< 0.) {
+    bool maps=pos.x< -59.;
+    vec3 p=vec3(pos.x+(maps?38.12:18.43),pos.y-27.38,pos.z-(maps?0.:1.18));
     vec3 V=normalize(view),ray=reflect(-V,N);
     float side=westBay(p.x,maps);
-    vec3 window=vec3(side,p.y>5.1?8.26:2.66,side> -13.?.35:-2.65);
+    vec3 window=vec3(side,p.y>5.1?8.26:2.66,maps?-2.65:-1.27);
     if(maps) window.y=2.66;
     vec3 lightDir=normalize(window-p);
     vec3 lamp=maps?vec3(-27.32,1.585,-7.76):vec3(-16.09,1.315,-6.93);
@@ -71,19 +72,14 @@ export const libraryLighting=`
     if(!maps && dot(other,other)<dot(low,low)) low=other;
     float d2=dot(low,low);
     vec3 lampDir=low*inversesqrt(max(.0001,d2));
-    vec3 pendant=(maps?vec3(-24.62,3.07,-7.48):vec3(-15.64,5.48,-5.72))-p;
+    vec3 pendant=(maps?vec3(-24.62,3.07,-7.48):vec3(-15.97,3.36,-6.93))-p;
     float pool=(.58+.42*max(0.,dot(N,normalize(pendant))))/(1.+.25*dot(pendant,pendant));
     float nearLamp=(.53+.47*max(0.,dot(N,lampDir)))/(1.+2.94*d2);
     float daylight=1.-dusk, grazing=1.-clamp(dot(V,N),0.,1.);
     float resin=max(0.,dot(ray,lightDir));
     vec3 warm=vec3(1.,.72,.402);
-    float daylightPatch=librarySun(p,maps);
-    float screen=1.;
-    if(!maps && p.y<5.04) {
-      // Shadow of the two arms of the gallery falls on the cases.
-      float depth=max(-18.83-p.x,min(-7.52-p.z,-13.49-p.x));
-      screen=1.-.27*smoothstep(-.35,1.,depth)*smoothstep(.4,4.63,p.y);
-    }
+    float daylightPatch=maps?librarySun(p,true):0.;
+    float screen=maps?1.:1.-.27*smoothstep(7.95,8.65,-pos.z)*smoothstep(.4,4.63,p.y);
     lit*=screen*(.887+.14*daylight*dot(N,lightDir));
     lit+=base*daylightBeam*daylightPatch*(.16+.62*max(0.,dot(N,solar)))*screen;
     lit+=base*warm*((.085+1.28*dusk)*nearLamp+(.166+1.24*dusk)*pool);

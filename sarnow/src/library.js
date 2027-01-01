@@ -15,23 +15,27 @@ const brass=0xd1a357, paper=0xf3dca8, baize=0x25574a, hide=0x6f2822;
 const material=id=>surface(id,3);
 const point=(e,s,h)=>[s,palaceFloor+h,-11-e];
 const sides=[-1,1];
-const cases=[
+const mainCases=[
   // centre, width, number of bays, direction of front, contents
   [-7.625,-10.49,.83,1,'N'],[-3.59,-10.49,3.32,3,'N','music'],
   [-7.625,-20.31,.83,1,'S'],[-3.59,-20.31,3.32,3,'S'],
   [-1.57,-17.6,4.94,5,'W'],
+];
+const mapCases=[
   [-7.625,-21.29,.83,1,'N','folios'],[-3.59,-21.29,3.32,3,'N','folios'],
   [-1.76,-24.95,2.86,3,'W','plans'],[-3.39,-27.29,2.46,2,'S','plans']
 ];
+const cases=[...mainCases,...mapCases];
 const chairs=[[-4.07,-18.18,1],[-4.07,-13.76,-1],[-7.25,-18.86,1],[-7.24,-11.71,-1]];
 const tables=[[-4.07,-15.97,1.40,3.26],[-3.52,-24.62,1.34,2.28]];
 export const readingTables=tables;
 const globe=[-7.26,-23.73],stand=[-7.16,-17.83];
 const steps=[-2.58,-19.23,1.02,.56], stove=[-7.58,-13.68,.94,.92];
 const rollRack=[-7.41,-24.43,1.09,.5];
+const chairSizes=chairs.map(([e,s])=>[e,s,e< -7?.76:.64,e< -7?.78:.68]);
 const loose=[
   steps, stove, rollRack,
-  ...tables,...chairs.map(([e,s])=>[e,s,e< -7?.76:.64,e< -7?.78:.68]),[...globe,.88,.88],[...stand,.56,.56]
+  ...tables,...chairSizes,[...globe,.88,.88],[...stand,.56,.56]
 ];
 const fixtures=cases.map(([e,s,w,,face,kind])=>{
   const d=kind==='plans'?(face==='W'?.57:.78):.53;
@@ -147,7 +151,7 @@ function cabinet([e,s,w,n,face,kind],random) {
   const layout=randomStream(Math.round(23*e+496*s+212*w));
   material(61);
   B(0,-f+.032,.04,w,.055,h-.09,0x281911);
-  B(0,0,.02,w+.06,d+.04,.12,dark);
+  B(0,0,0,w+.06,d+.04,.14,dark);
   B(0,0,.14,w+.03,d+.02,.042,edge);
   for(const [dy,extra,t,c] of [[-.17,.03,.09,dark],[-.08,.082,.04,edge],[-.04,.12,.04,oak]])
     B(0,0,h+dy,w+extra,d+extra,t,c);
@@ -517,7 +521,15 @@ function mapFrame({p},w,h,y,z) {
   }
 }
 
-function maps() {
+function elevationPrint(e,s) {
+  const elevation=frame(e,s,'S');
+  elevation.block(0,0,2.901,1.512,.082,.796,dark);
+  elevation.block(0,.043,2.938,1.44,.022,.722,brass);
+  print(elevation.p(-.7,.056,3.64),elevation.p(.7,.056,3.64),
+    elevation.p(.7,.056,2.957),elevation.p(-.7,.056,2.957),108);
+}
+
+function maps(surveyed=false) {
   // Plate II hung on the north wall. Plate III lies open on the baize.
   const {p,block:B}=frame(-3.33,-27.68);
   material(61);
@@ -535,11 +547,7 @@ function maps() {
   print(east.p(-.961,.071,3.49),east.p(.961,.071,3.49),
     east.p(.961,.071,1.68),east.p(-.961,.071,1.68),104);
   mapFrame(east,.967,.91,2.585,.072);
-  const elevation=frame(-6.129,-20.545,'S');
-  elevation.block(0,0,2.901,1.512,.082,.796,dark);
-  elevation.block(0,.043,2.938,1.44,.022,.722,brass);
-  print(elevation.p(-.7,.056,3.64),elevation.p(.7,.056,3.64),
-    elevation.p(.7,.056,2.957),elevation.p(-.7,.056,2.957),108);
+  if(!surveyed) elevationPrint(-6.129,-20.545);
   // A folded survey, with a slight cockle in the two unweighted margins.
   // Preserve the same UV rectangle and keep the four weights in contact.
   const table=frame(-3.52,-24.62);
@@ -634,8 +642,8 @@ function curtains(s,mapRoom) {
   material(61);
 }
 
-function ladder() {
-  const {p,block:B}=frame(steps[0],steps[1],'W');
+function ladder([e,s]=steps) {
+  const {p,block:B}=frame(e,s,'W');
   const depth=h=>.455-h*.283;
   material(61);
   for(const side of sides) {
@@ -660,8 +668,8 @@ function ladder() {
 }
 
 // A flued tiled stove on the masonry pier between the library windows.
-function tiledStove() {
-  const {block:B,turn:T}=frame(stove[0],stove[1],'E');
+function tiledStove([e,s]=stove) {
+  const {block:B,turn:T}=frame(e,s,'E');
   const glaze=0x6f9380, lip=0xa4b39a, deep=0x375547;
   material(ceramic);
   B(0,0,0,.932,.92,.097,0x65574c);
@@ -741,7 +749,7 @@ function portfolios() {
   const rack=frame(rollRack[0],rollRack[1]);
   const B=rack.block,T=rack.turn;
   material(61);
-  B(0,0,.033,1.08,.489,.109,dark);
+  B(0,0,0,1.08,.489,.142,dark);
   for(const a of sides) {
     for(const b of sides) B(a*.505,b*.209,.139,.054,.055,.65,oak);
     for(const y of [.203,.692]) {
@@ -798,9 +806,9 @@ function pendant(e,s,h,rise=0) {
   material(61);
 }
 
-function chandelier(lift=2.14) {
+function chandelier(lift=2.14,e=-5.28,s=-15.64) {
   // Central oil font and opaline shade, with six small candle branches.
-  const e=-5.28,s=-15.64, bronze=0x97662f, gilt=0xe1ba71;
+  const bronze=0x97662f, gilt=0xe1ba71;
   const turn=(x,z,h,r,d,t,col,n=12)=>ring(...point(x,z,h+lift),r,d,t,col,n);
   function rod(a,b,r,col,n=6) {
     const [x,y,h]=b.map((v,i)=>v-a[i]);
@@ -879,19 +887,7 @@ function rug(e,s,w,d) {
   }
   material(61);
 }
-export function buildLibrary(longRoom=false) {
-  const random=randomStream(1895);
-  rug(-4.21,-15.61,3.67,6.97);
-  for(const item of cases) cabinet(item,random);
-  // The surveyed gallery has its own bookcases and collision plan.
-  if(!longRoom) {
-    cabinet([-5.10,-20.34,5.96,6,'S','upper'],random);
-    cabinet([-1.71,-18.21,3.79,4,'W','upper'],random);
-    cabinet([-1.71,-14.2,1.12,1,'W','upper'],random);
-  }
-  tables.forEach(table);
-  if(longRoom) { ladder(); tiledStove(); writingSet(); portfolios(); chandelier(.05); pendant(-3.52,-24.62,2.84,.65); } else fittings();
-  chairs.forEach(chair);
+function readingObjects(random) {
   const {p}=frame(...stand);
   material(61);
   lathe(p,0,0,0,[[0,.196],[.021,.215,dark],[.036,.21,edge],[.066,.158,oak],
@@ -901,14 +897,75 @@ export function buildLibrary(longRoom=false) {
     [.655,.27,oak],[.664,.248,dark],[.666,.216,oak],[.666,0,oak]],20);
   light(...stand,.666,true);
   light(-4.07,-16.09,.854-readingDrop);
-  light(-3.24,-27.32,1.04);
-  for(const [e,s,y] of [[-4.41,-16.97,.854-readingDrop],[-3.59,-15.31,.854-readingDrop],[-3.87,-27.29,1.04]]) {
+
+  for(const [e,s,y] of [[-4.41,-16.97,.854-readingDrop],[-3.59,-15.31,.854-readingDrop]]) {
     for(let k=0;k<3;k++) volume(e,s,y+k*.078,[hide,baize,dark][k],random()*.37);
   }
   openBook(-4.1,-14.74);
   readersTools(frame(-4.07,-16.09,'S',-readingDrop));
-  maps();
+}
+
+function mapObjects(random,surveyed=false) {
+  light(-3.24,-27.32,1.04);
+  for(let k=0;k<3;k++) volume(-3.87,-27.29,1.04+k*.078,[hide,baize,dark][k],random()*.37);
+  maps(surveyed);
   globeStand();
+}
+
+// The long room uses the residence survey directly. Only the loose groups
+// retain their plate coordinates, each with one rigid translation.
+const presses=[
+  [-8.42,-47.68,3.36,3,'S'],[-2.06,-47.68,3.36,3,'S'],
+  [-8.42,-21.12,3.36,3,'N','music'],[-2.06,-21.12,3.36,3,'N'],
+  [.18,-38.66,4.94,5,'W']
+];
+const ladderSite=[-.68,-39.5,1.04,.56], stoveSite=[-10.43,-32.457,.92,.94];
+const readingOffset=[-1.18,-18.43], mapOffset=[0,-38.12];
+const bounds=([e,s,w,d],[de,ds]=[0,0])=>[e+de-w/2,s+ds-d/2,e+de+w/2,s+ds+d/2];
+export const longFurniture=[
+  ...presses.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.58])])),
+  bounds(ladderSite),bounds(stoveSite),
+  ...[tables[0],...chairSizes,[...stand,.56,.56]].map(item=>bounds(item,readingOffset)),
+  ...[tables[1],rollRack,[...globe,.88,.88]].map(item=>bounds(item,mapOffset)),
+  ...fixtures.slice(mainCases.length).map(item=>bounds(item,mapOffset))
+];
+export function buildLongRoom(relocate) {
+  const random=randomStream(1895);
+  for(const item of presses) cabinet(item,random);
+  ladder(ladderSite);
+  tiledStove(stoveSite);
+  elevationPrint(-5.6,-47.87);
+  chandelier(.044,-5.25,-34.4);
+  const group=([de,ds],draw)=>relocate(([x,y,z])=>[x+ds,y,z-de],draw);
+  group(readingOffset,()=>{
+    rug(-4.07,-15.97,3.78,6.48);
+    table(tables[0]);
+    chairs.forEach(chair);
+    writingSet();
+    readingObjects(random);
+  });
+  group(mapOffset,()=>{
+    for(const item of mapCases) cabinet(item,random);
+    table(tables[1]);
+    portfolios();
+    pendant(-3.52,-24.62,2.84,.652);
+    mapObjects(random,true);
+  });
+  material(0);
+}
+
+export function buildLibrary() {
+  const random=randomStream(1895);
+  rug(-4.21,-15.61,3.67,6.97);
+  for(const item of cases) cabinet(item,random);
+  cabinet([-5.10,-20.34,5.96,6,'S','upper'],random);
+  cabinet([-1.71,-18.21,3.79,4,'W','upper'],random);
+  cabinet([-1.71,-14.2,1.12,1,'W','upper'],random);
+  tables.forEach(table);
+  fittings();
+  chairs.forEach(chair);
+  readingObjects(random);
+  mapObjects(random);
   material(0);
 }
 
