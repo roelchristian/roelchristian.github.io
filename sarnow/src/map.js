@@ -61,6 +61,7 @@ import {cartPlaces,marketMask} from './market.js';
 import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
 import {edgeViews,crofts,yards,fruitTrees,edgeFences} from './villageEdgesPlan.js';
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
+import {woodlandPier,woodlandDeck} from './landing.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth} from './parkGate.js';
 import {demesne} from './demesne.js';
@@ -140,7 +141,7 @@ export const areas={
   xxix:{x:38,z:-114,width:515,height:395,ids:[2,1,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-27,z:18,width:373,height:374,ids:[0,1,2,5,6,7,8,9,29,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('palace-prospect'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -671,7 +672,7 @@ export function miniPlacement(cache,centre,w,h) {
 // Switch fine roads, walls, beds, steps and boats at the same scales as
 // the full sheet, even during the slow automatic zoom beside the lake.
 const detailBand=s=>s>4?7:s>2.5?6:s>1.2?5:s>1.1?4:s>.65?3:s>.58?2:s>=.45?1:s>=.15?0:-1;
-const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':'island';
+const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':boat?.z>600?'woodland':'island';
 function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   const {image}=cache;
   // The only boats on the paper are moored. Rowing changes the position
@@ -1634,7 +1635,11 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       if(scale>3)for(let i=1;i<=3;i++)line([[x-.8,34.59+.945*i],[x+.8,34.59+.945*i]],stone,.55);
     }
   }
-  if(detail && here(-7,642.68,2)) line([[-8.05,642.68],[-5.95,642.68]],ink,Math.max(1,.5*scale));
+  if(detail && here(-7,720,9)) {
+    const rim=Array.from({length:17},(_,i)=>[-7+7*Math.cos(i*Math.PI/16),722-7*Math.sin(i*Math.PI/16)]);
+    line(rim,stone,Math.max(1,.25*scale),gravel);
+    for(const x of [-10.7,-3.3]) line([[x-1.05,721],[x+1.05,721]],ink,Math.max(1,.5*scale));
+  }
   if(detail) for(const {x,z,c,s} of parkSeats)
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));
   if(detail) for(const arc of roseCorners) line(arc,gravel,.65,gravel);
@@ -1685,6 +1690,9 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(!building?.shed) rect(-37,299,12,21,wall);
   rect(-10.7,312,3.4,31,wall);
   rect(-16,340,14,3,wall);
+  const {x:wx,z:wz}=woodlandPier;
+  rect(wx-.97,wz+1,1.94,14.75,bridge);
+  rect(wx-3,wz-1,6,2,bridge);
   const {x:ix,z:iz}=islandPier;
   line(islandWalk,gravel,Math.max(.9,1.55*scale));
   rect(ix-1,iz,2,11.5,bridge);
@@ -1698,11 +1706,11 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
         .map(([a,b])=>[x+k*(s*a+c*b),z+k*(s*b-c*a)]),ink,.72,gravel);
     }
   }
-  // Small rings identify both usable berths without adding more map pins.
+  // Small rings identify usable berths without adding more map pins.
   if(camera.boat) {
     const r=(full?5:7)/scale;
     const home=camera.boat.inside?[-28.8,320]:[-9,344];
-    for(const [x,z] of [home,[ix,iz]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
+    for(const [x,z] of [home,[ix,iz],[wx,wz]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
   }
   rect(hall.x-hall.width/2,hall.z,hall.width,hall.covered,roof);
   line([[hall.x-4,hall.z+hall.covered],[hall.x+4,hall.z+hall.covered],
@@ -2923,7 +2931,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       camera.x> -85 && camera.x< -60 && camera.z> -19 && camera.z<12?'Garden yard':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=87.5?'Parterre':
-      onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
+      woodlandDeck(camera.x,camera.z)!==null?woodlandPier.label:onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i)));
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(mini.hidden) return;

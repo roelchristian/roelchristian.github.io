@@ -60,6 +60,9 @@ export function mammalHomes() {
   const homes=[];
   for(const [kind,places] of Object.entries(sites))
     for(const [x,z,radius] of places) homes.push({kind,x,z,radius});
+  // A pair graze the western meadow, apart from the feeding court.
+  // Append them so that established residents retain their individual seeds.
+  homes.push({kind:'roe',x:-35,z:730,radius:17},{kind:'roe',x:-29,z:726,radius:15});
   return homes;
 }
 

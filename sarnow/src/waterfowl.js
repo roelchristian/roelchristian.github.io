@@ -149,7 +149,7 @@ export function createWaterfowl(seed=1895) {
   for(const group of [1,3]) for(let i=0;i<5;i++) add('duckling',group,i);
   return (seconds,camera,minutes,weather,still,emit)=>{
     const x=camera.x,z=camera.z;
-    const lake=camera.scope || (z>65 && z<690 && x> -370 && x<265);
+    const lake=camera.scope || (z>65 && z<780 && x> -370 && x<265);
     const farm=camera.scope || (z< -91 && z> -461 && x> -81 && x<289);
     if(!lake && !farm) return;
     const {day,ice=0}=weather,night=minutes<300 || minutes>1190;

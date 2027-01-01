@@ -122,15 +122,15 @@ stop('Charcoal burning','Mielerz','Kohlenmeiler',-1766,-1310,-1776,-1307,'charco
 
 // A small net loft and the fisherman's cottage stand uphill of the
 // pleasure drive. Nets and the hauling sledge stay on dry ground.
-range('fisher',-200,570,10,6,pi+.79);
-keep('nets',-174,556,5.4,.3,.65);
-keep('sled',-166,562,1.45,3,.7);
-keep('fishbox',-180,548,2.65,1.24,.65);
+range('fisher',-205,595,10,6,pi+.79);
+keep('nets',-179,586,5.4,.3,.65);
+keep('sled',-170,595,1.45,3,.7);
+keep('fishbox',-185,579,2.65,1.24,.65);
 // Approach the raised doorway along the ramp axis, from below its foot.
-const fishLane=d=>[-200+Math.sin(.79)*d,570-Math.cos(.79)*d];
-lane(1.65,[-194.9,557.4],fishLane(8.2),fishLane(3.8));
-lane(1.55,[-178.6,569],[-176,564],[-170,560],[-167,558]);
-stop('Lake fishery','Rybakówka','Fischerei',-176,564,-167,558,'ice harvest fishing nets');
+const fishLane=d=>[-205+Math.sin(.79)*d,595-Math.cos(.79)*d];
+lane(1.65,[-197.7,582.1],fishLane(8.2),fishLane(3.8));
+lane(1.55,[-183,590],[-180,590],[-176,592],[-172,594]);
+stop('Lake fishery','Rybakówka','Fischerei',-180,590,-172,594,'ice harvest fishing nets');
 
 // Kancelarya. Local +v faces the weighing court. The furniture schedule
 // supplies both the cabinetmaker and the pedestrian clearance test.

@@ -42,7 +42,7 @@ vec3 lakeMist(vec3 background,vec3 offset) {
   float lift=smoothstep(.0,.45,solar.y);
   float vapour=vapourBank(ray,nearD,d,vec3(-10.,.9+1.5*lift,392.),vec3(122.,3.8,86.),11.);
   vapour+=vapourBank(ray,nearD,d,vec3(-132.,2.+3.*lift,459.),vec3(196.,8.8,156.),43.);
-  vapour+=vapourBank(ray,nearD,d,vec3(117.,1.6+2.3*lift,491.),vec3(198.,6.5,89.),67.);
+  vapour+=vapourBank(ray,nearD,d,vec3(117.,1.6+2.3*lift,535.),vec3(198.,6.5,162.),67.);
   if(vapour<=0.) return background;
   float glow=max(0.,dot(ray,solar));
   vec3 tint=vec3(.79,.846,.90)*ambientTint+beam*(.13+.33*glow*glow);

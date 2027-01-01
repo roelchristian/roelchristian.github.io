@@ -1,3 +1,4 @@
+import {woodlandPier} from './landing.js';
 import {CASTLE,towerFloors} from './castlePlan.js';
 import {castleStep,enterCastleStair,walkCastleStair} from './castleTower.js';
 import {railSurface,railHeight} from './railFloors.js';
@@ -68,7 +69,7 @@ export function position(camera,riding,survey) {
   // without treating the treads as ordinary ground or an open well.
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
-  const b=camera.boats.find(boat=>!boat.home);
+  const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || camera.inSee || camera.inCastle)));
   return {palaceSpan:124,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
@@ -116,7 +117,7 @@ export function resumePosition(saved) {
     if(skiff.aboard) {
       if(!boatClear(b,skiff.x,skiff.z)) return;
       boat=b;
-    } else if(!onIsland(x,z)) return;
+    } else if(!onIsland(x,z) && Math.hypot(skiff.x-woodlandPier.x,skiff.z-woodlandPier.z+2.3)>.01) return;
     Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
   }
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;

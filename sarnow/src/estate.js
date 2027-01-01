@@ -56,6 +56,7 @@ import {hitsTrunk} from './woodland.js';
 import {edgeViews} from './villageEdgesPlan.js';
 import {landViews} from './landPlan.js';
 import {outViews,farmAccess} from './outfarmPlan.js';
+import {woodlandDeck,woodlandPier} from './landing.js';
 import {islandDeck,islandAccess,islandPier} from './island.js';
 import {shedFloor} from './boathouse.js';
 import {funeralView,highBridge} from './villagePlan.js';
@@ -87,12 +88,61 @@ export const fall=(a,b,x)=>smooth(clamp((x-a)/(b-a),0,1));
 
 // Trace of the two millponds and the wooded island, plate XVII.
 const trace=points=>points.map(([u,v])=>[(v-426)*1.18,322+(516-u)*1.18]);
-export const lake=trace([[487,152],[503,178],[497,249],[505,284],[526,301],
+const surveyLake=trace([[487,152],[503,178],[497,249],[505,284],[526,301],
   [530,340],[505,364],[532,398],[515,419],[517,448],[464,504],[439,511],
   [456,540],[443,580],[403,639],[378,649],[342,728],[332,646],[306,621],
   [318,565],[369,517],[328,524],[292,499],[313,475],[296,440],[266,424],
   [271,378],[222,340],[271,344],[287,316],[346,262],[386,208],[410,213],[469,148]]);
+// Retain the palace frontage and both outfalls. Western survey in metres,
+// south and west of the palace. Keep the narrow throat at the alder brook.
+export const lake=[...surveyLake.slice(0,17),
+  [260,550],
+  [230,601],
+  [209,613],
+  [190,625],
+  [164,622],
+  [133,587],
+  [107,550],
+  [115,610],
+  [101,652],
+  [80,674],
+  [59,670],
+  [35,676.5],
+  [17,689],
+  [-2,698],
+  [-30,694],
+  [-57,654],
+  [-83,633],
+  [-101.48,668.92],
+  [-96.76,611.1],
+  [-130,609],
+  [-164,591],
+  [-194,558],
+  [-226,512],
+  [-257,490],
+  ...surveyLake.slice(32)];
 export const island=trace([[365,385],[375,352],[422,319],[429,304],[447,302],[442,327],[449,349],[397,376]]);
+// Cache the fixed bank vectors. Terrain, the ice mask and the route
+// planner all query the same outline many times during the first draw.
+function surveyedEdges(shape) {
+  return shape.map(([c,d],i)=>{
+    const [a,b]=shape.at(i-1), dx=c-a,dz=d-b;
+    return {a,b,d,dx,dz,len2:dx*dx+dz*dz};
+  });
+}
+const lakeEdges=surveyedEdges(lake),islandEdges=surveyedEdges(island);
+function bankDistance(x,z,edges) {
+  let inside=false,best=Infinity;
+  for(let i=0;i<edges.length;i++) {
+    const {a,b,d,dx,dz,len2}=edges[i];
+    const u=x-a,v=z-b;
+    if((b>z)!==(d>z) && x<a+dx*v/dz) inside=!inside;
+    const dot=u*dx+v*dz;
+    const t=dot<=0?0:dot>=len2?1:dot/len2;
+    best=Math.min(best,(u-t*dx)**2+(v-t*dz)**2);
+  }
+  return (inside?-1:1)*Math.sqrt(best);
+}
 function signedDistance(x,z,shape) {
   let inside=false, best=Infinity;
   let [a,b]=shape.at(-1);
@@ -109,14 +159,15 @@ function scallop(distance,x,z) {
   return distance+1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
 }
 export function shore(x,z) {
-  return scallop(signedDistance(x,z,lake),x,z);
+  return scallop(bankDistance(x,z,lakeEdges),x,z);
 }
 // The shore and island ice up first, then the sheltered water among
 // the piles. Leave clearance at each launch while the crossing is open.
 export function lakeMargin(x,z) {
-  const bank=Math.min(-shore(x,z),signedDistance(x,z,island));
+  const bank=Math.min(-shore(x,z),bankDistance(x,z,islandEdges));
   if(bank<=0) return 0;
   return Math.min(bank,4+Math.hypot(x-clamp(x,-16,-2),z-342),
+    4+Math.hypot(x-woodlandPier.x,z-woodlandPier.z),
     4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
 const survey=(x,z)=>groundworks(x,z,valleyHeight(x,z,parkHeight));
@@ -138,6 +189,8 @@ export function terrain(x,z) {
     if(ch&&ch.edge<6)return base;
   }
   const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  if(z>707 && z<733 && Math.abs(x+7)<13)
+    return 3.5+(land-3.5)*fall(8.5,12,Math.max(Math.hypot(x+7,z-720),z-713));
   // Crown the standing ground lightly for drainage. Fade back to the
   // natural slope before the through road and the two curved entrances.
   if(z>727 && z<742 && x> -94 && x< -71) {
@@ -221,14 +274,14 @@ function parkHeight(x,z) {
   }
   if(x<0 && x> -75 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
-  const distance=signedDistance(x,z,lake),d=scallop(distance,x,z);
+  const distance=bankDistance(x,z,lakeEdges),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
   // surveyed section. Elsewhere a shallow shelf runs through water level.
   const wild=fall(0,36,Math.max(-170-x,x-41,z-355));
   const shelf=Math.abs(d)<25?wild*(.045-.023*Math.sin(.031*x+.052*z)):0;
   if(d<0) {
     const bed=d*(.25-(.11*wild+shelf)*(1-fall(0,4,-d)));
-    return Math.max(-3,bed,Math.min(4.6,-signedDistance(x,z,island)*.24));
+    return Math.max(-3,bed,Math.min(4.6,-bankDistance(x,z,islandEdges)*.24));
   }
   // The small scallops in the waterline die out before the upper bank.
   // Round the shoulder where the rising bank meets the higher meadow.
@@ -273,6 +326,13 @@ function parkHeight(x,z) {
     const blend=(1-fall(1.6,4,Math.abs(x+9)))*fall(307,311.9,z)*(1-fall(312,316,z));
     height+=(1.45-.112*(z-312)-height)*blend;
   }
+  // Level the gravel behind the curved parapet, leaving a grass slope
+  // to the shore and a gentle rise to the carriage recess.
+  if(z>700 && z<780 && Math.abs(x+7)<56) {
+    const rise=3.5+.196*Math.max(0,Math.min(24,z-727));
+    const blend=(1-fall(10,44,Math.abs(x+7)))*fall(700,711,z)*(1-fall(757,779,z));
+    height+=(rise-height)*blend;
+  }
   const hut=Math.hypot(x-111,z-189);
   return hut<15?20.62+(height-20.62)*fall(6,15,hut):height;
 }
@@ -281,7 +341,7 @@ function raceDeck(x,z) {
 }
 export function onIsland(x,z) {
   return z>393 && z<501 && x< -47 && x> -148 &&
-    (islandDeck(x,z)!==null || signedDistance(x,z,island)<-.65);
+    (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
   if(z>705 && z<717 && x> -99 && x< -87){
@@ -304,7 +364,7 @@ export function ground(x,z) {
     if(stair!==undefined) return stair;
   }
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
-  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??islandDeck(x,z)??shedFloor(x,z);
+  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??woodlandDeck(x,z)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   const landing=churchApproachHeight(x,z,terrain)??serviceLanding(x,z,terrain);
   if(landing!=null) return landing;
@@ -409,7 +469,7 @@ export function wadeDepth(x,z) {
   const pool=pondWater(x,z);
   if(pool!==null) return Math.max(0,pool-terrain(x,z));
   if(crossingAt(x,z))return null;
-  if(onIsland(x,z) || shedFloor(x,z)!==null) return null;
+  if(woodlandDeck(x,z)!==null || onIsland(x,z) || shedFloor(x,z)!==null) return null;
   const section=channelAt(x,z);
   if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
@@ -417,6 +477,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(woodlandDeck(x,z)!==null) return !mounted;
   if(z>705 && z<740 && x> -99 && x< -77){
     if(loggiaBlocked(x,z,mounted)||haltBlocked(x,z))return false;
     if(loggiaFloor(x,z)!==null)return true;
@@ -618,4 +679,4 @@ export const roadViews=[
   return {x,z,label,yaw:Math.atan2(u-a,b-v),pitch:.06,
     slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
 });
-views.push(...roadViews);
+views.push(...roadViews,woodlandPier);

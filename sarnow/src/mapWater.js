@@ -139,7 +139,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
   streams??=[...channels,...districtRivers,[millRace,4]].map(channelPath);
   const visible=z-w/(2*scale)<-2240?
     [...streams,river??=channelPath([regionStream])]:streams;
-  const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-480)<210+w/(2*scale);
+  const nearLake=Math.abs(x)<385+h/(2*scale) && Math.abs(z-500)<220+w/(2*scale);
   ctx.save();
   ctx.scale(scale,scale);
   ctx.translate(z,-x);

@@ -1,5 +1,5 @@
 // Broken shelves of washed stone, on the actual triangles of both banks.
-// The three berths, Seehalle, sluices and the ride into the water stay open.
+// The four berths, Seehalle, sluices and the ride into the water stay open.
 import {lake,island} from './estate.js';
 import {pathIndex} from './groundcover.js';
 import {tri,randomStream,tint,surface,TAU} from './mesh.js';
@@ -23,6 +23,7 @@ function reach(x,z){
   return x<78?banks.wood:banks.south;
 }
 function sheltered(x,z) {
+  if(z>604 && z<636 && Math.abs(x-190)<4)return true;
   return (z<352 && (Math.abs(x+31)<7 || Math.abs(x+9)<2.4 ||
     Math.abs(x+3)<1.7 || (x>.8 && x<10))) ||
     (Math.abs(x+99)<5 && z<410 && z>384) || (x< -315 && z<364);
@@ -138,7 +139,7 @@ export function aggregate(grain) {
 
 export const waterEdgeGLSL=`
 vec3 bankEarth(vec3 turf,vec3 p,float path,float d) {
-  if(p.y>1.15 || p.y< -1.7 || p.z<292. || p.z>687. || p.x< -335. || p.x>365.) return turf;
+  if(p.y>1.15 || p.y< -1.7 || p.z<292. || p.z>715. || p.x< -335. || p.x>365.) return turf;
   float shoal=noise(p.xz*.41);
   float fleck=noise(p.xz*5.7);
   float band=p.y+.32*(shoal-.5)+.117*(fleck-.5);

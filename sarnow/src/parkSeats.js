@@ -12,8 +12,8 @@ export const parkSeats=[
 const circuitSeats=[
   [-99.948,109.234,-.102],[-156.761,130.688,-.31],
   [-31.35,107.51,.23],[-57.42,208.27,-.35],[53.44,199.25,1.25],
-  [-231.78,534.99,-2.48],[-157.12,590.35,-2.40],[63.73,645.42,-3.08],
-  [134.20,594.95,2.0],
+  [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
+  [119.3,666.4,2.32],
   // Cross the walk below the old mill inlet, then return above the bay.
   // Measured from the landing fork, at 1,693 m and 2,015 m.
   [311,475.1,1.112],[107.2,252.7,.701]
@@ -21,7 +21,7 @@ const circuitSeats=[
 export const allParkSeats=[...parkSeats,...circuitSeats];
 
 export function parkSeatBlocked(x,z) {
-  if(x< -287 || x>352 || z< -95 || z>647) return false;
+  if(x< -287 || x>352 || z< -95 || z>695) return false;
   for(const b of allParkSeats) {
     const dx=x-b.x,dz=z-b.z;
     if(Math.abs(dx*b.c+dz*b.s)<1.29 && Math.abs(dz*b.c-dx*b.s)<.68) return true;

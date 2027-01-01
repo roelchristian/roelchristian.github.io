@@ -199,7 +199,8 @@ function lakeBeds(ground,onPath) {
     for(let j=0;j<n;j++) {
       const l=10*(rng()-.5),w=3.7*(rng()-.5);
       const a=x+l*cos(t)-w*sin(t),b=z+l*sin(t)+w*cos(t);
-      // Leave the shed, Seehalle, jetty and ford free along their entire length.
+      // Leave the shed, Seehalle, jetties and ford free along their entire length.
+      if(b>604 && b<636 && Math.abs(a-190)<4)continue;
       if((b<350 && ((a> -38 && a< -24) || (a> -14 && a< -6.65) ||
          (a> -5.1 && a< -1.2) || (a>0 && a<10))) ||
          onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<2.1) continue;
@@ -237,6 +238,9 @@ export function buildGroundcover(ground) {
       for(let j=0;j<7;j++) {
         const off=side*(width*.5+.58+rand()**2*1.55),t=d+2.6*(rand()-.5);
         const X=x+t*u-v*off,Z=z+t*v+u*off;
+        // Keep turf and bushes off the exedra and the landing abutment.
+        if((Z>714 && Z<723 && Math.abs(X+7)<7.5) ||
+           (Z>610 && Z<632 && Math.abs(X-190)<2.6))continue;
         if(Math.abs(X)<102 && Z> -139 && Z<109 || onPath(X,Z) || pondMargin(X,Z)<1 || bank(X,Z)<1.9 || shore(X,Z)<3) continue;
         const Y=ground(X,Z);
         sward(X,Y,Z,h*(.59+.63*rand()));

@@ -224,6 +224,7 @@ export const placeText={
   'Court':['Dziedziniec','Ehrenhof'],
   'Terrace':['Taras','Terrasse'],
   'Landing':['Pomost','Anlegesteg'],
+  'Woodland landing':['Leśny pomost','Waldsteg'],
   'Survey':['Panorama','Übersicht'],
   'Lake house':['Dom nad jeziorem','Seehaus'],
   'Seehaus':['Dom nad jeziorem','Seehaus'],

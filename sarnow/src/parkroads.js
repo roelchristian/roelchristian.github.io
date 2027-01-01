@@ -32,6 +32,7 @@ function crossing(u,v,dx,dz,run=10) {
 }
 
 // C–D–E–C on Plate XXVII, from the fork above the landing.
+const plot=([x,z])=>[953-z*1.1,565+x*1.1];
 const fork=[670,579], landing=[635,555], beach=[635,532], north=[652,446];
 export const landingJunction=site(landing);
 const outlet=crossing(563,200,-.4,.9165);
@@ -39,11 +40,15 @@ const deer=[489,872], ice=[592,708], west=[613,355];
 export const lakeCircuit=path(2.45,[
   fork,[643,566],landing,beach,[634,501],north,[649,425],[628,391],west,
   [614,276],[611,238],[606,216],[598,207],...outlet,
-  [536,190],[518,187],[487,196],[444,231],[377,301],[313,388],[288,409],
-  [253,415],[205,397],[183,395],[165,400],[156,412],...crossing(153,441,.998,.063),
-  [158,486],[185,514],[221,541],[241,571],[248,609],[246,658],
-  [251,681],[282,700],[314,716],[321,731],[311,758],[285,786],
-  [278,810],[283,833],[317,869],[326,894],[322,948],[329,973],
+  [536,190],[518,187],[487,196],[444,231],
+  ...[[-274,506],[-243,534],[-213,561],[-186,599],[-162,627],[-152,652]].map(plot),
+  [205,397],[183,395],[165,400],[156,412],...crossing(153,441,.998,.063),
+  [158,486],
+  // Keep the bridge approaches, rise above the meadow, then double
+  // back behind the wooded point and descend along the willow cove.
+  ...[[-62,720],[-48,723],[-31,739],[-22,746],[-7,750],[12,748],
+    [39,735],[68,730],[96,718],[121,689],[139,653],[155,641],
+    [181,644],[207,638],[231,624],[260,599],[285,580]].map(plot),[326,894],[322,948],[329,973],
   ...crossing(364,1012,.67,-.7424),[387,1028],[401,1027],[416,1015],[421,997],[419,975],[418,916],[438,897],
   deer,[514,841],[530,801],[541,763],[561,731],ice,[665,686],
   [682,665],[688,634],[682,602],fork
@@ -53,7 +58,6 @@ export const lakeCircuit=path(2.45,[
 // Elsewhere the promenade and drive share a single formation, including
 // the three surveyed crossings. Register each strip only once for the map,
 // planting clearances, the ground texture and the route planner.
-const plot=([x,z])=>[953-z*1.1,565+x*1.1];
 const indexAt=point=>{
   const [x,z]=site(point);
   return lakeCircuit.findIndex(([u,v])=>u===x&&v===z);
@@ -106,10 +110,20 @@ parkRoads.push([erlenSweep,5.2],[loggiaWalk,1.85],
   [[[-93,718],[-97,722],[-99,721.5],[-101.8,721],[-102,719]],1.44],
   ...brookWalks.map(line=>[line,1.35]));
 
+// West of the meadow the coach can draw off the circuit. Both
+// mouths share exact stations with the main road and the riding guide.
+export const prospectHalt=[-7,757];
+const drivePoint=(x,z)=>lakeCircuit[indexAt(plot([x,z]))];
+export const prospectSweep=path(5.2,[drivePoint(-31,739),[-26,745],[-21,751],
+  [-15,755],prospectHalt,[1,756],[7,752],drivePoint(12,748)].map(plot),true,false);
+pleasureRoads.add(prospectSweep);
+parkRoads.push([prospectSweep,5.2]);
+path(2,[prospectHalt,[-7,750],[-7,725],[-7,722]].map(plot),false);
+
 // Short grass-side passing places on the open reaches. The overlap is
 // confined to the same surface. No new centreline enters route finding.
 export const passingBays=new Set();
-for(const point of [[487,196],[253,415],[282,700],[418,916]]) {
+for(const point of [[487,196],plot([-162,627]),plot([121,689]),[418,916]]) {
   const i=indexAt(point);
   const bay=lakeCircuit.slice(i-3,i+4);
   passingBays.add(bay);
@@ -216,13 +230,14 @@ function bankWalk(start,points,end,width) {
   return walk;
 }
 export const woodlandPromenades=[
-  bankWalk([-265,501],[[-252,507],[-238,506],[-219,512],[-209,521],
-    [-192,538],[-181,556],[-172,573]],[-162,581],1.45),
-  bankWalk([-49,702],[[-43,683],[-40,659],[-31,644],[-19,640],
-    [-7,641],[6,640],[19,636],[33,630],[47,629],[59,634]], [76,643],1.6),
-  bankWalk([167,579],[[186,583],[199,580],[218,582],[234,589],
-    [248,587],[269,571],[283,568],[297,569]],[306,570],1.45)
+  bankWalk([-274,506],[[-253,517],[-230,530],[-213,548],[-196,572],
+    [-183,590],[-165,608],[-153,624]],[-152,652],1.45),
+  bankWalk([-62,720],[[-47,710],[-33,714],[-20,722],[-7,725],[2,725],[10,719],
+    [26,704],[43,695],[63,690],[85,691],[105,679],[121,660]], [139,653],1.6),
+  bankWalk([155,641],[[167,634],[178,633],[190,633],[203,629],[219,619],
+    [239,605],[256,576],[270,564],[291,559]],[311,572],1.45)
 ];
+path(1.55,[[190,633],[190,627.75]].map(plot),false);
 
 // A seated eye on the west bank looks down the existing lawn opening.
 // Protect the centre and keep the two old files of limes on its edges.
@@ -232,8 +247,9 @@ export function clearVista(x,z) {
     for(const line of brookWalks)for(const [a,b] of line)
       if(Math.abs(x-a)<4 && Math.abs(z-b)<4)return true;
   }
-  if(z<95 || z>645) return false;
-  if(Math.abs(x+7*z/641)<(z>600?8:6))return true;
+  if(z<95 || z>762) return false;
+  if(z>652 && Math.abs(x+6+4*Math.sin(z*.09))<39+4*Math.cos(z*.11))return true;
+  if(Math.abs(x+7*z/720)<(z>600?8:6))return true;
   if(z>340)return false;
   // Two oblique gaps either side of the fountain and the view between
   // the lawn clumps from the west windows of the north corner suite.

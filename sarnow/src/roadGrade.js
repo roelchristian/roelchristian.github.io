@@ -276,6 +276,19 @@ function roadGap(strip,x,z) {
 }
 
 export function roadGrade(x,z,h) {
+  const level=gradedRoad(x,z,h);
+  // The two graded shoulders overlap here. Restore an even descent to
+  // the terrace between the centre lines, easing off at both junctions.
+  if(z>722 && z<750 && Math.abs(x+7)<8) {
+    const t=(1-ease((Math.abs(x+7)-1.2)/6.8))*ease((z-722)/3)*(1-ease((z-747)/3));
+    return level+t*(3.5+.19*Math.max(0,z-725)-level);
+  }
+  // Match the gravel at the final plank without grading the deck.
+  if(x<187 || x>193 || z<625 || z>634)return level;
+  const t=ease((z-625)/2.75)*(1-ease((z-630)/4))*(1-ease((Math.abs(x-190)-.95)/2));
+  return level+t*(.62+.137*(z-627.75)-level);
+}
+function gradedRoad(x,z,h) {
   const id=key(x,z);
   // Preserve the carriageway through junctions. Feather the footpath
   // earthworks out across its verge rather than into the wheel tracks.

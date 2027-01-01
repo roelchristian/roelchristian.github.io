@@ -1,3 +1,4 @@
+import {woodlandDeck} from './landing.js';
 import {workingRoom} from './workingRooms.js';
 import {inOffice} from './economyWorksPlan.js';
 import {flightControls} from './flight.js';
@@ -42,7 +43,7 @@ import {atticRise} from './backStairPlan.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
 import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
-import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland} from './rowing.js';
+import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland,moorAtWoodland} from './rowing.js';
 import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
@@ -314,6 +315,7 @@ function go(i) {
   const room=typeof i==='object' && i.inPalace;
   const v=typeof i==='object'?i:views[i];
   if(onIsland(v.x,v.z)) moorAtIsland(camera.boats[0]);
+  else if(v.slug==='woodland-landing') moorAtWoodland(camera.boats[0]);
   survey=!!v.y;
   camera.agl=v.agl;
   camera.aerial=survey;
@@ -334,7 +336,7 @@ function updateDoor(refresh=false, arrival=null) {
   const {x,z}=camera;
   const garden=!survey && glassRoom(x,z);
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
-  const footOnly=workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -425,7 +427,7 @@ function useBoat(automatic=false) {
   const frozen=clock.weather.frozen;
   if(camera.boat || (frozen && !b.home)) {
     // A freeze returns an occupied boat immediately. Visitors already
-    // ashore on the island can choose the same transfer at the pier.
+    // ashore at either stage can choose the same transfer at the pier.
     const dock=frozen?returnBoat(b):leaveBoat(b);
     if(!dock) return;
     camera.boat=null;
@@ -434,9 +436,12 @@ function useBoat(automatic=false) {
       $('#location span').textContent=t(dock.label);
     }
     const {x,z}=dock;
-    Object.assign(camera,{x,z,yaw:dock.label==='Island'?Math.PI:0,pitch:-.12});
+    Object.assign(camera,{x,z,yaw:dock.label==='Island' || dock.slug==='woodland-landing'?Math.PI:0,pitch:-.12});
   } else {
     if(!boardBoat(b,frozen)) return;
+    // Visitors can walk back from the cove and take the other skiff.
+    // Keep one excursion active, as in the tour save and map jump.
+    for(const other of camera.boats) if(other!==b && !other.home) returnBoat(other);
     camera.boat=b;
     camera.yaw=b.yaw;
     camera.pitch=-.21;

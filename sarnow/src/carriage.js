@@ -4,7 +4,7 @@ import {medNames} from './medPlan.js';
 import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {seeBranch,cartRoad} from './grounds.js';
-import {erlenHalt,erlenSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
+import {erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -124,8 +124,10 @@ export function lakeSpan(kind=true){
     const south=southDrive.at(-1),north=northDrive.at(-1);
     const ring=pleasureCircuit.slice(0,-1),first=at(ring,south);
     const lap=[...ring.slice(first),...ring.slice(0,first)];
-    const entry=at(lap,erlenSweep[0]),exit=at(lap,erlenSweep.at(-1));
-    lap.splice(entry,exit-entry+1,...erlenSweep);
+    for(const sweep of [erlenSweep,prospectSweep]){
+      const entry=at(lap,sweep[0]),exit=at(lap,sweep.at(-1));
+      lap.splice(entry,exit-entry+1,...sweep);
+    }
     // Enter from the south, make a complete circuit, then continue
     // along the short eastern reach to the Seehaus branch and court.
     // Only fillet the entrance and exit, leaving the through lap on axis.
@@ -135,7 +137,7 @@ export function lakeSpan(kind=true){
       ...northDrive.slice(0,-1).reverse(),...seeBranch.slice(0,at(seeBranch,northDrive[0])).reverse(),
       ...drive.slice(at(drive,seeBranch[0])+1)];
     const forks=[cartRoad[0],southDrive[0],enter,leave,northDrive[0],seeBranch[0]];
-    excursion=measureCoach(road,lakeBase,[drive.at(-1),erlenHalt],forks);
+    excursion=measureCoach(road,lakeBase,[drive.at(-1),erlenHalt,prospectHalt],forks);
   }
   return [lakeBase,excursion.end];
 }
@@ -230,7 +232,8 @@ export function roadLoad(s,dir,ground) {
   }
   // Keep the pair at a walk past the mounting block.
   const lakeDeck=approach<=18**2 || (s>=lakeBase && s<pondBase &&
-    (x-erlenHalt[0])**2+(z-erlenHalt[1])**2<13**2);
+    ((x-erlenHalt[0])**2+(z-erlenHalt[1])**2<13**2 ||
+     (x-prospectHalt[0])**2+(z-prospectHalt[1])**2<16**2));
   // A collected trot through the bays, then a walk across the arch.
   const scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
   // The ridge road and Sambor highway pass the same eastings as the
@@ -484,9 +487,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   const copy=()=>prompts[language()]??prompts.en;
   function labels(){
     const c=camera.carriage;
-    const halt=c?.lake===true && excursion?.halts.find(h=>h.index===1)?.s;
-    const canHalt=halt && c.s<halt-5 && c.target>halt;
-    const key=[!!canHalt,language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
+    const halt=c?.lake===true && excursion?.halts.find(h=>h.index && h.s>c.s);
+    const canHalt=halt && c.s<halt.s-5 && c.target>halt.s;
+    const key=[canHalt?halt.index:0,language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
     if(last===key) return;
     last=key;
     const w=local(),p=copy();
@@ -539,7 +542,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     speed.textContent=rates[choice]+'×';
     speed.setAttribute('aria-label',w.speed+' '+rates[choice]+'×');
     leave.textContent=w.alight;
-    next.textContent=canHalt?({en:'Stop at Alder bridge',pl:'Postój przy moście olszowym',de:'Halt an der Erlenbrücke'}[language()]||'Erlenbrücke'):p[5];
+    next.textContent=canHalt&&halt.index===2?
+      ({en:'Stop at Palace prospect',pl:'Postój przy widoku na pałac',de:'Halt am Schlossblick'}[language()]||'Palace prospect'):
+      canHalt?({en:'Stop at Alder bridge',pl:'Postój przy moście olszowym',de:'Halt an der Erlenbrücke'}[language()]||'Erlenbrücke'):p[5];
     drawnAt=0;
   }
   function exit(retain=true,arrived=false){
@@ -737,7 +742,10 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       let seconds=0;
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
-      const name=c.lake===true&&c.target!==c.terminus?({en:'Alder bridge',pl:'Most olszowy',de:'Erlenbrücke'}[language()]||'Erlenbrücke'):c.lake?lakeName(c.lake):local().stops[tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index??boardingPoints.indexOf(c.target)];
+      const destination=tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index;
+      const name=c.lake===true&&destination===2?
+        ({en:'Palace prospect',pl:'Widok na pałac',de:'Schlossblick'}[language()]||'Palace prospect'):
+        c.lake===true&&c.target!==c.terminus?({en:'Alder bridge',pl:'Most olszowy',de:'Erlenbrücke'}[language()]||'Erlenbrücke'):c.lake?lakeName(c.lake):local().stops[destination??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
         !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
       const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);

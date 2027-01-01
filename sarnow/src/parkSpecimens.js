@@ -88,7 +88,7 @@ function growSpecimen(kind,x,z,h) {
       plume(tip,t+1.57,width*.96,height*(silver?1.74:1.03),tint(col,.84+.26*rand()),leaf,silver?2:0);
     }
   }
-  const split=x===173&&z===593;
+  const split=x===173&&z===628;
   if(split) {
     // Splintered heartwood on the broken leader above a live side crown.
     const rim=section(stem(.73),phase,w*.32,6);
@@ -125,7 +125,7 @@ function growSpecimen(kind,x,z,h) {
 export const veteranTrees=[
   ['lime',-319,-135],['oak',58,144],['copper',-169,29],
   ['willow',-288,417],['beech',-254,-7],['pollard',-480,240],
-  ['pear',-166,139],['split',173,593]
+  ['pear',-166,139],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));
 
 // Timber crutches support the same bowed limb at summer and leaf fall.

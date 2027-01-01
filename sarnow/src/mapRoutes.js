@@ -13,7 +13,7 @@ import {regionRoutes} from './regionPlan.js';
 // Nothing here runs in the draw loop or changes the movement collision rules.
 import {canStand,onIsland,fall} from './estate.js';
 import {islandDeck,islandPier} from './island.js';
-import {boathouseHome} from './landing.js';
+import {boathouseHome,woodlandPier,woodlandDeck} from './landing.js';
 import {boatClear} from './rowing.js';
 import {roads} from './grounds.js';
 import {parkVehicle} from './parkSurface.js';
@@ -519,11 +519,15 @@ function leg(camera,target) {
   if(camera.inPalace)
     return indoors(a,target.inPalace?b:door,palaceLevel(camera.palaceRise),target.inPalace?palaceLevel(target.palaceRise):0);
   if(camera.boat) {
-    const boat=camera.boat,dock=island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[-9,347.5];
+    const boat=camera.boat;
+    const dock=woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
+      : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[-9,347.5];
     return {via:'land',points:local(point(boat),dock,(x,z)=>boatClear(boat,x,z),2.5,1800)};
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
+  if(ride && woodlandDeck(...b)!==null)
+    return {via:'dismount',points:byRoad(a,[woodlandPier.x,633],true)};
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
   if(island(b)) return {via:'board',points:byRoad(a,[-9,342],ride)};

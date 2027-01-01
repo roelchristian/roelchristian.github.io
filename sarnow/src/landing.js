@@ -34,6 +34,7 @@ function line(a,b,sag,r=.016) {
 }
 
 export function buildLanding() {
+  woodlandLanding();
   const rnd=randomStream(1895);
   // Taper the gravel into the sides of the abutment. The meadow uses
   // a coarser ground mesh than the walking surface.
@@ -273,4 +274,44 @@ export function skiffPose({x,z,yaw,inside,aboard,stroke=0,speed=0},still) {
     return [u*h,-d,v*h,0, u*d,h,v*d,0, -v,0,u,0, x+s*a+c*b,y,z-c*a+s*b,1];
   });
   return {hull,oars};
+}
+
+// West cove. Both visiting stages have the same bollard spacing so the
+// two skiffs can use their island warps here as well.
+export const woodlandPier={label:'Woodland landing',slug:'woodland-landing',x:190,z:612,yaw:0,pitch:-.12};
+export function woodlandDeck(x,z) {
+  const u=Math.abs(x-woodlandPier.x),v=z-woodlandPier.z;
+  return (u<=2.39 && Math.abs(v)<=.87 || u<=.75 && v>=0 && v<=15.75) ? .62 : null;
+}
+function woodlandLanding() {
+  const {x,z}=woodlandPier, rnd=randomStream(188506);
+  const timber=()=>tint(0x95785d,.86+.24*rnd());
+  surface(24);
+  for(let i=0;i<24;i++) box(x-2.875+.25*i,.54,z,.241,.08,2,timber());
+  for(const s of sides) {
+    box(x+s*.71,.32,z+8.375,.15,.22,14.75,pitch);
+    box(x,.32,z+s*.8,6,.22,.17,pitch);
+    box(x+s*.9,.62,z+8.075,.075,.07,14.15,oak);
+    box(x+s*1.73,-.12,z-1,.16,.71,.13,tar);
+  }
+  surface(23);
+  for(let i=0;i<59;i++) box(x,.54,z+1.125+.25*i,1.94,.08,.24,timber());
+  for(const v of [-.8,.8,1.5,4.5,7.5,10.5,13.5,15.2]) {
+    const head=v<1,h=head?1.18:.77;
+    if(!head) box(x,.17,z+v,2.06,.15,.17,pitch);
+    for(const s of sides) {
+      const u=x+s*(head?2.8:.92);
+      surface(25);
+      ring(u,-3.1,z+v,.129,h+3.1,.113,tar,7);
+      surface(0);
+      ring(u,h-.08,z+v,.12,.043,.12,iron,7);
+      if(head) {
+        ring(u,h,z+v,.126,.06,.04,0x847a66,7);
+        ring(u,h-.185,z+v,.127,.069,.127,hemp,7);
+      }
+    }
+  }
+  surface(16);
+  box(x,.09,z+15.55,2.04,.45,.42,0xad997f);
+  surface(0);
 }

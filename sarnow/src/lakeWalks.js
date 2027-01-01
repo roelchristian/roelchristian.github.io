@@ -1,5 +1,4 @@
-// West bank, in metres south and west of the palace. The long seat
-// faces back across the lake, on the uphill edge of the middle walk.
+// West bank, in metres south and west of the palace.
 import {house,toHill} from './grounds.js';
 import {register} from './exteriorDetail.js';
 import {terrain,shore,trees,treeWithin} from './estate.js';
@@ -9,14 +8,50 @@ import {box,quad,randomStream,ring,surface,TAU,tri} from './mesh.js';
 import {sedgeWind} from './herbs.js';
 import {gardenSurface} from './gardenYear.js';
 
-function oakSeat(ground){
-  const x=-7,z=642.68,y=ground(x,z);
+// An open exedra above the meadow. Radial joints in the paving meet
+// the courses of the parapet. Leave the full landward chord accessible.
+function prospect(ground){
+  const y=ground(-7,720)+.045;
+  const point=(i,r,h=0)=>{
+    const t=i*Math.PI/24;
+    return [-7-r*Math.cos(t),y+h,722-r*Math.sin(t)];
+  };
+  surface(16);
+  for(let i=0;i<24;i++){
+    const next=i+1;
+    tri([-7,y,722],point(i,6.04),point(next,6.04),i%3?0xcabda1:0xc7bb9e);
+    const strip=(r,h,s,k,c)=>quad(point(i,r,h),point(next,r,h),point(next,s,k),point(i,s,k),c);
+    strip(6.04,0,6.14,0,0x8d836d);
+    strip(6.14,0,6.65,0,0xb9ae94);
+    strip(6.65,0,6.65,.53,i%2?0xaa9e84:0xafa58c);
+    strip(7.04,-.33,7.04,.53,i%2?0x948971:0x9b9079);
+    strip(6.59,.53,7.1,.53,0x807862);
+    strip(6.59,.53,6.59,.65,0xb7ad94);
+    strip(7.1,.53,7.1,.65,0xb7ad94);
+    strip(6.59,.65,7.1,.65,i%3?0xd6ccb1:0xcec4a9);
+    const [u,,v]=point(i+.5,6.85);
+    trees.push([u,v,.68,'fixture']);
+  }
+  // Close the small paving lip at the entrance against the gravel.
+  quad([-14,y,722],[0,y,722],[0,y-.16,722],[-14,y-.16,722],0x988f7a);
+  for(let i=0;i<=24;i+=6){
+    const [x,,z]=point(i,6.85);
+    const t=i*Math.PI/24;
+    box(x,y-.17,z,.68,.36,.68,0x928971,t);
+    box(x,y+.19,z,.54,.62,.54,0xbab095,t);
+    box(x,y+.81,z,.65,.07,.65,0x948870,t);
+    box(x,y+.88,z,.71,.105,.71,0xd9ceb3,t);
+    trees.push([x,z,.65,'fixture']);
+  }
+  for(const x of [-10.7,-3.3])oakSeat(x,721,y);
+}
+function oakSeat(x,z,y){
   const plank=(u,h,v,w,r,d,c=0x705035)=>box(x+u,y+h,z+v,w,r,d,c);
   surface(24);
   for(const side of [-1,1]){
     const u=.89*side;
     for(const v of [-.21,.21]){
-      const foot=ground(x+u,z+v)-y-.16;
+      const foot=-.16;
       plank(u,foot,v,.105,(v>0?.99:.67)-foot,.096,0x513c29);
     }
     plank(u,.354,0,.12,.069,.58);
@@ -46,11 +81,11 @@ function oakSeat(ground){
     surface(0);
   });
   // Leaves catch against the stretcher, out of the wear of passing feet.
-  const leaf=randomStream(641);
+  const leaf=randomStream(Math.round(100*x));
   gardenSurface(3,'autumn');
   for(let i=0;i<21;i++){
     const a=x+.83*(i%2?1:-1)+(leaf()-.5)*.6,b=z+.17+leaf()*.26;
-    const h=ground(a,b)+.016,t=leaf()*TAU,u=.092*Math.cos(t),v=.092*Math.sin(t);
+    const h=y+.016,t=leaf()*TAU,u=.092*Math.cos(t),v=.092*Math.sin(t);
     quad([a-u,h,b-v],[a-v*.53,h+.014,b+u*.53],[a+u,h,b+v],
       [a+v*.53,h,b-u*.53],i%3?0x95602e:0xc68e39);
   }
@@ -79,7 +114,7 @@ function rootFan(x,z,ground){
 }
 
 export function buildLakeWalks(ground=terrain){
-  oakSeat(ground);
+  prospect(ground);
   // The shaded end of the northern bench opposite the reader's gazette.
   // Summer-only linen, an open watercolour album and a pair of brushes.
   gardenSurface(24,'reading');
@@ -104,11 +139,12 @@ export function buildLakeWalks(ground=terrain){
   }
   surface(0);
   const random=randomStream(188507);
-  // A tall left-hand frame and a lower flowering stool across the gap.
-  for(const [x,z,h,kind] of [[-17,634,16,'oak'],[3,632,2.8,'dogwood'],
-      [-247,485,12,'alder'],[-240,488,9,'alder'],[-188,529,13,'alder'],
-      [179,565,7,'pollard'],[186,564,6,'pollard'],[260,540,9,'willow'],
-      [275,543,6,'alder'],[291,536,3,'elder']]){
+  // Isolated standards frame the view between the two benches. Keep
+  // the landing and the rising meadow open through the centre.
+  for(const [x,z,h,kind] of [[-20,712,18,'oak'],[5,711,15,'oak'],[8,710,2.8,'dogwood'],
+      [-247,502,12,'alder'],[-240,509,9,'alder'],[-188,571,13,'alder'],
+      [131,590,12,'willow'],[167,628,7,'pollard'],[178,630,6,'pollard'],
+      [260,555,9,'willow'],[275,553,6,'alder'],[291,548,3,'elder']]){
     if(shore(x,z)<.42||treeWithin(x,z,2.5))continue;
     const r=h*.024;
     trees.push([x,z,r+.37]);
@@ -118,7 +154,7 @@ export function buildLakeWalks(ground=terrain){
   // A weathered run of limestone with smaller spalls on the water side.
   surface(16);
   for(let i=0;i<26;i++){
-    const x=7+random()*8,z=621+random()*4-.75*(x-7);
+    const x=7+random()*8,z=698+random()*4-.51*(x-7);
     const r=.21+random()**2*1.07,y=ground(x,z);
     ring(x,y-r*.6,z,r,r*.85,r*.64,i%3?0xa49a81:0x8b826d,5,.54);
     // A damp line on the sheltered lip of the larger outcrops.
@@ -133,13 +169,16 @@ export function buildLakeWalks(ground=terrain){
   // Open hay grass between the pollards. Yellow marsh flowers give way
   // to white umbels. Instancing keeps the meadow out of the static mesh.
   for(let i=0;i<106;i++){
-    const x=190+random()*33,z=572+random()*6,y=ground(x,z);
+    const x=i%2?-40+random()*58:201+random()*22;
+    const z=i%2?703+random()*5:624-.58*(x-201)+random()*6;
+    if(shore(x,z)<1)continue;
+    const y=ground(x,z);
     sward(x,y,z,.16+random()*.29);
     if(i%3===0)flowers(x,y,z,.73+random()*.43,i%2?2:0);
   }
   // Broken colonies of sedge. Leave damp, exposed mud between them.
-  for(const [a,b] of [[-240,485],[-184,534],[192,560],[210,565],[226,571],
-    [242,557],[268,540],[280,536],[300,535]]){
+  for(const [a,b] of [[-240,502],[-184,569],[176,624],[202,618],[226,603],
+    [242,581],[268,548],[280,545],[300,540]]){
     for(let i=0;i<22;i++){
       const x=a+random()*9-4.5,z=b+random()*6-2,d=shore(x,z);
       if(d<-.64||d>3.4)continue;

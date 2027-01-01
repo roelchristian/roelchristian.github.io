@@ -13,12 +13,12 @@ import {randomStream,surface,TAU,tri,quad,tint} from './mesh.js';
 export const groveGroups=[
   // The northern arm from the weir round to the feeder brook.
   [-321,424,37,19,.68,20,'wet'],[-283,466,46,24,.83,29,'wood'],
-  [-234,525,50,25,.71,39,'wood'],[-192,548,34,16,.91,21,'wet'],
-  [-163,602,45,18,1.02,24,'wood'],[-130,632,27,14,1.04,13,'wet'],
+  [-234,554,50,25,.71,39,'wood'],[-192,578,34,16,.91,21,'wet'],
+  [-163,626,45,18,1.02,24,'wood'],[-130,648,27,14,1.04,13,'wet'],
   // A higher, darker ridge behind the shallows with a break at the meadow.
-  [15,659,59,25,-.41,39,'wood'],[68,632,42,25,-.25,32,'wood'],
-  [117,618,47,25,-.65,34,'wood'],[152,589,38,17,-.2,25,'wet'],
-  [232,607,54,22,-.46,35,'wood'],[277,566,40,16,-.23,19,'wet'],
+  [15,774,59,25,-.41,39,'wood'],[68,717,42,25,-.25,32,'wood'],
+  [117,682,47,25,-.65,34,'wood'],[152,636,38,17,-.2,25,'wet'],
+  [232,633,54,22,-.46,35,'wood'],[277,579,40,16,-.23,19,'wet'],
   // Keep the summer-house's line to the palace and its western fan open.
   [158,149,27,13,.06,13,'oak'],[193,143,38,21,-.54,19,'wood'],
   [216,81,35,18,-1.1,17,'oak'],[237,217,39,23,.7,22,'oak'],
@@ -114,7 +114,7 @@ export function buildGroves(){
   const {put,clear}=reserve();
   for(const {x,z,rx,rz,angle,count,kind} of groveGroups){
     const random=randomStream(188201+x*971+z*71),c=Math.cos(angle),s=Math.sin(angle);
-    const beechWood=x===15&&z===659,coppice=x===277&&z===566;
+    const beechWood=x===15&&z===774,coppice=x===277&&z===579;
     let wantBole=beechWood;
     const choose=list=>list[Math.floor(random()*list.length)];
     // Sheltered standards towards the heart, smaller and more irregular

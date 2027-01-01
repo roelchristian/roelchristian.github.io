@@ -1,6 +1,6 @@
 import {gardenSurface} from './gardenYear.js';
 // Small plantations and exposed stone around the lake walks. Leave the
-// entrances, all three berths and the view from each seat over water open.
+// entrances, the berths and the view from each seat over water open.
 import {terrain,shore,onIsland,trees,canStand,fall} from './estate.js';
 import {roads} from './grounds.js';
 import {islandWalk} from './island.js';
@@ -175,7 +175,7 @@ function creepers(){
 // Sedge tussocks along the western feeder, interrupted by bare mud.
 function shallows(){
   const rand=randomStream(18413);
-  for(const [x,z] of [[-103,654],[-96,651],[-42,623],[-11,607],[9,609]]) {
+  for(const [x,z] of [[-103,654],[-96,651],[-42,677],[-27,694],[17,689]]) {
     for(let j=-5;j<=5;j++){
       const u=x+j*.68+rand()*.31;
       let v=z+13;
