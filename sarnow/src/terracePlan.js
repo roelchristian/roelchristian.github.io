@@ -85,6 +85,22 @@ function gardenPlanes(x,z,h){
 export const stagZ=54, stagScale=1.26, stagRadius=4.35*stagScale, stagApron=6.65*stagScale;
 export const stagView={label:'Stag fountain',slug:'stag-fountain',aliases:'deer fountain bronze stag jeleń jelenia Hirschbrunnen',x:0,z:stagZ+15,yaw:0,pitch:.12};
 export const beds=[],pools=[],terracePaths=[];
+
+// The small knots sit between the two rose bosses. The larger ones
+// occupy the broad ends of the triangular lawns beside the galleries.
+export const firstKnots=[],firstYews=[];
+for(const s of [-1,1]){
+  for(const [u,z,w,d,lobes] of [[34,54,7.7,2.95,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
+    const x=s*u;
+    const outline=Array.from({length:lobes*6},(_,i)=>{
+      const a=i*2*PI/(lobes*6),r=.84+.16*cos(lobes*a);
+      return [x+s*w*r*cos(a),z+d*r*sin(a)];
+    });
+    outline.push(outline[0]);
+    firstKnots.push({x,z,w,d,outline});
+  }
+  for(const [u,z] of [[54,36],[75,56],[54,75],[76,75]])firstYews.push([s*u,z]);
+}
 const walk=(w,...p)=>terracePaths.push([p,w]);
 function panel(p,kind){beds.push({p:[...p,p[0]],kind});}
 panel([[-16,22],[16,22],[16,86],[-16,86]],'green');

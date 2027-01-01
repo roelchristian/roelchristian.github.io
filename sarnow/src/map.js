@@ -89,7 +89,7 @@ import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as 
 import {churchLots,churchRoads,funeralView,funeralLot,villageRoads} from './villagePlan.js';
 import {latin,parishPlace} from './churchPlan.js';
 import {borders,peonyView} from './peonies.js';
-import {flights as gardenFlights,beds as terraceBeds,pools,terraceViews,stagView,stagZ,stagRadius,stagApron} from './terracePlan.js';
+import {flights as gardenFlights,beds as terraceBeds,pools,terraceViews,stagView,stagZ,stagRadius,stagApron,firstKnots,firstYews} from './terracePlan.js';
 import {bosquetViews,drawBosquets} from './bosquetsPlan.js';
 import {roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd,roseCross,roseCorners,roseSeats} from './roseWalk.js';
 import {parterreScroll,frontageBeds} from './garden-detail.js';
@@ -2141,6 +2141,13 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
 
       if(detail && scale>1.25) for(const side of [-1,1])
         line(parterreScroll(sx,sz,side),hedge,.35,hedge);
+    }
+    if(detail && scale>1.25){
+      for(const {outline,x,z,d} of firstKnots){
+        line(outline,hedge,.65,d<3?rose:stone);
+        ellipse(x,z,d*.26,d*.26,hedge,hedge,.3);
+      }
+      for(const [x,z] of firstYews)ellipse(x,z,.91,.91,hedge,hedge,.35);
     }
   }
   if(close) for(const {x,z,a,b} of borders) ellipse(x,z,a,b,lawn,hedge,.62);

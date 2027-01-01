@@ -2,7 +2,7 @@
 // Long masonry edges need intermediate samples of the displacement field.
 import {box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
 import {lift} from './gradeField.js';
-import {beds,flights} from './terracePlan.js';
+import {beds,flights,firstKnots,firstYews} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 const cream=0xe6d7b9,shade=0xbaaa90,stone=0xd7c5a2,bronze=0x394e47,boxwood=0x45612e;
 const {cos,sin,abs}=Math;
@@ -109,6 +109,60 @@ function rosette(x,z,h,r,lobes,colour,phase=0){
     }
   });
 }
+
+// Stone dust outlines the permanent box. Only the bedding inside
+// the knot is lifted in winter, leaving its dark earth visible.
+function firstKnot({x,z,w,d,outline}){
+  const h=26.3, small=d<3, colour=small?0xa64456:d<5?0xe5c08b:0xe9d6bc;
+  const at=([u,v],r,k)=>point(x+(u-x)*r,z+(v-z)*r,h+k);
+  const stripes=[
+    [16,1,.148,.947,.148,0xe0ceaa],
+    [34,.927,.13,.927,.39,0x30482c],
+    [34,.927,.39,.82,.39,0x607d42],
+    [34,.82,.39,.82,.13,boxwood],
+    [36,.78,.15,.44,.15,0x674d3b],
+    [92,.77,.16,.63,.34,colour],
+    [92,.63,.34,.46,.16,tint(colour,.85)]
+  ];
+  for(const [mat,r,k,t,l,c] of stripes){
+    surface(mat,mat===92?-3:0);
+    for(let i=1;i<outline.length;i++){
+      const a=outline[i-1],b=outline[i];
+      quad(at(a,r,k),at(b,r,k),at(b,t,l),at(a,t,l),c);
+    }
+  }
+  const y=h-lift(x,z),radius=d*.26;
+  surface(34);
+  ring(x,y+.13,z,radius,.37,radius*.86,boxwood,12);
+  ring(x,y+.50,z,radius*.86,.21,radius*.5,0x567237,12);
+  ring(x,y+.71,z,radius*.5,.09,.04,0x72874d,12);
+  register([x,y+.35,z],w+1,()=>{
+    for(let i=1;i<outline.length;i++){
+      const a=at(outline[i-1],.63,.32),b=at(outline[i],.63,.32);
+      const n=Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.42);
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n,u=a[0]+(b[0]-a[0])*t,v=a[2]+(b[2]-a[2])*t;
+        const base=h-lift(u,v),rise=.09+.04*sin(7*u+v);
+        surface(92,-3);
+        ring(u,base+.26,v,.18,.105,.14,0x536837,5);
+        ring(u,base+.36,v,.09,rise,.145,(i+j)%4?colour:0xffefd2,5);
+      }
+    }
+  });
+}
+function firstParterre(){
+  for(const knot of firstKnots)firstKnot(knot);
+  for(const [x,z] of firstYews){
+    const y=26.3-lift(x,z);
+    surface(16);
+    ring(x,y+.126,z,1.18,.026,1.18,0xd8c69e,12);
+    surface(34);
+    ring(x,y+.15,z,.86,.42,.91,0x344d32,10);
+    ring(x,y+.57,z,.91,.14,.72,0x547044,10);
+    ring(x,y+.71,z,.72,1.64,.13,0x405f37,10);
+    ring(x,y+2.35,z,.13,.16,.03,0x61804b,10);
+  }
+}
 function panel({p,kind}){
   if(kind==='green'){
     surface(38);
@@ -121,7 +175,6 @@ function panel({p,kind}){
   for(let i=0;i<m;i++){x+=p[i][0]/m;z+=p[i][1]/m}
   const h=z<96?26.3:z<154?21.5:15.5;
   if(kind==='rose')rosette(x,z,h,5.6,abs(x)===36?8:4,abs(x)===36?0xe5bd85:0xc26c71);
-  if(kind==='scroll')for(const a of [34,54,74])rosette(x,a,h,8.4,6,a===54?0xa95765:0xe2c599,a===54?0:Math.PI);
   if(kind==='lawn')for(const a of [16,44])rosette(Math.sign(x)*a,189,h,5,4,0xe5d4ab);
   const v=(i,t,d)=>point(x+(p[i][0]-x)*t,z+(p[i][1]-z)*t,h+d);
   for(let i=0;i<m;i++){
@@ -178,6 +231,7 @@ export function buildTerraces(){
     }
   }
   for(const bed of beds)panel(bed);
+  firstParterre();
   for(const s of [-1,1])for(const [z,b,h] of [[76,96,26.3],[112,154,21.5],[174,204,15.5]]){
     apron(s<0?-143:137,s<0?-137:143,z,b,h);
     if(z===112)for(const v of [114,152])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
