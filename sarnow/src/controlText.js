@@ -8,7 +8,7 @@ export const controlText={
   'Show the whole region':['Pokaż cały region','Gesamte Region anzeigen'],
   'Elevation':['Wysokość','Höhe'],
   'Elevation overlay':['Wysokość terenu','Höhenrelief'],
-  'Green marks lower ground, ochre higher ground. Heights are in metres above sea level.':['Zieleń oznacza niższe tereny, ochra wyższe. Wysokości podano w metrach nad poziomem morza.','Grün kennzeichnet tiefere Lagen, Ocker höhere. Höhen in Metern über dem Meeresspiegel.'],
+  'Show shaded relief, contours and heights in metres above sea level on both maps.':['Pokaż na obu mapach cieniowanie rzeźby terenu, poziomice i wysokości w metrach nad poziomem morza.','Auf beiden Karten Geländeschattierung, Höhenlinien und Höhen in Metern über dem Meeresspiegel anzeigen.'],
   'Plan via':['Zaplanuj przez','Planen über'],
   'Pause or resume journey':['Wstrzymaj lub wznów podróż','Reise anhalten oder fortsetzen'],
   'Own pace / Automatic':['Własne tempo / Automatycznie','Eigenes Tempo / Automatisch'],
