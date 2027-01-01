@@ -1,6 +1,7 @@
 // The 1880 returns give inhabitants, not a cadastral house count.
 // These dispersed plots supplement the old 21-house centre, keeping
 // the four street axes, river terraces and the existing church fixed.
+import {inscription} from './lettering.js';
 import {medRoads} from './medPlan.js';
 import {districtClearance} from './districtLand.js';
 import {villages} from './districtVillages.js';
@@ -39,6 +40,7 @@ for(const [a,b,u,v] of [[-18,-14,30,0],[12,-14,0,28],[12,14,-10,0],[-2,14,-16,0]
   medRails.push([cx+a,cz+b,u,v]);
   obstacle([cx+a+u/2,cz+b+v/2,Math.abs(u)+.21,Math.abs(v)+.21]);
 }
+const fronts=new Map();
 function layout(){
   const v=villages[0],yard=districtYards[0],rand=randomStream(18850726);
   const reserved=[...v.lots,...v.trees.map(([x,z])=>[x,z,4,4]),...yard.beds,...yard.objects,
@@ -80,6 +82,7 @@ function layout(){
     const w=across?D:L,d=across?L:D;
     if(!clear(x,z,w,d))return false;
     const lot=[x,z,w,d,kind,Math.sign(across?-u:-t),f];
+    if(offset<=26)fronts.set(lot,[a,b,medRoads[id][1]/2]);
     medLots.push(lot);reserved.push(lot);obstacle(lot);
     return true;
   }
@@ -132,8 +135,53 @@ function layout(){
   }
 }
 layout();
+// Keep fixtures in the same local frame as the frontage, including
+// on the transverse holdings. No change to surveyed building pads.
+function fittings(kind,L,f){
+  if(kind==='inn')return [-5.53,5.53];
+  if(kind==='school')return [-3.85];
+  return kind==='house'&&f>.23?[(f>.62?1:-1)*L*.31]:[];
+}
+for(const [x,z,w,d,kind,side,f] of medLots){
+  const wood=kind==='house',length=wood?1.68:3.21;
+  for(const u of fittings(kind,Math.max(w,d),f)){
+    const r=side*(Math.min(w,d)/2+(wood?.29:.38));
+    obstacle(w<d?[x+r,z+u,.52,length]:[x+u,z+r,length,.52]);
+  }
+}
 
 const oak=0x59402c,ash=0x8d6d49,stone=0x897c67,paint=0xd2c3a2;
+// A later village account places a commemoration of emancipation at
+// the entrance. 1848 dates the event. Form and installation are inferred.
+const memorial=[cx+3.55,cz+12.8];
+obstacle([...memorial,1.24,1.08]);
+function precinct(terrain){
+  const [x,z]=memorial,y=terrain(x,z);
+  surface(16);
+  for(const [base,w,h,c] of [[-.42,1.24,.61,stone],[.19,1,.16,0xb6a586],
+    [.35,.72,.93,0xa49377],[1.28,.92,.13,0xc1b295],[1.41,.51,.17,stone]])
+    box(x,y+base,z,w,h,w*.87,c);
+  surface(18);
+  box(x,y+1.58,z,.087,1.41,.086,0x38362c);
+  box(x,y+2.51,z,.86,.085,.085,0x38362c);
+  register([x,y+1.5,z],2,()=>{
+    surface(16);
+    box(x,y+.63,z+.32,.62,.36,.04,0xc6b699);
+    inscription('1848',(a,b)=>[x+.018*a,y+.73+b*.018,z+.344],0x534738);
+    surface(18);
+    for(const [u,h] of [[0,2.97],[-.42,2.51],[.42,2.51]])
+      box(x+u,y+h,z,.126,.129,.12,0x484639);
+  });
+  // Worn approach through the gate, narrowing at the threshold.
+  surface(16);
+  let last;
+  for(let j=0;j<=9;j++){
+    const w=1.07+.08*j+.08*Math.sin(j*2),b=cz+10.4+j*.86;
+    const row=[-w,0,w].map(u=>[cx+u,terrain(cx+u,b)+.043,b]);
+    if(last)for(let k=0;k<2;k++)quad(last[k],last[k+1],row[k+1],row[k],0xaa9271);
+    last=row;
+  }
+}
 function yardFence(terrain){
   surface(25);
   for(const [x,z,u,v] of medRails){
@@ -164,7 +212,8 @@ function yardFence(terrain){
   box(cx,y+4.15,z,.55,.074,.08,oak);
 }
 
-function buildLot([x,z,w,d,kind,side,f],terrain){
+function buildLot(lot,terrain){
+  const [x,z,w,d,kind,side,f]=lot;
   const across=d>w,B=Math.min(w,d),L=Math.max(w,d);
   const barn=kind==='barn'||kind==='byre'||kind==='granary',house=kind==='house',civic=!house&&!barn;
   const school=kind==='school',forge=kind==='smithy',inn=kind==='inn',rectory=kind==='presbytery';
@@ -195,6 +244,26 @@ function buildLot([x,z,w,d,kind,side,f],terrain){
   surface(25);
   hip(x,y+h,z,w+1.43,d+1.43,rise,across?.22:ridge,across?ridge:.22,cap);
   const door=school?3.2:forge?-.93:house?L*(f-.5)*.31:0;
+  // A trodden connection to the actual lane. Skip any frontage
+  // where a second holding intervenes between door and carriageway.
+  if(fronts.has(lot)){
+    const [a,b,verge]=fronts.get(lot),[u,,v]=P(door,0,R+.32);
+    const len=Math.hypot(a-u,b-v),n=Math.ceil((len-verge)/1.65);
+    const dx=(a-u)/len,dz=(b-v)/len;
+    const rows=[];
+    for(let j=0;j<=n;j++){
+      const t=j/n,l=(len-verge+.09)*t,r=(house?.46:inn||forge?1.62:.94)*(1+.36*t**5);
+      const A=u+l*dx,B=v+l*dz;
+      if(j>0&&medClearing(A,B,r)){rows.length=0;break}
+      rows.push([-r,r].map(o=>{
+        const X=A-dz*o,Z=B+dx*o;
+        return [X,terrain(X,Z)+.048,Z];
+      }));
+    }
+    surface(16);
+    for(let j=1;j<rows.length;j++)quad(...rows[j-1],rows[j][1],rows[j][0],tint(0x99815d,.89+.14*f));
+    surface(25);
+  }
   const W=forge?3.6:kind==='barn'?3.1:inn?1.9:civic?1.47:1.12;
   const H=forge||kind==='barn'?2.49:civic?2.33:1.98;
   panel(door,.24,W,H,R+.035,forge?0x302821:oak);
@@ -210,6 +279,8 @@ function buildLot([x,z,w,d,kind,side,f],terrain){
       surface(25);
     }
   }
+  if(house)for(const u of fittings(kind,L,f))
+    block(u,.23,R+.28,1.65,.68,.49,oak);
   if(civic){
     // The inn has a full-length shaded gallery. Recessed piers on
     // the school distinguish its entrance from the bank of windows.
@@ -220,6 +291,13 @@ function buildLot([x,z,w,d,kind,side,f],terrain){
     block(door,H+.58,R+depth,span+.41,.19,.23,ash);
     quad(P(door-span/2-.34,H+.67,R+depth+.29),P(door+span/2+.34,H+.67,R+depth+.29),
       P(door+span/2+.34,h-.04,R),P(door-span/2-.34,h-.04,R),cap);
+    if(inn||school){
+      // Benches under the inn gallery and against the classroom wall.
+      for(const u of fittings(kind,L,f)){
+        block(u,.61,R+.38,3.21,.11,.48,ash);
+        for(const s of [-1,1])block(u+s*1.31,-.38,R+.38,.16,.99,.36,oak);
+      }
+    }
     if(rectory){
       block(0,H+.82,R+.06,.091,.82,.13,oak);
       block(0,H+1.36,R+.06,.55,.087,.13,oak);
@@ -248,6 +326,24 @@ function buildLot([x,z,w,d,kind,side,f],terrain){
       panel(u,1.16+wh*.58,ww,.05,R+.064,paint);
     }
     if(!lime)for(let k=.46;k<h;k+=.23)panel(0,k,L,.024,R+.012,oak);
+    if(house&&f>.23){
+      const [u]=fittings(kind,L,f);
+      // Split stove wood under the drip line, below the sill.
+      for(let i=0;i<5;i++){
+        const span=1.68-.095*i;
+        block(u,.26+.138*i,R+.29,span,.134,.51,i%2?oak:ash);
+        for(let j=0;j<9-i;j++)
+          panel(u+span*((j+.5)/(9-i)-.5),.27+.138*i,span/(9-i)-.017,.11,R+.55,tint(0xb98a56,.79+.1*((j+i)%4)));
+      }
+    }
+    if(kind==='granary'||kind==='byre')for(const s of [-1,1])
+      for(const k of [0,.21])panel(s*L*.31,h-.68+k,.65,.105,R+.045,0x31291e);
+    if(school||rectory||kind==='headman')for(const u of lights)
+      for(const s of [-1,1]){
+        const a=u+s*(ww*.71+.12);
+        block(a,1.15,R+.09,ww*.34,wh,.07,0x4c5946);
+        for(const k of [.16,wh-.22])panel(a,1.15+k,ww*.34,.07,R+.131,0x33372b);
+      }
     block(0,h-.13,R,L+.42,.16,.32,oak);
   },forge?null:()=>{
     surface(25);
@@ -260,6 +356,7 @@ function buildLot([x,z,w,d,kind,side,f],terrain){
   });
 }
 export function buildMedHoldings(terrain){
+  precinct(terrain);
   yardFence(terrain);
   for(const bed of medBeds)kitchenBed(terrain,...bed);
   for(const lot of medLots)buildLot(lot,terrain);

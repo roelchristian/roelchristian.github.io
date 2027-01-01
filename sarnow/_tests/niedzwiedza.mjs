@@ -40,3 +40,17 @@ test('New lane geometry stays within the roadside budget',()=>{
   assert.ok(count>0&&count<7000*3);
   for(let i=0;i<count*5;i+=5)assert.ok(Number.isFinite(xyz[i]+xyz[i+1]+xyz[i+2]));
 });
+
+test('Church gateway and timber loading gap stay open beside solid fixtures',()=>{
+  const [x,z]=villages[0].lots[0];
+  assert.ok(!canStand(x+3.55,z+12.8));
+  for(let i=11;i<=18;i++)for(const offset of [-1,0,1])assert.ok(canStand(x+offset,z+i));
+  for(const m of [1126,1136]){
+    const [a,b]=station(m,-5.86);
+    assert.ok(!canStand(a,b));
+    const [u,v]=station(m,-4);
+    assert.ok(canStand(u,v));
+  }
+  const [u,v]=station(1131,-5.86);
+  assert.ok(canStand(u,v));
+});

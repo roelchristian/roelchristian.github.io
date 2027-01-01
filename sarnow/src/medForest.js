@@ -19,7 +19,11 @@ export const forestViews=[[-2178,-1599],[-1618,-2175],[-1916,-35],[-1209,-1753]]
   yaw:[Math.PI,1.54,-1.44,1.90][i],pitch:.05
 }));
 const [bx,bz]=station(481,4.4),[cx,cz]=station(493,-4.1);
+// Timber set down for cartage at the broad turnout below the village.
+// The short second pile is separated by a working gap for loading.
+const loading=[1126,1136].map(m=>station(m,-5.86));
 const sites=[
+  ...loading.map(([x,z,a])=>[x,z,5,3.9,'haul',a]),
   [-2194,-1604,5,1.5,'stack'],[-2188,-1592,1.6,4.1,'sled'],
   [-1609,-2175,5,1.5,'stack'],[-1608,-2170,5,1.5,'stack'],[-1610,-2180,1.6,4.1,'sled'],
   [-1926,-35,5,5,'charcoal'],[-1926,-42,5,1.5,'stack'],
@@ -30,7 +34,13 @@ const objects=[...forestLots,...sites];
 const inArea=(x,z)=>x< -780&&x> -2310&&z<90&&z> -2290;
 export function medForestBlocked(x,z){
   if(!inArea(x,z))return false;
-  for(const [a,b,w,d] of objects)if(Math.abs(x-a)<w/2+.35&&Math.abs(z-b)<d/2+.35)return true;
+  for(const [a,b,w,d,type,angle] of objects){
+    const u=x-a,v=z-b;
+    if(Math.abs(u)>=w/2+.35||Math.abs(v)>=d/2+.35)continue;
+    if(type!=='haul')return true;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    if(Math.abs(u*c+v*s)<2.81&&Math.abs(v*c-u*s)<1.2)return true;
+  }
   return false;
 }
 export function forestOpening(x,z){
@@ -94,18 +104,20 @@ function buildings(terrain){
   }
 }
 
-function timber(x,y,z,terrain){
+function timber(x,y,z,terrain,angle=0){
+  const u=Math.cos(angle),v=Math.sin(angle);
+  const point=(a,h,b)=>[x+a*u-b*v,h,z+a*v+b*u];
   surface(25);
   for(const side of [-1,1]){
-    const a=x+side*1.75,b=terrain(a,z);
-    box(a,b-.38,z,.18,y-b+.58,1.62,0x513a27);
+    const [a,,c]=point(side*1.75,0,0),b=terrain(a,c);
+    box(a,b-.38,c,.18,y-b+.58,1.62,0x513a27,angle);
   }
   for(let k=0;k<3;k++)for(let j=0;j<4-k;j++){
-    const v=z+(j-(3-k)*.5)*.36,h=y+.36+k*.31,l=2.34+.12*Math.sin(v*8);
+    const offset=(j-(3-k)*.5)*.36,h=y+.36+k*.31,l=2.34+.12*Math.sin((z+offset)*8);
     for(let i=0;i<6;i++){
-      const p=(a,s)=>[x+s*l,h+.192*Math.cos(a*Math.PI/3),v+.192*Math.sin(a*Math.PI/3)];
+      const p=(a,s)=>point(s*l,h+.192*Math.cos(a*Math.PI/3),offset+.192*Math.sin(a*Math.PI/3));
       quad(p(i,-1),p(i+1,-1),p(i+1,1),p(i,1),i%2?0x67472d:0x4f3929);
-      for(const side of [-1,1])tri([x+side*l,h,v],p(i,side),p(i+1,side),0xc89e69);
+      for(const side of [-1,1])tri(point(side*l,h,offset),p(i,side),p(i+1,side),0xc89e69);
     }
   }
 }
@@ -123,8 +135,21 @@ function sled(x,y,z){
 export function buildMedForest(terrain){
   buildings(terrain);
   const rng=randomStream(79104);
-  for(const [x,z,w,d,type] of sites){
+  for(const [x,z,w,d,type,angle] of sites){
     const y=terrain(x,z);
+    if(type==='haul'){
+      timber(x,y,z,terrain,angle);
+      register([x,y+.5,z],4,()=>{
+        surface(25);
+        const rng=randomStream(Math.floor(-x)),u=Math.cos(angle),v=Math.sin(angle);
+        for(const i of [-1,1])for(const j of [-1,1])
+          box(x+i*1.76*u-j*.79*v,y-.19,z+i*1.76*v+j*.79*u,.1,1.11,.11,0x735539,angle);
+        for(let j=0;j<24;j++){
+          const a=rng()*5-2.5,b=-1-rng()*.96,A=x+a*u-b*v,B=z+a*v+b*u;
+          box(A,terrain(A,B)+.028,B,.08+rng()*.18,.034,.063,0xc69e64,angle+rng()*2);
+        }
+      });
+    }
     if(type==='stack')timber(x,y,z,terrain);
     if(type==='sled')sled(x,y,z);
     if(type==='stone'){

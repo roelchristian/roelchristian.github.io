@@ -31,7 +31,10 @@ export function northLane(terrain){
       if(depth>.35)for(let j=0;j<2;j++){
         const [x,y,z]=point(m+rng(),side*(2.14+depth*(.72+.43*rng())),.015);
         const r=.042+.076*rng();
-        ring(x,y-.025,z,r,.061+r*.3,r*.48,tint(0xa29680,.77+.43*rng()),4,.72,false);
+        const colour=tint(0xa29680,.77+.43*rng());
+        const pebble=()=>{surface(16);ring(x,y-.025,z,r,.061+r*.3,r*.48,colour,4,.72,false)};
+        if(j===0)pebble();
+        else register([x,y,z],.24,pebble);
       }
     }
   }
@@ -65,6 +68,23 @@ export function northLane(terrain){
         ring(x,y,z,r,r,.48*r,tint(0x88775d,.74+.47*rand()),4,.86,false);
       }
     });
+  }
+  // Paired ruts swing out of the wheelway at the loading place and
+  // fan into the cultivated strips nearer Sarnów. No new through roads.
+  for(const [m,side,run,reach] of [[169,-1,9,7],[355,1,12,10],[872,1,10,8],[1119,-1,12,4.1]]){
+    for(const wheel of [-1,1]){
+      let last;
+      for(let j=0;j<=12;j++){
+        const t=j/12,angle=t*1.42,spread=.105+.045*Math.sin(j*1.8);
+        const row=[-spread,spread].map(e=>{
+          const shift=wheel*.74+e;
+          return point(m+run*Math.sin(angle)-shift*Math.sin(angle),
+            side*(1.4+reach*(1-Math.cos(angle))+shift*Math.cos(angle)),.059);
+        });
+        if(last)quad(...last,row[1],row[0],j%3?0x806748:0x8b7354);
+        last=row;
+      }
+    }
   }
   surface(0);
 }

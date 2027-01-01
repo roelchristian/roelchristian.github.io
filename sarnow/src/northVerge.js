@@ -42,7 +42,20 @@ export function station(m,d){
   return [x,z,Math.atan2(v,u)];
 }
 const [crossX,crossZ,bearing]=station(986,5.8);
+// Pollarded banks leave an open view across the bridge. Short lengths
+// of split fencing turn back into the fields on the Sarnów side.
+const willows=[[616,6,6.3],[628,7,7.6],[642,7,5.3],[683,-6,6.8],[692,-7,5.8],[705,-7,7.4]]
+  .map(([m,d,h])=>[...station(m,d),h]);
+const rails=[[155,-6],[180,-6],[338,6],[377,6]].map(([m,d])=>
+  [station(m-3,d),station(m,d),station(m+3,d)]);
 export function northVergeBlocked(x,z){
+  if(x< -580&&x> -1020){
+    for(const [a,b] of willows)if((x-a)**2+(z-b)**2<.69**2)return true;
+    for(const [[a,b],,[c,d]] of rails){
+      const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));
+      if((x-a-u*t)**2+(z-b-v*t)**2<.49**2)return true;
+    }
+  }
   return (x-crossX)**2+(z-crossZ)**2<.82**2;
 }
 
@@ -81,6 +94,33 @@ export function northVerge(ground){
       const [x,y,z]=at(m+rand()*2.6,d+rand()-.5);
       const r=.14+rand()*.27;
       ring(x,y-r*.57,z,r,r*1.24,.43*r,tint(0x8d8069,.74+rand()*.45),5,.61+.38*rand());
+    }
+  }
+  for(const [x,z,a,h] of willows){
+    const y=ground(x,z),r=.29*h;
+    treeWind('willow',y,h,()=>{
+      surface(39);
+      ring(x,y-.38,z,.35,2.38,.24,0x544633,6,1,false);
+      ring(x,y+2,z,.24,.47,.41,0x67533c,6);
+      const kind=winterBoughs(x,y+.72,z,h-.72,r);
+      for(let j=0;j<4;j++){
+        const u=r*Math.cos(a+j*.7854),v=r*Math.sin(a+j*.7854);
+        leafQuad([x-u,y+1.81,z-v],[x+u,y+1.81,z+v],
+          [x+u*.63,y+h,z+v*.63],[x-u*.63,y+h,z-v*.63],0x84935c,2,kind,j%2);
+      }
+    });
+  }
+  surface(25);
+  for(const row of rails){
+    let last;
+    for(const [x,z,a] of row){
+      const y=ground(x,z);
+      box(x,y-.29,z,.14,1.52,.16,0x69533a,a);
+      if(last)for(const h of [.46,.94]){
+        const [p,b,q]=last;
+        quad([p,b+h,q],[x,y+h,z],[x,y+h+.13,z],[p,b+h+.15,q],0x8a704d);
+      }
+      last=[x,y,z];
     }
   }
   fieldCross(crossX,ground(crossX,crossZ),crossZ,bearing);
