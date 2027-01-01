@@ -426,6 +426,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   // Keep the sharper palace and village masks inside the regional sheet.
   const maskSize=lightweight?1024:2048;
   texture(12,maskSize,maskSize,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,landMask(maskSize,4800,farmyards));
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,axis,gl.CLAMP_TO_EDGE);
   gl.generateMipmap(T);
   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   texture(15,1024,1024,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,roadSheet(hillMask(1024,forestMask(1024))));

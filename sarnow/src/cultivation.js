@@ -1,5 +1,6 @@
 // Close arable detail. Keep a rolling set of small, world-anchored tiles
 // around the walker or horse, independent of the size of the holdings.
+import {holdingPlots} from './holdingPlan.js';
 import {bereznicaPlots,fieldHay} from './bereznicaPlan.js';
 import {inFarmyard} from './grounds.js';
 import {cropStrips,woods,meadows,park} from './landPlan.js';
@@ -15,14 +16,29 @@ const plots=cropStrips().reverse().map(p=>({...p,...bounds(p.points),
   c:Math.cos(p.angle),s:Math.sin(p.angle)}));
 // Reuse the bounded crop tiles in both renderers. Each outfield baulk
 // is shared with its neighbour, keeping 1.7 m clear on either side.
-for(const {points,crop,slope} of bereznicaPlots){
+const cropKind={oats:0,rye:1,wheat:1,barley:3,potatoes:2,clover:2,flax:2};
+for(const {points,crop,slope} of [...bereznicaPlots,
+    ...holdingPlots.filter(p=>!p.legacy&&p.kind==='arable')]){
   if(crop==='hay'||crop==='pasture')continue;
   const c=1/Math.hypot(1,slope),edges=points.map(([a,b],i)=>{
     const [u,v]=points[(i+1)%points.length],dx=u-a,dz=v-b;
-    return {a,b,dx,dz,inv:1/(dx*dx+dz*dz)};
+    return {a,b,dx,dz,inv:1/(dx*dx+dz*dz||1)};
   });
-  plots.push({...bounds(points),c,s:slope*c,edges,kind:crop==='clover'?2:0});
+  plots.push({...bounds(points),c,s:slope*c,edges,kind:cropKind[crop]??0});
 }
+// Key by the tile centre and include a margin for the entire view radius.
+// This bounds the per-frame search to nearby strips even on a long gallop.
+const neighbours=new Map(),empty=[];
+const cellKey=(i,j)=>1024*i+j;
+for(const p of plots){
+  for(let i=Math.floor((p.l-26)/128);i<=Math.floor((p.r+26)/128);i++)
+    for(let j=Math.floor((p.n-26)/128);j<=Math.floor((p.f+26)/128);j++){
+      const key=cellKey(i,j);
+      if(!neighbours.has(key))neighbours.set(key,[]);
+      neighbours.get(key).push(p);
+    }
+}
+const nearby=(x,z)=>neighbours.get(cellKey(Math.floor(x/128),Math.floor(z/128)))||empty;
 const excluded=[park,...woods,...meadows].map(bounds);
 function contains(p,x,z) {
   return x>=p.l && x<=p.r && z>=p.n && z<=p.f && inside(p.points,x,z);
@@ -33,18 +49,18 @@ function intersects(p,x,z,r) {
 
 // Early grain, later grain and broad-leaved crops in the same painter's
 // order as landMask. Never carry a row across a boundary or a wheel track.
-export function cropAt(x,z,road,near=plots) {
+export function cropAt(x,z,road,near=nearby(x,z)) {
   const p=near.find(p=>contains(p,x,z));
-  if(!p || road(x,z))return -1;
+  return cropWithin(p,x,z,road);
+}
+function cropWithin(p,x,z,road,interior=false) {
+  if(!p || road(x,z) || inFarmyard(x,z))return -1;
   if(p.edges){
-    for(const {a,b,dx,dz,inv} of p.edges){
-      const u=x-a,v=z-b,t=Math.max(0,Math.min(1,(u*dx+v*dz)*inv));
-      if((u-t*dx)**2+(v-t*dz)**2<1.7**2)return -1;
-    }
+    if(!interior && besideEdge(p.edges,x,z,1.7))return -1;
     for(const [a,b] of fieldHay)if(Math.abs(x-a)<3&&Math.abs(z-b)<3)return -1;
     return p.kind;
   }
-  if(excluded.some(q=>contains(q,x,z)) || inFarmyard(x,z) ||
+  if(excluded.some(q=>contains(q,x,z)) ||
       outCentres.some(([a,b])=>Math.abs(x-a)<54 && Math.abs(z-b)<74)) return -1;
   const u=(x-p.x)*p.c+(z-p.z)*p.s;
   const strip=p.strips.find(k=>u>k.a+k.baulk+.2 && u<k.a+k.w-.35);
@@ -53,9 +69,17 @@ export function cropAt(x,z,road,near=plots) {
   return diff<=0?2:diff>25?3:diff>20?1:0;
 }
 
+function besideEdge(edges,x,z,r){
+  for(const {a,b,dx,dz,inv} of edges){
+    const u=x-a,v=z-b,t=Math.max(0,Math.min(1,(u*dx+v*dz)*inv));
+    if((u-t*dx)**2+(v-t*dz)**2<r*r)return true;
+  }
+  return false;
+}
+
 const width=8,spacing=.42;
 export function fieldTile(i,j,terrain,road) {
-  const x=i*width,z=j*width,near=plots.filter(p=>intersects(p,x+4,z+4,4));
+  const x=i*width,z=j*width,near=nearby(x+4,z+4).filter(p=>intersects(p,x+4,z+4,4));
   if(!near.length) return null;
   const rng=randomStream((Math.imul(i,40391)^Math.imul(j,91537))>>>0);
   const plants=[],heights=new Float32Array(9);
@@ -67,6 +91,10 @@ export function fieldTile(i,j,terrain,road) {
     return (1-v)*((1-u)*heights[k]+u*heights[k+1])+v*((1-u)*heights[k+3]+u*heights[k+4]);
   }
   for(const p of near) {
+    // An 8 m square fits inside a 5.66 m disc. Away from a baulk,
+    // test the whole tile once instead of all edges at every plant.
+    const interior=p.edges&&!besideEdge(p.edges,x+4,z+4,5.66+1.7);
+    if(interior&&!contains(p,x+4,z+4))continue;
     const {c,s}=p,across=(x+4)*c+(z+4)*s,along=(z+4)*c-(x+4)*s;
     for(let a=Math.floor((across-6)/spacing);a*spacing<across+6;a++) {
       for(let b=Math.floor((along-6)/.32);b*.32<along+6;b++) {
@@ -75,9 +103,9 @@ export function fieldTile(i,j,terrain,road) {
         const v=b*.32+.09*Math.sin(a*18.2+b*11.1);
         const u=a*spacing-.16*Math.sin(v*.086+a*spacing*.03)+.062*Math.cos(b*4.3+a);
         const X=u*c-v*s,Z=u*s+v*c;
-        if(X<x||X>=x+width||Z<z||Z>=z+width || !contains(p,X,Z)) continue;
+        if(X<x||X>=x+width||Z<z||Z>=z+width || (!interior&&!contains(p,X,Z))) continue;
         if(near.length>1 && near.find(q=>contains(q,X,Z))!==p) continue;
-        const crop=cropAt(X,Z,road,near);
+        const crop=cropWithin(p,X,Z,road,interior);
         if(crop<0 || rng()<.054 || (Math.cos(u*TAU/6)>.965 && rng()<.6)) continue;
         plants.push(X,height((X-x)*.25,(Z-z)*.25),Z,10+crop+.01+.98*rng());
       }
@@ -115,7 +143,7 @@ export function cropRenderer(gl,upload,terrain,commands) {
   gl.bindVertexArray(null);
   let ix,iz;
   return (x,z,day,visible)=>{
-    if(day<88 || day>304 || !plots.some(p=>intersects(p,x,z,25))) return;
+    if(day<88 || day>304 || !nearby(x,z).some(p=>intersects(p,x,z,25))) return;
     const a=Math.floor(x/width),b=Math.floor(z/width);
     if(a!==ix || b!==iz) {
       ix=a;iz=b;
@@ -147,7 +175,7 @@ export function softwareCrops(terrain) {
   const ramp=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
   return (camera,day,breeze,ambient,project,p,buffer,rgb)=>{
     const {x,z,yaw}=camera;
-    if(day<89 || day>294 || !plots.some(q=>intersects(q,x,z,12))) return;
+    if(day<89 || day>294 || !nearby(x,z).some(q=>intersects(q,x,z,12))) return;
     const ix=Math.floor(x/width),iz=Math.floor(z/width);
     for(const [key,t] of tiles)
       if(Math.abs(ix-t.i)>2 || Math.abs(iz-t.j)>2) tiles.delete(key);

@@ -1,3 +1,4 @@
+import {holdingAt,holdingBounds,holdingInk} from './holdingCover.js';
 import {fieldTint} from './bereznicaPlan.js';
 import {pondFieldTint,pondPost} from './pondFieldPlan.js';
 import {sedgeWind} from './herbs.js';
@@ -37,6 +38,10 @@ export function districtFieldTint(x,z){
   if(farm)return farm;
   const smallholding=pondFieldTint(x,z);
   if(smallholding)return smallholding;
+  // Keep the outfields visible on coarse terrain outside the valley
+  // texture and on the software renderer's grass and orchard meshes.
+  const holding=holdingAt(x,z);
+  if(holding&&!holding.legacy&&holding.kind!=='yard')return holdingInk(holding);
   if(Math.abs(x)<2000&&Math.abs(z)<2000)return 0;
   const bank=bankDistance(x,z);
   if(bank<33)return bank<3?0x706648:bank<11?0x596e3d:0x708549;
@@ -415,6 +420,65 @@ for(const [x,z] of racks)obstacle(x,z,.84);
 work.push([[-970,-780],[-957,-888],'grain'],[[-961,-773],[-950,-865],'grain'],
   [[-1082,-835],[-1126,-870],'meadow']);
 
+// The orchards are intercropped. Double rows of standards alternate
+// with broad, open beds. Reuse district trees, winter branches and the
+// trunk index. Keep the existing seed stream of the other farms intact.
+const holdingFruitStart=districtFruit.length,holdingWorkStart=work.length,holdingBeds=[];
+function plantHoldings(){
+  const counts=new Map(),groups=new Map();
+  const rng=randomStream(18850331);
+  for(const {plot,l,r,n,f} of holdingBounds){
+    if(plot.legacy)continue;
+    const {kind,farm,slope}=plot,c=1/Math.hypot(1,slope),s=c*slope;
+    const cx=(l+r)/2,cz=(n+f)/2;
+    const within=(x,z)=>holdingAt(x,z)===plot;
+    // The raised beds, windrows and cut stalks have no collision
+    // geometry. Fit each small terrace to its parent field and keep
+    // at most two per use and farm in the exterior detail stream.
+    const use=kind==='orchard'||plot.crop==='potatoes'?'garden':kind==='hay'?'meadow':
+      ['wheat','barley','rye','oats'].includes(plot.crop)?'grain':null;
+    const bedKey=farm+use;
+    if(use&&(groups.get(bedKey)||0)<2){
+      const corners=[[-9,-12],[9,-12],[9,12],[-9,12]].map(([u,v])=>[cx+c*u-s*v,cz+s*u+c*v]);
+      if(within(cx,cz)&&corners.every(([x,z])=>within(x,z))){
+        holdingBeds.push({cx,cz,corners,use});
+        groups.set(bedKey,(groups.get(bedKey)||0)+1);
+      }
+    }
+    if(kind==='orchard'){
+      const depth=(f-n)*c+(r-l)*Math.abs(s),width=(r-l)*c+(f-n)*Math.abs(s);
+      const limit=farm===0?120:42;
+      // Leave two-thirds of each orchard for vegetables and the
+      // turning ground. Spread rows across all the farms' gardens.
+      const pitch=112;
+      for(let i=-Math.floor(width/(2*pitch));i<=width/(2*pitch);i++){
+        for(const u of [i*pitch-5,i*pitch+5])for(let v=-Math.floor(depth/24)*12;v<=depth/2;v+=12){
+          if((counts.get(farm)||0)>=limit)break;
+          const x=cx+u*c-v*s+rng()-.5,z=cz+u*s+v*c+rng()-.5;
+          if(rng()<.08||!within(x,z)||!within(x+4,z)||!within(x-4,z)||
+            !within(x,z-4)||!within(x,z+4)||districtClearance(x,z,4))continue;
+          districtFruit.push([x,z]);obstacle(x,z,.16);
+          counts.set(farm,(counts.get(farm)||0)+1);
+        }
+      }
+    }else if(use==='meadow'||use==='grain'){
+      const hay=kind==='hay',key=2*farm+Number(hay);
+      if((groups.get(key)||0)>=(farm===0?8:4))continue;
+      // Sample short runs inside the actual contour. The distance
+      // between stooks is about 4 m and between haycocks about 8 m.
+      for(let j=0;j<6;j++){
+        const x=l+(.16+.68*rng())*(r-l),z=n+(.16+.68*rng())*(f-n);
+        if(![-4,0,4,8,12,16,20,24].every(t=>within(x-t*s,z+t*c)))continue;
+        const d=hay?56:85;
+        work.push([[x,z],[x-d*s,z+d*c],hay?'meadow':'grain']);
+        groups.set(key,(groups.get(key)||0)+1);
+        break;
+      }
+    }
+  }
+}
+plantHoldings();
+
 function laneHarvest(terrain){
   for(const [x,z,r] of stacks){
     const y=terrain(x,z),h=2.1*r;
@@ -490,13 +554,24 @@ function post(x,z,angle,f,terrain){
 // number of groups, not the extent of the fields. These low, soft
 // details use existing seasonal surfaces and add no collision shapes.
 function headlands(terrain){
+  for(const [i,{cx,cz,corners,use}] of holdingBeds.entries()){
+    nearby([cx,terrain(cx,cz),cz],16,()=>{
+      workRows(terrain,corners,use,18,24,randomStream(18850711+i));
+    });
+  }
   const rng=randomStream(18850703);
   const left={garden:32,meadow:24,grain:30,orchard:7};
   for(const {points,kind,width,depth,pasture} of districtPlots){
     const hay=kind==='meadow'||kind==='orchard',bed=kind==='garden';
     if(pasture||!left[kind]||rng()>(hay?.74:bed?.61:.33))continue;
     left[kind]--;
-    workRows(terrain,points,kind,width,depth,rng);
+    // Only the short cut rows need individual geometry. The distant
+    // field and its crop remain on the shared terrain in every tier.
+    const side=rng()<.5?1:-1,seed=Math.floor(rng()*0xffffffff);
+    const [x,z]=atStrip({points},side>0?6/width:1-6/width,12/depth);
+    nearby([x,terrain(x,z),z],20,()=>{
+      workRows(terrain,points,kind,width,depth,randomStream(seed),side);
+    });
   }
   // Earlier districts exhaust the shared quota before the upper Zbór.
   // Keep this valley's windrows, ridged beds and stubble in their own
@@ -525,9 +600,9 @@ function headlands(terrain){
     });
   }
 }
-function workRows(terrain,points,kind,width,depth,rng){
+function workRows(terrain,points,kind,width,depth,rng,side=rng()<.5?1:-1){
   const hay=kind==='meadow'||kind==='orchard',bed=kind==='garden';
-  const [a,b,c,d]=points,side=rng()<.5?1:-1;
+  const [a,b,c,d]=points;
   const pitch=hay?2.8:bed?.82:1.7,count=hay?2:bed?6:3;
   const radius=hay?.54:bed?.32:.245;
   const length=Math.min(depth*.41,hay?16:bed?10:12);
@@ -597,11 +672,28 @@ export function buildDistrictFields(terrain){
   streamSedges(terrain);
   laneHarvest(terrain);
   headlands(terrain);
-  const harvestRng=randomStream(18850821),fruitRng=randomStream(18850929);
+  const harvestRng=randomStream(18850821),fruitRng=randomStream(18850929),orchardRng=randomStream(18850311);
   for(const [i,[x,z]] of districtFruit.entries()){
-    const rng=i<laneStart?harvestRng:fruitRng;
+    const rng=i<laneStart?harvestRng:i<holdingFruitStart?fruitRng:orchardRng;
     const y=terrain(x,z),h=4.1+2.4*rng(),r=h*(.32+.12*rng()),phase=rng()*3;
-    treeWind(rng()<.68?'apple':'pear',y,h,()=>{
+    const species=rng()<.68?'apple':'pear';
+    if(i>=holdingFruitStart){
+      // Retain trunk and crown at every distance. Load the extra forks
+      // from the bounded exterior stream as the visitor enters a row.
+      treeWind(species,y,h,()=>{
+        surface(39);
+        ring(x,y-.65,z,.17,.78*h+.65,.04,0x574132,3,1,false);
+        const kind=70+Math.floor(10*randomStream(Math.round(x*9973+z*871))());
+        for(let j=0;j<2;j++){
+          const angle=phase+j*Math.PI/2,u=r*Math.cos(angle),v=r*Math.sin(angle);
+          leafQuad([x-u,y+.29*h,z-v],[x+u,y+.29*h,z+v],[x+u,y+h,z+v],[x-u,y+h,z-v],
+            tint(0x738342,.78+.37*rng()),4,kind,j);
+        }
+      });
+      nearby([x,y+h*.5,z],5,()=>treeWind(species,y,h,()=>winterBoughs(x,y,z,h,r)));
+      continue;
+    }
+    treeWind(species,y,h,()=>{
       surface(39);
       ring(x,y-.7,z,.16,.74*h+.7,.055,0x574132,5,1,false);
       const kind=winterBoughs(x,y,z,h,r);
@@ -616,21 +708,25 @@ export function buildDistrictFields(terrain){
   // Use the established harvest windows, including the second hay cut.
   // A bound sheaf has a narrow waist, the haycocks spread at the foot.
   const rng=harvestRng;
-  for(const [a,b,kind] of work){
+  for(const [index,[a,b,kind]] of work.entries()){
     const hay=kind==='meadow';
-    surface(hay?drying:sheaves);
     const count=hay?3:5;
     for(let i=0;i<count;i++){
       const [x,z]=linear(a,b,.082+i*(hay?.14:.045)+.009*rng());
       const y=terrain(x,z),h=(hay?1.18:1.41)*(.87+.25*rng());
-      if(hay){
-        ring(x,y-.51,z,1.65,h*.88+.51,.92,0x9b8d50,6,1,false);
-        cap(x,y+h*.88,z,.92,h*.53,6,0xafa05f);
-      }else{
-        ring(x,y-.31,z,.74,h*.58+.31,.28,0xb3924c,5,1,false);
-        ring(x,y+h*.58,z,.28,h*.37,.52,0xbda159,5,1,false);
-        cap(x,y+h*.95,z,.52,h*.21,5,0xd2b873);
-      }
+      const build=()=>{
+        surface(hay?drying:sheaves);
+        if(hay){
+          ring(x,y-.51,z,1.65,h*.88+.51,.92,0x9b8d50,6,1,false);
+          cap(x,y+h*.88,z,.92,h*.53,6,0xafa05f);
+        }else{
+          ring(x,y-.31,z,.74,h*.58+.31,.28,0xb3924c,5,1,false);
+          ring(x,y+h*.58,z,.28,h*.37,.52,0xbda159,5,1,false);
+          cap(x,y+h*.95,z,.52,h*.21,5,0xd2b873);
+        }
+      };
+      if(index>=holdingWorkStart)nearby([x,y,z],3,build);
+      else build();
     }
   }
   surface(0);

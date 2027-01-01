@@ -30,6 +30,9 @@ import {skiff} from './longPond.js';
 import {settlementViews,growthViews,growthRoads} from './villageGrowthPlan.js';
 import {worksViews} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
+import {holdingAreas} from './holdingPlan.js';
+import {holdingAt,holdingBounds} from './holdingCover.js';
+import {holdingRoads} from './holdingRoads.js';
 import {cropStrips,furrowRuns} from './landPlan.js';
 import {medChannels} from './valleyWater.js';
 import {forestViews,forestTracks,forestLots} from './medForest.js';
@@ -175,6 +178,18 @@ const villageExtents=villages.map(({x,z,lots})=>{
   }
   return [(l+r)/2,(n+f)/2,Math.max(218,Math.max(r-l,f-n)/2+56)];
 });
+// A farm's directory entry, route and landing all use its existing gate.
+// The survey order follows the principal farm, then the seven outfarms.
+const homeFarm=views.findIndex(v=>v.label==='Home farm');
+const farmPlaces=[views[homeFarm],...outViews];
+const farmTitles=[['Principal farm','Folwark główny','Hauptgut'],['Outfarm','Folwark filialny','Vorwerk']];
+function farmAliases(view){
+  const farm=farmPlaces.indexOf(view);
+  if(farm<0)return '';
+  const names=farmTitles[farm?1:0].join(' ');
+  return names+' '+holdingAreas[farm]+' ha farm folwark fields pola Äcker '+
+    (farm?'outlying farm':'main farm Sarnów Sarnau folwark sarnowski Meierhof smithy barn cottages');
+}
 const southernVillages=nahujowiceViews.slice(0,2);
 const parishes=[...districtViews,...southernVillages];
 const outer=[...westVisits,...roadViews,...railwayViews,...growthViews,...worksViews,...pastureViews,...edgeViews,...outViews,...landViews,woodView,...hillViews,...retreatViews,...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews,...northStationViews,...medPins,...medViews,...forestViews,...nahujowiceViews,...fieldViews].map(v=>views.indexOf(v));
@@ -267,7 +282,7 @@ const principal=[...areas.estate.ids,...outer,views.indexOf(lowerView),5,9,11,13
 const local=[...new Set([...principal,...views.keys()])];
 const overview=span=>span>=1250;
 // Include the railway beyond the valley sheet when panning the continuous map.
-const regionalIds=[0,3,21,...outer,...airIds];
+const regionalIds=[0,3,21,homeFarm,...outer,...airIds];
 const level=span=>span>1900?regionalIds:overview(span)?estateIds:span>540?principal:local;
 
 export function visibleViews(centre,width,height) {
@@ -289,6 +304,11 @@ export function areaTitle({x,z},span,index) {
   for(const v of fieldViews)if(Math.hypot(v.x-x,v.z-z)<190)return v.label;
   for(const village of [...parishes,...northStationViews,...railwayViews])
     if((village.x-x)**2+(village.z-z)**2<470**2) return village.label;
+  // An outfield may be closer to the neighbouring farm than its own.
+  if(span<=1250){
+    const parcel=holdingAt(x,z);
+    if(parcel && parcel.kind!=='yard')return farmPlaces[parcel.farm].label;
+  }
   if(x>2700&&x<3400&&z>=540&&z<2370)return 'Nahujowice';
   if(x>3360&&x<4820&&z>2940&&Math.abs(x-z-505)<370)return 'Nahujowice Wyżne';
   if(z< -17600)return "Drohobycz – Stryj – Lwów";
@@ -440,9 +460,9 @@ function searchIndex() {
     const area=region(i);
     const names=[...(placeText[landmarks[i]]??[]),
       ...(retreatViews.includes(view)?placeText['Woodland walk']:[]),
-      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',outViews.includes(view)?'farm folwark':'',landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'house chapel kaplica pałacowa':'',
+      ...(placeText[area[0].toUpperCase()+area.slice(1)]??[]),view.slug,view.aliases,view.label==='Orangery'?'orangerie esplanade esplanada':'',view.label==='Servants’ annexe'?'servants quarters lodging dienerhaus':'',view===peonyView?"Countess's peonies white peony Duchesse de Nemours piwonie":'',farmAliases(view),landmarks[i],area,i===0?'fountain main garden Sarnów Sarnau':'',i===23?'Greek Catholic church':'',i===9?'house chapel kaplica pałacowa':'',
       view.label===latin.label?'Roman Catholic church Latin Catholic church parish church belfry bell tower Kościół parafialny':'',
-      view.label==='Stable yard'?'stables horse coach house harness saddlery':'',view.label==='Home farm'?'folwark smithy barn cottages':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
+      view.label==='Stable yard'?'stables horse coach house harness saddlery':'',i===30?'home farm grain':'',i>=29 && i<=31?'XXIX cart road':'',
       i===32?'Lake Pavilion altana nad jeziorem':'',i===33?'Bootshaus boat shed':'',
       i===belvedere?'rotunda spiral stair upper gallery':'',i===3?'boats pier skiff jetty rowing boat pleasure drive great lake circuit przejażdżka wokół jeziora seerundfahrt':'',i===5?'Seehaus':''];
     // A tap on an overview caption such as Schloss or Wielkie Jezioro
@@ -606,6 +626,7 @@ function makeRoadPaths() {
   assign(growthRoads,i=>i===0?lane:i<4?secondary:i<6?lane:growthRoads[i][1]>=2.5?secondary:door);
   assign(workerRoads,i=>workerRoads[i][1]>=4?street:workerRoads[i][1]>=2.5?secondary:drive);
   assign(fieldRoads,lane);
+  assign(holdingRoads,street);
   assign(yardRoads,drive);
   assign(edgeRoads,drive);
   assign(sideRoads,i=>{
@@ -1488,6 +1509,42 @@ function drawRailway(ctx,centre,scale) {
   ctx.stroke(mainRails);
   ctx.restore();
 }
+// Pale crop washes leave the village strip lines and road network distinct.
+const farmLight={arable:'#f1ebd6',wheat:'#ede3c7',barley:'#eee7cf',oats:'#f1eedc',
+  potatoes:'#e6e6cd',clover:'#e2ebd2',flax:'#dce8df',hay:'#e4eed9',pasture:'#d7e9cd',
+  orchard:'#cadfbe'};
+const farmDark={arable:'#403e36',wheat:'#494335',barley:'#434035',oats:'#3a3b36',
+  potatoes:'#404236',clover:'#394739',flax:'#354541',hay:'#35473b',pasture:'#2e4536',
+  orchard:'#293f30'};
+// Keep one reference per cultivated polygon. Reuse the terrain bounds
+// and draw a single wash per crop even at the widest regional scale.
+const cropGroups=new Map();
+for(const box of holdingBounds){
+  const {plot}=box;
+  if(plot.legacy || plot.kind==='yard')continue;
+  const crop=plot.crop in farmLight?plot.crop:plot.kind;
+  if(!cropGroups.has(crop))cropGroups.set(crop,[]);
+  cropGroups.get(crop).push(box);
+}
+function drawHoldings(ctx,{x,z,scale},w,h,dark,stroke,width){
+  const colours=dark?farmDark:farmLight;
+  const dx=(h/2+1.5)/scale,dz=(w/2+1.5)/scale;
+  for(const [crop,group] of cropGroups){
+    let seen=false;
+    for(const {plot,l,r,n,f} of group){
+      if(l>x+dx || r<x-dx || n>z+dz || f<z-dz)continue;
+      if(!seen){ctx.beginPath();seen=true;}
+      const p=plot.points;
+      ctx.moveTo((z-p[0][1])*scale,(p[0][0]-x)*scale);
+      for(let i=1;i<p.length;i++)ctx.lineTo((z-p[i][1])*scale,(p[i][0]-x)*scale);
+      ctx.closePath();
+    }
+    if(!seen)continue;
+    ctx.fillStyle=colours[crop]??colours.arable;
+    ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+  }
+}
 // Compute intersections only when a holding first appears at parcel scale.
 let fieldSurvey;
 function fieldRuns(plot) {
@@ -1638,9 +1695,18 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       }
       if(here(2410,-510,190))for(const plot of pondPlots)
         line(plot.points,boundary,.62,strip[plot.kind]||arable);
-      if(walking)for(const [x,z] of districtFruit)
-        if(here(x,z,3))ellipse(x,z,1.9,1.9,hedge,ink,.45);
     }
+  }
+  // The cultivated clearings take precedence over the broad woodland wash.
+  drawHoldings(ctx,centre,w,h,dark,houses&&boundary,parcels?.72:.52);
+  if(walking){
+    ctx.beginPath();
+    for(const [x,z] of districtFruit)if(here(x,z,3)){
+      const u=(centre.z-z)*scale,v=(x-centre.x)*scale,r=1.9*scale;
+      ctx.moveTo(u+r,v);ctx.arc(u,v,r,0,2*Math.PI);
+    }
+    ctx.fillStyle=hedge;ctx.fill();
+    ctx.lineWidth=.45;ctx.strokeStyle=ink;ctx.stroke();
   }
   if(here(-95,420,1020))line(park,dark?'#53674b':'#a3b58a',.75,lawn);
   if(here(85,1410,225))line(westMeadow,boundary,.65,dark?'#646840':'#e6dfaf');
@@ -2996,6 +3062,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
   }
   function description(i){
     const v=destinations[i];
+    const farm=farmPlaces.indexOf(v);
+    if(farm>=0)return localAir(farmTitles[farm?1:0])+' · '+holdingAreas[farm]+' ha';
     if(v.floor) return t(v.floor);
     if(landmarks[i]) return t(landmarks[i]);
     if(v.aerial) return localAir(airNames);

@@ -1,3 +1,5 @@
+import {holdingAt} from './holdingCover.js';
+import {holdingRoads} from './holdingRoads.js';
 import {yardRoofs,yardRoads} from './villageYardsPlan.js';
 import {workerLots,workerRoads} from './villageWorkersPlan.js';
 import {fieldRoads,fieldClearing} from './villageFieldsPlan.js';
@@ -50,7 +52,7 @@ function inside(p,x,z) {
 // including crowns on the far side of a road or a long barn.
 // Keep local clearings separate from the sequence which seeds the
 // whole valley. A felled tree still uses its draw and former spacing.
-const newRides=new Set([...fieldTracks,...growthRoads,...workerRoads,...yardRoads,...fieldRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels,...channels.slice(11),...burns].map(([p])=>p));
+const newRides=new Set([...holdingRoads,...fieldTracks,...growthRoads,...workerRoads,...yardRoads,...fieldRoads,...worksRoads,...wolkaRoads,...hillTracks,...bereznicaTracks,...countryTracks,...medRoads,...medChannels,...channels.slice(11),...burns].map(([p])=>p));
 for(const line of [pondLink,pondDrive,pondPath,keeperWalk,brookRide]) newRides.add(line);
 const workLots=new Set([...fieldHay,keeper,skiff,...growthLots,...workerLots,...yardRoofs,...worksLots,...wolkaLots,...hillLots,...bereznicaLots,...countryLots]);
 function clearance() {
@@ -270,7 +272,7 @@ export function buildValleyLand() {
       h*=crown*(1+(growth-1)*(h<14?.4:1));
     }
     if(x>360 && x<550 && z>400 && z<525 && shore(x,z)<3){reserve(x,z,5.5);return;}
-    if(fieldClearing(x,z) || fieldTint(x,z) || cut(x,z) || medClearing(x,z,4) || forestOpening(x,z) || pondMargin(x,z)<1.7) {reserve(x,z,5.5);return;}
+    if(holdingAt(x,z) || fieldClearing(x,z) || fieldTint(x,z) || cut(x,z) || medClearing(x,z,4) || forestOpening(x,z) || pondMargin(x,z)<1.7) {reserve(x,z,5.5);return;}
     estateTree(x,y,z,h,h*.022,kind);
     if(kind==='beech' && shape<.18)
       estateTree(x+1.55,terrain(x+1.55,z-.64),z-.64,2.3+shape*8,.058,'hazel');

@@ -1,3 +1,4 @@
+import {holdingAt} from './holdingCover.js';
 import {fieldTint} from './bereznicaPlan.js';
 import {railNear} from './lembergLine.js';
 import {pondClearing} from './pondFieldPlan.js';
@@ -153,6 +154,13 @@ const lots=[
   // The head of the Krasny Las extraction track and Hryniowiec.
   [-1195,-1845,138,217,.39],[-1470,-2150,264,462,.59],
   [-1740,-2510,323,572,.23],[-2070,-1640,252,488,-.34],
+  // Keep coppice on the high shoulders above Wólka and Bereźnica.
+  // The worked slopes interrupt these stands at each surveyed headland.
+  [-1140,2700,472,786,.23],[72,2790,369,664,-.31],
+  [1250,2530,408,910,.45],[1206,1450,264,610,-.21],
+  [2320,-2430,395,891,-.39],[-1380,-2780,261,492,.38],
+  [-1630,1470,330,642,.38],[-2310,1750,246,544,-.59],
+  [2075,-879,402,890,.5],[-1360,-1420,279,622,-.46],
   // Western divide, the forest ride and its separate coppice cut.
   [-2400,2530,476,904,-.54],[-1810,2730,332,829,-.29],
   [-1510,2120,234,367,-.67],[-552,2650,328,956,-.13],
@@ -205,7 +213,7 @@ function localCover(x,z){
   return depth>=0?255:Math.floor(178*(1+depth/48)**2);
 }
 export function fringeCover(x,z){
-  return pondClearing(x,z)||fieldTint(x,z)?0:stand(x,z);
+  return pondClearing(x,z)||fieldTint(x,z)||holdingAt(x,z)?0:stand(x,z);
 }
 
 // Conservative bounds include displacement, saplings and the patch corners.

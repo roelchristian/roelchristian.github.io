@@ -1,5 +1,6 @@
 // Upper valley, plates II–III. Preserve the atlas' eastings and southings
 // here, rotating into the walk's [south, west] axes only once.
+import {holdingBounds,holdingInk} from './holdingCover.js';
 import {bereznicaPlots} from './bereznicaPlan.js';
 import {eastBoundary,northernLimit} from './eastPark.js';
 import {outCentres} from './outfarmPlan.js';
@@ -312,6 +313,22 @@ export function landMask(size,span,farmyards=[]) {
       g.restore();
     }
   }
+  // New closes and outfields share the existing texture. Retain the
+  // old rotation in parcels which already carry several separate crops.
+  // At the sheet edge districtFieldTint continues the wash on the mesh.
+  for(const {plot,l,r,n,f} of holdingBounds){
+    if(plot.legacy||plot.kind==='yard'||l>span/2||n>span/2||r< -span/2||f< -span/2)continue;
+    const ink=holdingInk(plot),tilled=plot.kind==='arable';
+    const code=tilled?Math.max(128,Math.min(255,192+Math.round(100*plot.slope))):ink&255;
+    path(plot.points);
+    g.fillStyle='rgb('+(ink>>16)+','+((ink>>8)&255)+','+code+')';
+    g.fill();
+    if(tilled||plot.kind==='orchard'){
+      g.lineWidth=tilled?3.4:6;
+      g.strokeStyle='#7e914d';
+      g.stroke();
+    }
+  }
   // The near field cuts into the beech wood. Paint both outfields last,
   // on the existing 4.8 km texture, including a grass baulk at each edge.
   for(const {points,colour,slope,crop} of bereznicaPlots){
@@ -335,6 +352,18 @@ export function landMask(size,span,farmyards=[]) {
     g.fillRect(-w/2,-d/2,w,d);
     g.restore();
   }
+  // The terrain extends past the sheet. Leave a transparent texel all
+  // around so clamped sampling cannot stretch a furrow to the horizon.
+  g.setTransform(1,0,0,1,0,0);
+  g.clearRect(0,0,size,1);g.clearRect(0,size-1,size,1);
+  g.clearRect(0,0,1,size);g.clearRect(size-1,0,1,size);
+  // Let the district ground colour take over at the survey boundary.
+  // Without a transparent gutter the last row stretches into the hills.
+  g.setTransform(1,0,0,1,0,0);
+  g.clearRect(0,0,size,2);
+  g.clearRect(0,size-2,size,2);
+  g.clearRect(0,0,2,size);
+  g.clearRect(size-2,0,2,size);
   const pixels=new Uint8Array(g.getImageData(0,0,size,size).data.buffer);
   canvas.width=0;
   return pixels;

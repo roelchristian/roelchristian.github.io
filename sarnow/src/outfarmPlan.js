@@ -1,3 +1,4 @@
+import {holdingRoads} from './holdingRoads.js';
 import {fieldTracks,fieldHay,fieldGate} from './bereznicaPlan.js';
 import * as northwest from './northwestPlan.js';
 import * as oak from './oakPlan.js';
@@ -207,7 +208,7 @@ for(const plan of [northwest,oak,wolka,upper]) {
     countryRails.push([...line[i-1],...line[i]]);
 }
 outLots.push(...countryLots);
-outRoads.push(...countryTracks,...fieldTracks);
+outRoads.push(...countryTracks,...fieldTracks,...holdingRoads);
 outLots.push(...fieldHay);
 outFences.push(...countryRails);
 for(const [a,b] of fieldGate)outFences.push([...a,...b]);
