@@ -1,7 +1,7 @@
 import {medRoads} from './medPlan.js';
 // Plate I. The outer sheet runs across the watersheds, independently of
 // the roads. Preserve a margin beyond every road and both railway ends.
-import {districtRoutes,nahujSites,nahujRoadStart,luzekRoadStart,districtRail,districtSites,northSites,luzekSites,districtRivers,districtBridges} from './districtPlan.js';
+import {nahujApproach,districtRoutes,nahujSites,nahujRoadStart,luzekRoadStart,districtRail,districtSites,northSites,luzekSites,districtRivers,districtBridges} from './districtPlan.js';
 import {riverLevel,railLevel,riverX,halfChannel,riverDepth,riverOffset} from './regionPlan.js';
 export const districtBoundary=[[-12280,2970],[-12420,540],[-12340,-3640],[-12450,-7950],
   [-12320,-11600],[-12300,-14210],[-12040,-17190],[-8180,-17320],[-4230,-17200],
@@ -60,7 +60,13 @@ function distance(x,z,s){
   const u=x-s.x,v=z-s.z,t=Math.max(0,Math.min(1,(u*s.u+v*s.v)/s.len));
   return (u-s.u*t)**2+(v-s.v*t)**2;
 }
+// This road is drawn and graded on the valley sheet. Reserve its
+// right of way here without registering a second terrain surface.
+const [[[ax,az],[bx,bz]],approachWidth]=nahujApproach;
+const approach={x:ax,z:az,u:bx-ax,v:bz-az,len:(bx-ax)**2+(bz-az)**2};
 export function districtClearance(x,z,pad){
+  if(x>ax-pad-approachWidth && x<bx+pad+approachWidth &&
+     distance(x,z,approach)<(approachWidth*.5+pad)**2)return true;
   for(const s of (pad<=65?nearCells:cells).get(key(x,z))??empty)if(distance(x,z,s)<(s.width*.5+pad)**2)return true;
   return false;
 }

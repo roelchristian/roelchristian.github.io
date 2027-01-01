@@ -1,3 +1,4 @@
+import {nahujApproach} from './districtPlan.js';
 import {forestJoin} from './medPlan.js';
 // Plate II. Convert eastings and southings to the walk's south/west axes.
 // Keep the final survey stations on IV and XVI at the joins.
@@ -53,7 +54,7 @@ track(4.3,eastFork,[149,-605],[184,-465]);
 // the steep face. Between the pond and the head of the brook, swing
 // round the foot of the long south-west spur before turning west.
 const fieldFork=[1240,-635];
-export const southRoad=track(4.2,[465/1.1,-309/1.1],[431,-330],[467,-405],[526,-449],
+export const southRoad=track(nahujApproach[1],[465/1.1,-309/1.1],[431,-330],[467,-405],[526,-449],
   [551,-526],[578,-623],[632,-697],[708,-750],[784,-782],
   [852,-789],[918,-778],[976,-756],[1072,-700],[1154,-656],fieldFork,
   [1335,-578],[1380,-471],[1410,-296],[1470,-252],[1550,-207],[1630,-198],
@@ -83,7 +84,7 @@ valleyRoads[3][0].splice(valleyRoads[3][0].length-4,0,forestJoin);
 extend(4,[2310,-1720],[2450,-1830],[2600,-1880],[2764,-1979]);
 // Ease the last descent across the face of the wooded divide.
 extend(6,[2310,1586],[2400,1690],[2448,1722],[2461,1727],[2474,1726],
-  [2566,1703],[2579,1704],[2591,1709],[2773,1862]);
+  [2566,1703],[2579,1704],...nahujApproach[0]);
 const [[,,[x,z],[u,v]]]=forestRoads[2];
 export const woodView={label:'Forest ride',x,z,yaw:Math.atan2(u-x,z-v),pitch:.03};
 

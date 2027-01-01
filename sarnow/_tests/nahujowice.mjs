@@ -4,6 +4,8 @@ import {districtViews,nahujowiceViews,villages,districtBlocked} from '../src/dis
 import {districtYards,yardBlocked,buildDistrictYards} from '../src/districtYards.js';
 import {districtClearance,districtInside} from '../src/districtLand.js';
 import {canStand,views} from '../src/estate.js';
+import {nahujApproach} from '../src/districtPlan.js';
+import {southRoad} from '../src/valleyPlan.js';
 import {inWoods} from '../src/forestPlan.js';
 import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
@@ -88,5 +90,15 @@ test('Street furniture stays within its cell and the smithy holding keeps its we
       assert.ok(xyz[i+1]>=cell.b&&xyz[i+1]<=cell.t);
       assert.ok(xyz[i+2]>=cell.n&&xyz[i+2]<=cell.f);
     }
+  }
+});
+
+test('The forest approach at the western fork stays clear from verge to verge',()=>{
+  const [[[a,b],[x,z]],width]=nahujApproach;
+  assert.deepEqual(southRoad.slice(-2),nahujApproach[0]);
+  const length=Math.hypot(x-a,z-b),u=(x-a)/length,v=(z-b)/length;
+  for(let i=0;i<length;i++)for(const w of [-width/2,0,width/2]){
+    const p=a+i*u-w*v,q=b+i*v+w*u;
+    assert.ok(!districtBlocked(p,q,true)&&!yardBlocked(p,q),[p,q]);
   }
 });

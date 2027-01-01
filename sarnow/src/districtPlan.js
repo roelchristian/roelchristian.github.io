@@ -44,6 +44,9 @@ road(6.4,hearth,[-1390,-1340],[-1250,-1760],[-1090,-2200],[-938,-2640],
 // The southern road follows the north bank of the Bar. Join the ends of
 // the long fields and Bereźnica tracks, including their wooded sections.
 const westFork=[2773,1862],eastFork=[2764,-1979];
+// Shared with the last forest road on Plate II. Keep the approach
+// clear of crofts before the district road starts at the fork.
+export const nahujApproach=[[[2591,1709],westFork],4.2];
 const barBridge=[riverX(-6000),-6000];
 road(6.2,[3240,2940],nahujowice,[2960,2180],westFork,[2680,1450],
   [2645,1040],[2570,630],[2540,342],[2580,-50],[2670,-560],[2685,-1110],
