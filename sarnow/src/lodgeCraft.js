@@ -15,7 +15,8 @@ export function lodgeCraft(r,y){
   const w=15,d=13;
   const p=(u,h,v)=>[x+u,y+h,z+sign*v];
   const B=(u,h,v,w,t,d,c)=>box(...p(u,h,v),w,t,d,c);
-  surface(0);
+  // Reuse the estate's floated lime, shell limestone, timber and linen.
+  surface(16);
   B(0,-1,0,w,1+sill,d,shade);
   B(0,3.88,0,w,.12,d,cream);
   // A smooth frieze above the old ceiling. The final drip spans the
@@ -25,6 +26,7 @@ export function lodgeCraft(r,y){
     [lodgeEaves-.045,.8,.045,0x334c5f]])
     B(0,h,0,w+lip,t,d+lip,c);
 
+  surface(0);
   // Each fanlight shares the actual opening through the masonry. Carry
   // the curve round to the room face and seat the bars against the glass.
   function fanlight(at,b,u,h,r,door){
@@ -66,8 +68,17 @@ export function lodgeCraft(r,y){
       [[-3.93,1.12],[0,side<0?1.54:1.12],[3.93,1.12]];
     const solid=(l,h,a,t)=>{
       if(a<=l)return;
+      surface(30);
       b((l+a)/2,h,-.16,a-l,t,.32,lime);
-      if(h===sill)b((l+a)/2,.45,.02,a-l,.11,.13,stone);
+      if(h===sill){
+        surface(16);
+        b((l+a)/2,.45,.02,a-l,.11,.13,stone);
+        // Cut the plinth to each pier, stopping at the jambs.
+        const n=Math.ceil((a-l)/1.04),span=(a-l)/n;
+        for(let i=0;i<n;i++)b(l+(i+.5)*span,.018,.012,span-.016,.427,.067,
+          [0xb9aa90,0xc1b298,0xc6b69c][i%3]);
+      }
+      surface(0);
     };
     let last=-half+(end?0:.32);
     for(const [u,w,door] of openings){
@@ -106,13 +117,17 @@ export function lodgeCraft(r,y){
         b(u+k*(w-.066)/2,1,-.11,.066,1.8,.09,cream);
         if(arched)continue;
         const shutter=u+k*(w/2+.384);
+        surface(61);
         b(shutter,1,.09,.458,1.8,.059,green);
+        surface(0);
 
       }
       if(arched)for(const k of pair)b(k*w/6,1,-.109,.055,1.8,.08,cream);
       else b(u,1,-.109,.055,1.8,.08,cream);
       for(const h of [1,1.59,2.18,2.76])b(u,h,-.11,w,.044,.073,cream);
+      surface(16);
       b(u,.915,-.04,w+.37,.085,.49,stone);
+      surface(0);
       if(arched){
         b(u,.855,.038,w+.31,.06,.21,shade);
         b(u,.62,.032,w+.08,.19,.115,stone);
@@ -124,9 +139,19 @@ export function lodgeCraft(r,y){
       register(at(u,1.92,0),1.65,()=>{
         for(const k of pair){
           const a=u+k*(w/2+.384);
+          surface(61);
           for(const h of [1.09,1.95])b(a,h,.128,.365,.75,.021,0x496255);
+          surface(0);
           for(const h of [1.17,2.54])b(a,h,.149,.396,.04,.026,ink);
           for(let j=0;j<12;j++)b(a,1.18+j*.127,.143,.335,.018,.022,green);
+        }
+      },()=>{
+        // Pintles, strap studs and the shadow under each sill.
+        b(u,.887,.09,w+.28,.028,.16,shade);
+        for(const k of pair)for(const h of [1.17,2.54]){
+          const a=u+k*(w/2+.384);
+          b(a-k*.216,h-.028,.143,.035,.096,.052,ink);
+          for(const j of pair)b(a+j*.136,h+.007,.166,.026,.026,.012,0x867b65);
         }
       });
     }
@@ -197,7 +222,14 @@ export function lodgeCraft(r,y){
   B(0,sill,3.82,.18,3.64,4.72,cream);
   // Share the existing room detail tiers. Furniture and walking clearances
   // both come from the same plan; the flue rises under the roof ridge.
-  furnish(r,(u,h,v)=>p(u,h+sill-.14,v),(u,h,v,...a)=>B(u,h+sill-.14,v,...a),3.97);
+  // The first block of the shared room is the floor. Grain the joinery
+  // by its finish, leaving the china, iron and stove tiles untouched.
+  const fitting=(u,h,v,w,t,d,c)=>{
+    if(c===0x98734e || c===0x62422e || c===0xad8153)surface(61);
+    B(u,h+sill-.14,v,w,t,d,c);
+    surface(0);
+  };
+  furnish(r,(u,h,v)=>p(u,h+sill-.14,v),fitting,3.97);
   B(0,3.66,0,.36,.23,.36,ink);
   B(0,lodgeEaves,0,.78,lodgeRidge+.48-lodgeEaves,.81,palette.ground);
   B(0,lodgeRidge+.3,0,.89,.1,.92,stone);
@@ -207,7 +239,8 @@ export function lodgeCraft(r,y){
   // A paraffin lamp on each table, a brass reservoir beneath a milk-glass shade.
   for(const {type,u,v,b} of r.fit){
     if(type!=='ledger' && type!=='supper')continue;
-    const at=(h)=>p(u-b/2+.166,h+sill,v);
+    // The jug stands at the left end. Keep the lamp behind the bowls.
+    const at=(h)=>type==='supper'?p(u+.18,h+sill,v-.21):p(u-b/2+.166,h+sill,v);
     ring(...at(.77),.12,.045,.085,brass,10);
     ring(...at(.815),.046,.135,.088,oak,10);
     ring(...at(.95),.104,.09,.061,brass,10);
@@ -219,6 +252,54 @@ export function lodgeCraft(r,y){
   // The washing glass hangs on the blank back wall above the basin.
   // Keep the towel, writing equipment and folded bedding on existing fittings.
   for(const {type,u,v,b,t} of r.fit){
+    const F=(i,h,j,...dims)=>B(u+i,sill+h,v+j,...dims);
+    if(type==='cupboard'){
+      surface(61);
+      for(const k of pair){
+        const a=k*(b-.17)/4;
+        F(a,.183,t/2-.008,(b-.18)/2,.917,.024,wood);
+        for(const h of [.243,.694])F(a,h,t/2+.009,(b-.47)/2,.34,.019,oak);
+      }
+      surface(0);
+      for(const k of pair)F(k*.07,.605,t/2+.026,.046,.047,.054,brass);
+    }
+    if(type==='chest'){
+      const front=v>0?-1:1;
+      surface(61);
+      for(const k of pair)F(k*b*.33,.043,0,.057,.551,t+.049,oak);
+      surface(0);
+      F(0,.39,front*(t/2+.016),.103,.16,.033,brass);
+      register(p(u,sill+.36,v),1,()=>{
+        F(0,.435,front*(t/2+.035),.018,.054,.012,ink);
+        for(const k of pair){
+          const a=k*b*.24,j=front*(t/2+.021);
+          for(const i of pair)F(a+i*.08,.24,j,.029,.089,.049,brass);
+          F(a,.231,j,.185,.026,.034,brass);
+        }
+      });
+    }
+    if(type==='seat' && (v< -5 || v>0 && v<1)){
+      surface(61);
+      for(const k of pair)F(k*(b/2-.17),.45,Math.sign(v)*(t/2-.05),.084,.56,.08,oak);
+      for(const h of [.68,.9])F(0,h,Math.sign(v)*(t/2-.05),b,.109,.062,wood);
+      surface(0);
+    }
+    if(type==='supper')register(p(u,sill+.91,v),1,()=>{
+      // Salt cellar and a blue-edged dish with a cut loaf.
+      const dish=(h,r,t,rt,c)=>ring(...p(u-.21,sill+h,v-.125),r,t,rt,c,10);
+      dish(.77,.132,.035,.19,cream);
+      dish(.805,.19,.009,.19,0x435971);
+      dish(.814,.177,.005,.177,cream);
+      F(-.224,.819,-.125,.217,.069,.161,0xb47036);
+      F(-.224,.888,-.125,.176,.03,.126,0xca8847);
+      F(-.109,.82,-.125,.009,.062,.144,0xe6c38b);
+      ring(...p(u+.48,sill+.77,v-.19),.051,.069,.067,cream,8);
+      for(const k of pair){
+        const a=k*(b/2-.525);
+        F(a,.77,.159,.029,.014,.186,0x918b78);
+        F(a,.77,.05,.056,.018,.073,0xaca795);
+      }
+    });
     if(type==='wash'){
       const a=sign>0?-6.54:.54;
       B(a,1.62,6.13,.64,.86,.09,oak);
@@ -229,11 +310,26 @@ export function lodgeCraft(r,y){
       for(const h of [.59,.63])B(u,h,v-t/2-.079,.31,.016,.01,green);
     }
     if(type==='bed'){
+      surface(61);
+      for(const k of pair){
+        const j=k*(t/2-.044),h=k<0?1.06:.69;
+        F(0,h,j,b,.04,.088,wood);
+        for(const i of pair)F(i*(b/2-.046),0,j,.09,h+.082,.09,wood);
+      }
+      surface(216);
       B(u,sill+.645,v+t/2-.27,b-.1,.107,.34,sign>0?0x6a7b72:0x965e49);
       for(const k of pair)B(u+k*.32,sill+.752,v+t/2-.27,.039,.009,.334,cream);
+      surface(0);
     }
     if(type==='ledger')register(p(u+.68,sill+.9,v),.71,()=>{
       const h=sill+.77;
+      for(const k of pair){
+        F(k*.098,.841,0,.006,.002,.501,0xa56552);
+        for(let j=0;j<9;j++){
+          const length=.16+.026*((j*3+k+5)%6);
+          F(k*(.132+length/2),.841,-.207+j*.047,length,.002,.006,0x766857);
+        }
+      }
       B(u+.72,h,v-.17,.31,.048,.19,oak);
       B(u+.72,h+.048,v-.17,.26,.01,.15,brass);
       B(u+.72,h+.058,v-.17,.23,.024,.11,wood);
@@ -289,8 +385,22 @@ export function lodgeCraft(r,y){
   B(.94,2.292,1.14,.156,.021,.017,ink);
   B(.94,2.304,1.14,.018,.157,.017,ink);
   B(.94,2.56,1.26,.61,.067,.26,oak);
+  surface(216);
   B(-.17,.25,-2.84,2.58,.014,2.03,sign>0?0x85463b:0x425658);
   for(const k of pair)B(-.17,.265,-2.84+k*.88,2.48,.005,.063,0xc89c65);
+  surface(0);
+  register(p(-.17,.27,-2.84),1.7,()=>{
+    surface(216);
+    for(const k of pair){
+      B(-.17+k*1.19,.266,-2.84,.051,.005,1.7,0xc89c65);
+      for(let i=-4;i<=4;i++){
+        const a=-.17+i*.245,v=-2.84+k*.717;
+        const tip=(x,z)=>p(a+x,.272,v+z);
+        quad(tip(-.083,0),tip(0,.069),tip(.083,0),tip(0,-.069),cream);
+      }
+    }
+    surface(0);
+  });
   register(p(0,1.7,rear),2.9,()=>{
     for(let j=0;j<5;j++){
       const u=-1.51+j*.178;

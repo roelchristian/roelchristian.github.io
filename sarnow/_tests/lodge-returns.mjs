@@ -99,3 +99,31 @@ test('Village frontage excludes grove outliers and the north return finishes bef
   assert.ok(z<porters[1].z+6 && z-.27>porters[1].z+3.93+.56+.384+.229);
   assert.ok(x<porters[1].x-7.5 && !canStand(x,z));
 });
+
+import {lodgeCraft} from '../src/lodgeCraft.js';
+import {collectExteriors} from '../src/exteriorDetail.js';
+import {localMesh} from '../src/mesh.js';
+
+test('Both lodge orientations retain textured basics and bounded close fittings',()=>{
+  for(const r of porters){
+    const basic=localMesh(()=>lodgeCraft(r,0)).data;
+    const materials=new Set();
+    for(let i=0;i<basic.count;i++)materials.add(basic.bytes[i*20+19]);
+    for(const m of [16,30,61,216])assert.ok(materials.has(m));
+    let cells;
+    localMesh(()=>{cells=collectExteriors(()=>lodgeCraft(r,0))});
+    for(const tier of ['parts','finish']){
+      let count=0;
+      for(const cell of cells){
+        const {data}=localMesh(()=>{for(const part of cell[tier])part()});
+        count+=data.count;
+        for(let i=0;i<data.count;i++){
+          const x=data.xyz[i*5],y=data.xyz[i*5+1],z=data.xyz[i*5+2];
+          assert.ok(x>=cell.l && x<=cell.r && y>=cell.b && y<=cell.t && z>=cell.n && z<=cell.f,
+            [tier,x,y,z].join(','));
+        }
+      }
+      assert.ok(count>0);
+    }
+  }
+});
