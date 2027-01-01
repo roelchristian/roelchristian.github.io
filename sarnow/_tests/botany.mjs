@@ -1,13 +1,13 @@
 import {viewTest} from '../src/visibility.js';
 import assert from 'node:assert/strict';
-import {buildPark} from '../src/park.js';
+import {registerPark} from './park-register.js';
 import {views,terrain} from '../src/estate.js';
 import {woodView} from '../src/valleyPlan.js';
 import {botanicalRender} from '../src/botany.js';
 import {woodlandDetail} from '../src/forestRender.js';
 import {limeDrive,lakeCircuit} from '../src/parkroads.js';
 
-buildPark();
+registerPark();
 const materials=new Set();
 let calls=0,triangles=0,uploads=0;
 const gl={
