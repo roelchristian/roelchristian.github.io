@@ -123,3 +123,29 @@ test('Walk under cover from the pavilion stair hall to the kitchen and back',asy
   walk(84,-15);
   assert.equal(c.inPalace,true);
 });
+
+test('The garden glass matches each indoor light and the plinth clears the finished floors',async()=>{
+  const {palaceFloor}=await import('../src/palaceThresholds.js');
+  const {palette}=await import('../src/palacePalette.js');
+  const {bytes,xyz,count}=localMesh(buildE2Exterior).data;
+  const panes=[];
+  buildE2Panes(panes);
+  let glazing=0,plinth=0,slates=0;
+  for(let i=0;i<count;i++){
+    const k=i*20,type=bytes[k+19],y=xyz[i*5+1];
+    if(type===13){
+      assert(y<palaceFloor-.03);
+      plinth++;
+    }
+    if(type===11){
+      assert.equal(bytes[k+16]*65536+bytes[k+17]*256+bytes[k+18],palette.slate);
+      slates++;
+    }
+    if(type!==15||bytes[k+15]!==3)continue;
+    const x=xyz[i*5],z=xyz[i*5+2],near=(u,a,b)=>u>=a-.00001&&u<=b+.00001;
+    assert(panes.some(q=>near(x,q.l,q.r)&&near(y,q.b,q.t)&&near(z,q.n,q.f)));
+    glazing++;
+  }
+  assert(plinth>0&&slates>0);
+  assert.equal(glazing,panes.length*6);
+});
