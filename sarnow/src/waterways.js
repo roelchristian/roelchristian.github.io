@@ -67,8 +67,10 @@ export function channelAt(x,z,grade=false) {
   a.level=streamLevel(z,x);
   // Only the bed below the gates drops. The mill forecourt and bridge
   // seats still stand at their previous height above the upper pound.
-  if(x< -439 && x> -498 && z>212 && a.edge>0)
-    a.bed-=a.level*ramp(a.edge/4)*ramp((x+498)/18)*ramp((z-212)/10);
+  if(x< -411 && x> -566 && z>134 && a.edge>0){
+    const yard=ramp((x+566)/36)*ramp((-411-x)/24)*ramp((z-134)/46);
+    a.bed-=a.level*ramp(a.edge/4)*yard;
+  }
   return a;
 }
 export function bank(x,z) {

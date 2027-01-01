@@ -4,6 +4,7 @@ import {terrain,wadeDepth,canStand} from '../src/estate.js';
 import {bank} from '../src/waterways.js';
 import {updatePonds,pondDrop} from '../src/pondClimate.js';
 import {roads} from '../src/grounds.js';
+import {northOverflow,longIndex} from '../src/longPond.js';
 
 for(const p of ponds) {
   const {x,z,i,depth,level}=p;
@@ -12,7 +13,11 @@ for(const p of ponds) {
   assert(Math.abs(wadeDepth(x,z)-depth)<1e-6);
   for(const [u,v] of pondOutline(i,0)) {
     assert(bank(u,v)>12);
-    assert(Math.abs(terrain(u,v)-level)<1e-6);
+    const [sx,sz]=northOverflow[0];
+    if(i===longIndex && Math.hypot(u-sx,v-sz)<.01) {
+      // The recessed northern sluice is the one cut through the rim.
+      assert(Math.abs(level-terrain(u,v)-.21)<1e-5);
+    } else assert(Math.abs(terrain(u,v)-level)<1e-6);
   }
   for(const [line,width] of roads) for(let j=1;j<line.length;j++) {
     const [u,v]=line[j-1],[a,b]=line[j];
@@ -20,6 +25,10 @@ for(const p of ponds) {
     const n=Math.ceil(Math.hypot(a-u,b-v));
     for(let k=0;k<=n;k++) assert(pondMargin(u+(a-u)*k/n,v+(b-v)*k/n)>width/2+(i===7?1:11));
   }
+}
+for(const [j,[x,z,y]] of northOverflow.entries()) {
+  if(j>0) assert(y<northOverflow[j-1][2]);
+  assert(terrain(x,z)<y-.1);
 }
 updatePonds({dateEdits:1,day:232,minutes:0,weather:{lunarDay:232,wet:0,snowLoss:0,ice:0,temp:20,sky:[0,0]}});
 for(const {x,z,i,level} of ponds) {

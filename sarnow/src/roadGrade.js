@@ -5,8 +5,9 @@ import {CASTLE,castleRelief} from './castlePlan.js';
 import {woodlandPromenades,grottoWalk,limeDrive,lakeCircuit,millRoad,timberApproach,southLane,southWalk,leatWalk,millWalk,
   inlandArc,northDrive,southDrive,millLink,landingJunction,millJunction} from './parkroads.js';
 import {southRoad,timberRoad,fieldLane,pondLink,pondDrive,brookRide} from './valleyPlan.js';
+import {highRide} from './landPlan.js';
 import {fieldTracks} from './bereznicaPlan.js';
-import {hillTracks,outRoads,outCentres} from './outfarmPlan.js';
+import {bereznicaTracks,hillTracks,outRoads,outCentres} from './outfarmPlan.js';
 
 import {eastDrive,eastService} from './eastPark.js';
 import {outerCart} from './approach.js';
@@ -230,7 +231,7 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
   indexBed(grid,stations,radius,yard);
 }
 
-// Fit the three shore walks to the existing slopes. Split local rises
+// Fit the shore and brook walks to the existing slopes. Split local rises
 // between cut and fill and stop the shoulders short of the water.
 function gradeBankWalk(line,survey,margin){
   const stations=line.map(([x,z])=>({
@@ -327,6 +328,9 @@ export function setGrades(survey,margin) {
   const approach=fieldTracks[0][0];
   grade(approach.slice(approach.findIndex(([x])=>x>=1090)),2.1,.085,survey,margin);
   grade(brookRide,1.65,.098,survey,margin);
+  // Ease the steep pitch in the Wólka ride between the woodcutters'
+  // shelter and the upper fork. Leave the shelter and both junctions alone.
+  grade(highRide.filter(([,z])=>z>1100&&z<1390),1.7,.09,survey,margin);
   // The southern fork must already have its finished height when
   // the public cart road is joined to it.
   grade(outerCart,2.4,.084,survey,margin);
@@ -345,6 +349,8 @@ export function setGrades(survey,margin) {
   }
   gateGrade();
   for(const line of woodlandPromenades) gradeBankWalk(line,survey,margin);
+  // Ease the short descent from Bereźnica to the wooded brook.
+  gradeBankWalk(bereznicaTracks[4][0],survey,margin);
   gradeWalk(southWalk,0,southWalk.length-1,survey,1.255);
   const turn=grottoWalk.findIndex(([x,z])=>x===millLink[0][0] && z===millLink[0][1]);
   for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])

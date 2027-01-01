@@ -143,7 +143,8 @@ try {
   // Long jumps in each direction must not alias patches across the old
   // 100-row stride. Ground truth is the same sampler as trunk collision.
   const seen=new Set();
-  for(const [x,z] of [[590,-6300],[3310,-6300],[3980,-8900],[4740,-9780],
+  // The wet woodland now follows the revised river terrace farther east.
+  for(const [x,z] of [[590,-6300],[1038,-5292],[3310,-6300],[3980,-8900],[4740,-9780],
                       [3030,-12960],[3980,-8900],[590,-6300]]) {
     const i=Math.floor(x/size),j=Math.floor(z/size);
     const single=p=>p.i===i && p.j===j;

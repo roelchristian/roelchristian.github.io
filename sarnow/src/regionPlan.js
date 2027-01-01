@@ -87,10 +87,6 @@ export const stationRoad=points(bends,roadX,12);
 stationRoad.splice(stationRoad.findIndex(([,z])=>z< -9600),0,[roadX(-9600),-9600]);
 export const regionalRoad=stationRoad;
 export const regionRoutes=[[regionalRoad,7.6],[[[0,-4500],[25,-4500]],5.2]];
-const grade=curve([[2244,2.72],[2380,2.6],[2640,-3.6],[2810,-3.2],[3140,-12],
-  [3280,-13],[3510,-20],[3600,-21.4],[3775,-28],[3825,-28],[4020,-23.5],
-  [4200,-24.3],[4360,monasteryLevel],[4640,monasteryLevel],[4960,-23],[5380,-28],
-  [5800,-33],[6320,-37],[6910,-41],[8250,-45],[9180,-50],[10550,-57],[12900,-62]]);
 const waterLine=[[1960,-447],[2340,-350],[2490,-335],[2700,-242],[2870,-263],
   [3080,-156],[3270,-105],[3380,-123],[3520,-75],[3700,-69],[3760,-5],[3840,115],
   [3900,193],[4090,252],[4190,228],[4500,342],[4680,307],[5010,620],[5380,1050],
@@ -118,6 +114,28 @@ export const riverX=z=>z>-2340&&z<=-1960?-350-(z+2340)*97/380:river(-z);
 export const regionStream=points(waterLine.slice(1,-3),riverX,10);
 export const riverLevel=curve([[2340,-23],[2930,-26],[3800,-30.4],[4450,-35],[5520,-40],
   [6320,-45],[8250,-51],[10550,-56],[12900,-61],[15100,-66],[17400,-71],[21000,-80]]);
+// Fit the second bridge to the actual road chord, sharing the
+// abutments and deck level between grading, clearance and the drawn road.
+function meadowCrossing(){
+  for(let i=1;i<regionalRoad.length;i++){
+    const [x,z]=regionalRoad[i-1],[u,v]=regionalRoad[i];
+    if(z> -6320)continue;
+    const a=x-riverX(z),b=u-riverX(v);
+    if(a*b>0)continue;
+    const t=a/(a-b),len=Math.hypot(u-x,v-z);
+    const dx=(u-x)/len,dz=(v-z)/len,q=z+t*(v-z);
+    const m=(riverX(q+1)-riverX(q-1))/2;
+    const length=Math.ceil(22*Math.hypot(1,m)/Math.abs(dx-m*dz));
+    return {x:x+t*(u-x),z:q,dx,dz,width:7.6,length,rail:false,regional:true,streamIndex:-1};
+  }
+  throw new Error('No Bar crossing on the post road east of Lisznia');
+}
+export const postCrossing=meadowCrossing();
+const crossingEast=-postCrossing.z,deckLevel=riverLevel(crossingEast)+2.4;
+const grade=curve([[2244,2.72],[2380,2.6],[2640,-3.6],[2810,-3.2],[3140,-12],
+  [3280,-13],[3510,-20],[3600,-21.4],[3775,-28],[3825,-28],[4020,-23.5],
+  [4200,-24.3],[4360,monasteryLevel],[4640,monasteryLevel],[4960,-23],[5380,-28],
+  [5800,-33],[6320,-37],[6910,-41],[crossingEast-16,deckLevel],[crossingEast+16,deckLevel],[8250,-46],[9180,-50],[10550,-57],[12900,-62]]);
 const terraceLevel=curve([[5520,-40],[6320,-45],[8250,-53],[10550,-64],[12900,-70]]);
 // Modelled ordinary flow. Sample the cross-sections once, so terrain,
 // movement and the map can all interpolate the same pools and gravel bars.
@@ -149,6 +167,11 @@ export const halfChannel=z=>sample(projected,z);
 export const riverOffset=z=>sample(offsets,z);
 
 export function regionGround(x,z) {
+  if(Math.abs(z-postCrossing.z)<16){
+    const {x:a,z:b,dx,dz,width,length}=postCrossing;
+    if(Math.abs((x-a)*dx+(z-b)*dz)<=length/2 && Math.abs((x-a)*dz-(z-b)*dx)<=width/2)
+      return deckLevel;
+  }
   return Math.abs(x-55)<=4.08 && Math.abs(z+3800)<=13?-27.955:null;
 }
 export function regionClear(x,z) {
@@ -242,7 +265,12 @@ export function regionHeight(x,z,existingHeight) {
   const f=Math.max(margin,fade((e-2244)/96)*cut);
   // Level the village green and the posting yard, feathering each
   // platform into its own terrace and preserving the falling river.
-  if(e>4800 && Math.abs(x-a)<18) h=blend(h,grade(e),(18-Math.abs(x-a))/7);
+  if(e>4800 && Math.abs(x-a)<18) {
+    // Cut the post road away under the bridge. Carry the sill grade to
+    // the end timbers while keeping the bed continuous across the valley.
+    const dry=Math.abs(e-crossingEast)<50?fade((d-halfChannel(z))/6):1;
+    h=blend(h,grade(e),dry*(18-Math.abs(x-a))/7);
+  }
   // Kopania farm and the cart lane approach occupy a small shelf.
   if(e>5350 && e<5650 && x<850){
     const rim=Math.max(Math.abs(x-680)-46,Math.abs(e-5500)-42);

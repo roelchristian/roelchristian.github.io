@@ -1,7 +1,7 @@
 // Plate I (1:100,000), north at the top. Positions read from the scale
 // bar, rounded to tens of metres. X is southing, Z westing. Preserve the
 // surveyed endpoints on Plate II and the existing town and station plans.
-import {roadX,riverX,throughRail,regionalRoad} from './regionPlan.js';
+import {roadX,riverX,throughRail,postCrossing} from './regionPlan.js';
 
 export const districtSites={
   niedzwiedza:[-1500,-1100],uniatycze:[2670,-3030],nahujowice:[3080,2360],
@@ -322,8 +322,8 @@ cross(districtRoutes[5],false);
 cross(districtRoutes[11],false);
 for(const line of districtRail)cross([line,4.8],true,2);
 // The post road has its own existing bridge at the monastery bend.
-cross([regionalRoad.filter(([,z])=>z< -6320),7.6],false);
-export const postCrossing=districtBridges.find(b=>b.regional&&!b.rail&&b.width===7.6);
+districtBridges.push(postCrossing);
+export {postCrossing};
 
 // Append only. Saved carriage stops use the original district indices.
 export const coachSites=[...Object.values(districtSites),wola,dobrowlany,nowoszyce,prusy,

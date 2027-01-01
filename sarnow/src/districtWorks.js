@@ -182,9 +182,18 @@ function crossing(b){
 }
 
 function railway(path){
-  let last;
+  let last,previous;
   for(let i=0;i<path.length;i++){
     const s=station(path,i),y=districtRailHeight(s[0],s[1]);
+    // Long tangents through the meadows share one section of ballast.
+    // Retain every point on a bend or a change of gradient.
+    if(previous && i+1<path.length){
+      const [x,z,h]=previous,[u,v]=path[i+1],d=Math.hypot(u-x,v-z);
+      const t=Math.hypot(s[0]-x,s[1]-z)/d;
+      if(d<96 && t<1 && Math.hypot(s[0]-x-t*(u-x),s[1]-z-t*(v-z))<.003
+        && Math.abs(y-(h+(districtRailHeight(u,v)-h)*t))<.005)continue;
+    }
+    previous=[s[0],s[1],y];
     const p=(d,h)=>across(s,d,y+h);
     if(last){
       const band=(a,h,b,k,col)=>quad(last(a,h),last(b,k),p(b,k),p(a,h),col);

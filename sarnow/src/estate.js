@@ -563,10 +563,11 @@ export function wadeDepth(x,z) {
   const pool=pondWater(x,z);
   if(pool!==null) return Math.max(0,pool-terrain(x,z));
   if(crossingAt(x,z)||burnDeck(x,z)!==null)return null;
-  const q=burnAt(x,z);
-  if(q && q.edge<.35 && flowing(q.index))return Math.max(0,q.level-terrain(x,z));
+  // The receiving brook sets the level across the mouth of a feeder.
+  const q=burnAt(x,z),section=channelAt(x,z);
+  if(q && q.edge<.35 && (section?.edge??Infinity)>=0 && flowing(q.index))
+    return Math.max(0,q.level-terrain(x,z));
   if(woodlandDeck(x,z)!==null || onIsland(x,z) || shedFloor(x,z)!==null) return null;
-  const section=channelAt(x,z);
   if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
   return Math.max(0,(section?.level??0)-terrain(x,z));

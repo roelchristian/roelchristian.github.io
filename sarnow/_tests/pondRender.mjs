@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {ponds,pondOutline} from '../src/ponds.js';
 import {pondMesh,pondPass} from '../src/pondRender.js';
+import {burns,flowing} from '../src/foothillWater.js';
+import {updatePonds,pondDrop} from '../src/pondClimate.js';
 
 // Area equality catches an ear that cuts across the concave shoreline.
 for(const [i,p] of ponds.entries()) {
@@ -34,6 +36,24 @@ const pass=pondPass(mesh=>{uploads++;return mesh;});
 pass(()=>false,()=>{draws++;});
 assert.equal(uploads,0);
 for(let j=0;j<100;j++) pass(()=>true,()=>{draws++;});
-assert.equal(uploads,ponds.length);
-assert.equal(draws,100*ponds.length);
+// Three temporary channels share the draw pass, with one cached mesh
+// each while flowing. The permanent rills are part of the fixed terrain.
+assert.equal(burns.length,6);
+assert.ok([3,4,5].every(flowing));
+assert.equal(uploads,ponds.length+3);
+assert.equal(draws,100*(ponds.length+3));
+updatePonds({dateEdits:1,day:232,minutes:0,weather:{lunarDay:232,wet:0,snowLoss:0,ice:0,temp:20,sky:[0,0]}});
+assert.ok([3,4,5].every(i=>!flowing(i)));
+draws=0;
+for(let j=0;j<100;j++) pass(()=>true,()=>{draws++;});
+const wet=ponds.filter(({i,depth})=>pondDrop(i)<depth).length;
+assert.equal(uploads,ponds.length+3+wet);
+assert.equal(draws,100*wet);
+// Spring refills the ponds. The three channel meshes must be reused.
+updatePonds({dateEdits:2,day:93,minutes:0,weather:{lunarDay:93,wet:1,snowLoss:0,ice:0,temp:9,sky:[1,1]}});
+assert.ok(ponds.every(({i})=>pondDrop(i)===0));
+draws=0;
+pass(()=>true,()=>{draws++;});
+assert.equal(uploads,2*ponds.length+3+wet);
+assert.equal(draws,ponds.length+3);
 console.log('Pond meshes, 101 stages per pond, coverage and caching passed.');

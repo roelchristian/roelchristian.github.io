@@ -176,11 +176,20 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
     }
   }
   if(scale>.26){
-    ctx.save();
-    ctx.globalAlpha=.62;
-    ctx.setLineDash([3/scale,3/scale]);
-    for(let i=3;i<burns.length;i++)if(!flowing(i))stroke(tributaries[i].line,palette.stone,.94);
-    ctx.restore();
+    const dx=(h/2+2)/scale,dz=(w/2+2)/scale;
+    let dashed=false;
+    for(let i=3;i<burns.length;i++){
+      const [a,b,u,v]=seasonalBounds[i-3];
+      if(x+dx<a || x-dx>b || z+dz<u || z-dz>v || flowing(i))continue;
+      if(!dashed){
+        ctx.save();
+        ctx.globalAlpha=.62;
+        ctx.setLineDash([3/scale,3/scale]);
+        dashed=true;
+      }
+      stroke(tributaries[i].line,palette.stone,.94);
+    }
+    if(dashed)ctx.restore();
   }
   // Paint all banks first, then the connected water. No seams across
   // tributaries or at the three mouths of the lake.

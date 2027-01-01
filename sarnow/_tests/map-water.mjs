@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {shoreline,drawWater,drawBridges} from '../src/mapWater.js';
 import {shore,lake,island} from '../src/estate.js';
+import {burns,burnBridges} from '../src/foothillWater.js';
+import {updatePonds} from '../src/pondClimate.js';
 import {channels,bridges} from '../src/waterways.js';
 
 // Check every edge, including the seam. A partial loop around a small
@@ -49,7 +51,21 @@ for(const scale of [.1,.48,4]) {
   assert.ok(events.includes('ice') && events.lastIndexOf('water')<events.indexOf('ice'));
   assert.ok(!events.includes('shallows'));
 }
-for(const [x,z] of bridges) {
+// Use a window on the western gully, away from the pond high-water marks.
+// A dry gully should be visible only at close range, even on a frozen map.
+const weather={lunarDay:0,sky:[0,0],temp:15,wet:0,snowLoss:0,ice:0};
+const [x,z]=burns[5][0][4];
+const dashes=[];
+ctx.setLineDash=d=>dashes.push(d);
+ink.stone='dry';
+for(const [day,scale,expected] of [[232,.2,false],[232,1,true],[93,1,false]]){
+  updatePonds({day,weather,minutes:0,dateEdits:day});
+  dashes.length=events.length=0;
+  drawWater(ctx,{x,z,scale},ink,true,62,62);
+  assert.equal(events.includes('dry'),expected);
+  assert.deepEqual(dashes,expected?[[3,3]]:[]);
+}
+for(const [x,z] of [...bridges,...burnBridges]) {
   decks.length=0;
   drawBridges(ctx,{x,z,scale:2},ink,120,120);
   assert.ok(decks.some(([a,b])=>a===0 && b===0));

@@ -15,9 +15,15 @@ for(const [,,widths] of channels.slice(5,7)) {
   assert.ok(widths.reduce((a,b)=>a+b)/widths.length<2.3);
   assert.ok(Math.max(...widths)>2.4);
 }
-const widths=Array.from({length:1100},(_,i)=>riverRadius(-2340-i*10)*2);
-assert.ok(Math.max(...widths)>14 && Math.max(...widths)<16);
-assert.ok(Math.abs(riverRadius(-3800)-3.65)<.001);
+// The wide estate seam narrows into a brook before the first bridge.
+// Ordinary wetted widths exclude the extensive dry flood meadow.
+assert.equal(riverRadius(-2340)*2,7);
+const widths=Array.from({length:1456},(_,i)=>riverRadius(-2850-i*10)*2);
+assert.ok(Math.min(...widths)>1.2 && Math.max(...widths)<3.5);
+assert.ok(Math.max(...widths)-Math.min(...widths)>1.3);
+const mean=values=>values.reduce((a,b)=>a+b)/values.length;
+assert.ok(mean(widths.slice(380))>mean(widths.slice(0,300)));
+assert.ok(riverRadius(-3800)*2>1.6 && riverRadius(-3800)*2<2.6);
 let cells;
 const base=localMesh(()=>{cells=collectExteriors(()=>buildRiverBanks());}).data;
 function inspect({count,xyz}) {
