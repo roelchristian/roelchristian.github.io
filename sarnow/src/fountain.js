@@ -283,23 +283,36 @@ export function buildFountain(gravel=20.351) {
     [1.02,1.691,.014,.063],[1.135,1.789,.011,.033],[1.17,1.818,0,.003]]);
   gadroons(16,[[.41,.955,.007,0],[.5,1.045,.027,0],
     [.485,1.144,.035,0],[.34,1.304,.011,0],[.31,1.41,.004,0]]);
+  // A smaller tazza above the original. Keep the bronze group together
+  // and leave a clear neck between the two gadrooned bowls.
+  const lift=.87, crown=lip+lift, plinth=gravel+lift;
+  turn([[.42,lip-.06],[.42,2.01,shade],[.34,2.06,cream],
+    [.26,2.08,stone],[.21,2.21,shade],[.27,2.30,stone],
+    [.27,2.34,cream],[.225,2.37,shade],[.32,2.46,stone],
+    [.47,2.49,cream],[.68,2.57,stone],[.80,2.68,cream],
+    [.78,2.71,shade],[.85,2.74,stone],[.85,crown-.015,cream],
+    [.83,crown,cream],[.75,crown,cream],[.74,crown-.06,shade]],36);
+  gadroons(18,[[.32,2.46,0,0],[.47,2.49,.008,.028],
+    [.68,2.57,.012,.044],[.80,2.68,0,0]]);
   // Oval bronze platform with a worn edge below the hooves.
   const edge=0x887956;
   surface(32);
-  ring(0,gravel+1.88,60,.54,.116,.50,bronze,40,.72);
-  ring(0,gravel+1.99,60,.50,.125,.69,0x304e46,40,.72);
-  ring(0,gravel+2.106,60,.705,.035,.738,edge,40,.7);
-  ring(0,gravel+2.14,60,.76,.056,.74,0x345349,48,.68);
+  ring(0,plinth+1.88,60,.54,.116,.50,bronze,40,.72);
+  ring(0,plinth+1.99,60,.50,.125,.69,0x304e46,40,.72);
+  ring(0,plinth+2.106,60,.705,.035,.738,edge,40,.7);
+  ring(0,plinth+2.14,60,.76,.056,.74,0x345349,48,.68);
   // Low shoulders of cast rock support the hind hooves at the edge of the oval.
   for(const s of [-1,1]) {
-    ring(-.55+s*.093,gravel+2.139,60+s*.145,.151,.065,.093,0x44584e,11,.68);
-    ring(.39,gravel+2.152,60+s*.136,.131,.049,.097,0x4c5d50,12,.63);
+    ring(-.55+s*.093,plinth+2.139,60+s*.145,.151,.065,.093,0x44584e,11,.68);
+    ring(.39,plinth+2.152,60+s*.136,.131,.049,.097,0x4c5d50,12,.63);
   }
-  castStag(gravel+2.196);
+  castStag(plinth+2.196);
 
   surface(20);
   ring(0,gravel+water-.03,60,3.91,.03,3.91,0x507776,96);
   ring(0,gravel+lip-.057,60,1.11,.027,1.11,0x648e87,48);
+
+  ring(0,gravel+crown-.057,60,.75,.027,.75,0x648e87,36);
 
   // Each small drop carries a phase in the spare vertex byte. Keep the three
   // vertices together through the full ballistic arc in both renderers.
@@ -383,14 +396,27 @@ export function buildFountain(gravel=20.351) {
   }
   for(let i=0;i<12;i++) {
     const a=i*TAU/12;
-    // Six low jets spring from the socle, clear of the statue.
+    // Six short falls feed the existing ripple centres between the jets.
     if(i%2===0) {
       const b=a+TAU/24;
-      const [sx,sy,sz]=point(.79,lip-.04,b);
-      surface(18);
-      ring(sx,sy,sz,.056,.064,.036,edge,10);
+      const spill=(r,h,w)=>point(r,crown+h,b+w/r);
+      surface(32);
+      for(const side of [-1,1]) {
+        const w=.10*side;
+        quad(spill(.73,-.04,w),spill(.73,.029,w),spill(.89,.045,w),spill(.89,-.04,w),bronze);
+        quad(spill(.73,.029,w),spill(.73,.029,w*1.2),spill(.89,.045,w*1.2),spill(.89,.045,w),edge);
+      }
       surface(21);
-      jet(b,.79,lip+.038,.244,1.05,1.118,.011);
+      for(let j=-2;j<=2;j++) {
+        const stream=(t,side)=>spill(.885+.149*t,.018-(lift+.054)*t*t,
+          j*(.04+.006*t)+side*(.021-.009*t));
+        const colour=j%2?0x98bfbd:0xbad9d5;
+        quad(spill(.73,-.032,j*.04-.02),spill(.73,-.032,j*.04+.02),stream(0,1),stream(0,-1),colour);
+        for(let k=0;k<7;k++) quad(stream(k/7,-1),stream(k/7,1),
+          stream((k+1)/7,1),stream((k+1)/7,-1),colour);
+        const [x,,z]=stream(1,0);
+        ring(x,gravel+lip-.036,z,.037,.023,.014,0xc0dbd7,6);
+      }
     }
     const [x,y,z]=point(1.18,lip,a);
     surface(32);
