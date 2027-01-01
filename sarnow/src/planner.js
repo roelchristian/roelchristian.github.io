@@ -1,3 +1,4 @@
+import {snowPace} from './snowPace.js';
 import {routeQueue} from './routeQueue.js';
 import {routePoint,routeOptions,traveller,routeRevision} from './routeSnapshot.js';
 import {southernNames} from './districtCoach.js';
@@ -15,9 +16,9 @@ export const stops=stages.map((s,i)=>({...carriagePoint(s,1),label:names[i],carr
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function travelSpeed(camera,mode) {
   const {horsePace=0,footPace=1}=camera.travelPaces?.()??{};
-  if(mode==='horse') return [5.5,11,16,1.8][horsePace];
+  if(mode==='horse') return [5.5,11,16,1.8][horsePace]*snowPace(camera,true,horsePace);
   if(mode==='coach') return [1.62,3.92,4.85][camera.carriage?.pace??1];
-  return footPace===1 && camera.travelTouch?.()?4.4:[1.35,2.65,5.1,6.6,8.5][footPace];
+  return (footPace===1 && camera.travelTouch?.()?4.4:[1.35,2.65,5.1,6.6,8.5][footPace])*snowPace(camera,false,footPace);
 }
 
 // The route engine deliberately plans only to the next floor change or

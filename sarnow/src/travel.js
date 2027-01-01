@@ -15,6 +15,7 @@ import {seeStep,seePassage} from './seeAccess.js';
 import {clearFloor,upper,enterStair} from './belvedere.js';
 import {fly} from './flight.js';
 import {palaceStep,palacePassage} from './palaceAccess.js';
+import {snowPace} from './snowPace.js';
 import {followRoad} from './roadFollow.js';
 import {loftHeight,onLoft,enterLoftStair} from './familyChapel.js';
 import {onDeck,enterTower} from './belfry.js';
@@ -43,12 +44,15 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
   // Retain the original, faster default walk on touch screens.
   const pace=quick?footSpeeds.length-1:footPace;
   let speed=touch && pace===1?4.4:footSpeeds[pace];
+  const horsePace=walking?3:galloping?2:quick?1:0;
+  const footing=(f || r) && depth===null ? snowPace(camera,riding,riding?horsePace:pace) : 1;
+  speed*=footing;
   const guide=followRoads && riding && f>0 && depth===null;
   // Slight thumb drift still reaches the movement calculation.
   const steering=turn || (touch && guide && Math.abs(r)<.10*f ? 0 : r);
   if(riding && f>0) {
     // Give the horse time to lengthen its stride. Releasing movement still stops at once.
-    const gait=depth!==null?wadeSpeed:walking?shortStep:galloping?gallop:quick?canter:trot;
+    const gait=depth!==null?wadeSpeed:(walking?shortStep:galloping?gallop:quick?canter:trot)*footing;
     const target=guide && !steering ? Math.min(gait,motion.cornerSpeed??Infinity) : Math.min(gait,cornerSpeed);
     const start=motion.speed??0;
     // A collected horse takes several strides to regain its former gait.
@@ -61,8 +65,8 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
     if(motion.speed>=gait) motion.collecting=false;
     speed=(start+motion.speed)/2;
   } else motion.speed=0;
-  const forward=Math.min(f*scale*(riding && f<0?shortStep:speed),maxStep/(dt||1));
-  const right=r*scale*(riding?shortStep:speed);
+  const forward=Math.min(f*scale*(riding && f<0?shortStep*footing:speed),maxStep/(dt||1));
+  const right=r*scale*(riding?shortStep*footing:speed);
   followRoad(camera,motion,dt,guide?forward:0,steering);
   const x0=camera.x,z0=camera.z;
   if(forward || right) {

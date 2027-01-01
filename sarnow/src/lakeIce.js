@@ -17,6 +17,15 @@ export function settledDepth(state) {
   const d=state.snowDepth;
   return Number.isFinite(d) && d>=0 && d<=maxSnow ? d : state.cover*fullCover;
 }
+// Fraction of the winter travel penalty. Full visual cover still leaves
+// room for deeper snow. Older weather reports only supply coverage.
+export function snowResistance(weather) {
+  if(!weather) return 0;
+  const depth=Number.isFinite(weather.snowDepth)?weather.snowDepth:
+    fullCover*(weather.cover??weather.cycle?.[3]??0);
+  const d=Math.max(0,Math.min(maxSnow,depth));
+  return .32*Math.min(1,d/fullCover)+.68*Math.max(0,d-fullCover)/(maxSnow-fullCover);
+}
 export function iceDay(day,phase,serial,seed,options,snowBase=null) {
   const length=options.seasonDays || 94;
   const hours=[];
