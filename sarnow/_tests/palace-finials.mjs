@@ -18,7 +18,7 @@ function vertices(build) {
 const highest=v=>Math.max(...v.map(p=>p.y));
 const near=(a,b)=>assert(Math.abs(a-b)<.0001,a+' differs from '+b);
 const fixed=vertices(buildFinials);
-for(const s of [-1,1]) near(highest(fixed.filter(p=>s*p.x>130)),22.4);
+for(const s of [-1,1]) near(highest(fixed.filter(p=>s*p.x>130)),26.6);
 near(highest(fixed),32);
 assert(fixed.some(p=>p.x< -130 && p.colour===0xfff3da));
 assert(fixed.some(p=>p.x< -130 && p.colour===0xad2334));
@@ -37,7 +37,7 @@ for(const a of [0,Math.PI/2,Math.PI,3.9,-.65]) {
   for(const {x,y,z} of vane) {
     near((x-140)*Math.sin(a)-(z-64)*Math.cos(a),0);
     projection.push((x-140)*Math.cos(a)+(z-64)*Math.sin(a));
-    assert(y>21.3 && y<22.18);
+    assert(y>25.5 && y<26.38);
   }
   near(Math.max(...projection),2.17);
   near(Math.min(...projection),-.9);

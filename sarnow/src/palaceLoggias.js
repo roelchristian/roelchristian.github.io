@@ -316,34 +316,34 @@ function arcade(sign){
 // have a raised sill, the two glazed leaves on the approach start at deck level.
 const {x:tx,z:tz,apothem,eaves,crown}=summerTower;
 const copper=0x50766e;
-const capProfile=[[8.32,eaves],[7.22,15.66],[6.86,15.92],[4.19,18.71],[3.55,19.2],[.24,crown]];
+const capProfile=[[8.32,eaves],[7.22,eaves+.46],[6.86,eaves+.72],[4.19,crown-1.89],[3.55,crown-1.4],[.24,crown]];
 function towerLight(p,foot,head,rise,rows,door) {
   const r=1.24;
   const panel=(a,y,b,h,d,c)=>quad(p(a,y,d),p(b,y,d),p(b,h,d),p(a,h,d),c);
   const arch=(i,w,d)=>{
-    const a=i*Math.PI/8;
+    const a=i*Math.PI/6;
     return p((r+w)*Math.cos(a),head+(rise+w)*Math.sin(a),d);
   };
   // The glazing and its stone surround share a springing line.
   for(const [w,d,c] of [[.22,.10,ivory],[0,.123,C.glass]]){
     if(w)surface(16);else surface(15,121);
     panel(-r-w,foot,r+w,head+(rise?0:w),d,c);
-    if(rise)for(let j=1;j<8;j++)tri(arch(0,w,d),arch(j,w,d),arch(j+1,w,d),c);
+    if(rise)for(let j=1;j<6;j++)tri(arch(0,w,d),arch(j,w,d),arch(j+1,w,d),c);
   }
   surface(16);
-  panel(-.04,foot,.04,head,.15,C.frame);
-  const bars=rise?rows:rows-1;
-  for(let j=1;j<=bars;j++) {
-    const h=foot+(head-foot)*j/rows;
-    panel(-r,h-.035,r,h+.035,.159,C.frame);
-  }
-  if(!door)panel(-1.64,foot-.14,1.64,foot,.194,stone);
-  if(rise)for(const i of [2,4,6]){
-    const [a,b]=[i-.065,i+.065];
-    quad(p(-.032,head,.155),p(.032,head,.155),arch(a,0,.155),arch(b,0,.155),C.frame);
-  }
+  if(rise>=1)panel(-.04,foot,.04,head,.15,C.frame);
   register(p(0,(foot+head+rise)/2,0),3.2,()=>{
     surface(16);
+    if(rise<1)panel(-.04,foot,.04,head,.15,C.frame);
+    const bars=rise?rows:rows-1;
+    for(let j=1;j<=bars;j++) {
+      const h=foot+(head-foot)*j/rows;
+      panel(-r,h-.035,r,h+.035,.159,C.frame);
+    }
+    if(rise)for(const i of [1.5,3,4.5]){
+      const [a,b]=[i-.065,i+.065];
+      quad(p(-.032,head,.155),p(.032,head,.155),arch(a,0,.155),arch(b,0,.155),C.frame);
+    }
     function ledge(h) {
       panel(-1.64,h,1.64,h+.14,.29,ivory);
       for(const y of [h,h+.14])quad(p(-1.64,y,0),p(1.64,y,0),p(1.64,y,.29),p(-1.64,y,.29),stone);
@@ -361,7 +361,7 @@ function towerLight(p,foot,head,rise,rows,door) {
       panel(x,foot,x-side*.05,head,.157,stone);
       if(door)panel(side*.09,foot+.99,side*.126,foot+1.23,.182,brass);
     }
-    if(rise)for(let j=0;j<8;j++){
+    if(rise)for(let j=0;j<6;j++){
       quad(arch(j,.22,0),arch(j+1,.22,0),arch(j+1,.22,.1),arch(j,.22,.1),stone);
       quad(arch(j,.17,.165),arch(j+1,.17,.165),arch(j+1,.22,.107),arch(j,.22,.107),stone);
     }
@@ -375,6 +375,45 @@ function towerLight(p,foot,head,rise,rows,door) {
     }
   });
 }
+// Paired lights on each face of the belvedere. Keep the lower orders
+// undisturbed where the gallery and garden walk meet the octagon.
+function belvedere(p,band) {
+  surface(16);
+  band(8,18.62,8.14,18.72,stone);
+  band(8.14,18.72,8.14,18.93,ivory);
+  band(8.14,18.93,8.32,19.01,plinth);
+  band(8.32,19.01,8.32,19.16,ivory);
+  band(8.32,19.16,8.43,19.26,stone);
+  band(8.43,19.26,8.43,eaves,ivory);
+  band(8.43,eaves,8.32,eaves,stone);
+  // Front and returns of the dressed stonework, backed by the wall.
+  function block(x,y,w,h,d,c) {
+    const a=x-w/2,b=x+w/2,t=y+h;
+    quad(p(a,y,d),p(b,y,d),p(b,t,d),p(a,t,d),c);
+    for(const u of [a,b])quad(p(u,y),p(u,y,d),p(u,t,d),p(u,t),stone);
+    for(const v of [y,t])quad(p(a,v),p(b,v),p(b,v,d),p(a,v,d),stone);
+  }
+  for(const side of [-1,1]){
+    towerLight((u,h,d=0)=>p(side*1.04+.59*u,h,d),15.98,17.61,.73,3,false);
+  }
+  register(p(0,17.3),4.1,()=>{
+    surface(16);
+    for(const side of [-1,1]){
+      const x=side*2.69;
+      block(x,15.36,.46,3.26,.105,ivory);
+      block(x,15.36,.65,.21,.19,stone);
+      block(x,18.4,.68,.25,.21,ivory);
+      block(side*2.69,18.29,.54,.08,.15,stone);
+      block(side*2.69,15.57,.55,.09,.15,ivory);
+      block(side*1.04,15.54,1.54,.22,.055,ground);
+    }
+  },()=>{
+    surface(16);
+    for(let j=-6;j<=6;j++)block(j*.51,19.01,.22,.16,.395,ivory);
+    for(const side of [-1,1])for(const u of [-.12,0,.12])
+      block(side*2.69+u,15.78,.035,2.38,.115,stone);
+  });
+}
 function summerHouse(sign) {
   for(let i=0;i<8;i++){
     const [x,z]=summerOctagon[i],[u,v]=summerOctagon[(i+1)%8];
@@ -383,14 +422,14 @@ function summerHouse(sign) {
     const edge=(s,r,h)=>p(s*r*(Math.SQRT2-1),h,r-apothem);
     const band=(a,y,b,h,c)=>quad(edge(sign,a,y),edge(-sign,a,y),edge(-sign,b,h),edge(sign,b,h),c);
     surface(13);band(8,-4,8,.04,plinth);
-    surface(12);band(8,.04,8,15,C.plaster);
+    surface(12);band(8,.04,8,18.72,C.plaster);
     surface(16);
     for(const s of [-1,1]){
       const q=(d,h)=>edge(s*d,8.065,h);
       quad(q(.86,.32),q(1,.32),q(1,15),q(.86,15),ivory);
     }
     const approach=i===3,walkDoor=approach || i===1;
-    for(const [h,t,r] of [[0,.36,8.17],[storey-.28,storey,8.2],[10.44,10.68,8.2],[14.88,eaves,8.32]]){
+    for(const [h,t,r] of [[0,.36,8.17],[storey-.28,storey,8.2],[10.44,10.68,8.2],[14.88,15.2,8.24]]){
       if(walkDoor && !h)continue;
       band(8,h,r,h+.085,plinth);
       band(r,h+.085,r,t,ivory);
@@ -399,6 +438,7 @@ function summerHouse(sign) {
     towerLight(p,walkDoor?.025:.73,3.53,1.18,4,walkDoor);
     towerLight(p,approach?storey:6.09,8.97,0,3,approach);
     towerLight(p,11.35,13.41,1.12,3,false);
+    belvedere(p,band);
     register(p(0,7.6),8.6,()=>{
       surface(16);
       for(const s of [-1,1])for(let j=1;j<26;j++){
@@ -412,7 +452,7 @@ function summerHouse(sign) {
     surface(11);
     for(let j=1;j<capProfile.length;j++)band(...capProfile[j-1],...capProfile[j],copper);
     tri(edge(sign,.24,crown),edge(-sign,.24,crown),[sign*tx,Y+crown,tz],copper);
-    register(p(0,18,-4),6.4,()=>{
+    register(p(0,eaves+2.8,-4),6.4,()=>{
       surface(11);
       for(let k=-4;k<=4;k++){
         const fold=([r,h],s)=>edge(k/5+s*.024/r,r,h+(s?.004:.061)*Math.min(1,r-.24));

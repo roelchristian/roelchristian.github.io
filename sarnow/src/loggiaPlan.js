@@ -18,7 +18,7 @@ const edge=side=>Array.from({length:arcadeBays*3+1},(_,i)=>arcadePoint(i/(3*arca
 export const arcadeOutline=[...edge(-1),...edge(1).reverse()];
 // Roof heights are measured from the palace floor. Each section gives the
 // distance to a flat, so every hip meets the corresponding clipped corner.
-export const summerTower={x:140,z:64,apothem:8,eaves:15.2,crown:20.6};
+export const summerTower={x:140,z:64,apothem:8,eaves:19.4,crown:24.8};
 export const summerOctagon=Array.from({length:8},(_,i)=>{
   const {x,z,apothem}=summerTower;
   const a=Math.PI*(.125+.25*i),r=apothem/Math.cos(Math.PI/8);
