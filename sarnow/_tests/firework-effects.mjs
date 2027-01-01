@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {showDuration,shortProgramme,fireworkFlash,fireworkShells,flashStrength} from '../src/fireworks.js';
+import {lakeRibbons,showDuration,shortProgramme,fireworkFlash,fireworkShells,flashStrength} from '../src/fireworks.js';
 import {reportPath,createFireworkSound} from '../src/fireworkSound.js';
 import {estateEvents} from '../src/estateEvents.js';
 
@@ -34,12 +34,12 @@ for(let time=0;time<36;time+=.01) {
 const crowns=shells.filter(s=>s.shape==='crown');
 assert.equal(crowns.length,1);
 const crown=crowns[0],peak=fireworkFlash(crown.burst);
-assert.ok(crown.burst>showDuration-5 && crown.burst<showDuration-4);
+assert.ok(crown.burst>showDuration-9 && crown.burst<showDuration-8);
 assert.equal(fireworkFlash(crown.burst,true),null);
 assert.ok(peak.b>4 && peak.r>fireworkFlash(crown.burst+.25).r*2);
 for(const x of [-112,0,112]) assert.ok(peak.r*flashStrength(peak,x,33,6,0,0,1)>1);
 const echoes=shells.filter(s=>s.parent===crown);
-assert.equal(echoes.length,20);
+assert.equal(echoes.length,32);
 assert.ok(echoes.at(-1).burst-echoes[0].burst>1.4);
 for(const s of echoes) {
   assert.ok(s.burst>crown.burst);
@@ -89,3 +89,28 @@ for(let year=0;year<2;year++) {
 }
 assert.ok(buffers<=4);
 console.log('Burst synchrony, light falloff, distance delay, occlusion, seeking and annual replay passed.');
+
+// The pause separates the last chrysanthemums from the nine willows.
+const at=showDuration-shortProgramme;
+assert.equal(shells.filter(s=>s.burst>=at+66 && s.burst<at+68).length,0);
+assert.equal(shells.filter(s=>s.rain && s.shape==='willow').length,9);
+const lanes=new Float32Array(72);
+const trace=(seconds,still=false)=>lakeRibbons(at+seconds,still,0,339.88,lanes);
+assert.equal(trace(68.8),9);
+assert.equal(trace(71.7),9);
+for(let i=0;i<72;i+=8) {
+  assert.ok(Math.abs(Math.hypot(lanes[i],lanes[i+1])-1)<1e-6);
+  assert.ok(lanes[i+2]>0 && lanes[i+3]>0);
+}
+assert.ok(lanes[0]<0 && lanes[64]>0);
+assert.ok(lanes[36]>1);
+assert.equal(trace(71.7,true),0);
+assert.equal(trace(78),1);
+const afterglow=lanes[4];
+assert.equal(trace(79.9),1);
+assert.ok(lanes[4]<afterglow);
+assert.equal(trace(80),0);
+for(const s of shells.filter(s=>s.burst>=at+68)) {
+  const delay=reportPath(s,{x:0,y:24.6,z:7.2,yaw:Math.PI}).delay;
+  assert.ok(s.burst+delay+2/.75<showDuration);
+}

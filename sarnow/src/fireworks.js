@@ -1,9 +1,9 @@
 import {surveyDepthGLSL} from './airVisibility.js';
 import {randomStream,TAU} from './mesh.js';
 
-// The last 75 seconds is also a complete programme for accelerated visits.
+// The last 80 seconds is also a complete programme for accelerated visits.
 // Times are physical seconds. The long programme approaches it without a cut.
-export const showDuration=1800, shortProgramme=75;
+export const showDuration=1800, shortProgramme=80;
 export const fireworkBounds={l:-240,r:254,b:-15,t:335,n:305,f:580};
 const gold=[1,.65,.26],silver=[.88,.95,1],rose=[1,.16,.34],green=[.19,.88,.63],
   violet=[.64,.35,1],amber=[1,.4,.09],blue=[.22,.51,1];
@@ -90,15 +90,26 @@ function compose() {
       cue(47.4+j*.51,side*(99-j*27),122-j*12,rose,'fan',amber);
     cue(50.4,side*66,119,blue,'diadem',silver);
   }
-  // Close inwards, then run three rising banks and a silver crossfire.
-  const close=(at,...args)=>cue(closingStart+at,...args);
-  for(let tier=0;tier<3;tier++) for(let j=-2;j<=2;j++)
-    close(.3+tier*2.15+Math.abs(j)*.16,j*48,74+tier*28+10*(2-Math.abs(j)),
-      [rose,green,silver][tier],['fan','peony','diadem'][tier],gold);
-  for(let j=0;j<5;j++) for(const side of [-1,1])
-    close(6.7+j*.39,side*(100-j*21),80+j*12,silver,'fan',amber);
-  for(let j=-3;j<=3;j++) close(10.25-Math.abs(j)*.22,j*34,151-Math.abs(j)*22,
-    j%2?amber:gold,j%2?'palm':'willow',silver);
+  // Score the closing volleys by break time, compensating for ascent.
+  function breakAt(at,x,h,colour,shape,accent) {
+    cue(at-1.04-h*.009,x,h,colour,shape,accent);
+    return shells.at(-1);
+  }
+  for(const [tier,at] of [55.4,57.35,58.86,60].entries())
+    for(let j=-2;j<=2;j++)
+      breakAt(at+.12*Math.abs(j),j*48,95+tier*13-7*Math.abs(j),
+        [rose,green,silver,rose][tier],['fan','peony','diadem','fan'][tier],gold);
+  for(let tier=0;tier<3;tier++) for(let j=-3;j<=3;j++)
+    breakAt(61.1+1.42*tier+.25*(3-Math.abs(j)),j*35,97+29*tier-8*Math.abs(j),
+      gold,'chrysanthemum',tier===2?silver:amber);
+  // Only faint rising trails cross the pause before the nine willows.
+  for(let j=-4;j<=4;j++)
+    breakAt(68.6-.085*Math.abs(j),j*23,168-11*Math.abs(j),gold,'willow',amber).rain=true;
+  for(const side of [-1,1]) {
+    bouquet(end+71.18-1.04-149*.009,side*69,149,silver,gold,9);
+    for(let k=0;k<9;k++)
+      breakAt(70.55+k*.29,side*(96-k*11),65+4*k,silver,'fan',silver);
+  }
   // Counterpoint above the lower runs. The paired bouquets open into
   // separate flowers above the low banks of gold and silver.
   const bouquetAt=(at,...args)=>bouquet(end+at,...args);
@@ -111,24 +122,17 @@ function compose() {
     bouquetAt(28.3,side*72,154,rose,gold,5);
     cue(33,side*113,118,amber,'palm',silver);
     cue(39.4,side*92,128,blue,'diadem',gold);
-    bouquetAt(closingStart+1.7,side*94,161,violet,silver);
-    close(5.4,side*117,128,rose,'chrysanthemum',gold);
-    close(9.1,side*128,98,gold,'chrysanthemum',silver);
   }
   cue(19,0,181,rose,'willow',silver);
   bouquetAt(36.5,0,184,green,silver,8);
-  close(3.5,0,187,silver,'brocade',gold);
-  bouquetAt(closingStart+6.25,0,182,rose,gold,9);
+  bouquetAt(55,0,182,rose,gold,9);
   bouquetAt(51.3,0,178,gold,silver,10);
-  // The last silver ribbon opens under the falling gold.
-  for(let i=-5;i<=5;i++) close(11.25-Math.abs(i)*.16,i*23,68+5*(5-Math.abs(i)),silver,'fan',gold);
-  // One last ascent through the fading ribbon. Silver breaks along the
-  // rim, then a lower, later shower of gold beneath the falling canopy.
-  cue(67.93,0,206,gold,'crown',silver);
-  const parent=shells.at(-1);
-  for(let j=0;j<20;j++) {
-    const late=j>=12, angle=late?Math.PI*(1.08+.84*(j-12)/7):TAU*(j+.5)/12;
-    const rise=(late?1.85+.095*(j-12):.91+.12*(j%6))+random()*.07;
+  // White heart, silver rim and a second, lower fall of gold.
+  const parent=breakAt(71.55,0,206,gold,'crown',silver);
+  parent.rain=true;
+  for(let j=0;j<32;j++) {
+    const late=j>=20, angle=late?Math.PI*(1.08+.84*(j-20)/11):TAU*(j+.5)/20;
+    const rise=(late?1.85+.069*(j-20):.91+.12*(j%6))+random()*.07;
     const span=(late?85:97)+random()*13;
     shells.push({parent,lift:parent.burst,rise,burst:parent.burst+rise,
       x:parent.x+span*Math.cos(angle),h:parent.h+span*.81*Math.sin(angle)-(late?32:0),
@@ -146,7 +150,7 @@ function particles(shell) {
   const {seed,shape,colour,accent,h,willow}=shell, random=randomStream(seed), stars=[];
   const spin=random()*TAU;
   const crown=shape==='crown';
-  const count=crown?288:shape==='rosette'?32:shape==='fan'?44:shape==='palm'?54:shape==='willow'?108:78;
+  const count=shell.rain && !crown?56:crown?288:shape==='rosette'?32:shape==='fan'?44:shape==='palm'?54:shape==='willow'?108:78;
   for(let i=0;i<count;i++) {
     // The inner petals of a brocade stay alight beneath the falling crown.
     const brocade=shape==='brocade';
@@ -171,14 +175,48 @@ function particles(shell) {
       angle=spin+TAU*(i%9)/9+random()*.09;
       dx=Math.cos(angle);dz=Math.sin(angle);vertical=.13+random()*.54;
     }
-    const velocity=crown?speed*1.96:shape==='rosette'?speed*.36:speed;
+    const velocity=crown?speed*1.82:shape==='rosette'?speed*.36:speed;
     stars.push({dx:velocity*dx,dy:velocity*vertical,dz:velocity*dz,
-      life:(shape==='rosette'?1.42:willow?3.52:brocade?2.65:shape==='fan'?1.44:2.16)*(.78+.31*random()),
+      life:shell.rain?(crown?6.1:4.35)+random()*1.55:(shape==='rosette'?1.42:willow?3.52:brocade?2.65:shape==='fan'?1.44:2.16)*(.78+.31*random()),
       phase:TAU*random(),tint:core || (shape!=='diadem' && i%9===0)?accent:colour});
   }
   if(cache.size>=64) cache.delete(cache.keys().next().value);
   cache.set(shell,stars);
   return stars;
+}
+
+// Keep one dominant light per stretch of sky. Direction and range are
+// shared by both renderers. The two vec4s hold bearing, range, width,
+// then linear colour times intensity and the length of the broken image.
+export function lakeRibbons(time,still,x,z,out) {
+  if(still || !Number.isFinite(time) || time<0 || time>=showDuration) return 0;
+  out.fill(0);
+  const list=fireworkShells();
+  for(let i=firstBurst(time-8.45);i<list.length && list[i].burst<=time+3;i++) {
+    const s=list[i],t=time-s.burst;
+    if(s.parent || time<s.lift) continue;
+    const crown=s.shape==='crown', rising=t<0;
+    const life=crown?8.45:s.rain?6.25:s.willow?4:s.shape==='fan'?1.5:2.55;
+    if(t>=life) continue;
+    const a=Math.min(1,(time-s.lift)/s.rise);
+    const dx=s.launch+(s.x-s.launch)*a-x,dz=410+(s.z-410)*a-z;
+    const range=Math.hypot(dx,dz);
+    if(range<1) continue;
+    const k=8*Math.max(0,Math.min(8,4+Math.round((s.x-7)/24)));
+    const power=rising?.28*a:(crown?1.68:s.rain?.84:.64)*Math.sqrt(1-t/life);
+    if(power<=Math.max(out[k+4],out[k+5],out[k+6])) continue;
+    const c=rising?gold:s.colour;
+    out[k]=dx/range;out[k+1]=dz/range;out[k+2]=range;
+    out[k+3]=rising?.004+.003*a:(crown?.105:s.willow?.046:.028)*(.42+.58*Math.min(1,t*2));
+    out[k+4]=power*c[0];out[k+5]=power*c[1];out[k+6]=power*c[2];
+    out[k+7]=rising?.12+.28*a:crown?.97:s.willow?.84:.64;
+  }
+  let count=0;
+  for(let i=0;i<72;i+=8) if(out[i+4]) {
+    if(count*8!==i) out.copyWithin(count*8,i,i+8);
+    count++;
+  }
+  return count;
 }
 
 function firstBurst(time) {
@@ -211,7 +249,7 @@ export function fireworkFlash(time,still) {
     // One white-hot ignition, cooling to gold. Only this shell can
     // exceed the ordinary volley cap, even when many rosettes coincide.
     const crown=shell.shape==='crown';
-    const power=crown?4.6*(.52*Math.exp(-6*t)+.48*Math.exp(-2.5*t)):
+    const power=crown?6.2*(.52*Math.exp(-6*t)+.48*Math.exp(-2.5*t)):
       (shell.parent?.21:1)*(.68*Math.exp(-10*t)+.32*Math.exp(-2.9*t));
     if(crown) limit=Math.max(limit,power);
     const white=.13+(crown?.84:.39)*Math.exp(-8*t);
@@ -247,7 +285,7 @@ function fountains(time,emit) {
   const section=Math.floor(time/37), local=final>=0?final:time%37;
   const closing=final>=closingStart;
   const start=closing?closingStart:final>=0?(local>=42?42:local>=30?30:local>=11?11:0):3+section%6;
-  const duration=closing?11.8:final>=0?5.3:4+section%5;
+  const duration=closing?8.4:final>=0?5.3:4+section%5;
   const t=local-start;
   if(t<0 || t>duration+2.3) return;
   for(let k=-4;k<=4;k++) {
@@ -298,10 +336,10 @@ function sparks(time,emit,still) {
   if(still) return quietCrowns(time,emit);
   fountains(time,emit);
   const list=fireworkShells();
-  for(let i=firstBurst(time-4.5);i<list.length && list[i].burst<=time+3;i++) {
+  for(let i=firstBurst(time-8.2);i<list.length && list[i].burst<=time+3;i++) {
     const {lift,x,h,z,rise,burst,willow,shape,accent,parent,launch}=list[i];
     const age=time-lift,t=time-burst;
-    if(age<0 || t>4.5) continue;
+    if(age<0 || t>(list[i].rain?8.2:4.5)) continue;
     const stars=particles(list[i]);
     // A narrowing incandescent trail follows the ascending shell.
     for(let j=0;j<27;j++) {
@@ -320,17 +358,18 @@ function sparks(time,emit,still) {
     else if(t<.38) emit(x,h,z,(parent?4:9)+46*t,accent,.62*(1-t/.38)**2);
     // Drag exhausts the outward impulse. Gravity and a light crosswind
     // continue to carry the cooling embers after the coloured stars fade.
-    const count=willow?8:shape==='chrysanthemum'?6:shape==='brocade'?5:3;
+    const count=crown?6:list[i].rain?3:parent?1:shape==='fan'?2:willow?8:shape==='chrysanthemum'?6:shape==='brocade'?5:3;
     for(let j=0;j<count;j++) {
       const a=t-j*(willow ? .058 : shape==='brocade' ? .049 : .032);
       if(a<0) break;
       const d=(1-Math.exp(-.79*a))/.79,fall=9.81*(a-d)/.79;
-      const y=h+4*d-fall,drift=2.3*(a-d);
+      const y=h+4*d-fall,drift=(crown?1.1:2.3)*(a-d);
       for(const s of stars) {
         if(a>=s.life) continue;
         const fade=Math.sqrt(1-a/s.life);
         const glow=(j===0?1.53:.62*(1-j/count))*fade*(.86+.14*Math.sin(a*14+s.phase));
         const glitter=willow && fade<.67 ? .32+1.15*Math.max(0,Math.sin(19*a+s.phase))**4 : 1;
+        if(y+s.dy*d<=0) continue;
         emit(x+s.dx*d+drift,y+s.dy*d,
           z+s.dz*d,crown?(j===0?3.25:2.14):j===0?1.88:1.32,
           j && (willow || shape==='brocade')?gold:shape==='chrysanthemum' && fade<.48?accent:s.tint,

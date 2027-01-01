@@ -46,7 +46,7 @@ import {harvestVisible} from './harvestSeason.js';
 import {laundryOut} from './laundry.js';
 import {currentMap,currentLight,pondLight,skyTexture,strokes} from './current.js';
 import {palacePortals} from './palacePortals.js';
-import {fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
+import {lakeRibbons,fireworkFlash,flashStrength,fireworkFrame,fireworkBounds,softwareFireworks} from './fireworks.js';
 import {hillSheet,hillMask,inset} from './hillWalk.js';
 import {leafSheet,spray} from './canopy.js';
 import {raster} from './raster.js';
@@ -515,6 +515,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     lastWater=seconds;
     if(!land && needsOutside(camera,threshold)) finishSteps(outside(camera));
     if(!enclosed || throughWindow) shadeField.update(x,z);
+    const ribbons=new Float32Array(72);
+    const ribbonCount=lakeRibbons(fireworks,still,x,z,ribbons);
     const flash=fireworkFlash(fireworks,still);
     const gardens=gardenMask(weather,minutes/60);
     const sky=daylight(minutes,weather.day,weather),drying=laundryOut(weather,minutes/60);
@@ -807,6 +809,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
                 const power=householdLamp(s,-depth,h>=-.001,lights);
                 wash+=1.24*dusk*(1-power);
                 lamp=.11*(1-dusk)+dusk*((kind===100?.91:.29)*power+.11*lights[0]);
+                if(flash && h>=-5.38 && h<5.81 && depth<12) lamp+=flash.r*.19*smooth(1-depth/12);
                 if(h>=-.001 && s>=-48 && s< -20.765 && depth<11.535) {
                   const d2=(s+34.52)**2+(depth-5.75)**2+(h-1.315)**2;
                   lamp+=dusk*power*.92/(1+2.94*d2);
@@ -1163,6 +1166,24 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
                 const f=trail*dusk*(1-ice)*(.56+.32*wave)*(party?1.52:1),c=pixels[i];
                 pixels[i]=rgb((c&255)+255*f,((c>>8)&255)+150*f,((c>>16)&255)+53*f);
               }
+            }
+            if(ribbonCount) {
+              const dx=wx-x,dz=wz-z,c=pixels[i];
+              const wave=Math.sin(wz*2.9+seconds*2.8+.34*wx);
+              let r=c&255,g=(c>>8)&255,b=(c>>16)&255;
+              for(let j=0;j<ribbonCount*8;j+=8) {
+                const along=dx*ribbons[j]+dz*ribbons[j+1],u=along/ribbons[j+2];
+                if(u<=0 || u>=1.06) continue;
+                const side=dz*ribbons[j]-dx*ribbons[j+1];
+                const width=.35+along*ribbons[j+3]*(.64+waves+ice);
+                const sway=along*(.002*Math.sin(seconds*1.65+ribbons[j]*29+wz*.08)+.019*waves*wave)*(1-ice);
+                const projection=(along+2.5*waterEye*u)/(along+2.5*waterEye);
+                const reach=smooth(1-(1-projection)/(ribbons[j+7]*(.88+.26*waves)))*smooth((1.06-u)/.15);
+                const f=255*smooth(1-Math.abs(side+sway)/width)*reach*
+                  ((.55+(.15+.38*waves)*wave)*(1-ice)+.1*ice);
+                r+=f*ribbons[j+4];g+=f*ribbons[j+5];b+=f*ribbons[j+6];
+              }
+              pixels[i]=rgb(r,g,b);
             }
             if(silver>.0001) {
               const len=Math.sqrt(1+u*u+v*v),rise=my*len-dy;

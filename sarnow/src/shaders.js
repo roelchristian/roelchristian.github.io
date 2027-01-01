@@ -2742,6 +2742,8 @@ uniform vec3 mirrorRight,mirrorUp,mirrorForward;
 
 uniform int craftLevel;
 uniform float ice,distantWater,moonGlitter;
+uniform int ribbonCount;
+uniform vec4 ribbons[18];
 ${skiffGLSL}
 void main(){
   vec2 s=screen/lens;
@@ -2859,7 +2861,31 @@ void main(){
   if(flashTint.r>0.) {
     vec3 wave=normalize(vec3(ripple*.28,1.).xzy);
     float glint=max(dot(reflect(ray,wave),normalize(flashOrigin-p)),0.);
-    water+=burstLight(p,wave)*(.15+.72*pow(glint,32.));
+    water+=burstLight(p,wave)*(.065+.72*pow(glint,32.));
+  }
+  vec3 fireIce=vec3(0.);
+  if(ribbonCount>0 && distantWater<1.) {
+    vec2 sight=q-eye.xz;
+    float rough=min(1.,wind*(.39+.31*fetch)+.24*front.y);
+    float facet=smoothstep(.32,.74,chop-.46*capillary+.34*streak);
+    for(int i=0;i<9;i++) {
+      if(i>=ribbonCount) break;
+      vec4 lane=ribbons[2*i], tint=ribbons[2*i+1];
+      float along=dot(sight,lane.xy);
+      float u=along/lane.z;
+      if(u<=0. || u>=1.06) continue;
+      float side=dot(sight,vec2(-lane.y,lane.x));
+      float width=.35+along*lane.w*(.64+rough);
+      float sway=along*(.002*sin(clock*1.65+lane.x*29.+q.y*.08)+.035*ripple.x);
+      float strip=1.-smoothstep(.0,width,abs(side+sway));
+      // Measure the tail in apparent elevation. At a low landing the
+      // far half of the lake occupies only a few pixels below the horizon.
+      float projection=(along+2.5*eye.y*u)/(along+2.5*eye.y);
+      float reach=smoothstep(1.-tint.w*(.88+.26*rough),1.,projection)*(1.-smoothstep(.91,1.06,u));
+      float shards=mix(.65,.035+1.75*facet,.52+.48*rough);
+      water+=tint.rgb*(strip*reach*shards*(1.-distantWater));
+      if(ice>0.) fireIce+=tint.rgb*(.1*reach*(1.-smoothstep(0.,2.*width,abs(side))));
+    }
   }
   // Mirror the two lanterns across lake level. Broaden along the sightline
   // only, leaving ice, banks, haze and foreground geometry to mask the trail.
@@ -2917,7 +2943,7 @@ void main(){
     crust+=.07*(vein-.65)+.095*seam+.12*(1.-smoothstep(.05,.7,abs(edge)));
     vec3 frozen=mix(crust*(.89*ambientTint+.17*beam*sun.y),mirror,
                     (.12+.36*pow(1.+ray.y,4.))*(1.-.84*frost)*(1.-.72*ice));
-    water=mix(water,frozen,sheet);
+    water=mix(water,frozen+fireIce*(1.-distantWater),sheet);
     transmission*=1.-sheet;
   }
   vec3 air=mix(horizonColour(ray),vec3(.76,.82,.84),smoothstep(.02,.35,solar.y));

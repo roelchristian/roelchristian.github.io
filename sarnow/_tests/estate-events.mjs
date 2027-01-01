@@ -6,7 +6,7 @@ import {resumeClock} from '../src/tourState.js';
 import {climateChoices} from '../src/weather.js';
 import {showDuration,shortProgramme} from '../src/fireworks.js';
 
-assert.equal(shortProgramme,75);
+assert.equal(shortProgramme,80);
 let now=0;
 const make=q=>estateClock(new URLSearchParams(q),()=>now);
 const calls=[];
@@ -72,13 +72,13 @@ for(const rate of speeds) {
   clock.setMinutes(1275);
   assert.ok(Number.isFinite(advance(0)));
   clock.setMinutes(1305);
-  assert.equal(advance(0),showDuration-30);
+  assert.equal(advance(0),showDuration-35);
   clock.setMinutes(1320);
-  assert.equal(advance(0),showDuration-15);
-  now+=15000;
+  assert.equal(advance(0),showDuration-20);
+  now+=20000;
   assert.equal(advance(0),undefined);
   assert.equal(advance(0),undefined);
-  clock.setMinutes(1335);
+  clock.setMinutes(1340);
   assert.equal(advance(0),undefined);
 }
 console.log('Angelus crossings, birthday, compressed dates, pause, seeks and recovery passed.');
@@ -105,7 +105,7 @@ for(const rate of [0,...speeds]) {
   assert.equal(birthdayWindow(at('20:59')),false);
   events.update(now);
   let previous=0;
-  for(const offset of [15,29,30,45,59,60,74,75,90,179]) {
+  for(const offset of [15,29,30,45,59,60,74,75,79,80,90,179]) {
     const direct=at((21+Math.floor(offset/60))+':'+String(offset%60).padStart(2,'0'));
     const expected=offset<span?showDuration-(span-offset)*60/(rate||60):undefined;
     assert.equal(birthdayWindow(direct),offset<span);
@@ -120,12 +120,12 @@ for(const rate of [0,...speeds]) {
 }
 const late=make('date=08-28&time=22:00&lapse=60');
 const lateEvents=estateEvents(late,bell);
-assert.equal(lateEvents.update(now),showDuration-15);
+assert.equal(lateEvents.update(now),showDuration-20);
 late.setRunning(false);
 now+=1000;
-assert.equal(lateEvents.update(now),showDuration-14);
+assert.equal(lateEvents.update(now),showDuration-19);
 late.setRunning(true);
-now+=14000;
+now+=19000;
 late.tick();
 assert.equal(lateEvents.update(now),undefined);
 late.setSpeed(300);
@@ -148,3 +148,15 @@ now+=1000;
 full.tick(0);
 assert.equal(fullEvents.update(now,undefined,0),606);
 console.log('Late entry, paused previews, crossing, replay and speed changes passed.');
+
+for(const date of ['03-19','08-28']) {
+  const clock=make('date='+date+'&time=21:00&lapse=60');
+  const events=estateEvents(clock,bell);
+  assert.equal(events.update(now),showDuration-80);
+  now+=79000;
+  clock.tick();
+  assert.equal(events.update(now),showDuration-1);
+  now+=1000;
+  clock.tick();
+  assert.equal(events.update(now),undefined);
+}

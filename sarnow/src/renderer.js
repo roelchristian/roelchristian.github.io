@@ -46,7 +46,7 @@ import {millProfile,wasteProfile} from './mill.js';
 import {riverX,riverLevel,halfChannel} from './regionPlan.js';
 import {riverSurvey,riverView,refreshRiver} from './riverMirror.js';
 import {palacePortals} from './palacePortals.js';
-import {fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
+import {lakeRibbons,fireworkFlash,fireworkFrame,fireworkBounds,fireworkRenderer} from './fireworks.js';
 import {hillMask} from './hillWalk.js';
 import {drawCommands} from './renderStats.js';
 import {landscapeCheck,EmptyLandscape,linkProgram,GraphicsError,preparePrograms,checkContext,nextFrame} from './graphics.js';
@@ -905,11 +905,17 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   const cemeterySite=funeralSite(terrain);
   const buildVault=()=>buildFamilyVault(cemeterySite);
   const buildFuneral=()=>buildFuneraryInterior(cemeterySite);
+  const ribbons=new Float32Array(72);
+  let ribbonCount=0;
   let drawFireworks, flash, light, litMinute, pending, lastLight=-Infinity;
   const lights=new Float32Array(61*3),pulse=new Float32Array(4),litAir=new Float32Array(3);
   const beam=new Float32Array(3);
   let silver=0;
   function lighting(u) {
+    if(u.ribbonCount) {
+      gl.uniform1i(u.ribbonCount,ribbonCount);
+      if(ribbonCount) gl.uniform4fv(u['ribbons[0]'],ribbons,0,ribbonCount*8);
+    }
     if(u.flashTint && u.lastFlash!==flash) {
       if(flash) {
         gl.uniform3f(u.flashOrigin,flash.x,flash.y,flash.z);
@@ -1110,7 +1116,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     if(mirrorLake && targetSizes(level,scale,classic,lightweight,maxTexture).width!==w) targets(level,scale,true);
     const display=fireworkFrame(camera.fireworks,still);
     // A shell behind the viewer can still light the shore in front.
-    flash=outdoors && display!==null?fireworkFlash(display,still):null;
+    ribbonCount=mirrorLake?lakeRibbons(display,still,x,z,ribbons):0;
+    flash=(outdoors || camera.inPalace) && display!==null?fireworkFlash(display,still):null;
     const fireworks=display!==null && outdoors && (outdoors(fireworkBounds) || mirrorLake) ? display : null;
     // Keep geometry stable across adaptive pixel-density changes. The
     // reflection has its own pixel footprint, independent of the display.

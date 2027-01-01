@@ -306,7 +306,7 @@ in vec3 pos,n;
 in vec4 pigment;
 out vec4 color;
 ${handLight}
-uniform vec3 eye,ambientTint,solar;
+uniform vec3 eye,ambientTint,solar,flashOrigin,flashTint;
 uniform bool treeLit;
 uniform sampler2D iceLace;
 uniform vec2 glassWind;
@@ -971,6 +971,11 @@ void shadePalace(vec3 pos, vec3 view) {
       float tooth=noise(plane*vec2(87.,276.))-.5;
       lit*=1.+nearMaterial*(vec3(.012,-.005,-.035)+.089*tooth);
     }
+  }
+  if(flashTint.r>0. && !cellar && !attic && pos.z> -12.) {
+    float spill=smoothstep(-12.,0.,pos.z)*(.22+.78*light.b);
+    float incidence=max(0.,dot(N,normalize(flashOrigin-pos)));
+    lit+=base*flashTint*spill*(.11+.27*incidence);
   }
   // Deep jambs fill most of an oblique view. Give them the spill from
   // their own window instead of the ambient light of the occupied rooms.

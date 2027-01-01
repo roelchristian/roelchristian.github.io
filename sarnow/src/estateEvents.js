@@ -6,7 +6,7 @@ import {showDuration,shortProgramme} from './fireworks.js';
 const showTime=21*60, showMinutes=30;
 
 // A manual time selection pauses the sky. Give that preview the same
-// 75-second programme and clock labels as the default 60× visit.
+// 80-second programme and clock labels as the default 60× visit.
 function showRate(clock,travelRate) {
   const rate=travelRate??clock.speed;
   return clock.running && rate>0?Math.max(1,rate):60;
