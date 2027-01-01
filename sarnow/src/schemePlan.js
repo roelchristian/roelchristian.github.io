@@ -109,6 +109,7 @@ function compile({rooms,doors},level) {
     }
     return [[y-11,x,stairKeys[name]??String(i+1),name]];
   });
+  if(level<2)plan.labels.push([25.35,52.96,'L','Food lift']);
   return plan;
 }
 export const levels=survey.map(compile);

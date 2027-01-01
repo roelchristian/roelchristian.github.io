@@ -114,10 +114,12 @@ export function buildPalaceRooms(plan=groundPlan) {
   // The returns and the main block share a flat ceiling. Keep the stair
   // openings exact, including the short private flight over the old wing.
   const wells=[...stairWells,libraryWell];
+  // The enclosed hand lift pierces only the pantry ceiling and floor above.
+  const sharedWells=[mainWell,...sideWells,[23.30,52.34,24.28,53.58]];
   function pierced([l,t,r,b],y,colour) {
     // Only B and C continue below the ground floor and into the roof.
     const all=upper?y===0:y===height;
-    const holes=plan.finishes ? (attic?(y===0?sideWells:[]):all?[mainWell,...sideWells]:upper?[...sideWells,[-11,-45.8,-2.5,-23]]:sideWells.filter((_,i)=>i%2===0)) : wells;
+    const holes=plan.finishes ? (attic?(y===0?sideWells:[]):all?sharedWells:upper?[...sideWells,[-11,-45.8,-2.5,-23]]:sideWells.filter((_,i)=>i%2===0)) : wells;
     const cut=holes.find(([a,c,d,f],i)=>(plan.finishes || all || i===1 || i===2) && a<r && c<b && d>l && f>t);
     if(!cut) return slab([l,t,r,b],y,colour);
     const [a,c,d,f]=cut;

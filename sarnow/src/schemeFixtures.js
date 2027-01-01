@@ -1,5 +1,7 @@
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
-import {dining} from './southDining.js';
+import {stateDining} from './stateDining.js';
+import {stateApproach} from './stateApproach.js';
+import {stateService} from './stateService.js';
 import {hallGroups,hallFurniture} from './halls.js';
 import {buildUpperHall,upperHallFurniture} from './upperHall.js';
 import {writingDesk,ledger,bookcase} from './southCount.js';
@@ -471,7 +473,8 @@ export function furnish(rooms,level) {
     const e=(t+b)/2-11,s=(l+r)/2,w=r-l,d=b-t,a=t-11;
     const colour=k==='B'?0x35594b:k==='F'?0x536976:0x843e38;
     if(k==='J'||name==='Great saloon'||k==='T'||!name)continue;
-    if(name==='Great dining room'||name==='Upper hall')continue;
+    if(name==='Upper hall'||(level<2&&name==='Serving pantry'))continue;
+    if(level===1&&['Great dining room','Anteroom','South lobby','Service lobby','Return lobby','Servery','China'].includes(name))continue;
     if(name==='Garden hall'||name==='Entrance hall') {
       rug(e,s,d*.55,w*.39,0x774539,true);
       continue;
@@ -527,12 +530,21 @@ export function furnish(rooms,level) {
       if(w>4&&d>5)place(b-12.33,r-.64,'N',1.64,.77,'table');
     }
   }
+  // The inherited casework starts 72 mm above the boards. Fit a recessed
+  // plinth under the new buffets, presses and china shelves.
+  const diningKit={...kit,place(e,s,face,w,d,kind,...args){
+    place(e,s,face,w,d,kind,...args);
+    if(kind==='chest'||kind==='press'||kind==='shelf')
+      kit.detail(e,s,face,({B})=>B(0,0,0,w-.08,d-.06,.072,0x462d24));
+  }};
+  if(level<2)stateService(diningKit,level);
   if(level===0)for(const [a,b,c,d] of hallFurniture) {
     const offset=a+c<0?-.65:19;
     furniture.push([a+offset,b,c+offset,d]);
   }
   if(level===1) {
-    for(const [a,b,c,d] of dining.furniture)furniture.push([a+21.69,b+18.325,c+21.69,d+18.325]);
+    stateDining(diningKit);
+    stateApproach(kit);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);
     privateSuite(kit);
     furniture.push(...greatSaloonFurniture,...longFurniture);
@@ -542,7 +554,6 @@ export function furnish(rooms,level) {
     else kit.build();
     if(level===0)hallGroups();
     if(level===1){
-      relocate(([x,y,z])=>[x+18.325,y,z-21.69],dining.build);
       relocate(([x,y,z])=>[x,y,z-18.55],buildUpperHall);
       buildGreatSaloon();
       relocate(([x,y,z])=>[x,y+storey,z],()=>buildLongRoom(relocate));

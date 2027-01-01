@@ -723,7 +723,18 @@ void shadePalace(vec3 pos, vec3 view) {
     lamp=min(lamp,length(pos-vec3(24.646,25.23,-18.47)));
     lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
   }
-  ${southLighting}
+  // Use the closest pendant in the dining suite without looping over the house.
+  if(upper && pos.x>=13. && pos.x<57.5 && (pos.z<=-34. || (pos.x<24. && pos.z<=-31.)) && pos.z> -42.) {
+    float ds=pos.x, de=-11.-pos.z;
+    vec2 centre;
+    if(de<23. && ds<24.) centre=vec2(ds<18.5?15.4:21.6,21.5);
+    else if(ds<24.) centre=vec2(18.5,27.);
+    else if(ds<44.) centre=vec2(clamp(34.+6.*round((ds-34.)/6.),28.,40.),27.);
+    else if(ds<47.) centre=vec2(45.5,de<27.?25.:29.);
+    else centre=vec2(ds<52.?49.5:54.75,27.);
+    vec3 toLamp=vec3(vec2(ds,de)-centre,h-3.1);
+    lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(toLamp,toLamp));
+  } else { ${southLighting} }
   // The wing lamps switch at the storey line, halfway up the sconces.
   if(!landing) { ${northLighting} }
   // Regular spacing lets the two rows of pendants share one lookup.

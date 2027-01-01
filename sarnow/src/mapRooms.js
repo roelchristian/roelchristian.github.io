@@ -11,6 +11,9 @@ import {atticRise} from './backStairPlan.js';
 import {placeText} from './placeText.js';
 
 const terms={
+  'Great dining room':'state dining banquet hall jadalnia wielka Festtafel',
+  'Servery':'great kredens wielki carving buffet Anrichte',
+  'Food lift':'dumbwaiter serving pantry winda kuchenna Speisenaufzug',
   'Upper lake drawing room':'over the great saloon lake salon sitting room widok na jezioro Seesalon',
   'Józef’s closet':'Józef WC toilet lavatory water closet toaleta Abort',
   'Count’s washroom and closet':'Count WC toilet lavatory water closet toaleta Abort',
