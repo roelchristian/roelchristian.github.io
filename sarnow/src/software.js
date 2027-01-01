@@ -1185,13 +1185,14 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // Let haze settle into the hollows of each divide independently.
           const veil=(.56-.26*clarity)*smooth(((layer<0?102:5)+fold*13-height)/162);
           const mantle=layer<0?snow*(.32+.11*fold):
-            smooth((height-snowLine+126+fold*42)/253)*(.48+.16*layer);
+            smooth((height-snowLine+118+fold*36+78*smooth((-fold-.46)*1.6))/215)
+              *(.24+.39*smooth((standNoise-.04)*4)+.24*smooth((-fold-.46)*1.6));
           const drifted=(a-travel[0])*.008+(b-travel[1])*.014;
           const wisp=.5+.27*Math.sin(drifted+height*.025)+.21*Math.sin(drifted*.47-height*.013);
           const cap=mountain*scud*smooth((319-Math.abs(height-cloudBase))/242);
           const fog=pool*smooth((190-Math.abs(height-87-160*pool))/155);
           const t=(1-veil)*(1-Math.min(.96,(cap+fog)*wisp));
-          const white=mountain*(mantle*(.61-.125*Math.max(0,layer))+.025*fold)*t;
+          const white=mountain*ridgeContrast[layer+3]*(mantle+.035*fold)*t;
           // Carry the sky's directional twilight into distant wooded folds.
           const aim=Math.max(0,(lightAlong*d+lightRight*u)/Math.sqrt(1+u*u+v*v));
           const glow=exposure*aim*aim*(layer<0?.63+.12*layer:.7);

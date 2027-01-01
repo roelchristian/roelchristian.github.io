@@ -10,15 +10,15 @@ const belts=[
   [5510,[78,98,135,120,166,122,163,113,115,174,96,128,97,60,104,63,92,71,60,87,76,116,74,93]],
   [9470,[145,172,157,247,212,280,225,258,288,206,263,140,165,123,100,97,70,93,64,104,79,124,98,138]],
   [16500,[114,134,229,330,392,527,344,458,462,343,461,334,263,148,89,72,65,108,74,66,52,70,53,81]],
-  [28800,[62,100,273,480,708,886,698,903,614,783,757,568,451,223,147,68,34,64,56,60,63,48,72,52]]
+  [28800,[62,100,273,480,708,851,698,821,614,783,757,568,451,223,147,68,34,64,56,60,63,48,72,52]]
 ];
 // Angular position, left and right flanks (degrees), local rise (m).
 // A wooded spur to the east and a pass give way to two higher shoulders.
 const spurs=[
-  [[93.1,3.7,2.7,38],[96.8,1.8,2.2,-14]],
-  [[99.9,3.8,5.4,57],[96.2,2.3,1.8,-21]],
-  [[96.7,3.1,2.4,77],[100.2,2.6,2.8,-45]],
-  [[97.1,3.8,2.1,-105],[100.1,2.1,3.9,55],[101.7,1.2,2.4,-65]]
+  [[70,6,3,-31],[82,3,6,36],[93.1,3.7,2.7,38],[96.8,1.8,2.2,-14],[126,4,7,-43]],
+  [[67,9,4,33],[78,3,6,-50],[99.9,3.8,5.4,57],[96.2,2.3,1.8,-21],[119,6,3,-83],[137,6,9,56]],
+  [[73,4,8,-48],[83,6,4,-62],[96.7,3.1,2.4,77],[100.2,2.6,2.8,-45],[114,3,7,-75],[144,9,4,-63]],
+  [[80,4,3,-63],[87,3,4,42],[97.1,3.8,2.1,-92],[100.1,2.6,4,-23],[102.3,1.5,2.1,-42],[129,7,3,-81]]
 ];
 const tau=2*Math.PI,steps=4096;
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -37,7 +37,13 @@ function roll(x,n,s,samples) {
 export function ridgePoint(layer,turn) {
   const t=turn-Math.floor(turn),angle=t*tau;
   const [radius,heights]=belts[layer];
-  const natural=radius*(1+.052*roll(t,13,layer+27)+.025*roll(t,35,layer+8));
+  // Approximate Paraszka from the Drohobycz market-square tie. Recede
+  // into the longer divide before lifting its rounded summit to 1268.5 m.
+  const delta=t*360-83.6;
+  const divide=layer===3?clamp(1-(delta/11)**2)**2:0;
+  const summit=divide?clamp(1-(delta/(delta<0?3.1:2.4))**2)**2:0;
+  const radiusHere=radius*(1+.052*roll(t,13,layer+27)+.025*roll(t,35,layer+8));
+  const natural=radiusHere+(35900-radiusHere)*divide;
   const range=valleyRange(angle,natural,Math.min(6,2*layer+1));
   const shoulder=roll(t,heights.length,0,heights);
   const relief=roll(t,57,layer)*.091+roll(t,132,layer+9)*.041+
@@ -60,19 +66,23 @@ export function ridgePoint(layer,turn) {
     const delta=t*360-centre,u=Math.abs(delta)/(delta<0?left:right);
     if(u<1) accent+=rise*(1-u*u)*(1-u*u);
   }
-  const height=accent+shoulder+Math.min(540,shoulder+51)*relief+canopy+
-    Math.min(shoulder+18,range*.037)*spur;
+  const back=accent+shoulder+canopy+(1-.1*layer)*(
+    Math.min(540,shoulder+51)*relief+Math.min(shoulder+18,range*.037)*spur);
+  const height=back+(920.5-back)*summit;
   const y=skylineHeight(layer,t,range,height,70*relief+38*spur+canopy);
   return [range*Math.sin(angle),y,-range*Math.cos(angle)];
 }
 
-// Use the same smoothed ground temperature as the valley. A spring thaw
-// reaches sheltered slopes later. The snowline is relative to the lake,
-// before the optical drop applied to the more distant ridge vertices.
+// Estimate the snow edge above the lake before the optical drop. The
+// valley's ten-hour soil history damps short frosts. Old banks linger
+// through the thaw, while the first dry autumn frosts leave bare woods.
 export function mountainWeather(weather) {
-  const {day=180,mean=14,groundTemp=mean,sky:[cloud,rain,flakes,haze]}=weather;
+  const {day=180,mean=14,groundTemp=mean,cover=weather.cycle?.[3]??0,sky:[cloud,rain,flakes,haze]}=weather;
   const thaw=clamp((day-45)/33)*clamp((144-day)/34);
-  const line=(.68*groundTemp+.32*mean-1.65*thaw-1.3*flakes)/.0063;
+  const firstFrost=clamp((day-245)/45)*clamp((351-day)/32);
+  const pack=clamp(3*cover+2*flakes);
+  const thermal=(.72*groundTemp+.28*mean-1.35*thaw-1.3*flakes)/.0063;
+  const line=Math.max(thermal+190*firstFrost*(1-pack),185+180*firstFrost-435*pack);
   const wet=rain+flakes;
   const base=1080-530*cloud-390*wet-210*haze;
   const scud=clamp((cloud-.19)*1.32+.48*wet+.24*haze);
@@ -96,13 +106,19 @@ export function mountainDrift() {
 
 // Clear ridges remain visible above a valley inversion. Rain and heat
 // haze reach much higher. A telescope magnifies the same air column.
-export function ridgeVisibility(y,{sky:[cloud,rain,snow,mist],heat=0,fog=0}) {
+export function ridgeVisibility(y,{sky:[cloud,rain,snow,haze],heat=0,fog=0,
+  mean=0,temp=mean,mist=0,wet=0}) {
   const high=clamp((y-18)/114);
-  // Mist settles below the Belweder. Precipitation also obscures the
-  // higher outlook, particularly wet snow. Reserve total loss for dense
-  // fog and the strongest fronts, keeping nearer folds in light showers.
-  const veil=clamp(fog+mist*(.70-.39*high)+1.65*Math.max(0,mist-.65)+.44*rain+.57*snow+
-    .16*heat+.18*Math.max(0,cloud-.36));
+  // A warm afternoon can hide the last divide under a clear sky. Wet
+  // ground after a passing front is a short-lived proxy for washed air.
+  // Never lift actual fog, precipitation or the low lake inversion.
+  const washed=clamp(2*wet)*clamp(1-5*(rain+snow))*clamp(1-.8*cloud);
+  const summer=clamp((mean-7)/11);
+  const dust=summer*(.045+.145*clamp((temp-12)/12))*(1-.93*washed);
+  const bank=Math.min(haze,.43*mist);
+  const veil=clamp(fog+.70*haze-.39*high*bank+.13*mist*(1-high)+
+    1.65*Math.max(0,haze-.65)+.44*rain+.57*snow+
+    .16*heat+.18*Math.max(0,cloud-.36)+dust);
   return [.61,.49,.36,.235].map((alpha,i)=>{
     const v=clamp(1-veil*(1.02+i*.49));
     return alpha*(.58+.42*high)*v*v*(3-2*v);
@@ -179,7 +195,11 @@ void main(){
   trees+=vec3(.081,.023,-.031)*cycle.z*(1.-depth*.24);
   float altitude=site.y+dot(site.xz,site.xz)/12742000.;
   float bank=altitude-mountain.x+155.*rock+45.*gully+88.*ravine+74.*wood+58.*(1.-light)-35.;
-  float snow=smoothstep(-135.,115.,bank)*mix(.46,1.,smoothstep(130.,675.,altitude));
+  // Dark firs break through snow even high on the divide. Drifts
+  // persist down shaded incisions and on open shelves after the thaw.
+  float opening=smoothstep(.04,.32,shelf+.38*rock+.46*wood);
+  float snow=smoothstep(-105.,110.,bank+48.*opening)
+    *(.24+.39*opening+.24*ravine+.07*smoothstep(400.,800.,altitude));
   if(wooded) {
     // Gaps amongst the firs and deciduous stands follow the valley's
     // accumulation and thaw, with less snow showing through dense woods.
@@ -250,6 +270,9 @@ void main(){
   vec3 mist=mix(air,horizonColour(ray),.15*(1.-smoothstep(.04,.48,front.w+front.y+front.z)));
   float contrast=min(1.,face.w*(wooded?.94:1.06))*(1.-haze*.68);
   float distanceToHill=length(site-eye);
+  float farAir=smoothstep(6900.,35500.,distanceToHill)*mountainShare;
+  mist+=vec3(-.049,-.016,.021)*farAir*day;
+  contrast*=1.-.16*farAir;
   contrast*=mix(1.14-.84*smoothstep(3500.,32000.,distanceToHill),1.,mountainShare);
   ridge=mix(mist,ridge,contrast);
   air=valleyAir(air,3200.);
@@ -312,6 +335,7 @@ export function ridgeRenderer(gl,program,commands) {
   // Two duplicate vertices between strips keep all seven in one draw.
   const vertices=nearToFar.reduce((n,j)=>n+profile(j).length/2+2,-2);
   const vao=gl.createVertexArray(),data=new Float32Array(vertices*7);
+  const starts=[];
   let count=0;
   for(let i=nearToFar.length-1;i>=0;i--) {
     const j=nearToFar[i],row=profile(j),top=j<0?0:-380,last=row.length-4;
@@ -323,6 +347,7 @@ export function ridgeRenderer(gl,program,commands) {
       data[count++]=j;data[count++]=fall;data[count++]=row[k+3];data[count++]=weight;
     };
     if(count) vertex(0,top*share(0),share(0));
+    starts[i]=count/7;
     for(let k=0;k<row.length;k+=4) {
       const weight=share(k);
       // Only the high ranges need triangles for summit cloud above them.
@@ -343,14 +368,21 @@ export function ridgeRenderer(gl,program,commands) {
     if(visibility[0]<.005) return;
     set(program);
     gl.uniform4fv(program.u.visibility,visibility);
-    gl.uniform3fv(program.u.hillVisibility,hillVisibility(visibility));
+    // Skip the hidden prefix of the far-to-near strip on hazy days.
+    const hills=hillVisibility(visibility);
+    let i=nearToFar.length-1;
+    for(;i>0;i--) {
+      const j=nearToFar[i];
+      if((j<0?hills[j+3]:visibility[j])>=.005) break;
+    }
+    gl.uniform3fv(program.u.hillVisibility,hills);
     gl.uniform4fv(program.u.mountain,conditions);
     gl.uniform2fv(program.u.travel,offset);
     gl.bindVertexArray(vao);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    commands.drawArrays(gl.TRIANGLE_STRIP,0,count/7);
+    commands.drawArrays(gl.TRIANGLE_STRIP,starts[i],count/7-starts[i]);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
@@ -370,7 +402,8 @@ export function softwareRidges(camera,weather,sky,project,p,buffer,rgb,tanHalfWi
     if(a<.005) continue;
     if(contrast) contrast[j+3]=a;
     const row=profile(j),stride=camera.scope?4:j<0?8:16;
-    const base=[46,65,62+6*Math.max(j,0)];
+    const depth=j<0?j+3:j+.5;
+    const base=[40+3*depth,66+2*depth,52+11*depth];
     const dark=base.map((v,l)=>ambient[l]*([198,211,217][l]*(1-a)+a*v));
     const light=base.map((v,l)=>.39*a*v*beam[l]);
     for(let k=stride;k<row.length;k+=stride) {
