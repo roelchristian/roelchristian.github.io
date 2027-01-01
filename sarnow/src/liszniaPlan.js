@@ -2,7 +2,7 @@ import {barDrives} from './lowerPlan.js';
 import {gateObstacles,millObstacles,millWalls,stacks} from './timberPlan.js';
 // The village occupies both sides of the road. Southings increase with x,
 // eastings with -z. The yard and village green share their graded benches.
-import {roadX,riverX} from './regionPlan.js';
+import {keeperX,roadX,riverX} from './regionPlan.js';
 import {districtClearance} from './districtLand.js';
 import {randomStream} from './mesh.js';
 export const eastViews=[
@@ -51,7 +51,7 @@ function site(kind,x,z,w,d,h,face=0){
   const church=kind==='church',depth=church?d:w,span=church?w:d;
   const at=(u,v)=>church?[x+v,z-u]:[x-face*u,z+v];
   const obstacle=(u,v,a,b)=>solid(...at(u,v),church?b:a,church?a:b);
-  const walls=[],door=kind==='forge'?4:2.4;
+  const walls=[],door=kind==='keeper'?1.45:kind==='forge'?4:2.4;
   function wall(u,v,a,b){walls.push([u,v,a,b]);obstacle(u,v,a,b)}
   wall(depth/2,0,.29,span);
   for(const s of [-1,1]){
@@ -62,6 +62,9 @@ function site(kind,x,z,w,d,h,face=0){
   if(church){
     obstacle(6,0,.54,span);
     for(const s of [-1,1])obstacle(0,4.55*s,9,.61);
+  }else if(kind==='keeper'){
+    // Shared interior furniture and yard obstacles for the plan and walker.
+    for(const [,u,v,a,b] of keeperFit) obstacle(u,v,a,b);
   }else if(kind==='school'){
     for(const u of [-2.15,2.15])for(const v of [-4,-2.35,2.1,3.75,5.4])obstacle(u,v,2.62,1.18);
     obstacle(-2.2,-6.3,2.15,.94);
@@ -389,3 +392,20 @@ for(const {kind,x,z,w} of premises){
     }
   }
 }
+
+// The verge between St Elijah's and Kopania. Append after all seeded
+// holdings so the maintenance plot cannot move an existing cottage.
+export const keeperFit=[
+  ['partition',0,-3.45,.17,4.8],['partition',0,3.45,.17,4.8],
+  ['bed',2.86,4.2,1.48,2.2],['press',1.37,5.36,1.56,.59],
+  ['range',.93,-4.91,1.23,1.31],['wood',2.85,-5.24,1.6,.68],
+  ['desk',-2.55,4.83,2.1,.9],['bench',-2.55,3.78,1.8,.42],
+  ['rack',-2.14,-5.47,2.8,.49],['table',2.35,-2.54,1.95,1.06],
+  ['stone',-8,6.2,3.1,2.15],['chips',-8,9,3.1,2.15],
+  ['posts',-6,-8,4,.94],['barrow',-8,-5.7,2.25,.89],
+  ['bedsoil',7,2,3,7],['bedsoil',7,-6,3,7]
+];
+site('keeper',keeperX,-5180,8,12,3.22,-1);
+sideRoads.push([[[roadX(-5180),-5180],[keeperX-13,-5180],[keeperX-5,-5180]],3.15]);
+eastViews.push({label:'Road keeper’s cottage',slug:'road-keeper',x:keeperX-11,z:-5180,
+  yaw:Math.PI/2,pitch:.06,aliases:'dróżnik droznik drogomistrz Straßenwärter Strassenwaerter roadman maintenance district road gościniec Lisznia'});

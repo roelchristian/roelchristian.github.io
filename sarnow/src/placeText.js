@@ -10,6 +10,22 @@ import {bosquetNames} from './bosquetsPlan.js';
 import {terraceNames} from './terracePlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
+  'Gendarmerie post':['C. k. posterunek żandarmeryi','K. k. Gendarmerieposten'],
+  'Village fire depot':['Szopa ogniowa','Spritzenhaus'],
+  'Reporting room':['Izba służbowa','Wachstube'],
+  'Post commander':['Komendant posterunku','Postenkommandant'],
+  'Gendarmes’ quarters':['Izba żandarmów','Mannschaftsstube'],
+  'Holding cell':['Areszt','Arrestzelle'],
+  'Pump shed':['Szopa na sikawkę','Spritzenraum'],
+  'Road keeper’s cottage':['Domek dróżnika','Straßenwärterhaus'],
+  'District governor’s office':['C. k. Starostwo','K. k. Bezirkshauptmannschaft'],
+  'District court':['C. k. Sąd powiatowy','K. k. Bezirksgericht'],
+  'District tax office':['C. k. Urząd podatkowy','K. k. Steueramt'],
+  'Drohobycz post and telegraph':['Poczta i telegraf w Drohobyczu','Post und Telegraph in Drohobycz'],
+  'District council':['Rada powiatowa','Bezirksrat'],
+  'Drohobycz town hall':['Magistrat drohobycki','Rathaus Drohobycz'],
+  'Salt administration':['Zarząd salinarny','Salinenverwaltung'],
+  'State forests and domains':['Zarząd lasów i domen','Forst- und Domänenverwaltung'],
   'Farmhand’s cottage':['Chata parobka','Landarbeiterhaus'],
   'Upper Sarnów':['Sarnów Górny','Ober-Sarnau'],
   'Stackyard':['Gumno','Feimenhof'],

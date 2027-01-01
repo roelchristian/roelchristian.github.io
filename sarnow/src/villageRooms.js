@@ -54,7 +54,7 @@ function stairs(plan,y) {
 function shell(plan,y,floor,index) {
   const {walls,windows,items,openings,lamps,height:H}=floor;
   const f=join(plan,y),{b,p,r}=f,W=plan.w/2,D=plan.d/2,rand=randomStream(2284);
-  const smith=plan.id==='smith'||plan.id==='lower-smith',school=plan.id==='school',doctor=plan.id==='halpern';
+  const smith=plan.id==='smith'||plan.id==='lower-smith'||plan.id==='village-fire',school=plan.id==='school',doctor=plan.id==='halpern';
   const paint=school?0xe0d4b5:smith?0x96816c:doctor?0xe6dac8:cream;
   const trim=doctor?0x727e74:school?0x647563:walnut;
   const deck=(l,t,n,s)=>{
@@ -140,6 +140,46 @@ function shell(plan,y,floor,index) {
       for(const k of both) b(k*.728,.717,.04,.116,1.699,.398,oak);
       for(let j=0;j<2;j++) b(-.423,.741+j*.032,.386,.354,.03,.184,j?blue:brown,.09-j*.13);
       b(.41,.744,.393,.278,.017,.164,linen,-.06);
+    }
+  }
+  if(plan.id==='office'||plan.id==='gendarmerie') {
+    // A rolled cadastral sheet pinned between two battens. The clerk
+    // keeps the seal and sealing wax next to his open register.
+    const office=plan.id==='office',x=office?9.225:-4.1,z=office?.05:.096;
+    const {b}=office?join(plan,y,x,z,Math.PI/2):join(plan,y,x,z);
+    surface(0);
+    b(0,.96,0,2.18,1.29,.041,0xe1c799);
+    for(const h of [.922,2.24]) b(0,h,0,2.34,.068,.072,oak);
+    for(let i=-4;i<=4;i++){
+      b(i*.197,1.08,.025,.007,1.04,.006,0xa19975);
+      b(0,1.6+i*.117,.025,1.94,.008,.006,0xa19975);
+    }
+    for(let i=0;i<15;i++){
+      const X=-.93+i*.132,H=1.64+Math.sin(i*.52)*.218;
+      b(X,H,.034,.137,.075,.007,blue);
+      b(X,H+.136,.034,.066,.057,.006,brown);
+      if(i%3)b(X,H-.153,.034,.086,.041,.006,walnut);
+    }
+    if(office){
+      const {b,r}=f;
+      b(-3.72,.807,.62,.37,.066,.29,walnut);
+      r(-3.72,.873,.62,.081,.038,.081,brass);
+      r(-3.72,.911,.62,.028,.092,.062,walnut);
+      b(-3.69,.807,.19,.245,.024,.029,0x913c34,.13);
+      for(let i=0;i<5;i++){
+        const t=6.57+i*.046,H=.807+i*.051;
+        b(t,H,.045,.55,.051,.38,i%2?oak:cream);
+        b(t,H,.043,.042,.056,.391,brown);
+      }
+    } else {
+      // Barred lights on both walls of the cell. The grille is folded
+      // back along the partition while the unoccupied cell is open.
+      for(let i=-3;i<=3;i++){
+        b(6.4+i*.186,.718,-4.55,.03,1.68,.034,iron);
+        b(7.55,.718,-2.3+i*.158,.03,1.68,.034,iron);
+      }
+      for(let j=0;j<8;j++)b(4.93,.12,-4.31+j*.137,.027,1.87,.032,iron);
+      for(const h of [.101,1.15,1.94]) b(4.93,h,-3.83,.053,.067,1.08,iron);
     }
   }
   if(doctor) garden(f);
@@ -255,7 +295,74 @@ function fit(plan,y,item) {
     b(x,h,z,.045,.044,.535,pine);b(x,h+.012,z-.24,.23,.097,.085,iron);
   };
   surface(61);
-  if(kind==='mailbags') {
+  if(kind==='hand-pump') {
+    // Wheel bands and spokes in the vertical plane, fore and aft
+    // axles, copper air vessel, brass delivery fitting and rocking beam.
+    const red=0x90372c;
+    for(const z of [-1.02,1.02]){
+      b(0,.48,z,1.94,.096,.094,iron);
+      for(const s of both){
+        const pt=(j,R,t)=>p(s*.88+t,.53+Math.sin(j*TAU/20)*R,z+Math.cos(j*TAU/20)*R);
+        for(let j=0;j<20;j++){
+          for(const t of [-.051,.051])quad(pt(j,.451,t),pt(j,.53,t),pt(j+1,.53,t),pt(j+1,.451,t),red);
+          quad(pt(j,.53,-.051),pt(j,.53,.051),pt(j+1,.53,.051),pt(j+1,.53,-.051),iron);
+          if(!(j%2))quad(pt(j-.4,.061,0),pt(j-.14,.46,0),pt(j+.14,.46,0),pt(j+.4,.061,0),oak);
+        }
+        b(s*.88,.446,z,.224,.168,.17,red);
+      }
+    }
+    b(0,.57,0,1.37,.17,2.67,red);
+    b(0,.74,0,1.23,.43,1.98,oak);
+    for(const h of [.77,1.06])b(0,h,0,1.265,.058,2.021,iron);
+    for(const s of both){
+      r(0,1.17,s*.54,.138,.358,.127,brass);
+      r(0,1.528,s*.54,.051,.292,.051,iron);
+      b(0,1.82,s*1.56,1.95,.076,.1,oak);
+      b(s*.35,1.17,0,.094,.68,.135,red);
+    }
+    r(0,1.17,0,.235,.478,.234,0xb56938,14);
+    r(0,1.648,0,.234,.134,.062,0xd89056,14);
+    b(0,1.82,0,.146,.106,3.18,red);
+    b(.405,1.29,0,.49,.102,.112,brass);
+    b(.627,1.266,0,.062,.153,.161,brass);
+  } else if(kind==='fire-gear') {
+    for(const h of [1.49,1.97])b(0,h,0,3.77,.088,.084,oak);
+    for(let i=-6;i<=6;i++)b(i*.27,1.58,0,.052,.389,.064,pine);
+    for(const s of both)b(s*1.46,1.39,-.064,.078,.112,.37,iron);
+    b(0,1.07,0,3.77,.08,.09,walnut);
+    for(let i=-3;i<=3;i++){
+      const x=i*.485;
+      b(x,.969,.081,.046,.156,.17,iron);
+      for(const s of both)b(x+s*.108,.869,.123,.032,.139,.029,iron);
+      b(x,.985,.123,.249,.029,.032,iron);
+      r(x,.518,.123,.141,.351,.181,brown,9);
+      r(x,.869,.123,.186,.042,.186,iron,9);
+      r(x,.911,.123,.165,.008,.165,beam,9);
+    }
+  } else if(kind==='arms'){
+    b(0,0,0,w,.21,d,walnut);
+    for(const s of both)b(s*(w/2-.073),.21,0,.12,1.27,.36,oak);
+    b(0,1.34,-.112,w,.126,.103,walnut);
+    for(let i=-2;i<=1;i++){
+      const x=i*.384+.196;
+      b(x,.21,.015,.14,.39,.149,oak);
+      b(x,.6,.015,.084,.77,.096,walnut);
+      r(x,1.37,.015,.027,.319,.025,iron);
+      b(x,.884,.089,.054,.18,.067,iron);
+      b(x,1.34,.086,.113,.031,.06,brass);
+    }
+  } else if(kind==='tobacco'){
+    b(0,0,-.04,w,1.96,d-.08,walnut);
+    for(let j=0;j<5;j++)for(let i=-1;i<=1;i++){
+      const x=i*.481,h=.12+j*.31;
+      b(x,h,.249,.453,.284,.087,oak);
+      b(x,h+.151,.296,.211,.077,.012,cream);
+      b(x,h+.078,.307,.135,.037,.046,brass);
+    }
+    b(0,1.71,.24,w-.06,.22,.089,green);
+    inscription('TRAFIKA',(x,y)=>p(x*.017,1.76+y*.012,.29),cream);
+    for(let i=-1;i<=1;i++)b(i*.44,1.96,0,.391,.112,.251,i?pine:cream);
+  } else if(kind==='mailbags') {
     // Slatted stand keeps the canvas clear of wet boards. A lead seal
     // and a destination ticket are tied into each gathered mouth.
     for(const x of both)b(x*.39,0,0,.1,.12,d,beam);
@@ -405,7 +512,18 @@ function fit(plan,y,item) {
         r(x+k*.323,h+.28,0,.009,.394,.009,brass,6);
         r(x+k*.323,h+.246,0,.081,.076,.158,brass);
       }
-      if(kind==='goods')for(let j=0;j<5;j++)b(1.51,h+.076*j,0,1.16,.074,.61,j%2?blue:cream);
+      if(kind==='goods'){
+        for(let j=0;j<5;j++)b(1.51,h+.076*j,0,1.16,.074,.61,j%2?blue:cream);
+        b(-.691,h,0,.63,.092,.44,walnut);
+        b(-.691,h+.092,-.205,.63,.41,.046,pine);
+        for(let j=-4;j<=4;j++)b(-.691+j*.064,h+.092,.01,.053,.048,.327,brown);
+        for(let i=0;i<3;i++){
+          const z=-.2+i*.152;
+          b(.551,h,z,.331,.027,.027,oak);
+          r(.726,h,z,.061,.12,.052,i?brown:cream);
+          r(.726,h+.12,z,.042,.009,.042,ink);
+        }
+      }
       else {
         for(let j=0;j<4;j++) vial(.136+j*.186,h,-.19,.75+.22*rand(),j%2?green:brown);
         r(.326,h,.108,.13,.188,.192,white);r(.38,h+.142,.108,.048,.274,.047,linen);

@@ -45,7 +45,7 @@ import {castleStep} from './castleTower.js';
 import {CASTLE,blockedRuin} from './castlePlan.js';
 import {railViews,railSurface} from './railFloors.js';
 import {marketBlocked} from './market.js';
-import {townViews,townBlocked,faraRise} from './drohobyczPlan.js';
+import {districtOffices,townViews,townBlocked,faraRise} from './drohobyczPlan.js';
 import {stationViews,stationBlocked,trainFloor} from './stationPlan.js';
 import {eastBlocked,eastViews} from './liszniaPlan.js';
 import {privyFloor,privyBlocked} from './privyPlan.js';
@@ -724,6 +724,8 @@ export function ground(x,z,previousFloor) {
   if(level!==null)return level;
   if(inOffice(x,z))return officeFloor(x,z,terrain);
   if(onStage(x,z)) return stageY;
+  if(z< -9998 && z> -10630 && x>4290 && x<4520 &&
+     districtOffices.some(b=>Math.abs(x-b.x)<=b.w/2 && Math.abs(z-b.z)<=b.d/2))return terrain(x,z)+.11;
   if(z<-10409&&z>-10454&&x>4270&&x<4305){
     const rise=faraRise(x,z);
     if(rise>0)return terrain(4291,-10422.5)+rise;
@@ -985,6 +987,9 @@ export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
   return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
     x:x+d*s,z:z-d*c,yaw,pitch:-.07,aliases:'Belweder woodland walk'};
 });
+// Append the civic survey after the earlier numbered viewpoints.
+const civicSurvey=new Set(['gendarmerie','village-fire','road-keeper',
+  ...districtOffices.map(b=>'drohobycz-'+b.office.id)]);
 export const views=[
   {label:'Parterre',x:0,z:89,yaw:0,pitch:.065},
   {label:'Court',x:0,z:courtGateZ+6,yaw:Math.PI,pitch:.104},
@@ -1027,10 +1032,10 @@ export const views=[
   {label:'Servants’ annexe',x:105.125,z:-90.8,yaw:0,pitch:.01},
   {label:'Orange garden',slug:'orange-garden',x:-212,z:-24,yaw:-Math.PI/2,pitch:.02,aliases:'orange trees citrus reflecting basin'},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
-  ...villageViews.filter(v=>v.slug!=='smith' && v.slug!=='post-office'),
+  ...villageViews.filter(v=>v.slug!=='smith' && v.slug!=='post-office' && !civicSurvey.has(v.slug)),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:241,z:-322,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:239,z:-218,yaw:1.76,pitch:.035},
-  ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
+  ...lowerViews,...eastViews.filter(v=>!civicSurvey.has(v.slug)),...townViews.filter(v=>!civicSurvey.has(v.slug)),...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
     x:-260.3,z:-102.04,yaw:-Math.PI/2,pitch:-.19},paddockView
 ];
@@ -1040,7 +1045,8 @@ addProspects(views,terrain);
 // Stable shortcuts, without changing existing camera or survey indices.
 for(const v of [...growthViews,...worksViews,...pastureViews]){
   v.slug=v.label.normalize('NFD').replace(/[\u0300-\u036f’]/g,'').toLowerCase().replaceAll(' ','-');
-  views.push(v);
+  if(!['manorial-civil-office','estate-fire-depot','revenue-inspection-room'].includes(v.slug))views.push(v);
+  else civicSurvey.add(v.slug);
 }
 views.push(...medPins,...medViews,...forestViews,...luzekViews);
 views.push(...railwayViews);
@@ -1184,3 +1190,4 @@ views.push(...westVisits,iceLandingView,
 
 views.push(villageViews.find(v=>v.slug==='post-office'));
 views.push(...lakeLawnViews,...courtStops);
+views.push(...[...villageViews,...worksViews,...eastViews,...townViews].filter(v=>civicSurvey.has(v.slug)));

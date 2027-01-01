@@ -23,7 +23,8 @@ function building({kind,lot}){
   const {p,block,roof,bay}=frame(x,y,z,a);
   const spirit=kind==='spirit',plant=spirit||kind==='boiler';
   const admin=kind==='rent',villa=kind==='villa',pay=kind==='pay';
-  const quarters=kind==='clerks'||kind==='quarters'||kind==='tenement',stable=['feed','coach','cask','moulding'].includes(kind);
+  const fire=kind==='fireDepot';
+  const quarters=kind==='clerks'||kind==='quarters'||kind==='tenement',stable=fire||['feed','coach','cask','moulding'].includes(kind);
   const timber=stable||['bunkhouse','guard','fisher'].includes(kind);
   const masonry=plant||kind==='tenement',H=admin?7.74:kind==='clerks'?5.52:villa?4.05:pay?3.6:spirit?6.2:plant?4.5:stable?3.6:3.16;
   const D=d/2,W=w/2,colour=admin?0xdbc398:masonry?brick:timber?0x926949:lime;
@@ -61,7 +62,15 @@ function building({kind,lot}){
       block(u,.14+height,D-.14,width+.31,.13,.43,oak);
       const grade=terrain(...r.point(u-centre,D+r.run))-y;
       const count=Math.max(2,Math.ceil((.14-grade)/.19));
-      for(let i=0;i<count;i++){
+      if(fire){
+        // Wheels leave the shed over flush stone pitching. The same run
+        // and corner levels drive the pedestrian ramp in workingRooms.
+        const R=width/2+.18;
+        const end=s=>p(s*R,terrain(...r.point(s*R,D+r.run))-y+.018,D+r.run);
+        quad(p(-R,.14,D),p(R,.14,D),end(1),end(-1),stone);
+        for(const s of [-1,1])
+          quad(p(s*R,.14,D),end(s),p(s*R,low-y,D+r.run),p(s*R,low-y,D),stone);
+      }else for(let i=0;i<count;i++){
         const t=r.run/count;
         block(u,grade-.36,D+t*(i+.5),width+.35,.36+(.14-grade)*(1-i/count),t+.002,stone);
       }
@@ -236,6 +245,7 @@ function building({kind,lot}){
     block(0,h-.09,D+.21,admin?7.58:3.2,.51,.08,0x32483d);
     roomCell(p(0,h,D),4,()=>inscription(signs[kind],(u,v)=>p(u*.031,h+v*.031,D+.263),0xf6e6ba,admin?225:95,true));
   }
+  if(admin||spirit||fire)publicBusiness(kind,p,block,D);
   register(p(0,H*.5,0),Math.hypot(W,D,H),()=>{
     surface(0);
     for(const s of [-1,1]){
@@ -246,6 +256,88 @@ function building({kind,lot}){
     }
   });
   surface(0);
+}
+// A painted board on the public side of each threshold. Keep the more
+// costly serifs, individual papers and survey lines in the near cells.
+function publicBusiness(kind,p,B,D){
+  const green=0x354d42,cream=0xf3e5bb,red=0x853627;
+  function board(u,h,v,w,caption,side=1,colour=green){
+    B(u,h,v,w,.34,.054,oak);
+    B(u,h+.025,v+side*.03,w-.053,.29,.018,colour);
+    inscription(caption,(x,y)=>p(u+side*x*.019,h+.081+y*.019,v+side*.044),cream,(w-.14)/.019,true);
+  }
+  if(kind==='rent'){
+    roomCell(p(-7,1.7,0),12,close=>{
+      surface(0);
+      // The entrance and stairs still serve the business office above.
+      // Read the four plaques from the central cross passage.
+      for(const [u,s,name] of [[-12.05,1,'POCZEKALNIA'],[-6.7,1,'KANCELARYA'],
+        [-6.7,-1,'REGISTRATURA'],[-12.05,-1,'PRZEŁOŻONY']])
+        board(u,2.72,1.18*s,2.19,name,-s);
+      board(-5.18,2.12,-1.415,1.72,'SKŁAD AKT',-1);
+      // Public notices behind the waiting benches on the solid end wall.
+      B(-14.658,1.19,4.18,.104,1.54,3.46,oak);
+      B(-14.597,1.26,4.18,.031,1.4,3.31,green);
+      for(let i=0;i<5;i++){
+        const v=2.98+i*.59,h=1.53+(i%3)*.1;
+        B(-14.574,h,v,.015,.81,.49,i===1?0xe6d1ad:cream);
+        if(close){
+          B(-14.563,h+.62,v,.012,.036,.28,iron);
+          for(let j=0;j<7;j++)B(-14.563,h+.54-j*.052,v,.012,.011,.31-(i+j)%3*.033,oak);
+          B(-14.563,h+.08,v-.12,.015,.062,.065,red);
+        }
+      }
+      // District outline and folded cadastral sheets in the principal's room.
+      B(-14.657,1.17,-3.76,.12,1.78,2.51,oak);
+      B(-14.59,1.23,-3.76,.032,1.65,2.38,cream);
+      if(close){
+        for(let i=0;i<7;i++){
+          B(-14.57,1.26+i*.243,-3.76,.014,.012,2.37,0xbba781);
+          B(-14.57,1.24,-4.82+i*.36,.014,1.63,.011,0xbba781);
+          const v=-4.55+i*.259,h=1.5+.24*Math.sin(i)+i*.122;
+          B(-14.562,h,v,.015,.115+i%2*.08,.227,i%2?green:0xb79567);
+        }
+      }
+    });
+    roomCell(p(-1.32,1.84,D),3,()=>{
+      surface(0);
+      board(-1.29,1.92,D+.03,1.12,'PRZEŁOŻEŃSTWO');
+      board(-1.29,1.58,D+.03,1.12,'OBSZARU DWORSKIEGO');
+    });
+  }else if(kind==='spirit'){
+    roomCell(p(13.9,1.6,-2.52),5,()=>{
+      surface(0);
+      B(13.89,3.06,-2.54,3.81,.12,6.5,oak);
+      B(13.58,2.36,.64,1.54,.71,.15,0xb18a60);
+      for(const u of [12.84,14.32])B(u,.14,.64,.092,2.31,.216,oak);
+      B(13.58,2.33,.64,1.66,.115,.238,oak);
+      board(13.58,2.54,.736,2.7,'KONTROLA SKARBOWA');
+    });
+    roomCell(p(1.97,1.77,D),3,()=>{
+      surface(0);
+      board(2.22,1.85,D+.044,1.47,'KONTROLA');
+      board(2.22,1.51,D+.044,1.47,'SKARBOWA');
+    });
+  }else{
+    surface(0);
+    // Iron-hung alarm bell projects clear of the wide cart doors.
+    for(const u of [-1.47,1.47])B(u,.14,D+.033,.14,3.19,.19,red);
+    B(0,3.04,D+.056,3.3,.35,.15,red);
+    B(2.04,2.89,D+.36,.12,.13,.84,oak);
+    B(2.04,2.24,D+.08,.11,.66,.14,oak);
+    ring(...p(2.04,2.58,D+.66),.157,.31,.082,0x986239);
+    ring(...p(2.04,2.5,D+.66),.22,.08,.157,0xb68240);
+    ring(...p(2.04,2.425,D+.66),.042,.097,.044,iron);
+    roomCell(p(0,2,D),5,close=>{
+      surface(0);
+      board(0,3.04,D+.152,3.11,'SZOPA OGNIOWA',1,red);
+      if(close){
+        for(const u of [-1.48,1.48])for(const h of [.33,2.68])B(u,h,D+.15,.21,.079,.058,iron);
+        B(2.04,1.28,D+.66,.026,1.16,.026,oak);
+        B(2.04,1.21,D+.66,.056,.082,.056,iron);
+      }
+    });
+  }
 }
 function equipment({kind,lot}){
   const [x,z,w,d,a]=lot,[low,y]=datum(lot),{p,block,roof}=frame(x,y,z,a);

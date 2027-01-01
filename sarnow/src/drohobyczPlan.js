@@ -65,7 +65,11 @@ export function townBlocked(x,z,mounted){
   const list=rows.get(Math.floor(-z/24)),pad=mounted?.56:.29;
   const walk=!mounted&&x>4270&&x<4305&&z<-10409&&z>-10454;
   if(walk&&faraBlocked(x-4291,-10411-z))return true;
-  if(list)for(const b of list)if(!(walk&&b.fara)&&!(b.kind==='belfry'&&Math.abs(x-b.x)<2.1-pad)&&Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)return true;
+  if(list)for(const b of list)if(!(walk&&b.fara)&&!(b.kind==='belfry'&&Math.abs(x-b.x)<2.1-pad)&&Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad){
+    if(mounted||!b.office)return true;
+    const u=b.face*(b.turned?x-b.x:b.z-z),v=b.face*(b.turned?z-b.z:x-b.x);
+    for(const t of b.office.parts)if(Math.abs(u-t.u)<t.w/2+pad&&Math.abs(v-t.v)<t.d/2+pad)return true;
+  }
   return false;
 }
 function crossStreet(e,x,a,width){
@@ -489,4 +493,93 @@ export const churchWalks=[
   [[[4291,-10410.6],[4291,-10408],[4276,-10408.25],[4269.8,-10415],[4269.6,-10431],[4272,-10438],[4279.3,-10438]],2.1,.056,0xb2a38c],
   [[[4266,-10439],[4272,-10438]],1.75,.061,0xa89980],
   [[[4307,-10423],[4306,-10434],[4301,-10440],[4301,-10449],[4305,-10455],[4318,-10455]],2.1,.057,0xa89980]
+];
+
+// SGKP II, Drohobycz pp.150ff., lists these institutions, not their
+// addresses. Восьмі наукові Драганівські читання, pp.21–22,29: judges
+// sat in the Ratusz from 1855. An 1890 report places the court by a
+// pedestrian space at the SE corner of the Rynek. Its exact plot and
+// the other tenancies are conjectural. Do not import the later Stryjska
+// courthouse or the 1930s post office into the 1885 town.
+// Fit existing plots after the town has been laid out, so neither the
+// cadastral footprint nor the random sequence of rear yards changes.
+export const districtOffices=[];
+function publicRooms(x,e,id,label,sign,aliases,offset) {
+  const b=townLots.find(t=>t.x===x&&t.z===-e&&!t.compound);
+  const hall=id==='magistrat',salt=id==='salina';
+  if(hall||salt)Object.assign(b,{turned:false,face:-1});
+  const {turned,face}=b,A=(turned?b.w:b.d)/2,B=(turned?b.d:b.w)/2;
+  const parts=[],add=(kind,u,v,w,d)=>parts.push({kind,u,v,w,d});
+  const point=(u,v)=>turned?[x+face*u,-e+face*v]:[x+face*v,-e-face*u];
+  b.office={id,sign,A,B,parts};
+  districtOffices.push(b);
+  const [px,pz]=point(0,B+offset);
+  townViews.push({slug:'drohobycz-'+id,label,x:px,z:pz,
+    yaw:turned?(face===1?0:Math.PI):-face*Math.PI/2,pitch:.13,
+    aliases:'Drohobycz '+sign+' '+aliases});
+  // Clear full-width landings in front of each door. All moving
+  // clearances use the same local coordinates as the joinery.
+  for(const s of [-1,1]){
+    add('wall',s*(A-.18),0,.36,2*B);
+    for(const k of [-1,1]){
+      if(k<0&&!hall)continue;
+      add('wall',s*(A+1.2)/2,k*(B-.2),A-1.2,.4);
+    }
+  }
+  if(!hall)add('wall',0,-B+.2,2*A,.4);
+  if(hall){
+    for(const s of [-1,1]){
+      for(const k of [-1,1])add('partition',s*2.55,k*(B+1.25)/2,.25,B-1.25);
+      add('table',s*10.5,-1,6.5,1.54);
+      for(const k of [-1,1])add('bench',s*10.5,-1+k*1.6,5.7,.44);
+      add('press',s*10,-B+.81,6,.76);
+      add('desk',s*9.3,6.2,3.2,1.12);
+      add('stove',s*(A-1.3),-B+1.34,1.16,1.16);
+      add('bench',s*(A-.8),2,.47,5.2);
+    }
+    add('scale',-14.5,6.1,2,1.12);
+    add('rail',11.5,2,7.6,.18);
+    return;
+  }
+  // Vestibule with a public counter to one side, heated office behind.
+  for(const s of [-1,1]){
+    add('partition',s*(A+1.1)/2,.54,A-1.1,.2);
+    add('press',s*A*.51,-B+.79,3.2,.69);
+  }
+  add('bench',-A+.82,4.1,.5,3.4);
+  add('stove',A-1.2,-1.05,1,1);
+  add(id==='post'?'sort':id==='tax'?'safe':'press',-A*.57,1.02,2.7,.64);
+  add(id==='post'?'mail':id==='salina'?'scale':'desk',A*.52,3.12,3.33,1.02);
+  add('chair',A*.55,2.04,.53,.53);
+  if(id==='court'){
+    add('bench',0,-4.8,3.5,.49);
+    add('dais',0,-3.87,4.64,1.03);
+    add('rail',-.9,-1.4,5.6,.19);
+  }else if(id==='rada'){
+    add('table',0,-3.31,5.5,1.31);
+    for(const s of [-1,1])add('bench',0,-3.31+s*1.4,4.9,.4);
+  }else{
+    add(id==='post'?'morse':id==='forest'||id==='tax'?'survey':'desk',-.42,-3.42,3.35,1.39);
+    add('chair',-.4,-4.6,.56,.57);
+  }
+}
+publicRooms(4402,10536,'magistrat','Drohobycz town hall','MAGISTRAT','Ratusz Rathaus urząd cechowniczy miar i wag Eichamt weights measures Gericht sąd',6);
+publicRooms(4309,10567,'starostwo','District governor’s office','C. K. STAROSTWO','Bezirkshauptmannschaft Rada szkolna okręgowa school board староство',7);
+publicRooms(4451,10599,'court','District court','C. K. SĄD POWIATOWY','Bezirksgericht суд notaryusz notary',6);
+publicRooms(4451,10567,'tax','District tax office','C. K. URZĄD PODATKOWY','Steueramt kataster land valuation komisya szacunkowa',6);
+publicRooms(4309,10599,'post','Drohobycz post and telegraph','C. K. POCZTA I TELEGRAF','Postamt Telegraphenamt пошта mail telegrams',7);
+publicRooms(4413,10482,'rada','District council','RADA POWIATOWA','Bezirksrat Wydział powiatowy',6);
+publicRooms(4426,10482,'forest','State forests and domains','C. K. ZARZĄD LASÓW I DOMEN','Forstverwaltung forest domains forestry',6);
+publicRooms(4510,10018,'salina','Salt administration','C. K. ZARZĄD SALINARNY','Salinenverwaltung żupa sale salt office',5);
+
+// Short final approaches for pedestrians. The council and forest office
+// share a pavement. Keep the centre of the Rynek open to carts.
+export const officeWalks=[
+  [[[roadX(-10536),-10536],[4390,-10536]],2.9],
+  ...[10567,10599].flatMap(e=>[
+    [[[4329,-e],[4316.5,-e]],2.2],[[[4438,-e],[4443.5,-e]],2.2]
+  ]),
+  [[[4438,-10495.5],[4426,-10495.5],[4413,-10495.5],[4413,-10489.5]],2.2],
+  [[[4426,-10495.5],[4426,-10489.5]],2.2],
+  [[[4483,-10030],[4491,-10027],[4497,-10018],[4502,-10018]],2.5]
 ];

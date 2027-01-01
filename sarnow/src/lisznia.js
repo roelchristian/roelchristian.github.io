@@ -6,7 +6,7 @@ import {twigSpray,tri,box,ring,hip,quad,surface,randomStream,tint,treeWind,leafQ
 import {estateTree} from './estateTrees.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
-import {villageWell,villagePlots,firstLane,firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
+import {keeperFit,villageWell,villagePlots,firstLane,firstHolding,premises,gravesEast,sideRoads,telegraph,avenue,yards,greenTrees,derricks,kopaniaRails} from './liszniaPlan.js';
 import {panel,chandelier} from './fittings.js';
 import {inscription} from './lettering.js';
 import {strap} from './carriageView.js';
@@ -282,6 +282,7 @@ function bays(b){
 function house(b,rng){
   const {kind,x,z,w,d,h,face}=b,y=terrain(x,z);
   if(kind==='sawmill'){rng();rng();return;} // retain the seeded colours of the next holding
+  if(kind==='keeper')return roadHouse(b,y);
   if(kind==='school')return school(b,y);
   if(face)return room(b,y);
   const shop=kind==='shop',home=kind==='cottage',wood=!shop&&!home;
@@ -536,6 +537,10 @@ export function buildLisznia(){
 
 // Near details share the grass cache. Nothing here changes a footprint.
 export function liszniaDetail(i){
+  if(i===Math.floor(5180/96)){
+    const b=premises.find(p=>p.kind==='keeper');
+    roadHouse(b,terrain(b.x,b.z),true);
+  }
   if(i===Math.floor(8970/96))timberYard(true);
   if(i===Math.floor(5500/96)){
     // Timber door braces, iron straps and loft vents, all within
@@ -679,4 +684,103 @@ function drawVillageWell(){
   for(const h of [.95,1.19])ring(x+.46,y+h,z+.62,h===.95?.18:.215,.035,h===.95?.18:.215,iron,9);
   ring(x+.46,y+1.27,z+.62,.18,.01,.18,0x392c23,9);
   surface(0);
+}
+
+// The dwelling and workroom share the short through passage. The smaller
+// bench fittings and garden rows stream with the neighbouring 96 m strip.
+function roadHouse(b,y,detail=false){
+  const {x,z,h}=b;
+  const p=(u,t,v)=>[x+u,y+t,z+v];
+  const put=(u,t,v,w,H,d,c)=>box(...p(u,t,v),w,H,d,c);
+  const pine=0xbb8856,green=0x43584a,stone=0x8f8679;
+  if(!detail){
+    surface(16);
+    put(0,-.44,0,8.2,.46,12.2,stone);
+    surface(30);
+    for(const [u,v,w,d] of b.walls)put(u,-.12,v,w,h+.12,d,cream);
+    put(-4,2.29,0,.3,h-2.29,b.door,cream);
+    surface(25);
+    put(0,.012,0,7.98,.028,11.98,pine);
+    put(0,h-.1,0,8.5,.14,12.5,oak);
+    for(const s of signs){
+      put(-4,.02,s*.76,.41,2.29,.13,oak);
+      for(const v of [-3.24,2.57]){
+        for(const side of signs){
+          const u=s*4+side*.16;
+          put(u,1,v,.045,1.28,1.19,0x48616a);
+          put(u+side*.03,1,v,.05,1.28,.06,cream);
+          put(u+side*.03,1.75,v,.05,.065,1.18,cream);
+        }
+        put(s*4,.91,v,.58,.11,1.42,oak);
+        for(const k of signs)put(s*4.19,1,v+k*.94,.09,1.29,.57,green);
+      }
+    }
+    put(-4,2.28,0,.41,.14,1.66,oak);
+    put(-4.18,2.5,0,.09,.45,2.37,green);
+    inscription('DRÓŻNIK',(a,t)=>p(-4.236,2.58+t*.027,a*.034),cream,56,true);
+    for(let v=-5;v<=5;v+=2)put(0,2.92,v,7.95,.21,.15,oak);
+    surface(42);
+    hip(x,y+h,z,9.14,13.13,2.98,.13,6.45,0x605144);
+    surface(16);
+    put(.93,3,-4.91,.62,2.95,.63,brick);
+    put(.93,5.95,-4.91,.78,.15,.79,stone);
+  }
+  surface(25);
+  for(const [kind,u,v,w,d] of keeperFit){
+    const piece=(t,H,c)=>put(u,t,v,w,H,d,c);
+    if(detail){
+      if(kind==='desk'){
+        put(u,.82,v,.61,.055,.42,green);
+        put(u,.875,v,.58,.01,.39,cream);
+        ring(...p(u+.67,.82,v),.066,.12,.05,iron,7);
+      }else if(kind==='rack'){
+        for(let j=-2;j<=2;j++){
+          put(u+j*.48,.07,v,.053,1.62,.05,pine);
+          put(u+j*.48,.07,v,.29,j%2?.36:.09,.1,iron);
+        }
+      }else if(kind==='bedsoil'){
+        for(let j=-1;j<=1;j++)for(let k=-5;k<=5;k++)
+          ring(...p(u+j*.77,.17,v+k*.57),.07,.23,.24,green,5);
+      }else if(kind==='bed'){
+        put(u,.66,v-.72,.96,.15,.59,cream);
+        for(let j=0;j<3;j++)put(u,.66,v+.43+j*.11,1.42,.01,.046,brick);
+      }
+      continue;
+    }
+    if(kind==='partition')piece(.04,3,cream);
+    else if(kind==='press'||kind==='rack'){
+      piece(.04,1.95,oak);
+      put(u,.11,v+(kind==='press'?-.25:.21),w-.14,1.78,.13,kind==='press'?green:timber);
+    }else if(kind==='range'){
+      piece(.04,1.43,0x78826a);
+      put(u,1.47,v,.45,1.7,.48,cream);
+      put(u,.31,v+.67,.62,.43,.07,iron);
+    }else if(kind==='wood'||kind==='posts'){
+      for(let j=0;j<4;j++)put(u,.04+j*.18,v,w-j*.24,.17,d-j*.072,j%2?pine:timber);
+    }else if(kind==='bed'){
+      piece(.04,.39,oak);piece(.43,.23,0x97866b);
+    }else if(kind==='bedsoil'){
+      piece(-.09,.27,0x67472d);
+      for(const s of signs)put(u+s*w/2,0,v,.1,.24,d,oak);
+    }else if(kind==='stone'||kind==='chips'){
+      hip(x+u,y-.08,z+v,w,d,.94,1,.5,kind==='stone'?stone:0xb19f7c);
+      for(const s of signs)put(u,0,v+s*d/2,w,.27,.1,timber);
+    }else if(kind==='barrow'){
+      put(u,.57,v,1.27,.36,.8,timber);
+      for(const s of signs){
+        put(u+.12,.49,v+s*.29,2.12,.09,.08,oak);
+        put(u+.44,0,v+s*.29,.08,.51,.08,iron);
+      }
+      // Iron tyre about a wooden wheel in the vertical plane.
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/6;
+        put(u-.87+.28*Math.cos(a),.23+.28*Math.sin(a),v,.15,.15,.09,iron);
+      }
+      put(u-.87,.23,v,.55,.12,.12,oak);
+    }else{
+      const t=kind==='bench'?.43:.74;
+      piece(t,.08,pine);
+      for(const s of signs)put(u+s*(w/2-.13),.04,v,.1,t-.04,d-.1,timber);
+    }
+  }
 }

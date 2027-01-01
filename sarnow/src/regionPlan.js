@@ -91,6 +91,7 @@ export const stationRoad=points(bends,roadX,12);
 // Include the inn in the measured route without changing the survey spline.
 stationRoad.splice(stationRoad.findIndex(([,z])=>z< -9600),0,[roadX(-9600),-9600]);
 export const regionalRoad=stationRoad;
+export const keeperX=roadX(-5180)+27;
 export const regionRoutes=[[regionalRoad,7.6],[[[0,-4500],[25,-4500]],5.2]];
 const waterLine=[[1960,-447],[2340,-350],[2490,-335],[2700,-242],[2870,-263],
   [3080,-156],[3270,-105],[3380,-123],[3520,-75],[3700,-69],[3760,-5],[3840,115],
@@ -275,6 +276,11 @@ export function regionHeight(x,z,existingHeight) {
     // the end timbers while keeping the bed continuous across the valley.
     const dry=Math.abs(e-crossingEast)<50?fade((d-halfChannel(z))/6):1;
     h=blend(h,grade(e),dry*(18-Math.abs(x-a))/7);
+  }
+  // Packed yard at the road keeper's house. Preserve the road camber.
+  if(Math.abs(e-5180)<22 && x>a+7 && x<584){
+    const rim=Math.max(Math.abs(x-keeperX)-11,Math.abs(e-5180)-11);
+    h=blend(h,grade(5180),Math.min(1-rim/10,(x-a-7)/8));
   }
   // Kopania farm and the cart lane approach occupy a small shelf.
   if(e>5350 && e<5650 && x<850){

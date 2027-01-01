@@ -169,6 +169,19 @@ lane(1.65,[-197.7,582.1],fishLane(8.2),fishLane(3.8));
 lane(1.55,[-183,590],[-180,590],[-176,592],[-172,594]);
 stop('Lake fishery','Rybakówka','Fischerei',-180,590,-172,594,'ice harvest fishing nets');
 
+// Keep existing range and door indices stable. The engine shed faces the
+// branch joining the granary and smithy roads, with room to hitch a team.
+range('fireDepot',-105,-565,16,9,pi);
+lane(4.4,[-105,-584],[-105,-577],[-105,-572]);
+keep('trough',-111,-573,4,1.3);
+keep('well',-114.8,-573,1.8,1.8);
+stop('Estate fire depot','Dworska szopa ogniowa','Gutsherrliches Spritzenhaus',-105,-577,-105,-565,
+  'folwark fire engine pump buckets sikawka pożar straż');
+stop('Manorial civil office','Przełożeństwo obszaru dworskiego','Gutsgebietsvorstehung',-45,-531,-45,-518,
+  'estate administration kancelarya registratura poczekalnia skład akt petitions civil register');
+stop('Revenue inspection room','Izba kontroli skarbowej','Amtszimmer der Finanzwache',-356,-1468,-368,-1468,
+  'excise distillery gorzelnia straż skarbowa spirits inspection');
+
 // Kancelarya. Local +v faces the weighing court. The furniture schedule
 // supplies both the cabinetmaker and the pedestrian clearance test.
 export const officeFit=[

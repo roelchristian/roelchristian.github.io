@@ -130,7 +130,7 @@ function cut(ch,small) {
         else {rule(45,50,77,3,14);rule(46,50,14,3,8);foot(77);foot(14,0,14);}
         return 94;
       case 'J':rect(25,93,67,100);rect(39,28,53,95);curve(46,28,46,-5,10,-4,8,21,14,9);return 66;
-      case 'Ź':rule(29,110,48,130,9); // fall through
+      case 'Ż':case 'Ź':if(ch==='Ż')rect(34,111,47,124);else rule(29,110,48,130,9); // fall through
       case 'Z':
         rect(5,93,77,100);rect(5,79,11,100);
         faces.push([[5,5],[21,5],[77,95],[61,95]]);

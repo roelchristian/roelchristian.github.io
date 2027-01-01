@@ -8,7 +8,7 @@ for(const {lot,kind} of worksBuildings){
   if(kind==='office')continue;
   const [x,z,w,d,a]=lot,c=Math.cos(a),s=Math.sin(a);
   const family=['quarters','tenement','clerks'].includes(kind);
-  const broad=['spirit','boiler','feed','coach','cask','moulding'].includes(kind);
+  const broad=['spirit','boiler','feed','coach','cask','moulding','fireDepot'].includes(kind);
   for(const centre of kind==='clerks'?[-9,-3,3,9]:family?[-9.3,-3.1,3.1,9.3]:[0]){
     const W=kind==='clerks'?3:family?3.1:w/2,D=d/2;
     const door=family?Math.sign(Math.sin(centre*.5))*1.24:0;
@@ -47,6 +47,13 @@ for(const {lot,kind} of worksBuildings){
       add('ledger',11.7,3.6,3.25,.88);
       add('seat',-12,6.55,3.44,.48);
       add('seat',-12,4.92,3.44,.48);
+      // Public records stay in the civil wing. Leave a path along each
+      // desk and the central cross-passage clear for petitioners.
+      add('chest',-8.24,-2.15,1.58,.72);
+      add('seat',-12,-5.56,1.35,.49);
+      add('seat',-12,-3.26,1.84,.49);
+      add('deeds',-4.97,-2.12,1.4,.68);
+      add('petitions',-5.25,2.07,1.65,.65);
       break;
     }
     case 'villa':{
@@ -115,7 +122,27 @@ for(const {lot,kind} of worksBuildings){
       for(const u of [-13,-9,-5])add('vat',u,-2.6,3.1,3.1);
       for(const u of [5,10])add('still',u,-2.5,3.4,3.4);
       for(const u of [-11,-6,6,11])add('casks',u,3.7,3.6,1.2);
-      add('ledger',13.6,-2,2,.9);break;
+      // Boarded inspection room beyond the last still, opening onto
+      // the centre aisle beside the casks. No separate customs barracks.
+      add('partition',12.07,-2.54,.14,6.36);
+      add('partition',12.42,.64,.84,.14);
+      add('partition',15.02,.64,1.4,.14);
+      add('ledger',13.62,-2.5,2.04,.91);
+      add('seat',13.62,-3.42,1.14,.46);
+      add('deeds',14.72,-5.08,1.55,.74);
+      add('gauge',13.02,-5.08,1.61,.74);
+      break;
+    case 'fireDepot':
+      // Drawbar aligned with the ramp. Both aisles reach the ladder rack.
+      add('fireEngine',0,-.95,2.11,4.32);
+      add('hoseStand',-4.72,-.64,2.56,1.12);
+      add('cart',3.32,-.48,2.2,3.3);
+      add('waterButt',5.78,-1.85,1.35,1.35);
+      add('waterButt',5.78,-.22,1.35,1.35);
+      add('fireRack',.05,-3.75,9,.67);
+      add('tools',-5.83,2.94,2.57,.83);
+      add('chest',5.68,3.44,1.84,.72);
+      break;
     case 'boiler':
       for(const u of [-3.25,3.25])add('furnace',u,-1.92,3.35,3.45);
       add('coal',-4,2.8,3,1.35);break;
@@ -150,7 +177,7 @@ for(const {lot,kind} of worksBuildings){
         if(W>6.3)add('bed',W-2.65,back+.62,1,2.14);
       }
     }}
-    const run=kind==='fisher'?4.6:kind==='feed'?2.5:1.45;
+    const run=kind==='fisher'?4.6:kind==='feed'||kind==='fireDepot'?2.5:1.45;
     const upper=[];
     if(kind==='rent'){
       for(const f of fit)if(f.type==='wall'||f.type==='stove')upper.push(f);

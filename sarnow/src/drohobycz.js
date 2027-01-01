@@ -1,5 +1,6 @@
+import {districtRooms} from './districtOffices.js';
 import {lantern,roomAt} from './illumination.js';
-import {worksPlan,faraParts,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
+import {officeWalks,worksPlan,faraParts,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {terrain} from './estate.js';
 import {roadX} from './regionPlan.js';
 import {box,hip,quad,ring,tri,surface,randomStream,tint} from './mesh.js';
@@ -80,6 +81,7 @@ function yard(){
       }
     }
   }
+  for(const [points,width] of officeWalks)street(points,width,.105,0xae9f88);
   // The made footways dwindle to a scuffed margin and a single beaten
   // path. Let the grassy verge widen across the open fields.
   for(const side of signs){
@@ -469,13 +471,13 @@ function frontage(b,detail){
 function hall({x,z,w,d},y){
   // The pre-1914 ratusz had a balustraded clock stage and a short lantern.
   surface(30);
-  box(x,y-.5,z,w,10.5,d,0xd5bf96);
-  for(const t of [0,4.84,9.56])box(x,y+t,z,w+.54,.44,d+.54,t===0?stone:lime);
+  box(x,y+4.84,z,w,5.16,d,0xd5bf96);
+  for(const t of [4.84,9.56])box(x,y+t,z,w+.54,.44,d+.54,lime);
   for(const s of signs){
-    for(let j=-5;j<=5;j++)for(const t of [1.14,5.77]){
-      const u=x+s*w/2,v=z+j*3.39,door=j===0&&t<3;
-      box(u,y+(door?0:t-.12),v,.24,door?4.1:2.96,1.92,lime);
-      box(u+s*.14,y+(door?0:t),v,.13,door?3.88:2.72,1.56,door?oak:glass);
+    for(let j=-5;j<=5;j++){
+      const u=x+s*w/2,v=z+j*3.39,t=5.77;
+      box(u,y+t-.12,v,.24,2.96,1.92,lime);
+      box(u+s*.14,y+t,v,.13,2.72,1.56,glass);
       box(u+s*.24,y+t+1.82,v,.06,.087,1.61,lime);
       box(u+s*.24,y+t,v,.067,2.72,.082,lime);
     }
@@ -1475,7 +1477,7 @@ function saltworks({x,z},y){
   shed(21,-17,31,14,5.6,0xbfa481,true);
   shed(1,21,35,13,5.24,timber);
   shed(-29,9,13,13,5.79,0xb77954);
-  shed(30,12,16,13,5,0xd1b58c);
+  // The salt office is built on its own walkable survey rectangle.
   for(const [u,v,h] of [[-36,-23,21],[32,-21,17],[-33,5,13]]){
     const t=terrain(x+u,z+v);
     surface(16);
@@ -2264,13 +2266,16 @@ function furniture({x,z,w,d,kind,trade:assigned,join=0,trim=0},rng){
 export function buildTown(){
   yard();
   for(const b of townLots){
-    if(b.kind==='house')frontage(b,false);
+    if(b.office){
+      districtRooms(b,terrain(b.x,b.z));
+      if(b.kind==='hall')hall(b,terrain(b.x,b.z));
+    }
+    else if(b.kind==='house')frontage(b,false);
     else if(b.kind==='outline')continue;
     else if(b.kind==='saltworks')saltworks(b,terrain(b.x,b.z));
     else if(b.kind==='george')george(b,terrain(b.x,b.z));
     else if(b.kind==='trinity')trinity(b,terrain(b.x,b.z));
     else if(b.kind==='refinery')refinery(b,terrain(b.x,b.z));
-    else if(b.kind==='hall')hall(b,terrain(b.x,b.z));
     else temple(b,terrain(b.x,b.z));
   }
   const rng=randomStream(73925);
@@ -2282,7 +2287,9 @@ export function buildTown(){
 }
 // Only occupied cells request a buffer from the detailed renderer.
 const cells=new Map();
-for(const b of townLots)if(b.kind==='house'&&!b.back){
+const hasDetail=b=>b.office||(b.kind==='house'&&!b.back);
+const displayDetail=b=>b.office?districtRooms(b,terrain(b.x,b.z),true):frontage(b,true);
+for(const b of townLots)if(hasDetail(b)){
   const key=Math.floor(-b.z/96)*100+Math.floor(b.x/144);
   if(!cells.has(key))cells.set(key,[]);
   cells.get(key).push(b);
@@ -2290,7 +2297,7 @@ for(const b of townLots)if(b.kind==='house'&&!b.back){
 export const hasTownDetail=(i,band)=>cells.has(i*100+band);
 export function townDetail(i,band){
   if(band===undefined){
-    for(const b of townLots)if(b.kind==='house'&&!b.back&&Math.floor(-b.z/96)===i)frontage(b,true);
-  }else for(const b of cells.get(i*100+band)??[])frontage(b,true);
+    for(const b of townLots)if(hasDetail(b)&&Math.floor(-b.z/96)===i)displayDetail(b);
+  }else for(const b of cells.get(i*100+band)??[])displayDetail(b);
   surface(0);
 }

@@ -1,7 +1,7 @@
 import {openShell} from './serviceLeaves.js';
 import {register} from './exteriorDetail.js';
 import {cartPlaces} from './market.js';
-import {school,schoolBays,office,doctor,forge,shop,site,post} from './villageRoomsPlan.js';
+import {school,schoolBays,office,doctor,forge,shop,site,post,gendarmerie,fireDepot} from './villageRoomsPlan.js';
 import {inscription} from './lettering.js';
 import {hearth} from './hearths.js';
 // Village street, Plates IV, V and VII–VIII. Local u runs along the
@@ -62,6 +62,20 @@ for(const [w,...points] of [
 civicPaths.push([[world(-25,26),world(-20,29.7),world(-12,29.7),world(-8,25)],3.6],
   [[world(-15.5,29.7),world(-15.5,34.45)],2],
   [[world(-15.5,43.65),world(-15.5,45.6),world(-23.8,45.6)],1.36]);
+// A narrow, fenced yard behind the leased post. Retain the two older
+// fruit trees behind the quarters, and lead the horse round the west end.
+const geo=(u,v)=>offset(gendarmerie,u,v,0,0).slice(0,2);
+const stable=offset(gendarmerie,-7.1,-17,8.6,5.6);
+// The stable is open to the yard. Only the stock walls and mangers
+// obstruct movement, leaving the two standing bays accessible.
+const stock=[[0,-2.68,8.6,.24],[-4.18,0,.24,5.6],[4.18,0,.24,5.6],
+  [0,-.25,.18,4.82],[-2.08,-2.14,3.57,.71],[2.08,-2.14,3.57,.71]];
+civicLots.push(gendarmerie,fireDepot,offset(stable,0,2.64,.21,.21),...stock.map(r=>offset(stable,...r)),offset(gendarmerie,6.18,-6,.57,.57),
+  offset(office,-5,4.56,3.5,.52));
+civicPaths.push([[[-555,-406.7],geo(0,10),geo(0,5.56)],2.31],
+  [[geo(-12,15.4),geo(-11,7.3),geo(-10.6,-6.4),geo(-8,-11.4),geo(-9.18,-13.74)],2.68],
+  [[geo(0,-5.5),geo(0,-8),geo(-5,-9.72),geo(-8,-11.4)],1.52],
+  [[[0,4.18],[0,10.92],[0,17.37]].map(([u,v])=>offset(fireDepot,u,v,0,0).slice(0,2)),3.87]);
 const lines=[
   [[529,373],[497,370],[465,312]],[[469,294],[507,254],[577,252],[598,313],[564,362],[554,365]],
   [[551,509],[595,440],[679,492],[637,559],[634,556]],
@@ -74,6 +88,11 @@ const postalYard=[[-23,42],[-24.6,42],[-24.6,44.7],null,[-24.6,46.5],[-24.6,48],
 for(let i=1;i<postalYard.length;i++){
   const a=postalYard[i-1],b=postalYard[i];
   if(a&&b)civicFences.push([...world(...a),...world(...b)]);
+}
+
+for(const chain of [[[-13.5,8],[-13.5,-21.7],[10,-21.7],[10,8],[1.6,8]],
+  [[-8.54,8],[-1.64,8]]]) {
+  for(let i=1;i<chain.length;i++) civicFences.push([...geo(...chain[i-1]),...geo(...chain[i])]);
 }
 
 export function buildCivic(tree,terrain,frame) {
@@ -93,7 +112,7 @@ export function buildCivic(tree,terrain,frame) {
   }
   function house(lot,...args) {
     const id=lot===school?'school':lot===doctor?'halpern':lot===forge?'smith':
-      lot===post?'post-office':lot===office?'office':lot===shop?'shop':null;
+      lot===gendarmerie?'gendarmerie':lot===fireDepot?'village-fire':lot===post?'post-office':lot===office?'office':lot===shop?'shop':null;
     return id?openShell(id,terrain,()=>front(lot,...args)):front(lot,...args);
   }
   function front(lot,terrain,plaster,cover,h,n,style='window') {
@@ -107,7 +126,7 @@ export function buildCivic(tree,terrain,frame) {
     surface(0);
     block(0,h-.32,0,w+.32,.28,d+.3,tint(plaster,.86));
     roof(0,h,(eaves-.7)/2,w+1.25,d+eaves+.7,rise,w*.7,.12,cover,false,cover===shingle?42:54);
-    if(n>1) for(const k of (w>21?[-1,1]:[1])) {
+    if(n>1 && lot!==fireDepot) for(const k of (w>21?[-1,1]:[1])) {
       const u=k*w*.28;
       surface(55);
       block(u,h+rise-1.5,-.3,.82,2.17,.77,tile);
@@ -123,7 +142,7 @@ export function buildCivic(tree,terrain,frame) {
         if(door) {
           bay(u,.24,s*d/2,wide?3.35:1.56,wide?2.61:2.42,s,wide?'barn':'door');
           block(u,-.25,s*(d/2+.4),wide?3.7:2.15,.48,.74,stone);
-        } else bay(u,1.01,s*d/2,lot===shop?2.4:1.35,lot===school&&j<4?2.15:1.61,s,lot===school&&j>4?'shutter':style);
+        } else bay(u,1.01,s*d/2,lot===shop?2.4:1.35,lot===school&&j<4?2.15:1.61,s,lot===school&&j>4?'shutter':lot===fireDepot?'window':style);
       }
       const side=frame(lot[0],terrain(lot[0],lot[1]),lot[1],lot[4]+Math.PI/2);
       if(n>1) for(const t of [-1,1]) side.bay(t*d*.23,.99,s*w/2,1.21,1.63,s,'window');
@@ -368,7 +387,65 @@ export function buildCivic(tree,terrain,frame) {
   // The surgery door swings independently of its name-board.
   entry.block(0,-.26,8.88,1.88,.48,.73,stone);
   board(entry,0,8.5,2.88,'DR HALPERN',2.47);
-  board(house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter'),0,4,2.743,'SKLEP',1.84);
+  const shopFront=house(shop,terrain,0xe9c68f,shingle,3.62,3,'shutter');
+  board(shopFront,0,4,2.743,'SKLEP',1.84);
+  board(shopFront,-2.16,4,1.92,'TRAFIKA',1.86);
+
+  const watch=house(gendarmerie,terrain,0xe3d8ba,tile,3.75,5,'shutter');
+  board(watch,0,5,2.91,'C. K. POSTERUNEK ŻANDARMERYI',5.57);
+  const stall=local(stable,terrain);
+  stall.roof(0,3.06,0,9.82,6.92,2.08,6.36,.12,shingle,false,42);
+  surface(52);
+  stock.forEach(([u,v,w,d],i)=>{
+    stall.block(u,-.69,v,w,i<3?3.7:i===3?2.14:1.57,d,i<4?timber:oak);
+    if(i>3)stall.block(u,.88,v,w-.12,.08,d-.12,0xb09356);
+  });
+  for(const x of [-4.17,0,4.17])stall.block(x,-.51,2.64,.21,3.51,.21,oak);
+  stall.block(0,2.71,2.64,8.62,.23,.29,timber);
+  surface(0);
+  register(stall.p(0,1,-1.98),5,()=>{
+    for(const x of [-2.08,2.08]){
+      stall.block(x,1.31,-2.36,2.41,.86,.27,0xa5854c);
+      for(let j=-4;j<=4;j++)stall.block(x+j*.285,1.29,-2.18,.065,.91,.083,oak);
+      for(const h of [1.25,2.18])stall.block(x,h,-2.14,2.51,.096,.092,timber);
+    }
+  });
+  const tub=local(offset(gendarmerie,6.18,-6,.57,.57),terrain);
+  ring(...tub.p(0,-.1,0),.25,.78,.286,oak,10);
+  ring(...tub.p(0,.68,0),.28,.04,.28,0x343735,10);
+  // Window bars on the rear corner, and the monarchy's double eagle.
+  register(watch.p(0,1.9,0),10,()=>{
+    surface(0);
+    const black=0x27231d;
+    for(let i=-3;i<=3;i++) {
+      watch.block(6.4+i*.186,1.01,-5.19,.031,1.62,.032,black);
+      watch.block(8.19,1.01,-2.3+i*.158,.031,1.62,.032,black);
+    }
+    watch.block(-1.67,1.3,5.08,.95,1.1,.125,0xd2a441);
+    watch.block(-1.67,1.55,5.15,.154,.48,.014,black);
+    for(const k of [-1,1]){
+      const pt=(x,y)=>watch.p(-1.67+k*x,1.68+y,5.162);
+      tri(pt(.028,.23),pt(.416,.39),pt(.286,-.14),black);
+      tri(pt(.018,.29),pt(.086,.56),pt(.144,.56),black);
+      tri(pt(.086,.5),pt(.095,.584),pt(.229,.491),black);
+      for(let j=0;j<3;j++)tri(pt(.08+j*.078,.16),pt(.23+j*.067,.19),pt(.1+j*.102,-.18),black);
+    }
+    watch.block(-1.67,1.69,5.174,.14,.2,.018,0xa34b33);
+    watch.block(-1.67,1.763,5.187,.139,.051,.01,lime);
+  });
+  const depot=house(fireDepot,terrain,0x886143,shingle,3.77,3,'barn');
+  board(depot,0,3.5,2.971,'SIKAWKA',2.42);
+  for(const x of [-5.85,-2.01,2.01,5.85])depot.block(x,.27,3.59,.182,3.22,.207,timber);
+  // A pull bell hung from the gable end of the porch.
+  register(depot.p(2.02,2.55,3.84),1.6,()=>{
+    surface(0);
+    depot.block(2.01,3.06,3.93,.11,.106,.79,timber);
+    const at=(h)=>depot.p(2.01,h,4.21);
+    ring(...at(2.73),.188,.103,.116,0xba9459,12);
+    ring(...at(2.833),.116,.23,.078,0x987240,12);
+    ring(...at(2.64),.043,.097,.031,0x362e25,7);
+    depot.block(2.01,1.33,4.21,.018,1.32,.018,0xc3a275);
+  });
   house(cottage,terrain,0xded2aa,shingle,3.22,5);
   {
     const counter=house(post,terrain,0xeee2c7,shingle,3.61,5);
@@ -388,6 +465,11 @@ export function buildCivic(tree,terrain,frame) {
         block(x,h,-4.884,.144,.139+.025*rand(),.082,tint(0xc29869,.72+rand()*.36));
       }
       surface(0);
+    });
+    // Place name and the box brackets under the eaves.
+    register(p(3,2.9,4.45),1.8,()=>{
+      board(counter,3,4.25,2.86,'SARNÓW',1.58);
+      for(const x of [1.33,1.91])block(x,.94,4.33,.036,.152,.28,0x43392c);
     });
     // Brass-edged letter slot and locked collection door.
     surface(0);
@@ -446,7 +528,7 @@ export function buildCivic(tree,terrain,frame) {
     });
   }
   const officeFrame=house(office,terrain,0xe9d6b1,shingle,3.47,5);
-  board(officeFrame,0,3.8,2.733,'GMINA',1.74);
+  board(officeFrame,0,3.8,2.733,'URZĄD GMINNY',2.92);
   // Pinned sheets beside the council door, clear of the first window.
   {
     const {p,block}=officeFrame;

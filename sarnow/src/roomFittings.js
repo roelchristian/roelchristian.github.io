@@ -23,7 +23,8 @@ function contents(room,p,block,H,close){
     for(const side of [-1,1])B(side*(W-(room.family?.29:.31)),.01,0,.075,.18,2*D-.54,oak);
   });
   for(const {type,u,v,b,t} of fit){
-    const box=(x,h,z,w,y,d,col)=>B(u+x,h,v+z,w,y,d,col);
+    const facing=type==='deeds'&&kind==='rent'?-1:1;
+    const box=(x,h,z,w,y,d,col)=>B(u+x*facing,h,v+z*facing,w,y,d,col);
     const drum=(x,h,z,r,y,rt,col,n=8)=>ring(...at(u+x,h,v+z),r,y,rt,col,n);
     const detail=near;
     const face=(x,y,z,w,h,col)=>quad(...[[-1,0],[1,0],[1,1],[-1,1]].map(([i,j])=>at(u+x+i*w/2,y+j*h,v+z)),col);
@@ -41,6 +42,152 @@ function contents(room,p,block,H,close){
       }});
     };
     switch(type){
+    case 'partition':{
+      const long=t>b;
+      // A barred opening gives the inspector a clear view of the stills.
+      if(long){
+        box(0,0,0,b,1.08,t,0xb18a60);
+        box(0,2.12,0,b,.8,t,0xb18a60);
+        for(const s of [-1,1])box(0,1.08,s*(t/4+.5),b,1.04,t/2-1,0xb18a60);
+        for(const h of [1.08,2.12])box(0,h-.036,0,.24,.072,2.18,oak);
+        for(const z of [-1,1])box(0,1.08,z,.205,1.04,.08,oak);
+        for(let j=-4;j<=4;j++)box(0,1.08,j*.212,.036,1.04,.036,iron);
+      }else box(0,0,0,b,2.92,t,0xb18a60);
+      for(const h of [.12,2.72])box(0,h,0,b+.05,.09,t+.05,oak);
+      detail(()=>{
+        for(let q=.11;q<Math.max(b,t);q+=.235){
+          if(long&&Math.abs(q-t/2)<1)continue;
+          box(long?0:q-b/2,0,long?q-t/2:0,long?b+.01:.013,2.91,long?.013:t+.01,oak);
+        }
+      });
+      break;
+    }
+    case 'deeds':
+      box(0,0,0,b,1.34,t,oak);
+      for(const s of [-1,1]){
+        box(s*b*.233,.12,t/2,b*.44,1.12,.048,leaf);
+        box(s*b*.233,.18,t/2+.026,b*.36,1,.024,0x374d3e);
+      }
+      box(0,.54,t/2+.055,.21,.13,.047,iron);
+      box(.03,.47,t/2+.087,.072,.12,.041,brass);
+      detail(()=>{
+        for(const s of [-1,1])for(const y of [.26,1.07])
+          box(s*b*.382,y,t/2+.047,.22,.038,.026,iron);
+        for(let i=0;i<3;i++){
+          const h=1.34+i*.067;
+          box(-.13,h,0,.62,.067,.39,i===1?linen:cloth);
+          box(-.22,h,.2,.022,.067,.02,oak);
+        }
+      });
+      break;
+    case 'petitions':
+      table(.88);
+      for(let i=0;i<2;i++){
+        const x=-.41+.61*i;
+        box(x,.88,0,.56,.08,.46,oak);
+        box(x,.96,0,.42,.026,.34,linen);
+        for(const s of [-1,1])box(x+s*.26,.96,0,.04,.069,.46,deal);
+      }
+      drum(.64,.88,0,.064,.14,.038,iron);
+      break;
+    case 'gauge':
+      // Brass measuring vessels, a graduated glass trial cylinder
+      // and the wooden case for the inspector's instruments.
+      table(.84);
+      box(-.39,.84,0,.61,.16,.45,oak);
+      box(-.39,1,-.19,.61,.38,.069,deal);
+      for(let i=0;i<3;i++){
+        const x=.09+i*.25,h=.59-.13*i;
+        drum(x,.84,0,.102,.04,.102,brass);
+        drum(x,.88,0,.08,h,.08,i?copper:0xaebfbc);
+        drum(x,.88+h,0,.092,.025,.092,brass);
+        detail(()=>{for(let j=1;j<7;j++)box(x-.022,.88+j*h/7,.081,.06,.009,.01,iron)});
+      }
+      detail(()=>{for(const z of [-.09,.052])box(-.39,1,z,.44,.034,.038,brass)});
+      break;
+    case 'waterButt':
+      barrel(0,0,1.44,.63);
+      drum(0,1.44,0,.46,.008,.46,0x465b5e);
+      break;
+    case 'hoseStand':
+      table(.67);
+      for(const x of [-.62,.62]){
+        for(let i=0;i<3;i++){
+          const h=.67+i*.132;
+          drum(x,h,0,.45,.13,.45,cloth,12);
+          drum(x,h+.13,0,.12,.002,.12,pitch);
+          if(i===2)detail(()=>{
+            const pt=(a,r)=>at(u+x+r*Math.cos(a),h+.134,v+r*Math.sin(a));
+            for(const r of [.23,.32,.41])for(let j=0;j<12;j++){
+              const a=j*Math.PI/6,c=a+Math.PI/6;
+              quad(pt(a,r),pt(c,r),pt(c,r-.015),pt(a,r-.015),oak);
+            }
+          });
+        }
+        box(x,.67,.446,.094,.395,.034,brass);
+        box(x,1.065,0,.094,.018,.919,oak);
+      }
+      break;
+    case 'fireRack':
+      // Double ladder rails, hook poles and leather buckets.
+      for(const x of [-3.94,-1.38,1.38,3.94]){
+        box(x,0,-.14,.11,2.74,.12,oak);
+        for(const h of [1.28,2.18])box(x,h,0,.09,.082,.57,iron);
+      }
+      for(const h of [1.38,1.96])box(0,h,.1,b,.09,.105,deal);
+      box(0,1.12,-.14,b,.13,.11,oak);
+      for(let x=-3.9;x<=3.91;x+=.78){
+        drum(x,.52,.075,.107,.34,.176,0x7c392b);
+        drum(x,.86,.075,.178,.024,.178,iron);
+        drum(x,.884,.075,.15,.008,.15,pitch);
+        for(const s of [-1,1])box(x+s*.136,.88,.075,.018,.19,.022,iron);
+        box(x,1.07,-.02,.29,.026,.24,iron);
+      }
+      detail(()=>{
+        for(let i=-10;i<=10;i++)box(0.419*i,1.47,.1,.059,.49,.076,deal);
+        for(const z of [-.035,.095,.219]){
+          box(0,2.262,z,7.66,.062,.062,deal);
+          box(3.75,2.25,z,.19,.29,.063,iron);
+        }
+      });
+      break;
+    case 'fireEngine':{
+      const red=0x873124;
+      for(const z of [-1.08,.62]){
+        const r=z<0?.58:.46;
+        box(0,r-.062,z,1.91,.124,.124,iron);
+        for(const s of [-1,1]){
+          const pt=(a,d)=>at(u+s*.9,r+d*Math.cos(a),v+z+d*Math.sin(a));
+          for(let i=0;i<16;i++){
+            const a=i*Math.PI/8,m=a+Math.PI/8;
+            quad(pt(a,r),pt(m,r),pt(m,r-.069),pt(a,r-.069),iron);
+            if(i%2===0)quad(pt(a,.06),pt(a,r-.063),pt(a+.1,r-.063),pt(m,.06),red);
+          }
+          box(.905*s,r-.085,z,.21,.17,.17,red);
+        }
+      }
+      box(0,.505,.62,.53,.18,.29,oak);
+      box(0,.63,-.22,1.36,.13,2.34,red);
+      box(0,.76,-.22,1.21,.48,1.68,red);
+      box(0,1.24,-.22,1.25,.048,1.71,brass);
+      for(const s of [-1,1]){
+        box(s*.45,.63,1.51,.07,.082,1.28,deal);
+        drum(0,1.288,-.22+s*.39,.11,.36,.11,copper);
+        drum(0,1.648,-.22+s*.39,.043,.16,.044,iron);
+        box(0,1.73,-.22+s*1.38,1.94,.074,.087,oak);
+      }
+      box(0,1.73,-.22,.102,.082,2.79,red);
+      drum(0,1.288,-.22,.078,.442,.078,iron);
+      drum(.37,1.288,-.22,.171,.48,.171,copper);
+      drum(.37,1.768,-.22,.171,.14,.058,brass);
+      detail(()=>{
+        for(const h of [.82,1.14])box(0,h,-.22,1.225,.031,1.69,brass);
+        box(0,.65,2.1,.98,.071,.082,iron);
+        drum(-.36,1.288,-.22,.082,.26,.082,brass);
+        box(-.36,1.49,.02,.12,.082,.53,brass);
+      });
+      break;
+    }
     case 'wall':{
       const stair=kind==='clerks'&&b<1.3||kind==='rent'&&(Math.abs(u)===1.28||u===0);
       const height=stair&&room.upperDeck?1.01:H-.14;
@@ -93,6 +240,16 @@ function contents(room,p,block,H,close){
         box(0,.77,0,1.08,.046,.61,type==='ledger'?cloth:linen);
         for(const s of [-1,1])box(.25*s,.816,0,.48,.024,.54,linen);
         drum(.69,.77,.15,.063,.119,.047,iron);
+        if(!room.upperDeck&&(kind==='rent'&&u<0||kind==='spirit'))detail(()=>{
+          // The desk seal, wax, folded circulars and a stamped return.
+          drum(-.696,.77,.12,.058,.033,.058,brass);
+          drum(-.696,.803,.12,.023,.093,.037,oak);
+          drum(-.696,.896,.12,.048,.036,.036,oak);
+          box(-.70,.77,-.11,.045,.03,.197,0x963128);
+          drum(.33,.841,.142,.042,.009,.042,0x9e382d);
+          box(.74,.77,-.19,.33,.057,.18,linen);
+          box(.74,.827,-.19,.022,.005,.18,0x83372e);
+        });
         detail(()=>{for(let i=0;i<9;i++)box(-.24,.841,-.2+i*.045,.36,.004,.008,oak);
           if(type==='survey')for(let j=0;j<3;j++)box(.21+j*.065,.841,0,.012,.006,.48,leaf)});
       }else if(type==='nets'){
@@ -172,6 +329,11 @@ function contents(room,p,block,H,close){
       }break;
     case 'cart':
       box(0,.68,-.52,1.51,.16,1.94,oak);
+      if(kind==='fireDepot')for(const z of [-.99,-.06]){
+        drum(0,.84,z,.387,.52,.445,deal);
+        drum(0,1.36,z,.445,.52,.387,deal);
+        for(const h of [1.09,1.56])drum(0,h,z,.433,.042,.433,iron);
+      }
       for(const s of [-1,1]){
         box(s*.72,.84,-.52,.09,.54,1.94,deal);
         box(s*.57,.71,.96,.09,.09,1.36,oak);

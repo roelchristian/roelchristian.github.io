@@ -28,6 +28,7 @@ import {stryjPlaces,stryjWoods,railwayLines,railwayViews,railwayStops,dniester} 
 import {stationFootprint} from './lembergStations.js';
 import {skiff} from './longPond.js';
 import {settlementViews,growthViews,growthRoads} from './villageGrowthPlan.js';
+import {rooms as workRooms} from './workingRooms.js';
 import {worksViews} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {holdingAreas} from './holdingPlan.js';
@@ -43,7 +44,7 @@ import {railViews,railPlans,flights} from './railFloors.js';
 import {planner} from './planner.js';
 import {carriagePoint,lakeSpan} from './carriage.js';
 import {northernField} from './landUse.js';
-import {townViews,churchWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
+import {townViews,churchWalks,officeWalks,townLots,townRoads,streetFurniture} from './drohobyczPlan.js';
 import {stationViews,stationLots,stationRoads,stationTrees,stationRails,islandCrossing,roomPlan,X as stationX,Z as stationZ} from './stationPlan.js';
 import {stacks,millWalls,millObstacles,gateObstacles} from './timberPlan.js';
 import {premises,sideRoads,eastViews,gravesEast,avenue,greenTrees,solids as eastSolids,kopaniaRails,villagePlots,villageWell,firstTrack,firstLane,barLaneStart} from './liszniaPlan.js';
@@ -219,6 +220,9 @@ export const areas={
 // Keep the open front of a byre visible on the map. Its walls and
 // stores are independent collision rectangles in the walking model.
 const yardParts=new Set(yardLots),openFronts=new Set(yardRoofs);
+const publicRooms=new Map(workRooms.filter(r=>['rent','fireDepot','spirit'].includes(r.kind)).map(r=>[r.lot,r]));
+const civicSites=new Set([...publicRooms.keys(),...villageViews.filter(v=>['office','gendarmerie','village-fire','post-office','school'].includes(v.slug)).map(v=>v.lot)]);
+const villageLandmarks=[...churchLots,...civicSites];
 const villageSymbols=villageLots.filter(l=>!yardParts.has(l)).concat(yardRoofs);
 const villageDistricts=[...settlementViews,...workerViews];
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -640,6 +644,7 @@ function makeRoadPaths() {
   assign(townRoads,i=>i===5?highway:i<9?street:secondary);
   assign(stationRoads,secondary);
   assign(churchWalks,drive);
+  assign(officeWalks,drive);
   assign(forestTracks,lane);
   assign(churchRoads,i=>i===0?secondary:drive);
   assign(parkRoads,secondary);
@@ -658,7 +663,7 @@ function makeRoadPaths() {
   // as a connecting road. Cull whole batches before either stroke pass.
   const groups=new Map();
   for(const routes of [[[walk,4.8]],surfacedRoads,hillRoads,regionRoutes,districtRoutes,sideRoads,
-    townRoads,stationRoads,churchWalks,forestTracks,skidTrails.map(p=>[p,1.25])]) {
+    townRoads,stationRoads,churchWalks,officeWalks,forestTracks,skidTrails.map(p=>[p,1.25])]) {
     for(const route of routes) {
       const [points,width]=route;
       if(points.length<2) continue;
@@ -670,7 +675,7 @@ function makeRoadPaths() {
       }
       const extent=Math.max(x-x0,x1-x,z-z0,z1-z);
       const surface=parkSurface(points);
-      const foot=points===walk || routes===churchWalks || !(parkVehicle(points)??width>=2.5);
+      const foot=points===walk || routes===churchWalks || routes===officeWalks || !(parkVehicle(points)??width>=2.5);
       const rank=roadMaterial(route)===finish.drive?country:
         points[0]===cartRoad[0] && surface==='setts'?street:
         classes.get(points)??(extent>110?secondary:extent>44?lane:drive);
@@ -1797,10 +1802,17 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       }
       if(centre.z-w/(2*scale)<-9900){
         const station=centre.z-w/(2*scale)<-12650;
-        if(street) for(const lots of station?[townLots,stationLots]:[townLots]) for(const {x,z,w:a,d,kind,compound} of lots){
-          if(compound || (!houses && !['hall','church','synagogue','station'].includes(kind)))continue;
+        if(street) for(const lots of station?[townLots,stationLots]:[townLots]) for(const {x,z,w:a,d,kind,compound,office,face,turned} of lots){
+          if(compound || (!office && !houses && !['hall','church','synagogue','station'].includes(kind)))continue;
           if(Math.abs(x-centre.x)*scale>h/2+40||Math.abs(z-centre.z)*scale>w/2+40)continue;
-          rect(x-a/2,z-d/2,a,d,['hall','church','synagogue'].includes(kind)?roof:house);
+          if(office && scale>planScale){
+            rect(x-a/2,z-d/2,a,d,paper,paper);
+            for(const t of office.parts){
+              const X=x+face*(turned?t.u:t.v),Z=z+face*(turned?t.v:-t.u);
+              const W=turned?t.w:t.d,D=turned?t.d:t.w;
+              rect(X-W/2,Z-D/2,W,D,t.kind==='wall'||t.kind==='partition'?wall:house);
+            }
+          }else rect(x-a/2,z-d/2,a,d,office||['hall','church','synagogue'].includes(kind)?roof:house);
         }
         if(walking) for(const {x,z,kind} of streetFurniture)
           if(['lime','apple','pear','walnut'].includes(kind)) ellipse(x,z,3,3,wood,wood,.4);
@@ -2190,13 +2202,20 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     for(const u of [-.29*w,0,.29*w])
       line([[x+c*u+s*d*.4,z+s*u-c*d*.4],[x+c*u-s*d*.4,z+s*u+c*d*.4]],hedge,Math.min(3,scale*.85));
   }
-  if(street) for(const lot of houses?villageSymbols:churchLots) {
+  if(street) for(const lot of houses?villageSymbols:villageLandmarks) {
     const [x,z,a,b,angle=0]=lot;
     if((Math.abs(x-centre.x)-a-b)*scale>h/2 || (Math.abs(z-centre.z)-a-b)*scale>w/2) continue;
     const c=Math.cos(angle),s=Math.sin(angle),symbol=croftSymbols.get(lot);
     if(!yardsVisible && (symbol?.shed || Math.min(a,b)<4))continue;
     line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
-      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,courtSymbols.get(lot)?.open?stone:lot===skiff?ink:symbol?.shed||openFronts.has(lot)?stone:house);
+      [x+u*c*a/2-v*s*b/2,z+v*c*b/2+u*s*a/2]),ink,.64,courtSymbols.get(lot)?.open?stone:lot===skiff?ink:civicSites.has(lot)?roof:symbol?.shed||openFronts.has(lot)?stone:house);
+    if(scale>planScale && publicRooms.has(lot)){
+      const r=publicRooms.get(lot);
+      const planRect=(u,v,w,d,fill)=>line([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>r.point(u+i*w/2,v+j*d/2)),ink,.55,fill);
+      planRect(0,0,a,b,paper);
+      for(const t of r.fit)planRect(t.u,t.v,t.b,t.t,t.type==='wall'?wall:house);
+      line([r.point(r.door-r.width/2,r.D),r.point(r.door+r.width/2,r.D)],paper,1.8);
+    }
     const range=courtSymbols.get(lot);
     if(close&&range&&!range.open){
       const edge=u=>[x+c*u-s*b/2,z+s*u+c*b/2];

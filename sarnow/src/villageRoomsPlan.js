@@ -13,6 +13,9 @@ export const villageRooms=new Map(),villageDoors=[],villageViews=[];
 export const site=(u,v,w,d,a=0)=>[...village(u,v),w,d,a-Math.PI/2];
 export const school=site(520,306,19,12),doctor=site(758,626,17,10,.43),
   shop=site(665,583,14,8,.65),office=site(301,434,19,7.6,.23),forge=site(155,409,14.2,6.6,.255);
+// On the district road beyond the bridge. The fire cart stands across
+// from the village well in the break between the Thursday market carts.
+export const gendarmerie=[-554,-423,16,10,.06],fireDepot=site(447,545,12,7,Math.PI+.26);
 export const schoolBays=[-7.65,-5.18,-2.71,-.24,2.31,5.1,7.6];
 export const stair={x:5.66,start:1.96,end:-2.1,rise:3.09};
 export const upper=c=>c.serviceRise>stair.rise/2;
@@ -60,9 +63,9 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
   };
   if(!holding && id!=='apothecary') {
     for(const k of [1,-1]) {
-      door(id==='school'?2.31:0,k*V,0,k,id==='smith'?3.35:1.56);
+      door(id==='school'?2.31:0,k*V,0,k,id==='smith'||id==='village-fire'?3.35:1.56);
       const bays=id==='school'?schoolBays.filter((u,j)=>j!==4 && (k>0 || (j!==1 && j!==2))):
-        (id==='smith'||id==='shop'?[-w/3,w/3]:[-.4*w,-.2*w,.2*w,.4*w]);
+        (id==='smith'||id==='shop'||id==='village-fire'?[-w/3,w/3]:[-.4*w,-.2*w,.2*w,.4*w]);
       if(id==='post-office' && k<0)bays.splice(1,1);
       for(const u of bays) windows.push([u,k*V,0,k,id==='shop'?2.4:1.35]);
       for(const v of [-.23*d,.23*d]) windows.push([k*U,v,k,0,1.21]);
@@ -167,8 +170,48 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     item('wash',2.23,-3.49,1.61,.77,0,2);
     item('chest',5.5,-.57,1.98,.71,0,2);
     item('clock',-6.84,-.62,.66,.56);
-    item('pegs',.86,-.42,1.48,.31,1,-1);
+    item('pegs',.822,-.42,1.48,.31,1,-1);
     lamps.push([-4,-.62],[-5.46,-3.36],[2.5,-1.54]);
+  } else if(id==='gendarmerie') {
+    // Separate the reporting desk from the private rooms. The rear
+    // entrance also reaches the secure room without crossing the dormitory.
+    for(const k of [-1,1]) wall(true,k*1.07,-4.74,4.74,[[-2.65,1.23],[2.31,1.3]]);
+    wall(false,0,-7.74,-1.15);wall(false,0,1.15,7.74);
+    wall(true,4.8,-4.74,-.08,[[-2.65,1.08]]);
+    wall(false,-1.94,1.15,4.72,[[3.74,1.21]]);
+    room('Reporting room',-U,-1.07,0,V);
+    room('Post commander',-U,-1.07,-V,0);
+    room('Gendarmes’ quarters',1.07,U,0,V);
+    room('Kitchen',1.07,4.8,-1.94,0);
+    room('Holding cell',4.8,U,-V,0);
+    item('writing',-4.58,2.26,2.44,1.02,2);
+    item('stool',-4.6,1.34,.48,.43);
+    item('settle',-4.26,4.12,3.08,.57,0,2);
+    item('arms',-6.43,.42,2.1,.47);
+    item('stove',-1.91,.81,1.02,1.03);
+    item('bed',-6.85,-3.24,1.18,2.2,-1);
+    item('writing',-3.74,-3.87,2.18,.97,1);
+    item('stool',-3.71,-3.03,.44,.44);
+    item('chest',-6.66,-.6,1.62,.71);
+    item('books',-3.36,-.52,2.21,.48,0,2);
+    for(const x of [3.37,5.01,6.65]) item('bed',x,3.32,1.05,2.21);
+    item('wash',6.57,.7,1.79,.82);
+    item('pegs',4.19,.37,1.63,.36,1,2);
+    item('chest',2.26,.69,1.63,.74);
+    item('range',1.768,-.88,1.11,1.21);
+    item('work',3.537,-.533,2.27,.792,1);
+    item('settle',3.02,-4.19,2.77,.57);
+    item('bench',6.26,-.57,2.29,.74);
+    item('keg',5.59,-3.86,.92,.98);
+    lamps.push([-4.58,2.26],[-3.77,-2.73],[4.62,1.73],[2.33,-1.14],[0,.12]);
+  } else if(id==='village-fire') {
+    room('Pump shed',-U,U,-V,V);
+    item('hand-pump',0,-.34,2.22,3.51);
+    item('fire-gear',-3.53,-2.85,3.85,.56);
+    item('tools',3.46,2.58,3.82,.89);
+    for(const x of [2.44,3.54,4.64]) item('keg',x,-2.44,.94,.96);
+    item('wheel',-4.02,2.77,1.77,.41);
+    lamps.push([-2.93,.07],[2.95,.07]);
   } else if(id==='office') {
     for(const k of [-1,1]) wall(true,1.29*k,-3.54,3.54,[[0,1.44]]);
     room('Village clerk',-U,-1.29,-V,V);room('Council room',1.29,U,-V,V);
@@ -179,6 +222,7 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     item('stove',-8.39,.09,1.17,1.08);
     item('council',5.37,.14,4.11,1.33);
     for(const k of [-1,1]) item('bench',5.37,.14+1.15*k,4,.43);
+    item('chest',7.94,-2.94,1.9,.73);
     item('clock',5.39,-3.33,.57,.25);
     lamps.push([-4.57,0],[5.25,0]);
   } else if(id==='smith') {
@@ -201,7 +245,7 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     // The village shop has a rear door where the dispensary has shelving.
     item(chem?'medicine':'wares',-4.42,-V+.61,3.49,.63);
     if(chem) item('medicine',-.75,-V+.61,3.49,.63);
-    else item('wares',-1.76,-V+.61,1.56,.63);
+    else item('tobacco',-1.78,-V+.61,1.53,.63);
     item('settle',-6.26,1.52,2.13,.59,0,-1);
     item('cabinet',3.41,-V+.61,2.08,.63);
     if(chem) {
@@ -220,7 +264,7 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     } else {
       item('sacks',4.65,-.79,2.28,1.39);
       item('keg',5.83,2.58,.92,.98);item('keg',4.54,2.58,.92,.98);
-      item('chest',3.53,3.21,1.52,.67);
+      item('chest',3.24,3.21,1.52,.67);
     }
     lamps.push([-2.45,.32],[3.62,.41]);
   }
@@ -230,8 +274,8 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
 }
 premises('school','Schoolhouse',school,3.58,'school szkoła classroom schoolmaster lodging',0,[-4.29,4.97,0,-.145]);
 premises('halpern','Dr Halpern’s house',doctor,3.37,'surgery physician doctor peaches Halperns',2,[-6.37,.19,1.99,-.12]);
-premises('office','Village office',office,2.94,'clerk gmina council',0,[-2.33,1.93,-.96,-.19]);
-premises('shop','Village shop',shop,3.03,'shop general store sklep',0,[-2.3,2.68,0,-.115]);
+premises('office','Village office',office,2.94,'clerk gmina council urząd gminny wójt pisarz Gemeindeschreiber Gemeindeamt',0,[-2.33,1.93,-.96,-.19]);
+premises('shop','Village shop',shop,3.03,'shop general store sklep trafika Tabaktrafik tobacco tobacconist tytoń',0,[-2.3,2.68,0,-.115]);
 premises('smith','Village forge',forge,3.03,'smith blacksmith kuźnia',0,[.2,1.91,-1.08,-.17]);
 premises('apothecary','Estate dispensary',site(688,528,14,7,.47),2.94,'apteka pharmacy apothecary dispensary Halpern',0,[-2.32,2.63,-.07,-.129]);
 
@@ -309,3 +353,9 @@ export function villageMap(ctx,col,c) {
   }
   if(p.levels.length>1) for(let j=0;j<15;j++) ctx.fillRect(stair.x-.74,stair.end+j*.271,1.48,.23);
 }
+
+// Append after the existing holdings to preserve their door indices.
+premises('gendarmerie','Gendarmerie post',gendarmerie,3.16,
+  'police guard żandarmerya żandarmeria posterunek Gendarmerieposten patrol arrest',0,[-2.1,3.54,-1.07,-.16]);
+premises('village-fire','Village fire depot',fireDepot,3.03,
+  'hand engine fire pump sikawka szopa ogniowa straż pożarna Spritzenhaus Feuerwehr',0,[-2.61,1.85,.83,-.23]);

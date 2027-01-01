@@ -14,7 +14,7 @@ import {roadAt} from './roadFollow.js';
 import {CASTLE} from './castlePlan.js';
 import {castleStep} from './castleTower.js';
 import {flights as railFlights,railSurface,railPlan,activeFlight} from './railFloors.js';
-import {townRoads} from './drohobyczPlan.js';
+import {townRoads,officeWalks} from './drohobyczPlan.js';
 import {stationRoads,platformExit,X as sx,Z as sz} from './stationPlan.js';
 import {sideRoads} from './liszniaPlan.js';
 import {regionRoutes} from './regionPlan.js';
@@ -331,7 +331,7 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-39],palmCross,[palmCross[0],palm.z+39]];
-const onFoot=new Set([northLawnWalk,southLawnWalk,iceCart,...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([...officeWalks.map(([line])=>line),northLawnWalk,southLawnWalk,iceCart,...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
@@ -342,7 +342,7 @@ function buildRoads() {
     garden.push([line,2]);
     onFoot.add(line);
   }
-  garden.push([palmPassage,2],[galleryAisle,1.8]);
+  garden.push(...officeWalks,[palmPassage,2],[galleryAisle,1.8]);
   walk([[-275,50],[-249,50],[-220,50]]);
   walk([[-249,40],[-249,50],[-249,60]]);
   for(const site of conservatories)if(site.h<2)
