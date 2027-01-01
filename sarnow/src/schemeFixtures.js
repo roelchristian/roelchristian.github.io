@@ -1,3 +1,4 @@
+import {stateCeiling,privateCeiling} from './saloonCeilings.js';
 import {lustre} from './blueSalon.js';
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
 import {hallGroups,residenceHallFurniture} from './halls.js';
@@ -25,6 +26,7 @@ export function relocate(move,draw) {
   filterTriangles(next=>(a,b,c,...args)=>next(move(a),move(b),move(c),...args),draw);
 }
 function privateSuite({place,detail,lamp}) {
+  detail(-9,54.5,'S',privateCeiling);
   const slate=0x485f6a,green=0x31534c;
   const effect=(e,s,face,fn,...args)=>detail(e,s,face,f=>fn(f,...args));
   effect(-9,54.8,'S',J.carpet,4.5,4.4,slate);
@@ -903,6 +905,7 @@ export function furnish(rooms,level) {
     stateApproach(kit);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);
     privateSuite(kit);
+    kit.detail(-5.63,0,'S',stateCeiling);
     furniture.push(...greatSaloonFurniture,...longFurniture);
   }
   return {furniture,lights:kit.lights,presses:kit.presses,build(){

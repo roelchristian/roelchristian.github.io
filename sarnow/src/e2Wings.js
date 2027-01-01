@@ -1,3 +1,4 @@
+import {pavilionCeiling} from './saloonCeilings.js';
 import {buildHouseChapel} from './houseChapel.js';
 import {cover} from './upholstery.js';
 import {e2Plan,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback,salonLeft,salonRight,salonWest} from './e2Plan.js';
@@ -819,6 +820,10 @@ function joinery(upper) {
     for(const [edge,drop,c] of [[.44,.024,0xd0bd9b],[.52,.033,0xf7edda],
       [.65,.04,0xc6a562],[.68,.048,t<0?0xe9e8d8:0xf5e6d6]])
       field(w-edge,d-edge,drop,c);
+    if(!upper && / salon$/.test(label[3])){
+      for(const [e,s] of e2Plan(upper).lights)
+        if(e>l && e<r && s>t && s<b)pavilionCeiling(s,y+h,-11-e,label[2]);
+    }
   }
   // The lining follows the actual openings, including the offset service
   // doors. The two jambs sit outside the surveyed clear width.
