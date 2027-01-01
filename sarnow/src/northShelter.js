@@ -1,3 +1,4 @@
+import {benchBoards} from './benchBoards.js';
 // Leśna altana. The long side faces the western clearing (+z).
 // Keep this independent of estate.js. The ground, weather, map and route
 // graph all need the same plan before the exterior is built.
@@ -204,12 +205,13 @@ function verge(f,g){
   const span=width/2-.17;
   for(const u of [-span,span]){
     for(const v of [-.19,.19]){
-      const low=foot(u,v);b(u,low,v,.086,(v>0?.98:.407)-low,.081,timber);
+      const low=foot(u,v);b(u,low,v,.086,(v>0?.98:.409)-low,.081,timber);
     }
-    b(u,.34,0,.097,.067,.527,timber);
+    b(u,.34,0,.097,.069,.527,timber);
   }
-  for(const i of [-1,0,1])b(0,.409,i*.15,width,.053,.144,tint(oak,1+i*.05));
-  b(0,.758,.134,width,.172,.052,oak);
+  const board=benchBoards(p,span,iron);
+  for(const i of [-1,0,1])board(.462,i*.15,width,.144,.053,tint(oak,1+i*.05));
+  board(.844,.108,width,.172,.052,oak,-1);
   register(p(0,.51,0),1.66,()=>{
     surface(24);
     b(0,.93,.182,width+.055,.075,.077,timber);
@@ -217,7 +219,6 @@ function verge(f,g){
     for(const u of [-span,span]){
       b(u,.462,-.19,.056,.213,.057,timber);
       b(u,.669,0,.078,.042,.463,oak);
-      for(const h of [.81,.746])b(u,h,.103,.02,.02,.016,iron);
     }
   });
 }

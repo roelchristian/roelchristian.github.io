@@ -1,3 +1,4 @@
+import {benchBoards} from './benchBoards.js';
 import {roundBlocked,sheltered} from './gardenRounds.js';
 // South and west of the palace, in metres. Fixed items reserve their
 // footprints at every quality. Small portable things follow the garden day.
@@ -115,11 +116,15 @@ function bench({p,b,post},kind){
     post(u,.21,.99,.064,paint);post(u,-.2,.42,.062,paint);
     b(u,.347,0,.071,.065,.53,paint);
   }
-  for(const i of [-1,0,1])b(0,.412,i*.155,w,.043,.15,tint(oak,1+i*.06));
-  for(const h of [.64,.82])b(0,h,.172,w,.115,.041,paint);
   if(chair){
+    for(const i of [-1,0,1])b(0,.412,i*.155,w,.043,.15,tint(oak,1+i*.06));
+    for(const h of [.64,.82])b(0,h,.172,w,.115,.041,paint);
     gardenSurface(24,'reading');
     b(0,.455,0,.45,.043,.35,kind==='gallery'?cream:0x8e4432);
+  }else{
+    const board=benchBoards(p,end,rustic?0x55412c:brass,true);
+    for(const i of [-1,0,1])board(.455,i*.155,w,.15,.043,tint(oak,1+i*.06));
+    for(const h of [.6975,.8775])board(h,.137,w,.115,.041,paint,-1);
   }
   register(p(0,.5,0),1.45,()=>{
     surface(24);
@@ -127,7 +132,7 @@ function bench({p,b,post},kind){
     for(const u of [-end,end]){
       b(u,.42,-.2,.045,.23,.049,paint);
       b(u,.65,0,.081,.043,.55,oak);
-      for(const h of [.69,.87])b(u,h,.145,.023,.021,.016,brass);
+      if(chair)for(const h of [.69,.87])b(u,h,.145,.023,.021,.016,brass);
     }
   });
 }

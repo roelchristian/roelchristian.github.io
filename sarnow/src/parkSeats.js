@@ -2,6 +2,7 @@
 // across the gravel, one towards the mill and one up the palace slope.
 import {box,quad,tri,cross,unit,TAU,surface,tint} from './mesh.js';
 
+import {benchBoards} from './benchBoards.js';
 import {seeSite,seePoint} from './parkroads.js';
 export const parkSeats=[
   {x:-285.2,z:109.8,angle:Math.atan2(2,1),rustic:true},
@@ -42,7 +43,7 @@ export function parkSeatBlocked(x,z) {
 }
 
 // Unpeeled poles with a lighter disk of end grain at each cut.
-function rusticSeat(p,block) {
+function rusticSeat(p) {
   surface(39);
   function pole(a,b,r,t=r*.88,col=0x674b35) {
     const axis=b.map((v,i)=>v-a[i]);
@@ -75,9 +76,9 @@ function rusticSeat(p,block) {
     pole(p(a,.55,-.219),p(a+.304,.928,-.28),.022,.018);
     pole(p(a,.926,-.316),p(a+.304,.54,-.26),.019,.022,0x74513a);
   }
-  surface(24);
+  const board=benchBoards(p,.74,0x533b28);
   for(let i=0;i<3;i++)
-    block(0,.41,-.14+i*.155,1.71,.052,.145,[0x876343,0x926c49,0x9b7550][i]);
+    board(.462,-.14+i*.155,1.71,.145,.052,[0x876343,0x926c49,0x9b7550][i]);
 }
 
 function ironSeat(p,block) {
@@ -121,28 +122,12 @@ function ironSeat(p,block) {
     for(const [h,v] of [[.69,-.28],[.412,.117]]) block(k*.854,h-.022,v,.107,.044,.049,edge);
   }
   block(0,.201,0,1.71,.038,.036,iron);
-  // Domed rivets on the oak boards follow the pitch of the back.
-  function rivets(h,v,back=false) {
-    surface(18);
-    for(const u of [-.82,.82]) {
-      const rim=i=>{
-        const a=i*TAU/6,r=.011*Math.sin(a);
-        return p(u+.011*Math.cos(a),h+(back?r:0),v+(back?-.22*r:r));
-      };
-      const tip=p(u,h+(back?0:.007),v+(back?.007:0));
-      for(let i=0;i<6;i++) tri(rim(i),rim(i+1),tip,0x927346);
-    }
-    surface(24);
-  }
-  surface(24);
-  for(let i=0;i<5;i++) {
-    rivets(.466,.2-i*.096);
-    block(0,.428,.2-i*.096,1.71,.037,.085,tint(0xa56b3f,.93+.032*i));
-  }
+  const board=benchBoards(p,.82,0x927346);
+  for(let i=0;i<5;i++)
+    board(.465,.2-i*.096,1.71,.085,.037,tint(0xa56b3f,.93+.032*i));
   for(let i=0;i<4;i++) {
-    const h=.535+i*.097,v=-.214-.22*(h-.535);
-    rivets(h+.042,v+.008,true);
-    bar(0,1.71,.032,[[h,v],[h+.084,v-.018]],tint(0x996039,1+.035*i));
+    const h=.577+i*.097;
+    board(h,-.185-.21*(h-.535),1.71,.084,.032,tint(0x996039,1+.035*i),1,.21);
   }
 }
 
@@ -151,7 +136,7 @@ export function buildParkSeats(terrain) {
     const y=terrain(x,z);
     const p=(u,h,v)=>[x+c*u-s*v,y+h,z+s*u+c*v];
     const block=(u,h,v,w,r,d,col)=>box(...p(u,h,v),w,r,d,col,angle);
-    if(rustic) rusticSeat(p,block);
+    if(rustic) rusticSeat(p);
     else ironSeat(p,block);
   }
   surface(0);
@@ -175,6 +160,7 @@ export function buildCircuitSeats(terrain) {
       ironSeat(point,(u,h,v,w,r,d,col)=>timber(u,h+pad,v,w,r,d,col));
       continue;
     }
+    const board=benchBoards((u,h,v)=>[x+c*u-s*v,y+h,z+s*u+c*v],.725);
     surface(24);
     for(const side of [-1,1]) {
       const u=side*.81;
@@ -182,13 +168,14 @@ export function buildCircuitSeats(terrain) {
         const foot=terrain(...at(u,v))-y-.105;
         timber(u,foot,v,.081,(v<0?.94:.665)-foot,.088,paint);
       }
-      timber(u,.36,0,.083,.068,.56,paint);
+      timber(u,.356,0,.11,.068,.56,paint);
+      timber(side*.747,.363,0,.064,.061,.442,0x654b31);
       timber(u,.665,0,.104,.047,.56,paint);
     }
     timber(0,.25,-.19,1.65,.093,.054,paint);
     for(let j=0;j<3;j++) {
-      timber(0,.424,.146-j*.146,1.53,.04,.138,tint(0x926e4b,.92+j*.06));
-      timber(0,.555+.137*j,-.16,1.86,.109,.037,tint(paint,1+j*.09));
+      board(.464,.146-j*.146,1.53,.138,.04,tint(0x926e4b,.92+j*.06));
+      board(.61+.137*j,-.113,1.86,.109,.037,tint(paint,1+j*.09),1);
     }
     timber(0,.938,-.19,1.92,.041,.106,paint);
   }
