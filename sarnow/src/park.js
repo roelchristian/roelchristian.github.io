@@ -69,7 +69,7 @@ import {monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 import {buildLowerValley} from './lowerValley.js';
 import {westFoot,galleryEnd,pavilionEnd,pavilionWest,pavilionEast,galleryEast,galleryWest} from './palaceThresholds.js';
-import {boxSprig} from './botany.js';
+import {boxSprig,flowers,sward} from './botany.js';
 import {sedgeWind} from './herbs.js';
 import {perch} from './birdPerches.js';
 import {buildShore} from './shoreline.js';
@@ -105,7 +105,7 @@ import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
 import {buildStableDetails} from './stableDetails.js';
 import {buildFarm} from './farm.js';
-import {buildApproach} from './approach.js';
+import {buildApproach,driveSection,approachTint} from './approach.js';
 import {buildChurches} from './churches.js';
 import {buildMill} from './mill.js';
 import {burnAt} from './foothillWater.js';
@@ -118,7 +118,7 @@ import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
 import {buildPaddock} from './stableGrove.js';
 import {buildAvenue,stableGrove} from './avenue.js';
-import {toHill,roads,lodges,kitchenPears} from './grounds.js';
+import {toHill,roads,lodges,villageLots,kitchenPears} from './grounds.js';
 
 let rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
@@ -235,6 +235,7 @@ function* meadow() {
       if(u> -485-r && u< -419+r && v>225-r && v<261+r) return 3;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
+      if(u< -480 && u> -640 && v< -20 && v> -175 && driveSection(u,v,r+8))return 12;
       if(nearBank(u,v,r,demesne)) return 9;
       if(u< -1600 && v<0 && bank(u,v)<6+r)return true;
       // Preserve the fine terrace grid across the entrance and the vaulted ramp.
@@ -320,9 +321,9 @@ function* meadow() {
         (Math.abs(x-CASTLE.x+10)<12 && Math.abs(z-CASTLE.z-8)<9);
       const water=fine[j][i]===5;
       const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
-      const step=fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
+      const step=fine[j][i]===12 ? .91 : fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
       const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
-      const bed=water||river||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
+      const bed=water||river||fine[j][i]===12||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
       if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
       let prev;
       for(let v=0;v<=nz;v++) {
@@ -337,6 +338,7 @@ function* meadow() {
           const under=garden && Math.abs(X)<68.1 && Z<6.9;
           if(bed) bed[v*(nx+1)+u]=y;
           let turf=blendTurf(left,right,u/nx);
+          if(fine[j][i]===12)turf=approachTint(X,Z,turf);
           if(X>2200 && X<2660 && Z> -660 && Z< -300)
             turf=districtFieldTint(X,Z)||turf;
           if(fine[j][i]===10) {
@@ -730,7 +732,39 @@ export function* parkSteps() {
   yield 55;
   buildPaddock();
   buildStableDetails(tree,terrain,frame);
-  buildApproach((x,z,h,d,c)=>tree(x,z,h,d,c,z< -250?'pollard':'lime'),terrain);
+  // Isolate the changed planting from subsequent village scenery.
+  const savedPlanting=rng;
+  rng=randomStream(185108);
+  const plots=villageLots.filter(([x,z])=>x< -420&&x> -720&&z> -240&&z<70);
+  const lines=[];
+  for(const [path,width] of roads)for(let i=1;i<path.length;i++){
+    const [x,z]=path[i-1],[a,b]=path[i];
+    if(Math.min(x,a)> -430||Math.max(x,a)< -695||Math.max(z,b)< -210||Math.min(z,b)>56)continue;
+    lines.push([x,z,a-x,b-z,width/2]);
+  }
+  function clearPlant(x,z,r){
+    if(bank(x,z)<.8 || treeWithin(x,z,r))return false;
+    for(const [a,b,w,d,angle=0] of plots){
+      const u=x-a,v=z-b,c=Math.cos(angle),s=Math.sin(angle);
+      if(Math.abs(u*c+v*s)<w/2+r && Math.abs(v*c-u*s)<d/2+r)return false;
+    }
+    for(const [a,b,u,v,w] of lines){
+      const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
+      if((x-a-u*t)**2+(z-b-v*t)**2<(w+r)**2)return false;
+    }
+    return true;
+  }
+  buildApproach((x,z,h,d,c,kind)=>{
+    if(!kind || clearPlant(x,z,kind==='lime'?1.1:2.1))tree(x,z,h,d,c,kind??(z< -250?'pollard':'lime'));
+  },terrain,(x,z,h,kind)=>{
+    if(clearPlant(x,z,.85))estateTree(x,terrain(x,z),z,h,.022*h,kind);
+  },(x,y,z,f)=>{
+    sward(x,y,z,.19+.23*f);
+    if(f<.21)flowers(x,y,z,.24,f<.11?0:2);
+  });
+  rng=savedPlanting;
+  // Preserve the random draws of the former 23 detailed limes.
+  for(let i=0;i<23*744;i++)rng();
   buildWalls(demesne,terrain); buildBanks(demesne,terrain);
   yield 56;
   buildChurches(planted('lime'));

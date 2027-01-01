@@ -1,6 +1,6 @@
 // Stations measured from the preceding bend on the high road. Leave gaps
 // at entrances, at the smithy, in the market widening and on the bridge.
-import {coachTurn,outerCart} from './approach.js';
+import {coachTurn,outerCart,approachRoads} from './approach.js';
 import {highRoad,villageRoads} from './villagePlan.js';
 import {housePaths} from './houses.js';
 import {edgeRoads} from './villageEdgesPlan.js';
@@ -141,6 +141,12 @@ export function wearMask(walks,size) {
   for(const route of [...villageRoads,...housePaths,...edgeRoads,[upperRoad,7.6],[lowerRoad,7.6]]) stroke(route,sheets[0]);
   // Continue the paired marks round the tight eastbound turn at the bridge.
   stroke([coachTurn,4.8],sheets[0]);
+  // A single pair of wheel marks on the rolled drive. Interrupt them
+  // at repairs and stop short of the open gravel in front of the gate.
+  const drive=approachRoads[0][0].filter(([x])=>x> -618&&x< -521);
+  for(const portion of [drive.filter(([x])=>x< -585),
+    drive.filter(([x])=>x> -582&&x< -556),drive.filter(([x])=>x> -552)])
+    stroke([portion,4.9],sheets[0]);
   for(const sheet of sheets)stroke([outerCart,4.8],sheet);
   stroke([officeLane,4.6],sheets[1]);
   stroke([quartersLane,3.75],sheets[1]);

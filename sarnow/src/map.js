@@ -2,7 +2,7 @@ import {mapSurface,previewLine,routeFrame} from './mapSurface.js';
 import {routeControls} from './routeControls.js';
 import {outerVisits,parkVisits,ponyTurf} from './parkWalks.js';
 import {parkFixtures} from './parkAmenities.js';
-import {outerCart} from './approach.js';
+import {outerCart,yewRuns} from './approach.js';
 import {gardenFittings} from './gardenFittings.js';
 import {lift} from './gradeField.js';
 const mappedTerrain=(x,z)=>terrain(x,z)+lift(x,z);
@@ -2097,6 +2097,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       ctx.fillRect(gx+sign*Math.max(4,pierOffset*scale)-1.5,gy-2,3,4);
     }
   }
+  if(walking)for(const [x,z] of yewRuns)rect(x-.78,z-2.15,1.56,4.3,hedge);
   if(close)for(const [x,z,r] of gateFurniture)ellipse(x,z,r,r,stone,ink,.6);
   if(scale>1.1) for(const side of [-1,1]) {
     const z=gateZ+side*pierOffset;

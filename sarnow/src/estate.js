@@ -76,6 +76,7 @@ import {shedFloor} from './boathouse.js';
 import {funeralView,highBridge} from './villagePlan.js';
 import {serviceExteriorStep,serviceLanding} from './servicePlan.js';
 import {churchOutside,churchApproachHeight,funeral,funeralSteps,churchView,churchX,churchZ,onSteps,stepHeight} from './churchPlan.js';
+import {driveGrade,approachBlocked} from './approach.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 
 import {hall,hallAccess} from './seehalle.js';
@@ -339,6 +340,10 @@ export function terrain(x,z) {
   return formalGrade(x,z,foothillBed(x,z,h));
 }
 function roadSurface(x,z) {
+  const y=uncrowned(x,z);
+  return x> -635 && x< -482 && z> -166 && z< -26 ? driveGrade(x,z,y,uncrowned) : y;
+}
+function uncrowned(x,z){
   return parkGrade(x,z,baseTerrain(x,z));
 }
 function baseTerrain(x,z) {
@@ -786,7 +791,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || (x> -633 && x< -450 && z> -164 && z< -8 && approachBlocked(x,z,mounted)) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;

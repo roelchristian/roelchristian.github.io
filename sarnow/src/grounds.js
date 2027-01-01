@@ -254,7 +254,7 @@ export const kitchenWalks=[delivery,
 export const kitchenPears=[114.6,118.2].flatMap(x=>[-31.6,-36.8,-42,-48,-53.2,-58.4].map(z=>[x,z]));
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
-import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {millRoad,pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {gateApron} from './parkGate.js';
 import {approachRoads,coachTurn,outerCart} from './approach.js';
 import {millPaths,millFences} from './mill.js';
@@ -506,10 +506,12 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   for(const route of surfaces) {
     const [points,width]=route;
     ctx.strokeStyle='rgb('+parkCode(points,roadMaterial(route))+',0,0)';
-    if(points===highRoad) {
+    if(points===highRoad || points===millRoad) {
       // Feather the gravel from the full road width to the clear deck.
       const [a,b,,,,,half]=highBridge;
-      const radius=([x,z])=>width/2-.55*Math.max(0,Math.min(1,(half+6-Math.hypot(x-a,z-b))/6));
+      const radius=([x,z])=>points===millRoad?
+        width/2-.53*Math.max(0,Math.min(1,(18-Math.hypot(x+515,z+46))/12)):
+        width/2-.55*Math.max(0,Math.min(1,(half+6-Math.hypot(x-a,z-b))/6));
       for(let i=1;i<points.length;i++) {
         const p=points[i-1],q=points[i],r=radius(p),s=radius(q);
         const dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz);
@@ -522,6 +524,15 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
         }
       }
       continue;
+    }
+    if(route===approachRoads[0]){
+      // Lightly bound shoulders, short of the bridge and mill fork.
+      ctx.lineWidth=width+.82;
+      ctx.globalAlpha=.46;
+      ctx.beginPath();
+      for(const [x,z] of points)if(x> -618 && x< -519)ctx.lineTo(x,z);
+      ctx.stroke();
+      ctx.globalAlpha=1;
     }
     ctx.lineWidth=width;
     if(grassPaths.has(points)) ctx.globalAlpha=.36;

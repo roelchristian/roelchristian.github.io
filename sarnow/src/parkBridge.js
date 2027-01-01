@@ -152,8 +152,18 @@ export function buildParkBridge([x,z,u,v,width,level]) {
   // Face the date downstream, away from the ford.
   date1851((s,y)=>point(-s,-face-.163,1.53+y));
 
+  // Run-off under joints, worn inner faces above the wheel guards.
+  for(const side of [-1,1]){
+    const t=side*(half-wall/2-.016);
+    for(let i=-8;i<9;i++){
+      const s=i+.01;
+      tri(point(s-.046,t,grade(s)+.8),point(s+.055,t,grade(s)+.8),
+        point(s+.02,t,grade(s)+.43+random()*.22),0x807661);
+      if(i%3===0)strip(s,s+.73,t,h=>grade(h)+.23,h=>grade(h)+.268,0xcabea2);
+    }
+  }
   surface(5);
-  for(let s=-ramp;s<ramp;s+=.5) band(s,s+.5,-half,half,.008,.008,0xd9c6a4);
+  for(let s=-ramp;s<ramp;s+=.5) band(s,s+.5,-half,half,.008,.008,Math.abs(s+.25)>10?tint(0xc2af93,.977+.046*random()):0xd9c6a4);
   surface(0);
 }
 
