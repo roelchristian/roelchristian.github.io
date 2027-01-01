@@ -9,11 +9,12 @@ function fitDoors({openings:gaps,level}) {
   const upper=level===1,rise=level===2?atticRise:upper?storey:0;
   return gaps.flatMap(([e,s,axis,w,d,code])=>{
     if(code==='-') return [];
-    const paired=code.length===1, east=axis==='E';
+    const locked=code==='locked';
+    const paired=locked||code.length===1, east=axis==='E';
     const swing='ES'.includes(code[0])?1:-1;
     const span=paired?w/2:w;
     const oak=w<1.64 && (s< -10 || s>27);
-    return [{e,s,east,w,span,oak,upper,level,rise,swing,offset:(d/2-.055)*swing,
+    return [{e,s,east,w,locked,span,oak,upper,level,rise,swing,offset:(d/2-.055)*swing,
       hinges:paired?[-1,1]:['ES'.includes(code[1])?1:-1]}];
   });
 }
@@ -113,6 +114,7 @@ function ease(u) {
   return u*u*(3-2*u);
 }
 export function doorAngle(door,x,z,still=false) {
+  if(door.locked) return 0;
   if(still) return rightAngle;
   const de=-11-z-door.e,ds=x-door.s;
   const across=Math.max(0,Math.abs(door.east?de:ds)-door.w/2);
@@ -152,6 +154,7 @@ export function doorMotion() {
     if(!inside || still || (!reset && !step)) return angles;
     let next,nextAngle,nearest=Infinity;
     for(const door of allDoors) {
+      if(door.locked)continue;
       if(Math.abs(rise-door.rise)>.65) {angles.delete(door);continue;}
       const de=-11-z-door.e,ds=x-door.s;
       const across=door.east?de:ds,along=(door.east?ds:de)-door.offset;
@@ -212,7 +215,7 @@ export function palaceDoors(upload,draw) {
       const {e,s,east,w,offset,span,swing,hinges}=door;
       // Reduced motion uses an instantaneous opening at the threshold.
       // Keep distant gallery leaves closed even when seen from below.
-      const angle=still?(door.level!==2 || Math.abs(rise-door.rise)<.65 &&
+      const angle=door.locked?0:still?(door.level!==2 || Math.abs(rise-door.rise)<.65 &&
         doorAngle(door,x,z)>0?rightAngle:0):angles.get(door)||0;
       for(const side of hinges) {
         const a=-side*Math.cos(angle),b=swing*Math.sin(angle);
@@ -233,8 +236,9 @@ export function palaceDoors(upload,draw) {
 // Within reach of a leaf it has already turned through ninety degrees.
 // Keep the folded panel solid even when approaching it from the side.
 export function clearDoorLeaves(x,z,level=0) {
-  for(const {e,s,east,w,span,offset,swing,hinges} of doorsByLevel[Number(level)]) {
+  for(const {e,s,east,w,span,offset,swing,hinges,locked} of doorsByLevel[Number(level)]) {
     const de=-11-z-e,ds=x-s;
+    if(locked)continue; // The closed pair is already in the floor solids.
     if(Math.abs(de)>2 || Math.abs(ds)>2) continue;
     const along=((east?ds:de)-offset)*swing;
     if(along<-.2 || along>span+.2) continue;

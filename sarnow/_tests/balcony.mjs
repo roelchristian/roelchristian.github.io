@@ -51,3 +51,21 @@ for(const sign of [-1,1]){
     assert(camera.inPalace && camera.palaceRise===room('Great saloon').palaceRise);
   }
 }
+
+import {upperDoors,doorAngle,doorMotion} from '../src/palaceDoors.js';
+const shut=upperDoors.find(d=>d.s===50 && d.e===.5);
+assert(shut?.locked && shut.hinges.length===2);
+const walker={...room('South balcony')};
+for(const side of [-1,1]){
+  const motion=doorMotion();
+  for(const distance of [1,.5,.32,.1,0]){
+    const z=-11.5+side*distance;
+    for(const still of [false,true])assert.equal(doorAngle(shut,50,z,still),0);
+    assert(!motion(50,z,shut.rise).has(shut));
+  }
+  assert(palaceStep(walker,50,-11.5+side*.45));
+  for(let x=49.31;x<=50.69;x+=.05)assert(!palaceStep(walker,x,-11.5+side*.08));
+}
+const passage=[[54.2,-4],[52,-3.95],[50.48,-3.95],[50.48,3.45]];
+check(passage,(x,z)=>palaceStep(walker,x,z),.04);
+check(passage.reverse(),(x,z)=>palaceStep(walker,x,z),.04);

@@ -241,7 +241,8 @@ function palace(ctx,c,camera,scale,inset,caption) {
   ctx.save();
   ctx.fillStyle=c.route;
   ctx.globalAlpha=.68;
-  for(const [e,s,axis,width,depth] of openings) {
+  for(const [e,s,axis,width,depth,code] of openings) {
+    ctx.fillStyle=code==='locked'?c.wall:c.route;
     const d=Math.max(depth??.2,1.5/scale),w=Math.max(width,2/scale);
     if(axis==='E') ctx.fillRect(e-w/2,s-d/2,w,d);
     else ctx.fillRect(e-d/2,s-w/2,d,w);

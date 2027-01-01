@@ -29,7 +29,7 @@ export function openingsFor({rooms,doors},level,bookStair) {
     const rect=(a,b)=>v?[a-11,k-.09,b-11,k+.09]:[k-11.09,a,k-10.91,b];
     const coords=u=>v?[u-11,k]:[k-11,u];
     const cuts=[];
-    for(const [x,y,axis,w] of gates) {
+    for(const [x,y,axis,w,override] of gates) {
       if(axis!==v || (v?x:y)!==k || galleryReturn)continue;
       const u=v?y:x;
       if(cuts.some(([a,b])=>u>=a&&u<=b))continue;
@@ -41,7 +41,7 @@ export function openingsFor({rooms,doors},level,bookStair) {
       // Open the four gallery doors away from the walk and the stair.
       const gallery=v && x===-48 && y===7.94?'N':v && x===-20.8 && y===5.75?'S':
         !v && y===11.5 && (x===-46.9 || x===-34.4)?'E':'-';
-      openings.push([...coords(u),v?'E':'S',w,.18,open?'-':level===2?gallery:v?'S':'E']);
+      openings.push([...coords(u),v?'E':'S',w,.18,override??(open?'-':level===2?gallery:v?'S':'E')]);
       if(outside)outerDoors.push([...coords(u),touching[0].side,w]);
     }
     for(let i=1;i<ends.length;i++) {

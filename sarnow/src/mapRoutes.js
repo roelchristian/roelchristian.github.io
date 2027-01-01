@@ -99,6 +99,7 @@ function floorSheet(level) {
     block(a,b,c+.14,d,.231,true);
   }
   for(const door of doorsByLevel[level]??[]) {
+    if(door.locked)continue;
     const {e,s,east,w,offset,span,swing}=door;
     const a=offset,b=a+swing*(span-.04),lo=Math.min(a,b),hi=Math.max(a,b);
     for(const side of door.hinges) {

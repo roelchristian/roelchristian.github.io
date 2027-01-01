@@ -30,6 +30,11 @@ function compile(floor,level) {
     const a='NS'.includes(side)?w/2:.09,b=a===.09?w/2:.09;
     return [e-a,s-b,e+a,s+b];
   })];
+  // Keep the joinery in the mesh, sealing the threshold for walking and routing.
+  for(const [e,s,axis,w,d,code] of openings)if(code==='locked'){
+    const [a,b]=axis==='E'?[w/2,d/2]:[d/2,w/2];
+    solids.push([e-a,s-b,e+a,s+b]);
+  }
   const finishes=rooms.map(([l,t,r,b,k,name])=>{
     const stone='PT'.includes(k)||/hall|lobby/i.test(name);
     const bookRoom=k==='B' && level>0 && b<=11.5 && l>=-66 && r<=-17;
