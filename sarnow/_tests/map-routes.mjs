@@ -61,12 +61,13 @@ for(const inside of [false,true]) {
 }
 console.log('Doorways, stair turns, separate entrances, carriage drive and both lake crossings passed.');
 
-// The palm-house doors share the esplanade's short axis, including the
+// The saloon doors share the esplanade's short axis, including the
 // service-side exit. A mounted route must still go round the glass.
 const orangery=views.find(v=>v.label==='Orangery');
+const saloon=views.find(v=>v.slug==='garden-saloon');
 const palmHouse=views.find(v=>v.slug==='palm-house');
 const yardWalk={x:-290.3,z:-24};
-for(const [a,b] of [[orangery,palmHouse],[yardWalk,palmHouse],[orangery,yardWalk],[yardWalk,orangery]]) {
+for(const [a,b] of [[orangery,saloon],[yardWalk,saloon],[orangery,yardWalk],[yardWalk,orangery]]) {
   const path=planRoute(a,b);
   assert.deepEqual(path.points,[[a.x,-24],[b.x,-24]]);
   check(path.points,(x,z)=>canStand(x,z));
@@ -74,12 +75,12 @@ for(const [a,b] of [[orangery,palmHouse],[yardWalk,palmHouse],[orangery,yardWalk
 const roundGlass=planRoute({...orangery,mounted:true},yardWalk);
 check(roundGlass.points,(x,z)=>canStand(x,z,true));
 for(const z of [-41.8,-6.2]) {
-  const path=planRoute({x:-260,z},{x:-270.9,z});
+  const path=planRoute({x:-264,z},{x:-270.9,z});
   check(path.points,(x,z)=>canStand(x,z));
 }
 
 // Use the court wicket from the carriage drive and the private stair
-// from the garden door. The stokehouse faces the gallery flags.
+// from the garden door. Reach the stokehouse via the west garden gate.
 import {pavilionEnd,gardenAxis} from '../src/palaceThresholds.js';
 import {northStair,northWicket} from '../src/northWalk.js';
 const courtView=views.find(v=>v.label==='Court');
@@ -95,7 +96,7 @@ for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
   check(points,canStand);
   assert(passes(points,northWicket.x,northWicket.z));
   // Turn beyond the north pavilion onto the lime walk, then cross
-  // the nursery to the palm-house doors.
+  // the fountain garden to the palm-house doors.
   assert(passes(points,-pavilionEnd-3,0));
   assert(passes(points,-152,24));
 }
@@ -114,7 +115,7 @@ for(const [a,b] of [[foot,palmHouse],[palmHouse,foot]]) {
 for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
-  assert(passes(points,-280.5,-56) && passes(points,-280.5,-60));
+  assert(passes(points,-280,-60) && passes(points,-249,-72));
 }
 
 // Ensure the routing grid includes the full depth of each return wing.

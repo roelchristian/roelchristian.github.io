@@ -992,7 +992,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
   if(entry==='garden-yard') {
-    const x=-214.25,z=-90.5;
+    const x=-249,z=-114;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI-.035,pitch:.117});
   }
   if(entry==='west-front') {

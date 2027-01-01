@@ -58,15 +58,11 @@ function fade(a,b,x) {
 // include a common three-metre lift over the foundations. The garden side
 // eases towards the long lime walk above the nursery.
 export function nurseryGrade(x,z,h) {
-  if(x< -182 && x> -316 && z> -106 && z<32) {
-    const winter=9.3, office=12.5;
-    const base=winter+(office-winter)*fade(-261,-241,x);
-    const lower=base+.46*fade(-264,-246,x)*fade(-40,-33,z);
-    const upper=lower+2.14*fade(-215,-203,x)*fade(-61,11,z);
-    const edge=Math.max(-293-x,x+203,-62-z,z-14);
-    const yard=Math.max(-248-x,x+203,-92-z,z+59);
-    const weight=Math.max(1-fade(0,16,edge),1-fade(0,12,yard));
-    h+=(upper-h)*weight;
+  // One terrace beneath the full iron spans, with a long transition to the lawn.
+  if(x< -126 && x> -333 && z> -199 && z<98) {
+    const edge=Math.min(Math.max(-292-x,x+201,-69-z,z-19),
+      Math.max(-283-x,x+220,33-z,z-65),Math.max(-288-x,x+162,-157-z,z+70));
+    h+=(11.4-h)*(1-fade(0,35,edge));
   }
   if(x< -44 && x> -120 && z>12 && z<113) {
     const grade=20.3+.42*Math.min(1,Math.max(0,(-x-49)/25));

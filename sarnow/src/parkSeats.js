@@ -6,7 +6,8 @@ import {benchBoards} from './benchBoards.js';
 import {seeSite,seePoint} from './parkroads.js';
 export const parkSeats=[
   {x:-285.2,z:109.8,angle:Math.atan2(2,1),rustic:true},
-  {x:-207.85,z:-93,angle:Math.atan2(-5,1),rustic:false}
+  // In the shade beside the new eastern drive.
+  {x:-257,z:-160,angle:Math.PI,rustic:false}
 ].map(b=>({...b,c:Math.cos(b.angle),s:Math.sin(b.angle)}));
 
 // Backs are on the outside of the walks. The two wing seats face the lake,
@@ -34,7 +35,7 @@ export const allParkSeats=[...parkSeats,...circuitSeats];
 export const spitSeat=circuitSeats.find(b=>b.prospect==="spit"),southernSeat=circuitSeats.find(b=>b.prospect==="southern");
 
 export function parkSeatBlocked(x,z) {
-  if(x< -287 || x>352 || z< -95 || z>712) return false;
+  if(x< -287 || x>352 || z< -165 || z>712) return false;
   for(const b of allParkSeats) {
     const dx=x-b.x,dz=z-b.z;
     if(Math.abs(dx*b.c+dz*b.s)<1.29 && Math.abs(dz*b.c-dx*b.s)<.68) return true;

@@ -30,7 +30,7 @@ import {alderLink,landingWalk,seeBankWalk,exedraWalk} from './parkWalks.js';
 import {parkVehicle} from './parkSurface.js';
 import {iceCart,passingBays,lakeAxis,guestSweep,erlenHalt} from './parkroads.js';
 import {northPaths,northStair} from './northWalk.js';
-import {palm,glassRoom} from './glassPlan.js';
+import {palm,glassRoom,houses as conservatories,yardKinds} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from './hillPlan.js';
 import {groundFurniture,firstFurniture} from './palacePlan.js';
@@ -321,11 +321,11 @@ function local(a,b,free,unit=.65,limit=950,precision=.35) {
 // Only pedestrians can cross the two sets of glass doors. The landings
 // meet the two walks immediately in front of and behind the palm house.
 const palmLanding=[palm.x+palm.w/2+4.75,palm.z];
-const palmCross=[palm.x-.5,palm.z];
+const palmCross=[palm.x,palm.z];
 const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
-const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
+const galleryAisle=[[palmCross[0],palm.z-39],palmCross,[palmCross[0],palm.z+39]];
 const onFoot=new Set([iceCart,...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
@@ -338,6 +338,11 @@ function buildRoads() {
     onFoot.add(line);
   }
   garden.push([palmPassage,2],[galleryAisle,1.8]);
+  walk([[-275,50],[-249,50],[-220,50]]);
+  walk([[-249,40],[-249,50],[-249,60]]);
+  for(const site of conservatories)if(site.h<2)
+    walk([[site.x,site.z-10],[site.x,site.z],[site.x,site.z+10]]);
+
   // The porch apron and pier are surfaced separately from the gravel walks.
   walk([guestHalt,alderLink.at(-1),exedraWalk[0]]);
   walk([landingWalk.at(-1),point(seePier)]);
@@ -493,8 +498,8 @@ function byRoad(a,b,ride) {
     const room=!ride && glassRoom(...p);
     // Use the central passage in each service building, then the
     // door facing the destination. The nearest node can lie across a wall.
-    if(room?.key==='gardener' || room?.key==='stove' || room?.key==='store') {
-      const turn=[room.x,room.z+(room.key==='store'?0:1.5)];
+    if(room && yardKinds.includes(room.key)) {
+      const turn=[room.x,room.z+(room.key==='gardener'||room.key==='stove'?1.5:0)];
       if(visible(p,turn,free,.1)) {
         const targets=nodes.filter(n=>distance(n.p,turn)<10 && distance(n.p,turn)>1.9)
           .sort((a,b)=>distance(a.p,other)-distance(b.p,other));

@@ -78,6 +78,11 @@ function gardenPlanes(x,z,h){
     const west=1-ease((z-upperStairZ+6*shoulder)/(36-21*shoulder));
     let target=x>0?26.3:northernGrade(a);
     if(x<0)target+=(20-target)*(1-ease((hypot(x+197,z-49.5)-10)/16));
+    if(x<0){
+      const bed=max(224-a,a-281,z-63);
+      target+=(14.4-target)*(1-ease(bed/16));
+      if(z<37)target=h+(target-off-h)*ease((z-14)/23)+off;
+    }
     h+=(target-off-h)*east*west*(1-ease((a-330)/8))*(1-padWeight(x,z));
   }
   if(a>=163)return h;

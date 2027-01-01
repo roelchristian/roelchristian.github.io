@@ -6,7 +6,7 @@ export const bosquetPaths=[],bosquetHedges=[],bosquetTrees=[],bosquetRooms=[],bo
 export const bosquetViews=[],bosquetNames={};
 const {cos,sin,PI,hypot,abs}=Math, half=PI/2, axis=49.5;
 export {walk as limeWalkZ};
-export const labyrinthX=-284,theatreX=284;
+export const labyrinthX=-301,theatreX=284;
 function view(label,pl,de,x,z,yaw,pitch,aliases) {
   bosquetViews.push({label,slug:label.toLowerCase().replaceAll(' ','-'),x,z,yaw,pitch,aliases});
   bosquetNames[label]=[pl,de];
@@ -103,22 +103,29 @@ function labyrinth() {
   walk.push(p(0,0));
   path(1.87,walk);
   for(const i of [-1,1]) {
-    path(2.3,[p(0,22.25),p(i*23.8,22.25),p(i*23.8,-22.25),p(0,-22.25)]);
-    path(2.3,[p(i*23.8,0),p(i*40.5,0)]);
-    for(const j of [-1,1])plant(...p(i*25.4,j*12),6.7,1.83);
+    path(2.3,[p(0,22.25),p(i*22.3,22.25),p(i*22.3,-22.25),p(0,-22.25)]);
+    path(2.3,[p(i*22.3,0),p(i*25.5,0)]);
+    for(const j of [-1,1])plant(...p(i*23.4,j*12),6.7,1.83);
   }
   path(2.3,[p(0,-27.5),p(0,-22.25)]);
 }
 for(const s of [-1,1]){
   const p=(x,z)=>[s*x,z];
-  const stations=[152,156,197,240.5,284,326,330];
+  const stations=s<0?[152,156,197,220,249,275,301,326,330]:[152,156,197,240.5,284,326,330];
   path(8,[84,101,140,149,...stations].map(x=>p(x,walk)));
   for(const z of [22,77.5])path(3.4,stations.map(x=>p(x,z)));
-  for(const x of [156,240.5,326])path(3.35,[22,axis,77.5,walk].map(z=>p(x,z)));
+  for(const x of s<0?[156,220,275,326]:[156,240.5,326])path(3.35,[22,axis,77.5,walk].map(z=>p(x,z)));
   path(3.6,[p(101,50),p(101,walk)]);
   path(5.5,towerWalks[s<0?0:1].line);
   for(const z of [walk-5.5,walk+5.5])row(s*92,z,s*323,z,34,7.6,2.17,
     x=>(s<0&&z>walk&&x>310)||abs(x-140)<4.9||(s>0&&z>walk&&abs(x-192)<14)||[88,101,140,149,152,156,197,240.5,284,326].some(u=>abs(u-x)<2.25));
+  if(s<0){
+    // Keep the fountain axis and maze solution. Leave the transept open
+    // for the new glass range between the two transverse promenades.
+    compartment(-197,40,'fountain');
+    compartment(labyrinthX,48,'labyrinth');
+    continue;
+  }
   compartment(s*197,76,'fountain');
   compartment(s*284,76,s<0?'labyrinth':'theatre');
 }

@@ -7,7 +7,7 @@ export const gardenPlaces=[
   {label:'Palace prospect',slug:'western-terrace',x:-7,z:719,yaw:.0097,pitch:-.004,aliases:'woodland walks western bank viewing terrace meadow promenada Waldweg'},
   {label:'Breakfast garden',slug:'breakfast-garden',x:136,z:34,yaw:0,pitch:-.17,aliases:'southern lawn coffee'},
   {label:'North lawn',slug:'carpet-bed',x:-102,z:152,yaw:0,pitch:-.14},
-  {label:'Tree nursery trials',slug:'tree-nursery',x:-241.76,z:-37,yaw:Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},
+  {label:'Tree nursery trials',slug:'tree-nursery',x:-249,z:-98,yaw:-Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},
   {label:'Croquet lawn',slug:'croquet',x:246,z:242,yaw:0,pitch:-.14},
   {label:'North terrace prospect',slug:'terrace-north',x:-4.65,z:8.15,yaw:Math.PI+.026,pitch:-.057},
   {label:'South terrace prospect',slug:'terrace-south',x:4.65,z:8.15,yaw:Math.PI-.026,pitch:-.057},
@@ -36,6 +36,7 @@ export const gardenTransfers={
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
+  if(target.slug && ['orange-garden','palm-halt','garden-saloon','cool-house','orchid-house','vinery','nectarine-house','pineapple-house','cut-flowers','propagation-house','warm-house','south-vinery','garden-lodgings','potting-shed'].includes(target.slug)) return 'glasshouse-halt';
   switch(target.slug) {
     case 'swiss-cottage': case 'upper-meadow': return 'chalet-halt';
     case 'foresters-shelter': case 'north-wood': return 'wood-halt';

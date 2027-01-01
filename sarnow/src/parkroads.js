@@ -247,7 +247,7 @@ const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
 export const millJunction=site(lane);
 export const lowerWalk=path(2.4,[grove,plot([-191,185]),plot([-202,177]),
   [774,294],bank,...[[-316,107],[-330,limeWalkZ],[-334,62],[-340,28],[-332,-15],
-    [-315,-47],[-287,-82],[-268,-110],[-275,-150]].map(plot),drive]);
+    [-315,-47],[-295,-82],[-292,-110],[-291,-155],[-286,-177]].map(plot),drive]);
 // Each bank has a dry descent from the dam. Cross the tail channel on
 // the mill cart bridge instead of retaining bridges over the former bed.
 export const leatWalk=path(2,[outlet[0],...[

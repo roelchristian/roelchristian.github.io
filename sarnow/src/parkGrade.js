@@ -250,7 +250,7 @@ export function setParkGrades(base){
   // its own profile, independent of the length of the northern loop.
   const arrival=roads[0][0];
   const head=arrival.indexOf(arrivalBend.at(-1));
-  form([...limeDrive,...arrival.slice(1,head+1)],6,22,.073,at,66,Infinity,15);
+  form([...limeDrive,...arrival.slice(1,head+1)],6,22,.071,at,66,Infinity,15);
   form(seeBranch,4.5,54,.068,at,0,Infinity,10);
   form(stableApproach,5,10,.07,at,0,Infinity,6);
   form(orchardLink,4.4,12,.059,at,0,Infinity,2);
@@ -360,21 +360,23 @@ export function setParkGrades(base){
   }
 }
 
-export function parkGrade(x,z,h){
+export function parkGrade(x,z,h,gardenDrive=false){
   if(x< -695 || x>700 || (x>635 && (z<460||z>550)) || z< -453 || z>1960)return h;
-  h=limeRise(x,z,meadow(x,z,h));
+  if(!gardenDrive)h=limeRise(x,z,meadow(x,z,h));
   const layers=grid.get(cell(x,z));
   if(!layers)return h;
   const liftY=lift(x,z);
   let shoulder=1,protect=1;
   for(const {line,radius,bank,segments,crown,farm} of layers){
-    let nearest=(radius+bank)**2,weight=0,y=0;
+    if(gardenDrive && line!==seeBranch)continue;
+    let nearest=(radius+(gardenDrive?5:bank))**2,weight=0,y=0;
     for(const {p,q,u,v,k} of segments){
       const a=x-p.x,b=z-p.z,t=Math.max(0,Math.min(1,(a*u+b*v)*k));
       const d=(a-t*u)**2+(b-t*v)**2;
       if(d>=nearest)continue;
       nearest=d;
       weight=p.weight+t*(q.weight-p.weight);
+      if(gardenDrive)weight=ease((p.s+t*(q.s-p.s)-5)/10);
       y=p.h+t*(q.h-p.h);
     }
     // Let the existing bank promenade retain its own camber below the fork.
@@ -407,7 +409,7 @@ export function parkGrade(x,z,h){
     // section over the two slopes and forcing a steeper ramp beyond.
     // Carry the Seehaus bank down the leat walk. Its former short
     // verge put a steep lip just below the northern carriage halt.
-    const verge=line===returnSweep?2+7*ease((39-x)/15):line===seeBranch ? 14+40*ease((z-120)/7)*ease((x+346)/28)*ease((-247-x)/28) :
+    const verge=gardenDrive?5:line===returnSweep?2+7*ease((39-x)/15):line===seeBranch ? 14+40*ease((z-120)/7)*ease((x+346)/28)*ease((-247-x)/28) :
       line===inlandArc && z<243 ? bank-13*ease((15-Math.abs(x))/10) : bank;
     h+=(y-liftY-cross-h)*weight*ease((radius+verge-d)/verge);
   }

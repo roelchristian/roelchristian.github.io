@@ -51,9 +51,9 @@ export function buildGalleryWalks(terrain) {
       quad(point(-.494,.004),point(.494,.004),point(.494,.756),point(-.494,.756),tint(0xd6ccb8,.99+.01*Math.cos(i*3+j)));
     }
   }
-  flags(palmCentre-11.3,palmAxis-36,31.3,2,true);
-  flags(palmCentre-.5,palmAxis-35,1.96,2.2,false);
-  flags(palmCentre-.5,palmAxis+33.04,2.96,2.2,false);
+  flags(palmCentre-11.3,palmAxis-39,31.3,2,true);
+  flags(palmCentre,palmAxis-39,3,2.2,false);
+  flags(palmCentre,palmAxis+36,3,2.2,false);
 
   for(const [a,b] of [[-35,-11.67],[-11.67,-9.57],[-9.57,9.57],[9.57,11.67],[11.67,36]])
     flags(0,palmAxis+a,b-a,palmWalkWidth,false,false,true);

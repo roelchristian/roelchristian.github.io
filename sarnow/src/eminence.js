@@ -24,10 +24,12 @@ export function rawLift(x,z) {
   } else if(x>136) {
     h-=grade(x-136,38,9)+5*grade(x-220,270,56);
   }
-  // The dome and both 24 m galleries stand on a common foundation.
-  // Do not warp their frames when applying the estate elevation field.
-  if(x< -242 && x> -311 && z> -83 && z<31)
-    h+=(3-h)*fade((x+311)/17)*fade((z+83)/19)*fade((31-z)/16);
+  // Common platform under the glass and the enclosing fruit walls.
+  if(x< -132 && x> -320 && z> -187 && z<94) {
+    const w=fade((x+320)/26)*fade((-132-x)/28)*fade((z+187)/28)*fade((94-z)/26);
+    h+=(3-h)*w;
+    if(w===1)return 3;
+  }
   if(z>0) {
     // The stream skirts the northern tip of the park above the weir.
     if(x< -307) h*=1-fade((-307-x)/66)*fade((z-84)/139);

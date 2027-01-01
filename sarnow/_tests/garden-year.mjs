@@ -82,12 +82,12 @@ function inspect(build,ceiling,glass,...expected) {
   }
   on(tagged,...expected);
 }
-inspect(buildWorkGardens,4200,false,'frameOpen','frameShut','frameWinter','harvestTray','tubMove','raking','summer','wet');
-inspect(buildFruitWall,850,false,'summer');
-assert(!canStand(-246,-14) && !canStand(-238,-66));
+inspect(buildWorkGardens,9000,false,'frameOpen','frameShut','frameWinter','harvestTray','tubMove','raking','summer','wet');
+inspect(buildFruitWall,3200,false,'summer');
+assert(!canStand(-285,-114) && !canStand(-257,-101));
 const n=trees.length;
-inspect(frameGlass,28,true,'frameOpen','frameShut');
+inspect(frameGlass,80,true,'frameOpen','frameShut');
 assert.equal(trees.length,n);
-for(const [x,z] of [[-237.74,-54.89],[-238.51,-53.9],[-219.45,-37.52],[-228.55,-37.52]])assert(!canStand(x,z));
-for(const [x,z] of [[-234.5,-53],[-237.8,-52.8],[-224.1,-37.52],[-233.7,-46.5]])assert(canStand(x,z));
+for(const [x,z] of [[-262.64,-102.04],[-257,-101],[-203,-91],[-203,-120]])assert(!canStand(x,z));
+for(const [x,z] of [[-260.3,-102.04],[-249,-72],[-268,-155],[-165,-114]])assert(canStand(x,z));
 console.log('Garden year, bloom and foliage intervals, weather, glass, yard access and budgets passed.');

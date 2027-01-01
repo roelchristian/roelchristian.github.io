@@ -14,6 +14,8 @@ import {palette as C} from './palacePalette.js';
 import {dripCourse,serviceRange,annexeDetails,annexeCasement} from './serviceExterior.js';
 import {lakeGarden} from './lakeGarden.js';
 import {yardKinds} from './glassPlan.js';
+import {buildProduction} from './production.js';
+import {orangeGarden} from './orangeGarden.js';
 import {buildOrangery} from './orangery-detail.js';
 
 import {buildRoseWall} from './roseWall.js';
@@ -392,7 +394,7 @@ export function buildCourts(crown) {
     else if(lot[0]!=='kitchenRange')outbuilding(lot);
   }
   buildSeehaus();
-  buildOrangery();
+  buildOrangery(); buildProduction(); orangeGarden(terrain);
   enclosures();
   buildRoseGarden();
   lakeGarden(terrain,trees);

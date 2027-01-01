@@ -377,7 +377,7 @@ import {palmCentre as px,palmAxis as pz} from './grounds.js';
 export const esplanadeWalk=[px+22.5,px+20,px+12.9].map(x=>[x,pz,3.15]);
 const mirror=(x,d)=>[[x,pz-d],[x,pz+d]];
 export const orangeTubs=[
-  ...[px+22,px+18.5,px+16.5,px+14.5].flatMap(x=>mirror(x,3.95)),
+  ...[-214,-223,-232,-241].flatMap(x=>mirror(x,8.5)),
   ...mirror(px+12,13.6),...mirror(px+12,29.1),
   ...Array.from({length:12},(_,i)=>[46.08,i?22+i*6.9:25.65])
 ];

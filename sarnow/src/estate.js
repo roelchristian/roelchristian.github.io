@@ -89,6 +89,8 @@ import {gateBlocked,gateX,gateZ} from './parkGate.js';
 
 import {hall,hallAccess,hallFloor} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
+import {orangeBlocked} from './orangeGarden.js';
+import {productionBlocked} from './productionPlan.js';
 import {gardenViews,gardenSummer,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
@@ -311,11 +313,11 @@ function estateLand(x,z) {
     const edge=Math.max(Math.abs(u)-25.7,-v-(u>12?10.4:11.75),v-10);
     if(edge<2)h+=(house.floor-.81-h)*(1-fall(0,2,edge));
   }
-  // Keep the last few metres of the coal lane and the stokehouse
-  // thresholds level even where the carriage drive bank overlaps.
-  if(x> -248 && x< -198 && z> -98 && z< -50) {
-    const edge=Math.max(-242-x,x+204,Math.max(-91.5,-85-6.5*fall(-205,-213,x))-z,z+61);
-    if(edge<5)h+=(12.5-h)*(1-fall(0,5,edge));
+  // Final trim after the neighbouring lime walks have been graded.
+  if(x> -301 && x< -153 && z> -165 && z<75) {
+    const edge=Math.min(Math.max(-292-x,x+201,-69-z,z-19),
+      Math.max(-280-x,x+223,36-z,z-64),Math.max(-287-x,x+163,-156-z,z+70));
+    h+=(11.4-h)*(1-fall(0,8,edge));
   }
   // The octagons stand on two low, level banks. Taper each towards
   // the natural contours, leaving the central garden untouched.
@@ -420,7 +422,9 @@ function estateLand(x,z) {
     const d=Math.min(arena,hall,link,Math.max(110-x,x-129,Math.abs(z+355)-4));
     h+=(22.96-h)*(1-fall(4,14,d));
   }
-  const finished=formalGrade(x,z,foothillBed(x,z,h));
+  let finished=formalGrade(x,z,foothillBed(x,z,h));
+  // Keep the graded carriage camber across the new terrace shoulders.
+  if(x< -110 && x> -358 && z> -200 && z<140)finished=parkGrade(x,z,finished,true);
   return x< -110 && x> -159 && z> -2 && z<30 ? glassWalkTerrain(x,z,finished) : finished;
 }
 function roadSurface(x,z) {
@@ -934,7 +938,7 @@ export function canStand(x,z,mounted=false,previousFloor) {
     if(Math.hypot(x+468.61,z-202.98)<1.9 || raceBlocked(x,z)) return false;
   }
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || (x> -633 && x< -450 && z> -164 && z< -8 && approachBlocked(x,z,mounted)) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
-  if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
+  if(orangeBlocked(x,z) || productionBlocked(x,z,mounted) || gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
@@ -1017,13 +1021,14 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:94.35,z:-45,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:105.125,z:-90.8,yaw:0,pitch:.01},
+  {label:'Orange garden',slug:'orange-garden',x:-212,z:-24,yaw:-Math.PI/2,pitch:.02,aliases:'orange trees citrus reflecting basin'},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:241,z:-322,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:239,z:-218,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
-    x:-233.1,z:-53,yaw:-1.29,pitch:-.19},paddockView
+    x:-260.3,z:-102.04,yaw:-Math.PI/2,pitch:-.19},paddockView
 ];
 
 surveyDistrict(roadSurface,[...districtBuildings,...medLots,...forestLots]);

@@ -83,7 +83,7 @@ export const specimens=[
   [168,188,'larch',20],[187,206,'pine',16],[172,219,'nordmann',10]
 ].map(([x,z,kind,h])=>({x,z,kind,h,r:h*profiles[kind][2]}));
 
-export const trialBed=[-237.85,-37,1.8,5.4];
+export const trialBed=[-252.6,-98,1.8,5.4];
 function trials(){
   const [x,z,w,d]=trialBed,y=terrain(x,z);
   surface(36);

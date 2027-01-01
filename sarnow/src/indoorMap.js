@@ -545,8 +545,12 @@ export function indoorBounds(camera,survey) {
     const size=camera.castleLevel===5?6:camera.castleLevel===4?8:12;
     return {title,x:CASTLE.x,z:CASTLE.z,width:size,height:size};
   }
-  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
-    ...(['vine','peach',...yardKinds].includes(glassRoom(camera.x,camera.z).key) ? {x:-225,z:-36,width:99,height:48} : {x:palm.x+8,z:palm.z,width:72,height:41})};
+  const houseUnderGlass=glassRoom(camera.x,camera.z);
+  if(houseUnderGlass) return {title:'Orangery and gardens',garden:true,
+    ...(houseUnderGlass.h<2 ? {x:-224,z:-113.5,width:64,height:53} :
+      yardKinds.includes(houseUnderGlass.key)?{x:-266,z:-114,width:90,height:39}:
+      houseUnderGlass.z>30?{x:-249,z:50,width:35,height:55}:
+      {x:palm.x+6,z:palm.z,width:82,height:35})};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};
@@ -597,7 +601,7 @@ export function gardenFrontage(ctx,c,camera,scale) {
   if(scale>1.1) for(const door of glassDoors) {
     const {site,side,x:a,z:b,opening}=door;
     if(door.inside) continue;
-    if(site.key==='palm' && side<0) {
+    if(site===palm && side<0) {
       ctx.fillStyle=c.stone;
       ctx.fillRect(-b-2.54,a-2.3,5.08,2.3);
       if(scale>4) {

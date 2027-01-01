@@ -67,13 +67,13 @@ function screens() {
   const rng=randomStream(18562);
   for(const [x,v,h] of [[-199.1,-4.4,7.8],[-200.6,-1.5,6.7],[-198.8,1.3,5.8],
     [-200.3,5.1,6.9],[-199.8,7.9,4.7],[-196.7,6.3,3.8]]) {
-    const z=v-74;
+    const z=v-183;
     if(trees.some(([a,b])=>Math.hypot(x-a,z-b)<1.6)) continue;
     estateTree(x,terrain(x,z),z,h,h*.022,'fir');
     trees.push([x,z,h*.022+.37]);
   }
   for(let i=0;i<13;i++) {
-    const x=-197.1+sin(i*.67),z=-79.1+i*1.17;
+    const x=-197.1+sin(i*.67),z=-189.1+i*1.17;
     estateTree(x,terrain(x,z),z,1.11+rng()*1.24,.038,i%2?'hazel':'elder');
   }
 }

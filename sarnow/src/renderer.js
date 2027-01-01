@@ -72,6 +72,7 @@ import {house,seeSheltered} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
 import {buildSeeGlass} from './seehaus.js';
+import {productionGlass} from './production.js';
 import {buildGlass} from './orangery-detail.js';
 import {glassRoom,palm} from './glassPlan.js';
 import {rosePlantings} from './rose-detail.js';
@@ -328,6 +329,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   upload(clapper);
   const glazing=localMesh(buildGlass);
   upload(glazing);
+  const forcingPanes=localMesh(productionGlass);
+  upload(forcingPanes);
   const seeGlass=localMesh(buildSeeGlass);
   upload(seeGlass);
   let portalModel;
@@ -1486,14 +1489,16 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
-      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:15,z:-23},30);
+      const glasshouses=visible({x:palm.x,y:21,z:palm.z},41) || visible({x:-249,y:24,z:50},29);
+      const forcing=visible({x:-223,y:16,z:-114},38);
       const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
-      if(glasshouses || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
+      if(glasshouses || forcing || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
         gl.useProgram(land.p);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         if(glasshouses) draw(glazing);
+        if(forcing) draw(forcingPanes);
         if(lakeHouse) draw(seeGlass);
         if(!camera.inPalace) {
           portalModel=land.u.model;

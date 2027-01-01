@@ -5,7 +5,7 @@ import {treeWind,randomStream,surface,tint,tri,TAU} from './mesh.js';
 
 // On the outer edge of the first bend, looking down the gravel walk.
 export const lowerView={label:'Lower park',slug:'lower-park',aliases:'park walk lower walk benches',
-  x:-204.3,z:-101,yaw:-3.03,pitch:-.07};
+  x:-203,z:-177,yaw:-3.03,pitch:-.07};
 
 // The lawns are cut short towards the house. Beyond them, cooler, damper
 // hollows alternate with patches of longer, straw-coloured grass. Bake
@@ -31,9 +31,7 @@ const skirts=[
   [-303,49,-301,66,1.7],[-301,97,-299,104,1.4],
   [-284,102,-280,106,1.25],[-275,116,-269,121,1.55],
   [-275,-182,-266,-187,1.45],[-259,-210,-251,-215,1.5],
-  [-247,-9,-241,-15,1.1],[-245,-158,-235,-151,1.6],
-  [-231,-189,-221,-194,1.35],[-219,-101,-211,-98,1.55],
-  [-211,-87,-217,-80,1.5],[-192,-138,-196,-126,1.2],
+  [-231,-189,-221,-194,1.35],
   [-200,158,-191,167,1.45],[-177,118,-175,131,1.4],
   [-176,-62,-170,-72,1.45],[-154,-187,-157,-197,1.3],
   [-137,1,-126,5,1.15],[-118,-119,-124,-109,1.2],

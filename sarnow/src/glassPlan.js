@@ -1,7 +1,7 @@
 // Plates XVIII and XXIII. Positive x is south, positive z west.
 // Openings, walkable margins, planting and the navigator use one survey.
 import {buildings,housesUnderGlass,palmCentre,palmAxis} from './grounds.js';
-export const yardKinds=['gardener','stove','store'];
+export const yardKinds=['gardener','stove','store','lodging','potting'];
 export const houses=[];
 export const walls=[],fittings=[],doors=[];
 function house(key,name,x,z,w,d,h,lift=.16) {
@@ -23,9 +23,10 @@ function wall(site,axis,side,opening=0,offset=0,inside=false) {
   section(offset+opening/2,span/2);
   doors.push({site,axis,side,opening,inside,...at(offset,opening,.2)});
 }
-export const palm=house('palm','Palm house',palmCentre,palmAxis,16,16,8.66,.36);
+export const palm=house('saloon','Garden saloon',palmCentre,palmAxis,13,16,7.25,.36);
+export const tropical=house('palm','Palm house',-249,50,20,20,7.35,.36);
 // Plan dimensions include the two exposed treads below the upper landing.
-export const perron={x:palm.x+palm.w/2,z:palm.z,width:10.8,depth:3.6,flight:6.4,rise:palm.lift,tread:.4};
+export const perron={x:palm.x+palm.w/2,z:palm.z,width:10.8,depth:5.1,flight:6.4,rise:palm.lift,tread:.4};
 export const perronFinish=.051; // gravel finish over terrain, as in park.js
 export const landingDepth=perron.depth-2*perron.tread;
 export const landingHalf=perron.width/2-2*perron.tread;
@@ -35,31 +36,44 @@ export const landingFinish=v=>perronFinish*Math.min(1,Math.max(0,v/1.4));
 export const perronLevel=(v,level)=>perronFinish+level*(perron.rise+landingFinish(v)-perronFinish)/3;
 for(const s of [-1,1]) {
   wall(palm,'x',s,3.48);
-  wall(palm,'z',s,3.4,-.5,true);
-  const wing=house('wing',s<0?'East winter gallery':'West winter gallery',palm.x-.5,palm.z+s*20,13,24,5.63,.36);
+  wall(palm,'z',s,3.4,0,true);
+  const wing=house('wing',s<0?'East winter gallery':'West winter gallery',palm.x,palm.z+s*22,13,28,7.25,.36);
   wall(wing,'z',s,2.2);
+  wall(tropical,'x',s,3.4,0,true);
+  wall(tropical,'z',s,3.4);
+  const annex=house(s<0?'cool':'warm',s<0?'Cool house':'Orchid house',tropical.x+s*16.5,50,13,15,5.4,.36);
+  wall(annex,'x',s,2.2);
+  fit(annex,s<0?'camellias':'pool',s*2.62,-3.85,2.84,3.24,s);
+  fit(annex,'seat',s*3.43,3.52,.82,2.6,s);
   for(const k of [-1,1]) {
-    fit(palm,'palm',s*4.66,k*4.67,4.65,4.64,s===k?1:0);
+    wall(annex,'z',k,2.2);
+    fit(annex,'stage',k*5.49,3.86,1.08,5.11,k);
+    fit(annex,'stage',k*5.49,-3.86,1.08,5.11,k);
+    fit(palm,'seat',s*5.41,k*4.87,.84,3.07,s);
+    fit(palm,s===k?'parlour':'laurel',s*3.6,k*4.87,1.48,1.48,s);
+    fit(tropical,'palm',s*4.75,k*4.75,4.65,4.64,s===k?1:0);
+    fit(tropical,'seat',s*8.73,k*4.5,.76,2.75,s);
     wall(wing,'x',k);
     for(let j=0;j<6;j++) fit(wing,'tub',k*2.38,(j-2.5)*3.64,1.24,1.24,-k);
     for(const v of [-7,0,7]) fit(wing,v===0?'seat':'stage',k*5.29,v,1.04,v===0?2.9:4.8,k);
   }
-  for(const k of [-1,1]) fit(palm,'seat',s*1.94,k*6.57,.76,1.98,k);
+
 }
 for(const [i,[x,z,w,d]] of housesUnderGlass.entries()) {
-  const vine=i%2===0;
-  const site=house(vine?'vine':'peach',(vine?'Vinery':'Peach house')+(i<2?' · North':' · South'),x,z,w,d,1.46,.13);
+  const key=['vine','pineapple','vine','flowers','peach','propagation','nectarine','nursery'][i];
+  const name=['Vinery · North','Pineapple house','Vinery · South','Cut flowers','Peach house','Propagation house','Nectarine house','Warm house'][i];
+  const site=house(key,name,x,z,w,d,1.46,.13);
   for(const s of [-1,1]) {
     wall(site,'x',s);
     wall(site,'z',s,1.62);
-    for(const k of [-1,1]) fit(site,site.key,s*2.12,k*4.18,2.04,7.35,s);
+    for(const k of [-1,1]) fit(site,key==='nectarine'?'peach':key,s*2.12,k*4.56,2.04,7.35,s);
   }
 }
 for(const [kind,x,z,w,d,h] of buildings) {
   if(!yardKinds.includes(kind)) continue;
-  const site=house(kind,{gardener:'Gardener’s house',stove:'Stokehouse',store:'Coal store'}[kind],x,z,w,d,h,.14);
+  const site=house(kind,{gardener:'Gardener’s house',stove:'Stokehouse',store:'Coal store',lodging:'Gardeners’ lodgings',potting:'Potting shed'}[kind],x,z,w,d,h,.14);
   for(const s of [-1,1]) {
-    wall(site,'x',s,1.56,kind==='store'?0:1.5);
+    wall(site,'x',s,1.56,kind==='gardener'||kind==='stove'?1.5:0);
     wall(site,'z',s,kind==='gardener'?1.46:0);
   }
   if(kind==='gardener') {
@@ -85,28 +99,65 @@ for(const [kind,x,z,w,d,h] of buildings) {
     fit(site,'desk',3.8,6.37,3.26,1.12);
     fit(site,'seat',.62,6.53,.89,1.43);
   } else {
-    fit(site,'coal',0,-1.76,3.36,1.59);
-    fit(site,'shelf',0,2.27,3.31,.6);
+    if(kind==='store') {
+      for(const u of [-1.52,1.52]){
+        fit(site,'coal',u,-3.47,2.85,1.59);
+        fit(site,'shelf',u*1.08,4.23,3.21,.6);
+      }
+    } else if(kind==='lodging') {
+      // A sleeping bay, a common table and a separate seed office.
+      for(const v of [-3.4,4.25]) for(const k of [-1,1])
+        walls.push({site,x:x+k*2.39,z:z+v,w:3.22,d:.16,partition:true});
+      for(const v of [5.69,7.67,9.65,11.63]){
+        fit(site,'bed',-2.35,v,2.22,1.3);
+        fit(site,'locker',3.08,v,.79,1.52);
+      }
+      fit(site,'table',2.21,2.42,2.22,2.38);
+      fit(site,'cupboard',-3.21,2.56,.73,1.96);
+      fit(site,'range',-2.94,-1.87,1.28,1.69);
+      fit(site,'desk',.52,-10.18,3.32,1.2);
+      fit(site,'seed',-3.41,-8.1,.65,7.5);
+      fit(site,'seed',3.41,-8.1,.65,7.5);
+    } else {
+      for(const k of [-1,1]) {
+        fit(site,'truck',0,k*11.53,1.43,3.56,k);
+        fit(site,'seed',-2.93,k*9.11,.65,7.53);
+        for(const v of [3.45,7.45,11.45])fit(site,'work',2.48,k*v,1.28,3.74,k);
+        fit(site,'shelf',-2.9,k*3.1,.68,3.65);
+      }
+    }
   }
 }
 export function palmPlantingClear(x,z,r=0) {
-  if(x> -251-r && x< -203+r && z> -92-r && z<13+r)return false;
-  return Math.abs(z-palm.z)>36+r || x<palm.x-11-r || x>palm.x+23+r;
+  return x< -289-r || x> -165+r || z< -155-r || z>61+r;
 }
-const nearby=(x,z)=>(Math.abs(x-palm.x)<13 && Math.abs(z-palm.z)<35) || (x< -203 && x> -252 && z> -84 && z<12);
+// Narrow phase only checks the fittings in a single 12 m subdivision.
+const grid=new Map(),cell=(i,j)=>i*256+j;
+function index(b,category,margin){
+  for(let i=Math.floor((b.x-b.w/2-margin)/12);i<=Math.floor((b.x+b.w/2+margin)/12);i++)
+    for(let j=Math.floor((b.z-b.d/2-margin)/12);j<=Math.floor((b.z+b.d/2+margin)/12);j++) {
+      const key=cell(i,j);
+      if(!grid.has(key))grid.set(key,{rooms:[],solids:[],thresholds:[]});
+      grid.get(key)[category].push(b);
+    }
+}
+for(const s of houses) index(s,'rooms',.01);
+for(const b of [...walls,...fittings])index(b,'solids',.28);
+for(const d of doors)if(!d.inside)index(d,'thresholds',2);
+const nearby=(x,z)=>x< -291||x> -200||z< -155||z>64?undefined:grid.get(cell(Math.floor(x/12),Math.floor(z/12)));
 const within=(x,z,b,r)=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.d/2+r;
-export const glassRoom=(x,z)=>nearby(x,z)?houses.find(b=>within(x,z,b,.001)):undefined;
+export const glassRoom=(x,z)=>nearby(x,z)?.rooms.find(b=>within(x,z,b,.001));
 // Before the calendar is initialised, allow the static model checks to
 // inspect both sets of tubs. During a visit only the visible set is solid.
 export let gardenSummer=null;
 export function setGardenDay(day) { gardenSummer=citrusOutside(day); }
 export function gardenBlocked(x,z,mounted) {
-  if(!nearby(x,z)) return false;
-  return (mounted && !!glassRoom(x,z)) || walls.some(b=>within(x,z,b,.27)) ||
-    fittings.some(b=>(!gardenSummer || b.kind!=='tub') && within(x,z,b,.27));
+  const zone=nearby(x,z);
+  if(!zone) return false;
+  return (mounted && !!glassRoom(x,z)) || zone.solids.some(b=>(!gardenSummer || b.kind!=='tub') && within(x,z,b,.27));
 }
 export function atGardenDoor(x,z) {
-  return nearby(x,z) && doors.some(b=>!b.inside &&
+  return !!nearby(x,z)?.thresholds.some(b=>!b.inside &&
     Math.abs(x-b.x)<(b.axis==='x'?1.72:b.w/2+.16) &&
     Math.abs(z-b.z)<(b.axis==='z'?1.72:b.d/2+.16));
 }
@@ -127,14 +178,15 @@ export function gardenRise(x,z) {
       return perronFinish*(1-edge);
     }
   }
-  if(nearby(x,z)) for(const door of doors) {
+  const zone=nearby(x,z);
+  if(zone) for(const door of zone.thresholds) {
     if(door.inside) continue;
     const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z);
     const [along,across]=door.axis==='x'?[dx,dz]:[dz,dx];
     const large=door.site===palm;
     if(large && door.side<0 && across<2.54 && along<1.64) return along<.88?.36:along<1.26?.24:.12;
     if(!large && across<door.opening/2+.12) {
-      if(door.site.key==='wing' && along<1.04) return .09*(3-Math.floor(along/.35));
+      if(door.site.lift===.36 && along<1.04) return .09*(3-Math.floor(along/.35));
       if(along<.37) return door.site.lift*.5;
     }
   }
@@ -142,9 +194,15 @@ export function gardenRise(x,z) {
 }
 const locationOf=key=>houses.find(s=>s.key===key);
 export const gardenViews=[
-  ['palm-house','Palm house',palm.x+6.64,palm.z,-Math.PI/2,.23],
-  ['winter-gallery','Winter galleries',palm.x-.5,palm.z-9.15,0,.01,'winter gallery orange trees'],
-  ['peach-house','Peach house',houses.findLast(s=>s.key==='peach').x,-9,Math.PI,-.12,'peaches forcing houses'],
+  ['garden-saloon','Garden saloon',palm.x+5.15,palm.z,-Math.PI/2,.04,'orangery interior'],
+  ['palm-house','Palm house',tropical.x+8.3,tropical.z,-Math.PI/2,.29,'palmiarnia palms'],
+  ['cool-house','Cool house',-270,50,.89,-.1,'camellias azaleas'],
+  ['orchid-house','Orchid house',-228,50,-.84,-.19,'orchids pool'],
+  ['winter-gallery','Winter galleries',palm.x,palm.z-9.15,0,.01,'winter gallery orange trees'],
+  ...houses.filter(s=>s.h<2).map(s=>[s.key==='vine'?(s===locationOf('vine')?'vinery':'south-vinery'):
+    s.name.toLowerCase().replaceAll(' ','-'),s.name,s.x,s.z+7.48,0,-.1,'forcing fruit glasshouse']),
+  ['garden-lodgings','Gardeners’ lodgings',locationOf('lodging').x,locationOf('lodging').z+.5,Math.PI,-.1,'seed room assistants'],
+  ['potting-shed','Potting shed',locationOf('potting').x,locationOf('potting').z,0,-.11,'barrows'],
   ['gardener','Gardener’s house',locationOf('gardener').x-2.55,locationOf('gardener').z+1.25,-2.86,-.19],
   ['stokehouse','Stokehouse',locationOf('stove').x,locationOf('stove').z+2.8,0,-.06,'furnace boiler'],
   ['coal-store','Coal store',locationOf('store').x+1.26,locationOf('store').z,-.89,-.36]
@@ -166,7 +224,7 @@ export function gardenMap(ctx,c,camera,scale,inset,translate=name=>name) {
   const outdoors=tubsOutside(camera);
   for(const b of fittings) {
     if(b.kind==='tub' && outdoors) continue;
-    const green=['palm','vine','peach','stage','tub'].includes(b.kind);
+    const green=b.site.h<2 || ['palm','vine','peach','stage','tub','camellias','laurel'].includes(b.kind);
     rect(b,green?c.hedge:c.roof);
     if(b.kind==='palm'||b.kind==='tub') {
       ctx.fillStyle=c.lawn;
@@ -176,7 +234,7 @@ export function gardenMap(ctx,c,camera,scale,inset,translate=name=>name) {
   if(!inset && scale>=4) {
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c.ink;
     for(const b of houses) {
-      if(b.key==='vine' || (b.key==='store' && scale<10)) continue;
+      if(b.key==='store' && scale<10) continue;
       ctx.font=(Math.min(12/scale,b.d*.092))+'px sans-serif';
       ctx.fillText(translate(b.name),-b.z,b.x,b.d*.91);
     }
