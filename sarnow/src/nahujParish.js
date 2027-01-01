@@ -4,7 +4,7 @@
 // Slobodian, p.165 and the Nahujevychi reserve's account of the Franko
 // gifts (ZAXID.NET, 13 Feb 2026). The furnishings, dimensions and gates
 // are interpretations. The paintings reuse Sarnów's icon repertory.
-import {box,quad,ring,surface,hip} from './mesh.js';
+import {box,quad,ring,surface,hip,tri,TAU} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {panel,cross,candle,rosette,chandelier,gold,bronze,red,ivory,green} from './fittings.js';
 
@@ -107,7 +107,16 @@ function furnishings(x,y,z,w,d,upper){
       for(const v of [.32,2.24])rosette(f,r-.35,.74,v*s,.165,8);
       for(const v of [.687,1.811,2.66,3.752])
         for(const k of [.36,2.63])block(r-.32,k,v*s,.21,.16,.19,bronze);
-      candle(f,.16,1.04,.43*s,.38,true);
+      const h=.38;
+      candle(f,.16,1.04,.43*s,h);
+      // A single fan meets at the wick flame's tip. A zero-radius
+      // upper ring would leave a second, collapsed face on each side.
+      const [cx,cy,cz]=f.p(.16,1.04+h,.43*s);
+      const rim=i=>[cx+h*.034*Math.cos(i*TAU/7),cy,cz+h*.034*Math.sin(i*TAU/7)];
+      const tip=[cx,cy+h*.133,cz];
+      surface(62);
+      for(let i=0;i<7;i++)tri(rim(i),rim(i+1),tip,0xffd57a);
+      surface(0);
     }
     chandelier(f,-1.85,5.83,3.24,.58,upper?6:8);
   },()=>{

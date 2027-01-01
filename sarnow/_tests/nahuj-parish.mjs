@@ -64,8 +64,16 @@ test('Basic has open leaf pairs and a complete screen before detail uploads',()=
   }
   assert.equal(paintings,10*6);
   assert.ok(cells.length>=2);
+  let flames=0;
   for(const cell of cells){
     const mesh=localMesh(()=>{for(const fn of [...cell.parts,...cell.finish])fn();});
     assert.ok(mesh.data.count/3<4800);
+    const {bytes,count}=mesh.data;
+    for(let i=0;i<count;i+=3){
+      const k=20*i;
+      assert.ok(bytes[k+12]||bytes[k+13]||bytes[k+14]);
+      if(bytes[k+19]===62)flames++;
+    }
   }
+  assert.equal(flames,2*sites.length*7);
 });
