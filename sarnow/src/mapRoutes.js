@@ -17,9 +17,11 @@ import {regionRoutes} from './regionPlan.js';
 // Plan only the leg on the visitor's current floor or means of travel.
 // Nothing here runs in the draw loop or changes the movement collision rules.
 import {canStand,onIsland,fall} from './estate.js';
-import {islandDeck,islandPier} from './island.js';
+import {hallAccess} from './seehalle.js';
+import {shedFloor} from './boathouse.js';
+import {islandDeck,islandPier,islandWalk} from './island.js';
 import {boathouseHome,woodlandPier,woodlandDeck} from './landing.js';
-import {boatClear} from './rowing.js';
+import {boatClear,shed} from './rowing.js';
 import {roads,guestHalt,courtWalks,kitchenWalks} from './grounds.js';
 import {seePier,seeDeck} from './seeWalk.js';
 import {alderLink,landingWalk,seeBankWalk,exedraWalk} from './parkWalks.js';
@@ -644,8 +646,13 @@ function leg(camera,target) {
     const boat=camera.boat;
     const guest=seeDeck(...b)!==null || target.label==='Lake house' || target.slug==='seehaus-walk' || target.slug==='erlenloggia';
     const dock=guest?[seePier.x,seePier.z-4.8]:woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
-      : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[0,347.5];
+      : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,shed.launchZ]:[0,347.5];
     const from=point(boat),free=(x,z)=>boatClear(boat,x,z);
+    if(boat.inside && (dock[1]===shed.launchZ || boat.z<339)) {
+      const turn=[boathouseHome.x,354];
+      if(!visible(from,dock,free,.35) && visible(from,turn,free,.35) && visible(turn,dock,free,.35))
+        return {via:'land',points:[from,turn,dock]};
+    }
     // The island masks both home berths. Check the open channel south
     // of its tip before spending the local search budget on the shore.
     if(Math.min(boat.z,dock[1])<380 && Math.max(boat.z,dock[1])>640) {
@@ -655,7 +662,24 @@ function leg(camera,target) {
     }
     return {via:'land',points:local(from,dock,free,2.5,1800)};
   }
-  if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
+  if(island(a)) {
+    const dest=island(b)?b:point(islandPier),via=island(b)?null:'board';
+    // Follow the narrow ridge in either direction without searching the whole island.
+    if(a[0]>-73 || dest[0]>-73) {
+      const line=[point(islandPier),...islandWalk];
+      const nearest=p=>line.reduce((i,q,j)=>distance(p,q)<distance(p,line[i])?j:i,0);
+      const i=nearest(a),j=nearest(dest);
+      const spine=i<=j?line.slice(i,j+1):line.slice(j,i+1).reverse();
+      const points=[a];
+      for(const p of [...spine,dest]) {
+        const leg=local(points.at(-1),p,canStand,.4);
+        if(!leg.length)return {points:[]};
+        points.push(...leg.slice(1));
+      }
+      return {points,via};
+    }
+    return {points:local(a,dest,canStand,.5),via};
+  }
   const ride=!!camera.mounted;
   if(ride && !target.inPalace) {
     // Leave the horse before entering a vaulted passage or climbing
@@ -680,7 +704,25 @@ function leg(camera,target) {
     return {via:'dismount',points:byRoad(a,[woodlandPier.x,633],true)};
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))
     return {via:"dismount",points:byRoad(a,[4020,-12900],true)};
-  if(island(b)) return {via:'board',points:byRoad(a,[0,342],ride)};
+  const pavilion=p=>hallAccess(...p)===true || shedFloor(...p)!==null;
+  if(ride && pavilion(b)) return {via:'dismount',points:byRoad(a,[-18.5,310],true)};
+  if(!ride && pavilion(a) && pavilion(b)) {
+    const link=[[-31,309.9],[-26.74,309.9],[-26.74,315],[-18.5,315]];
+    if(hallAccess(...a)===true)link.reverse();
+    if((hallAccess(...a)===true)!==(hallAccess(...b)===true)){
+      const pts=[a];
+      for(const p of [...link,b]){
+        const segment=local(pts.at(-1),p,canStand,.18,1300);
+        if(!segment.length)return {points:[]};
+        pts.push(...segment.slice(1));
+      }
+      return {points:pts};
+    }
+  }
+  if(island(b)) {
+    const ready=pavilion(a) && camera.boats?.some(q=>q.inside && q.home);
+    return {via:'board',points:ready?leg(camera,{x:-31,z:315}).points:byRoad(a,[0,342],ride)};
+  }
   if(target.inPalace || endGate) {
     const path=byRoad(a,door===front?[0,courtOval.z+courtOval.rz]:[0,7.2],ride);
     if(path.length)path.push(door);

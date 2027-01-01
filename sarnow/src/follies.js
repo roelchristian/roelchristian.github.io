@@ -475,7 +475,7 @@ function islandBelvedere() {
 function rushes() {
   const seed=randomStream(1890);
   reedWind(3,0);
-  for(const centre of [-42,-40,-38,-24,-22,-19,-15,-13,-6,-5,-1,11,13,16]) {
+  for(const centre of [-45,-42,-40,-38,-11,-9,-6,-5,11,13,16]) {
     for(let i=0;i<16;i++) {
       const x=centre+2.35*(seed()-.5);
       let z=296;

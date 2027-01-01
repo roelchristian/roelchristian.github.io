@@ -12,7 +12,7 @@ import {bush,sward,flowers,foldedLeaf} from './botany.js';
 import {register} from './exteriorDetail.js';
 import {sedgeWind} from './herbs.js';
 import {fern} from './parkFlora.js';
-import {randomStream,surface,treeWind,TAU,tri,quad,tint} from './mesh.js';
+import {randomStream,surface,treeWind,TAU,tri,quad,tint,box} from './mesh.js';
 
 const {sin,cos,hypot}=Math;
 // Tallest trees on the back of each shoulder. The palace and water
@@ -48,7 +48,7 @@ function margins(){
       if(z<444 && Math.abs(x+98+(450-z)*.097)<6)return false;
     }else{
       if(z>266 && shore(x,z)<1.85)return false;
-      if(z>282 && z<340 && (x> -39 && x< -23 && z>296 || x>8 && x<20 && z>308))return false;
+      if(z>282 && z<340 && (x> -39 && x< -23 && z>296 || x> -25 && x< -8 && z>304 || x>8 && x<21 && z>308))return false;
       if(hypot(x-111,z-189)<5.5+r || hypot(x-172,z-111)<9.6+r)return false;
       if(hypot(x+27,z-255)<5.5 || (Math.abs(x+27)<3+r && z>257 && z<271))return false;
     }
@@ -161,7 +161,7 @@ function flags(free){
 // Twining stems climb from the bank round the two landward corner posts.
 function creepers(){
   for(const side of [-1,1]){
-    const x=hall.x+side*3.86,z=hall.z+.13,y=hall.floor;
+    const x=hall.x+side*4.36,z=hall.z+.13,y=hall.floor;
     const p=(i,w)=>[x+.16*sin(i*.62)+w,y-.28+i*.101,z+.16*cos(i*.62)];
     for(let i=0;i<33;i++){
       surface(0);
@@ -239,6 +239,40 @@ export function buildShoreGardens(){
   }
   shallows();
   flags(free);
+  pointGarden();
   creepers();
+  surface(0);
+}
+
+// Dress only the exposed toe. The veranda itself stands on stone piers.
+function pointGarden(){
+  surface(0);
+  const edge=[[-21.6,326],[-20.5,329.7],[-18,331.2],[-15.4,330.9],[-13,328.6],[-11.6,324]];
+  for(let i=1;i<edge.length;i++){
+    const [x,z]=edge[i-1],[u,v]=edge[i],dx=u-x,dz=v-z;
+    const length=hypot(dx,dz),angle=Math.atan2(dz,dx);
+    for(let j=0;j<3;j++){
+      const t=(j+.5)/3;
+      box(x+dx*t,-.58,z+dz*t,length/3+.015,.94,.47,j===1?0xaea084:0xb7ac97,angle);
+    }
+    box(x+dx*.5,.36,z+dz*.5,length+.09,.12,.55,0xd5c6a9,angle);
+  }
+  estateTree(18,terrain(18,314),314,12,.29,'willow');
+  trees.push([18,314,.63]);
+  for(const [x,z] of [[-10.2,312],[12.8,314]]){
+    const y=terrain(x,z);
+    for(const k of [-1,1]){
+      box(x+k*.88,y-.36,z,.19,.82,.49,0x394e44);
+      box(x+k*.88,y+.43,z-.23,.08,.56,.08,0x394e44);
+      bush(x+k*1.84,terrain(x+k*1.84,z),z,.72);
+    }
+    for(let i=0;i<3;i++){
+      box(x,y+.46,z+.18*i-.18,2.2,.054,.16,0xac8156);
+      box(x,y+.64+i*.13,z-.24,2.2,.10,.05,0x365549);
+    }
+    register([x,y,z],3,()=>{
+      for(const k of [-1,1])flowers(x+k*1.65,terrain(x+k*1.65,z+1),z+1,.68,k===1);
+    });
+  }
   surface(0);
 }

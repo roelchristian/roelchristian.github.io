@@ -410,6 +410,7 @@ export const placeText={
   'Water meadows':['Łąki zalewowe','Auwiesen'],
   'Long fields overlook':['Widok na długie pola','Blick auf die langen Felder'],
   'Forest ride':['Leśny dukt','Waldschneise'],
+  'Island obelisk':['Obelisk na wyspie','Inselobelisk'],
   'Island Belvedere':['Belweder na wyspie','Inselbelvedere'],
   'Countess’s peonies':['Piwonie hrabiny','Pfingstrosen der Gräfin'],
   'Kitchen':['Kuchnia','Küche'],

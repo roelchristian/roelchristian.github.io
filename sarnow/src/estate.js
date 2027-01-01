@@ -80,7 +80,7 @@ import {churchOutside,churchApproachHeight,funeral,funeralSteps,churchView,churc
 import {driveGrade,approachBlocked} from './approach.js';
 import {gateBlocked,gateX,gateZ} from './parkGate.js';
 
-import {hall,hallAccess} from './seehalle.js';
+import {hall,hallAccess,hallFloor} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {gardenViews,gardenSummer,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
@@ -112,7 +112,13 @@ const surveyLake=trace([[487,152],[503,178],[497,249],[505,284],[526,301],
   [271,378],[222,340],[271,344],[287,316],[346,262],[386,208],[410,213],[469,148]]);
 // The Upper and Wood brooks enter the drowned valley below their fork.
 // The other end bends east through the embankment to the Lower Mill.
-export const lake=[...surveyLake.slice(0,16),
+export const lake=[...surveyLake.slice(0,7),
+  // Keep a drowned cut below both wells. The southern shoulder carries
+  // the guest walk, with a low stone nose beyond the veranda.
+  [-48,318],[-43,317],[-39,314],[-36.3,309],[-35,306],[-27,306],
+  [-25.4,310],[-24.4,314],[-22.1,319],[-21.6,326],[-20.5,329.7],
+  [-18,331.2],[-15.4,330.9],[-13,328.6],[-11.6,324],[-10,322.6],
+  ...surveyLake.slice(8,16),
   [302,464],[346,469],[371,455],[401,456],[426,474],[471,489],
   [489,516],[498,548],[519,571],[523,585],[515,590],[501,579],
   [482,566],[459,554],[440,552],[414,539],[380,544],[332,539],[299,536],[279,547],
@@ -210,7 +216,11 @@ function signedDistance(x,z,shape) {
   return (inside?-1:1)*Math.sqrt(best);
 }
 function scallop(distance,x,z) {
-  return distance+1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
+  const ripple=1.43*Math.sin(x*.24+z*.11)+1.84*Math.sin(z*.19-x*.15);
+  // Fade the irregular waterline against the masonry and slip.
+  if(x> -47 && x< -5 && z>287 && z<344)
+    return distance+ripple*fall(0,6,Math.max(-40-x,x+11,296-z,z-337));
+  return distance+ripple;
 }
 export function shore(x,z) {
   return scallop(bankDistance(x,z,lakeEdges),x,z);
@@ -556,6 +566,7 @@ function parkHeight(x,z) {
     const wash=(1-fall(1,7,Math.abs(inland)))*(1-fall(-72,-58,x))*
       fall(5,12,Math.hypot(x+99,z-404));
     const grade=.24+wash*(.048*Math.sin(.18*x-.103*z)+.031*Math.cos(.27*z+.09*x)-.022);
+    if(x> -6 && inland>0) return Math.min(inland*grade,.24+.68*fall(2.7,6,Math.hypot(x,z-491)));
     return Math.max(floor,Math.min(4.6,inland*grade));
   }
   // The small scallops in the waterline die out before the upper bank.
@@ -599,6 +610,13 @@ function parkHeight(x,z) {
   if(z>307 && z<316 && Math.abs(x)<4) {
     const blend=(1-fall(1.6,4,Math.abs(x)))*fall(307,311.9,z)*(1-fall(312,316,z));
     height+=(1.45-.112*(z-312)-height)*blend;
+  }
+  if(x> -44 && x< -6 && z>284 && z<333) {
+    const work=1-fall(0,7,Math.max(Math.abs(x+31)-5,296-z,z-307));
+    height+=(Math.min(d*.18,.62+.116*Math.max(0,298.6-z))-height)*work;
+    const guest=1-fall(0,5,Math.max(Math.abs(x+18.5)-5.3,298-z,z-328));
+    const terrace=1.18+.096*Math.max(0,314-z)-.058*Math.max(0,z-315);
+    height+=(Math.min(d*.24,terrace)-height)*guest;
   }
   // Level the gravel behind the curved parapet, leaving a grass slope
   // to the shore and a gentle rise to the carriage recess.
@@ -684,7 +702,7 @@ export function ground(x,z) {
   const terrace=esplanadeFloor(x,z);
   if(terrace!==undefined)return terrace;
   if(Math.abs(x)<6.45 && z>=westTop && z<westFoot) return palaceFloor-(z-westTop)*riser/westGoing;
-  if(hallAccess(x,z)===true) return hall.floor;
+  if(hallAccess(x,z)===true) return hallFloor(x,z);
   const floor=follyHeight(x,z);
   if(floor!==null) return floor;
   const crossing=deck(x,z);
@@ -714,6 +732,7 @@ const walls=[
   // Allow a lateral step only where the lowest tread meets the gravel.
   [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
   [-37,-25,299,320],
+  [-11.4,-9,311.58,312.42],[11.6,14,313.58,314.42],
   ...buildings.filter(([kind])=>!yardKinds.includes(kind)).map(([,x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
   ...roseSeats.map(({x,z})=>[x-.5,x+.5,z-2.6,z+2.6])
 ];
@@ -828,7 +847,7 @@ export function canStand(x,z,mounted=false) {
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
   if(!insideBoundary(x,z) || nearby(x,z,mounted?1.45:1.17) || hitsTrunk(x,z,mounted)) return false;
   const access=hallAccess(x,z);
-  if(access!==null) return access;
+  if(access!==null) return access && !mounted;
   if(onLanding(x,z)) return true;
   if(shedFloor(x,z)!==null) return !mounted;
   const isle=islandAccess(x,z);
@@ -1064,3 +1083,7 @@ for(const v of [...settlementViews,...workerViews]){
   v.slug??=v.label.normalize('NFD').replace(/[̀-ͯ’]/g,'').toLowerCase().replaceAll(' ','-');
   views.push(v);
 }
+
+views.push({label:'Island obelisk',slug:'island-obelisk',x:-8,z:491.3,yaw:1.53,pitch:.32,
+  aliases:'Sarnowski monument obelisk na wyspie Inselobelisk'});
+

@@ -8,7 +8,7 @@ import {skiffHome,boathouseHome,woodlandDeck,woodlandPier} from './landing.js';
 import {seeDeck,seePier} from './seeWalk.js';
 
 const landing={label:'Landing',x:0,z:342.7,launchZ:347.5};
-const shed={label:'Boathouse',x:-31,z:315,launchZ:324};
+export const shed={label:'Boathouse',x:-31,z:315,launchZ:324};
 const pier={label:'Island',...islandPier,launchZ:islandPier.z-4.6};
 const cove={...woodlandPier,launchZ:woodlandPier.z-4.8};
 // A moored skiff is stored by position in existing tour saves.
@@ -47,7 +47,7 @@ export function boardBoat(boat,frozen=false) {
   const x=launchX(from), z=from.launchZ;
   // From the cove, aim for the open water off the shed before the
   // final turn into the well. A direct line would hit the green skiff.
-  const aimZ=from===cove && to===shed ? 338 : to.launchZ;
+  const aimZ=from===cove && to===shed ? 354 : to.launchZ;
   // Pass the island’s southern tip before turning back towards the palace.
   const yaw=from===house?Math.atan2(14-x,z-500):Math.atan2(launchX(to)-x,z-aimZ);
   Object.assign(boat,{x,z,yaw,aboard:true,home:false});
@@ -87,7 +87,9 @@ const structures=[
   [-36.3,-25.7,299,319.6],        // boat wells
   [-1.8,1.8,312,340],          // landing walk
   [-7,7,340,343.85],           // crosshead and steps
-  [10,18,315,325],                 // Seehalle apron
+  [-26,-23,313,318],             // stepped gallery
+  [-23.3,-13.7,313.8,328.3],   // Seehalle veranda
+  [-21.8,-13,326,331.5],       // stone toe
   [house.x-3,house.x+3,house.z-1,house.z+1],
   [house.x-1,house.x+1,house.z+1,house.z+house.length],
   [cove.x-3,cove.x+3,cove.z-1,cove.z+1],

@@ -1,26 +1,38 @@
 import {gardenSurface} from './gardenYear.js';
-// Plate XVII fixes the wooded shore. A light timber stage and a short
-// gravel walk serve the clearing between the existing trees.
+import {carveBasRelief} from './sarnRelief.js';
+import {register} from './exteriorDetail.js';
 import {reedWind,sedgeWind} from './herbs.js';
-import {box,ring,tri,tint,randomStream,surface,TAU} from './mesh.js';
+import {box,ring,tri,quad,tint,randomStream,surface,TAU} from './mesh.js';
 
 export const islandPier={x:-99,z:395};
 export const islandWalk=[[-99,406],[-99,408],[-99.6,410],[-101.4,413],
   [-101.9,415],[-101.7,417],[-100.3,420],[-100,422],[-100.4,424],[-101,425.5],
   [-102.8,425.8],[-103.62,427],[-103.4,429],[-101.5,432],[-99,435],
-  [-98,438],[-98,443]];
+  [-98,438],[-98,442.1],
+  // Turn outside the Belvedere steps and follow the ridge to the point.
+  [-94,442.5],[-90.5,444],[-88.4,448],[-87,454],[-83.5,460],
+  [-77,465],[-73,471],[-71,477],[-67,482],[-60,486],[-54,490.1],
+  [-47,493.7],[-41,495.2],[-35,494.8],[-28,493],[-21,490.8],
+  [-16,491.1],[-12,491.6],[-8,491.3],[-5,491.05],
+  [-2.25,491],[-2.1,489.6],[-1.5,488.95],[0,488.75],[1.5,489],
+  [2.14,490.25],[2.14,491.4],[1.4,492.65],[0,493.16],[-1.6,493],
+  [-2.25,492.3],[-2.25,491]];
 const seat={x:-101.4,z:427,angle:.36};
 const c=Math.cos(seat.angle),s=Math.sin(seat.angle);
 const floor=.62;
 
 export function islandDeck(x,z) {
+  if(Math.abs(x)<1.76 && Math.abs(z-491)<1.76) {
+    const r=Math.max(Math.abs(x),Math.abs(z-491));
+    return r>1.48?.36:r>1.23?.48:.60;
+  }
   const u=Math.abs(x-islandPier.x),v=z-islandPier.z;
   // Set the walking edge just inside the timber curb and the mooring posts.
   if((u<=2.39 && Math.abs(v)<=.87) || (u<=.75 && v>=0 && v<=11.5)) return floor;
   return null;
 }
 export function islandAccess(x,z) {
-  if(Math.max(Math.abs(x),Math.abs(z-491))<1.3) return false;
+  if(Math.max(Math.abs(x),Math.abs(z-491))<1.21) return false;
   if(islandDeck(x,z)!==null) return true;
   const u=x-seat.x,v=z-seat.z;
   if(Math.abs(u*c+v*s)<1.34 && Math.abs(v*c-u*s)<.59) return false;
@@ -158,12 +170,50 @@ function woodFloor(terrain){
   }
   surface(0);
 }
-export function buildIsland(terrain) {
-  // Two shallow courses and a level cap for the future figure.
+// Measured from lake level. The square arrises continue without a break
+// from the granite cornice to the bed joint under the pyramidion.
+function monument(terrain) {
+  const granite=0x887f74,light=0xb1a799,bronze=0x8d7346;
+  const slab=(base,top,w,col)=>box(0,base,491,w,top-base,w,col);
+  surface(16);
+  slab(-.16,.36,3.52,0xaba08e);
+  slab(.36,.48,2.96,0xbdb099);
+  slab(.48,.60,2.46,0xd0c2aa);
   surface(0);
-  box(0,.24,491,2.1,.82,2.1,0xb6aa93);
-  box(0,1.06,491,1.8,.17,1.8,0xd2c6ad);
-  box(0,1.23,491,1.52,.1,1.52,0xe2d8c1);
+  slab(.60,.74,2.08,granite);
+  slab(.74,.84,1.98,light);
+  slab(.84,.91,1.84,granite);
+  slab(.91,1.84,1.75,0x736f68);
+  slab(1.84,1.91,1.87,light);
+  slab(1.91,2.02,2.02,granite);
+  slab(2.02,2.10,1.84,light);
+  const square=(y,r)=>[[-r,y,491-r],[r,y,491-r],[r,y,491+r],[-r,y,491+r]];
+  const base=square(2.10,.725),neck=square(9.30,.425),apex=[0,10,491];
+  for(let i=0;i<4;i++) {
+    const j=(i+1)%4;
+    quad(base[i],base[j],neck[j],neck[i],0xe5d5b6);
+    tri(neck[i],neck[j],apex,0xd3bd96);
+  }
+  // Only upload the chased bronze arms and fixing studs at close range.
+  register([0,1.38,490.12],.8,()=>{
+    surface(0);
+    carveBasRelief((u,v,d)=>[u*.00059,1.38+v*.00059,490.125-d*.001],bronze);
+    for(const x of [-.67,.67]) for(const y of [1.06,1.68])
+      box(x,y,490.114,.055,.055,.03,bronze,0);
+  });
+
+  // Exposed stone at the wash line, well clear of the gravel circuit.
+  const rnd=randomStream(188519);
+  for(const [x,z] of [[-6,489.2],[-4,488.7],[-1,487.3],[3.9,490],
+      [4.25,491.1],[.4,494.5],[-2.9,494.1],[-6,493.25]]) {
+    for(let j=0;j<4;j++) {
+      const u=x+.72*rnd()-.36,v=z+.42*rnd()-.21,r=.14+.21*rnd();
+      ring(u,terrain(u,v)-r*.6,v,r,r*1.05,r*.46,tint(0x928674,.82+.33*rnd()),5);
+    }
+  }
+}
+export function buildIsland(terrain) {
+  monument(terrain);
   const rnd=randomStream(1894);
   woodFloor(terrain);
   stage(rnd);

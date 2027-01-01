@@ -254,7 +254,10 @@ export const kitchenWalks=[delivery,
   walk(1.75,[[111.55,-45],[114,-45],[119.5,-45]])];
 export const kitchenPears=[114.6,118.2].flatMap(x=>[-31.6,-36.8,-42,-48,-53.2,-58.4].map(z=>[x,z]));
 // Short branch to the open pavilion from the walk just above the jetty.
-walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
+walk(2,[[0,303],[-6,304],[-12,306],[-17.8,310],[-18.5,312],[-18.5,314]],true);
+walk(1.45,[[-12,306],[-10,309],[-10,311]],true);
+walk(1.45,[[0,303],[5,304],[9.5,306],[13,310],[13,313]],true);
+walk(1.8,[[-30,289.1],[-31,293],[-31,298.7]],true);
 import {millRoad,pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,rearGate,householdLane,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
 import {gateApron} from './parkGate.js';
 import {approachRoads,coachTurn,outerCart} from './approach.js';

@@ -35,7 +35,7 @@ function decks(rnd) {
     for(const z of [311.8,315.35,318.9]) {
       round(x,-3,z,.17,3.14,.165,pitch);
       round(x,.14,z,.165,.45,.158,moss);
-      if(z===315.35 || (!x && z===311.8)) continue;
+      if(z===315.35 || (x>=0 && z===311.8)) continue;
       round(x,.75,z,.104,.46,.098,timber);
       round(x,1.14,z,.112,.075,.114,iron);
       for(let i=0;i<3;i++) round(x,.858+i*.036,z,.112,.032,.112,hemp);
@@ -73,6 +73,11 @@ function sides(rnd) {
     for(const z of frames) {
       round(x,-3,z,.243,3.15,.225,pitch);
       round(x,.15,z,.23,.51,.222,moss);
+      // The south post is carried by the lintel over the gallery opening.
+      if(s>0 && z===314.64) {
+        block(x,3.12,z,.32,1.88,.29,timber);
+        continue;
+      }
       block(x,.61,z,.32,4.39,.29,timber);
       block(s*5.155,.68,z,.097,4.29,.18,green);
       for(const y of [.89,2.61,4.24,4.57])
@@ -82,6 +87,7 @@ function sides(rnd) {
       for(const y of [4,4.82]) block(x,y,z,.49,.13,.39,ivory);
     }
     for(let j=0;j<5;j++) {
+      if(s>0 && j>=3) continue;
       const z=frames[j]+1.88;
       // Each weatherboard throws a narrow shadow on the course below it.
       for(let i=0;i<23;i++) {
@@ -106,13 +112,38 @@ function sides(rnd) {
       }
     }
     for(const [y,h,c] of [[.49,.31,pitch],[.791,.105,green],[4.73,.20,green],[4.93,.112,ivory]])
-      block(x,y,309,.39,h,19.19,c);
+      if(s>0 && y<1) {
+        block(x,y,306.7,.39,h,14.6,c);
+        block(x,y,317.3,.39,h,2.6,c);
+      } else block(x,y,309,.39,h,19.19,c);
     for(let i=0;i<23;i++) {
       const z=299.21+i*.89;
       bar([s*6.055,5.062,z],[s*.04,8.34,309+(z-309)*.72],.124,oak);
     }
   }
 }
+// Shortened lights either side of the covered crossing, with a fixed
+// transom above the paired jambs. Keep the boat well open below the sill.
+function galleryDoor() {
+  for(const [a,b] of [[311,314],[316,318.3]]) {
+    const z=(a+b)/2,w=b-a;
+    block(5,.86,z,.15,1.77,w,oak);
+    for(let j=1;j<8;j++) block(4.92,.86+j*.21,z,.035,.028,w,pitch);
+    block(5,2.63,z,.06,1.49,w,0x203532,true);
+    for(let j=1;j<5;j++) block(5,2.63,a+j*w/5,.13,1.49,.046,ivory);
+    for(const y of [2.61,3.4,4.06]) block(5,y,z,.21,.08,w,ivory);
+  }
+  block(5,4.14,314.65,.17,.59,7.3,oak);
+  for(const z of [313.92,316.08]) {
+    block(5,.66,z,.32,4.07,.16,green);
+    block(5,2.9,z,.38,.12,.23,ivory);
+  }
+  block(5,3,315,.36,.23,2.5,timber);
+  block(5,3.23,315,.06,.91,2,0x203532,true);
+  for(const z of [314.5,315,315.5]) block(5,3.23,z,.11,.91,.05,ivory);
+  block(4.91,.63,315,.18,.13,2,oak);
+}
+
 function lamp(x,y,z) {
   round(x,y,z,.133,.065,.14,iron);
   surface(2,lantern([x-31,y+.217,z],.16));
@@ -188,6 +219,56 @@ function shoreEnd(rnd) {
   block(0,4.83,299.32,10.23,.121,.32,ivory);
 }
 
+// Boatman's stores open to the central cart aisle. The bench on the
+// opposite wall remains clear along its length for dressing an oar.
+function workshop() {
+  for(const z of [300.8,304.7]) block(4.61,.76,z,.44,2.1,.095,timber);
+  for(const y of [.85,1.42,2.02,2.62]) block(4.61,y,302.75,.52,.065,4,oak);
+  for(let j=0;j<4;j++) {
+    const z=301.27+j*.91;
+    block(4.57,.915,z,.42,.42,.77,timber);
+    block(4.35,1.08,z,.04,.07,.24,brass);
+    block(4.53,2.085,z,.43,.28,.77,j%2?hemp:ivory);
+    block(4.53,2.365,z,.45,.025,.09,green);
+  }
+  for(let i=0;i<6;i++) {
+    const z=301.14+i*.46;
+    round(4.58,1.485,z,.16,.31,.16,[pine,ivory,0x904734][i%3]);
+    round(4.58,1.795,z,.17,.034,.17,iron);
+  }
+  // Lidded sea chest, two spare water breakers and their iron hoops.
+  block(4.24,.76,306.46,.91,.57,1.94,pine);
+  block(4.24,1.33,306.46,.98,.1,2,oak);
+  for(const z of [305.79,307.13]) block(4.24,1.43,z,.98,.025,.085,iron);
+  block(3.76,1.23,306.46,.052,.16,.09,brass);
+  for(const z of [307.99,308.94]) {
+    round(4.3,.76,z,.35,.49,.42,oak,10);
+    round(4.3,1.25,z,.42,.49,.35,oak,10);
+    for(const y of [.86,1.57]) round(4.3,y,z,.38,.062,.38,iron,10);
+    round(4.3,1.74,z,.059,.04,.061,pitch);
+  }
+  // Small writing desk and stool beneath the landward window.
+  for(const x of [-4.24,-2.34]) for(const z of [300.1,300.77])
+    block(x,.76,z,.085,.73,.085,timber);
+  block(-3.29,1.49,300.43,2.09,.083,.86,oak);
+  block(-3.29,1.573,300.5,.57,.037,.37,ivory);
+  block(-3.29,1.61,300.5,.013,.005,.37,pitch);
+  round(-3.77,1.573,300.33,.076,.1,.055,iron);
+  round(-3.29,.76,301.38,.16,.41,.085,timber);
+  round(-3.29,1.17,301.38,.27,.074,.27,oak);
+  // Pegboard, an iron vice and mallet by the existing rack.
+  block(-4.77,1.52,304.44,.12,1.14,2.86,timber);
+  for(let i=0;i<5;i++) {
+    const z=303.41+i*.47;
+    block(-4.65,1.83,z,.075,.52,.055,oak);
+    block(-4.65,2.35,z,.12,.14,i%2?.29:.18,iron);
+  }
+  block(-3.8,1.48,307.21,.25,.31,.25,iron);
+  bar([-3.62,1.64,307.01],[-3.62,1.64,307.41],.032,brass);
+  block(-4,1.674,308.77,.046,.045,.43,timber);
+  block(-4,1.674,308.56,.25,.12,.12,oak);
+}
+
 function roof(rnd) {
   // Steep short hips over the openings, longer pitches over the sides.
   // Successive shingle courses lap. End-grain colour varies by shake.
@@ -208,7 +289,7 @@ function roof(rnd) {
       const count=end?17:rows;
       for(let j=0;j<count;j++) {
         const t=j/count,v=(j+1)/count;
-        const n=Math.ceil((end?6.12*(1-t):10.702-3.012*t)*8.5);
+        const n=Math.ceil((end?6.12*(1-t):10.702-3.012*t)*5.5);
         for(let i=0;i<n;i++) {
           const a=2*i/n-1,b=2*(i+1)/n-1,c=tint(shingle,.86+rnd()*.219);
           if(end && j===count-1) tri(point(a,t,.02),point(b,t,.02),point(0,v),c);
@@ -233,11 +314,14 @@ export function atShedDoor(x,z) {
 
 export function shedFloor(x,z) {
   const u=x+31,a=Math.abs(u);
+  if(u>=4.46 && u<=5 && Math.abs(z-315)<.69) return u>4.94?.66:.76;
   if(z<298.59 || z>317.76 || a>4.46) return null;
   if(z<300) return a<1.05 ? (z<298.81?.658:z<299.04?.829:1) : null;
   if(z<301.35 && a>=1.05 && a<1.94) return null;
   if(u< -3.37 && z>306.45) return null;
-  if(z<=310.18 || a<=.34 || u>4.05) return .76;
+  if(u< -1.92 && z<302.06 || u< -4.28 && z<306.45) return null;
+  if(u>3.9 && z<305.12 || u>3.42 && z>=305.12 && z<=309.69) return null;
+  if(z<=310.18 || a<=.34 || u>3.98) return .76;
   return null;
 }
 
@@ -245,6 +329,8 @@ export function buildBoathouse() {
   const rnd=randomStream(1885);
   decks(rnd);
   sides(rnd);
+  galleryDoor();
+  workshop();
   trusses();
   shoreEnd(rnd);
   roof(rnd);
