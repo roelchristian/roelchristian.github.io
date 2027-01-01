@@ -36,7 +36,7 @@
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
   <link rel="stylesheet" href="./style.css?v=explorer-zoom-1885-1&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
-  <link rel="stylesheet" href="./settings.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./settings.css?v=clock-1885-03&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./mobile.css?compact=3&amp;v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1-header2-levels2">
   <link rel="stylesheet" href="./journey.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./planner.css?v=estate-start-1885-02&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
@@ -266,35 +266,39 @@
       </button>
     </nav>
     <section id="time-panel" aria-label="Clock controls" tabindex="-1" hidden>
-      <label for="year-range" id="estate-date">7 August</label>
-      <span id="sun-hours"></span>
-      <input id="year-range" type="range" min="1" max="365" value="219" aria-label="Day of the year">
-      <select id="feast-picker" style="grid-column:1/-1;margin-bottom:8px"></select>
-      <div id="seasons" role="group" aria-label="Season">
-        <button data-season="spring">Spring</button>
-        <button data-season="summer">Summer</button>
-        <button data-season="autumn">Autumn</button>
-        <button data-season="winter">Winter</button>
+      <div class="clock-block">
+        <label for="time-value">Time of day</label>
+        <input id="time-value" type="time" value="15:00" required>
+        <input id="time-range" type="range" min="0" max="1439" value="900" aria-label="Set time of day">
+        <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        <button id="time-lapse" role="switch" aria-checked="true" aria-label="Time-lapse">Time-lapse <span>On</span></button>
+        <div id="time-speed" role="group" aria-label="Time-lapse speed">
+          <button data-rate="1">1×</button>
+          <button data-rate="60" aria-pressed="true">60×</button>
+          <button data-rate="300">300×</button>
+          <button data-rate="900">900×</button>
+          <button data-rate="3600">3600×</button>
+        </div>
+        <p id="time-duration"></p>
       </div>
-      <label for="time-value">Time of day</label>
-      <input id="time-value" type="time" value="15:00" required>
-      <input id="time-range" type="range" min="0" max="1439" value="900" aria-label="Set time of day">
-      <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-      <button id="time-lapse" role="switch" aria-checked="true" aria-label="Time-lapse">Time-lapse <span>On</span></button>
-      <div id="time-speed" role="group" aria-label="Time-lapse speed">
-        <button data-rate="1">1×</button>
-        <button data-rate="60" aria-pressed="true">60×</button>
-        <button data-rate="300">300×</button>
-        <button data-rate="900">900×</button>
-        <button data-rate="3600">3600×</button>
+      <div class="clock-block calendar-block">
+        <label for="year-range" id="estate-date">7 August</label>
+        <span id="sun-hours"></span>
+        <input id="year-range" type="range" min="1" max="365" value="219" aria-label="Day of the year">
+        <div id="seasons" role="group" aria-label="Season">
+          <button data-season="spring">Spring</button>
+          <button data-season="summer">Summer</button>
+          <button data-season="autumn">Autumn</button>
+          <button data-season="winter">Winter</button>
+        </div>
+        <label for="season-days">Season length</label>
+        <select id="season-days" name="seasonDays">
+          <option value="1">1 day</option><option value="3">3 days</option>
+          <option value="5">5 days</option><option value="10" selected>10 days</option>
+          <option value="20">20 days</option><option value="0">Calendar</option>
+        </select>
+        <select id="feast-picker"></select>
       </div>
-      <p id="time-duration"></p>
-      <label for="season-days">Season length</label>
-      <select id="season-days" name="seasonDays">
-        <option value="1">1 day</option><option value="3">3 days</option>
-        <option value="5">5 days</option><option value="10" selected>10 days</option>
-        <option value="20">20 days</option><option value="0">Calendar</option>
-      </select>
       <button id="weather-shortcut" aria-controls="weather-panel"><span class="sky-symbol"></span><span>Weather</span><span id="clock-conditions"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </section>
     <section id="weather-panel" aria-label="Weather" hidden>
