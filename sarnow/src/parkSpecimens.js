@@ -124,7 +124,7 @@ function growSpecimen(kind,x,z,h) {
 // The beech pair on the lower walk and the copper beech at the turn
 // already belong to the old planting. Keep their original centres.
 export const veteranTrees=[
-  ['lime',-319,-135],['oak',69,157],['copper',-181,29],
+  ['lime',-319,-135],['oak',69,158],['copper',-181,29],
   ['willow',-288,417],['beech',-272,-7],['pollard',-480,240],
   ['pear',-178,148],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));

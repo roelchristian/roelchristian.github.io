@@ -168,6 +168,14 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       q.weight=1;
     }
   }
+  if(line===outerCart) {
+    const a=stations.find(p=>p.s>=length-50),b=stations.at(-1);
+    const tie=bed(cells.get(key(b.x,b.z)),b.x,b.z,b.h);
+    for(const p of stations)if(p.s>=a.s){
+      p.y=a.y+(tie-a.y)*(p.s-a.s)/(length-a.s);
+      p.weight=1;
+    }
+  }
   if(line===fieldLane) {
     // Fit the last bend into the old crossroad at its surveyed level,
     // spreading the descent across the last two field lengths.
@@ -278,7 +286,6 @@ export function setGrades(survey,margin) {
   for(const drive of [inlandArc,northDrive,southDrive]) grade(drive,1.98,.083,survey,margin);
   grade(eastDrive,2.05,.078,survey,margin);
   grade(eastService,2.1,.085,survey,margin);
-  grade(outerCart,2.4,.084,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
   // Keep the fork low enough to reach the Zalesie gate with a team.
@@ -289,6 +296,9 @@ export function setGrades(survey,margin) {
   grade(southRoad.filter(([x,z])=>x>1350 && z> -290 && z<310),2.2,.092,survey,margin);
   // Beyond the brook the forest road climbs the valley shoulder.
   grade(southRoad.slice(southRoad.findIndex(([x])=>x>=1550)),2.2,.098,survey,margin);
+  // The southern fork must already have its finished height when
+  // the public cart road is joined to it.
+  grade(outerCart,2.4,.084,survey,margin);
   grade(fieldLane,2,.083,survey,margin);
   grade(pondDrive,2.05,.083,survey,margin);
   grade(pondLink,2.05,.065,survey,margin);
@@ -304,7 +314,7 @@ export function setGrades(survey,margin) {
   }
   gateGrade();
   for(const line of woodlandPromenades) gradeBankWalk(line,survey,margin);
-  gradeWalk(southWalk,0,southWalk.length-1,survey,1.2);
+  gradeWalk(southWalk,0,southWalk.length-1,survey,1.255);
   const turn=grottoWalk.findIndex(([x,z])=>x===millLink[0][0] && z===millLink[0][1]);
   for(const section of [grottoWalk.slice(0,turn+1),grottoWalk.slice(turn)])
     gradeWalk(section,0,section.length-1,survey,0);

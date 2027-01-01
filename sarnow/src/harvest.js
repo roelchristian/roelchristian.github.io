@@ -168,7 +168,8 @@ export function harvest(clear,reserve,inside) {
     }
     return true;
   }
-  row(880,-627,true);
+  // Keep the stooks on the gentle rye strip below the Belweder slope.
+  row(942,-696,true);
   row(941,-672);
   // Ends of strips within sight of the valley roads, either side of
   // Zalesie, the water meadows and the approach to the long fields farm.

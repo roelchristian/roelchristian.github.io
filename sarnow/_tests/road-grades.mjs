@@ -17,13 +17,15 @@ assert.deepEqual(timberApproach[0],timberRoad[0]);
 for(const i of [1,6]) assert.ok(southRoad.some(([x,z])=>x===outRoads[i][0][0][0] && z===outRoads[i][0][0][1]));
 // One cart road across the eastern strip. Two nearly coincident traces
 // used to give a separate turn into each of the farm gateways.
-for(const x of [-420,-290,-80,112]) {
+// Follow the public road outside the new park, excluding its separate
+// interior carriage circuit and the farm tracks beyond the road.
+for(const [x,centre] of [[-420,-366],[-290,-457],[-80,-497],[112,-481]]) {
   let crossings=0;
   for(const [line,w] of roads) if(w>=3) for(let i=1;i<line.length;i++) {
     const [a,b]=line[i-1],[c,d]=line[i];
     if((a<=x)===(c<=x)) continue;
     const z=b+(d-b)*(x-a)/(c-a);
-    if(z>-410 && z< -305) crossings++;
+    if(Math.abs(z-centre)<40) crossings++;
   }
   assert.equal(crossings,1);
 }
@@ -99,11 +101,17 @@ for(const points of [south,timber,cart,fieldLane,millRoad]) for(const dir of [1,
   const {at,length}=route(dir===1?points:points.slice().reverse());
   const [x,z]=at(6),[u,v]=at(7);
   const camera={x,z,y:ground(x,z)+eyeHeight(true),yaw:Math.atan2(u-x,z-v)},motion={speed:16};
-  for(let d=7.6;d<length-5;d+=1.6) {
+  // The rider collects before a sharp bend. Integrate the commanded
+  // stride, keeping the same lateral tolerance and requiring arrival.
+  let d=6;
+  for(let tick=0;tick<length && d<length-5;tick++) {
+    const start=motion.speed;
     travel(camera,.1,{f:1,mounted:true,galloping:true,followRoads:true},motion);
+    d+=.05*(start+motion.speed);
     const [a,b]=at(d);
     assert.ok(motion.road && !motion.wading && Math.hypot(a-camera.x,b-camera.z)<3,
       'Left road at '+[a,b]+' for '+[camera.x,camera.z]);
   }
+  assert.ok(d>=length-5,'Stopped short of the junction');
 }
 console.log('Cart road, grades, farm connections and two-way gallops passed.');

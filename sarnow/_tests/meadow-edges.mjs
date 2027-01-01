@@ -10,7 +10,8 @@ for(let z=90;z<=303;z++) {
   const x=-9*fall(174,307,z);
   for(const dx of [-3,0,3])assert.equal(hayDepth(x+dx,z),0);
 }
-assert.equal(hayDepth(-19,128),1);
+assert.equal(hayDepth(-19,128),0); // Mown upper lawn
+assert.equal(hayDepth(-26,158),1);
 for(const [x,z] of [[-107,120],[-459,24],[-338,-313],[-230,200]]) {
   const c=hayColour(x,z,0x849452);
   assert.equal(lowerTurf(x,z,c),c);

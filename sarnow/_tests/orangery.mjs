@@ -57,7 +57,9 @@ for(let i=0;i<=214;i++) for(const z of [58.8,60,61.2])
   assert.ok(canStand(-98.3+i/10,z),'Clear passage through both palm-house doors');
 assert.deepEqual(doors.filter(d=>d.site.key==='wing').map(d=>d.z),[28,92]);
 assert.deepEqual(doors.filter(d=>d.site.key==='palm' && !d.inside).map(d=>d.z),[60,60]);
-assert.equal(terrain(-88.5,92),terrain(-88.5,96));
+// The west door now leads down a graded apron towards the lime stair.
+for(let z=92;z<96;z+=.125)
+  assert(Math.abs(terrain(-88.5,z+.125)-terrain(-88.5,z))<.01);
 for(const s of houses.filter(s=>s.h<2)) {
   for(let j=-100;j<=100;j++) assert.ok(canStand(s.x,s.z+j/10));
 }

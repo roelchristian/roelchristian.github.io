@@ -266,6 +266,9 @@ export function buildAvenue(occupied) {
     const s=spans.find(s=>d<=s.run+s.length)??spans.at(-1);
     return [s.x+s.u*(d-s.run)-s.v*offset,s.z+s.v*(d-s.run)+s.u*offset];
   }
+  // Choose pairs from mature trees that survived the drive and gate
+  // clearances. A gap on one side should not leave a stray flight perch.
+  let lastPair=-65;
   function row(d,side,outer) {
     const off=outer?14.7:6.85;
     const [x,z]=point(d+(rand()-.5)*1.62,side*(off+(rand()-.5)*.79));
@@ -275,19 +278,25 @@ export function buildAvenue(occupied) {
     const young=rand()<.055||(!outer&&side>0&&d>189&&d<222);
     const h=young?5.6+rand()*2.6:14.5+rand()*4.7+(outer?.8:0);
     const [fx,fy,fz]=avenueTree(x,z,h,randomStream(Math.floor(rand()*4294967296)),outer);
-    if(!outer && !young && d<=insideEnd && d%82<11) {
+    if(!outer && !young && d<=insideEnd && d-lastPair>=65) {
       const [a,b]=point(d),length=Math.hypot(a-x,b-z);
-      perch('drive'+Math.round(d),side,fx,fy,fz,h,h*.266,(a-x)/length,(b-z)/length);
+      return [side,fx,fy,fz,h,h*.266,(a-x)/length,(b-z)/length];
     }
   }
   verge(point,run,occupied);
   // Release both files before the formal avenue. The outer walk
   // ends beside the last bend, well short of the first paired limes.
   for(let d=19;d<outerEnd;d+=10.6+rand()*1.55) {
+    const pair=[];
     for(const side of [-1,1]) {
       if(side>0 && d>insideEnd) continue;
-      row(d,side,false);
+      const branch=row(d,side,false);
+      if(branch)pair.push(branch);
       if(d<314 || (d>419 && d<484) || (side>0 && d<380)) row(d,side,true);
+    }
+    if(pair.length===2){
+      for(const branch of pair)perch('drive'+Math.round(d),...branch);
+      lastPair=d;
     }
   }
   frameCourt();

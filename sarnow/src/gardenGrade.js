@@ -127,7 +127,10 @@ export function gardenGrade(x,z,base){
   const rise=lift(x,z);
   let h=base+rise;
   if(x< -43 && z<174){
-    h=north(x,z,h);
+    // Keep the glasshouse foundation and the graded esplanade level
+    // through their last cross walk, then ease into the gallery apron.
+    const apron=ease((z-93)/3);
+    if(apron)h=mix(h,north(x,z,h),apron);
   }
   if(a>25 && a<123 && z>96 && z<230){
     const apron=x<0 ? ease((z-96)/4)*ease((a-42)/7) : 0;
@@ -153,7 +156,9 @@ export function gardenGrade(x,z,base){
     // The wheel tracks lie obliquely across the allée. Spare their
     // transverse fall and feather the lawn into their existing verges.
     const road=214.53+x*(x<0?.312:.145);
-    const width=33-14*ease((z-230)/50);
+    // Narrow the axial grading above the lake, leaving the southern
+    // walk and the return bend on their own surveyed road beds.
+    const width=33-26*ease((z-216)/45);
     const w=bank(a,4,width)*ease((z-145)/5)*ease((288-z)/2)*
       ease((Math.abs(z-road)-2.3)/2.7);
     h=mix(h,axis(Math.min(286,z)),w);

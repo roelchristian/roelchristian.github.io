@@ -129,7 +129,7 @@ export const landViews=[
   {label:'Deer park',x:346,z:1436.375,yaw:Math.atan2(20,-18),pitch:-.014},
   {label:'Beech wood',x:1727,z:735,yaw:-1.94,pitch:.03},
   {label:'Water meadows',x:-611,z:-754,yaw:-2.37,pitch:-.08},
-  {label:'Long fields overlook',x:873,z:-620,yaw:.96,pitch:-.05},
+  {label:'Long fields overlook',x:922,z:-682,yaw:Math.atan2(20,14),pitch:-.16},
   shelterView,
   {label:'Long Pond',slug:'staw-dlugi',aliases:'Staw Długi staw dlugi Langer Teich fishery',x:1810,z:-365,yaw:.95,pitch:-.052}
 ];

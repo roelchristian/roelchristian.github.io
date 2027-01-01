@@ -213,7 +213,7 @@ assert.equal(knob.style.transform,'');
 // Swipe while following a journey, recentre and take over with the left thumb.
 walking.go(court);
 camera.yaw=0;
-const route=camera.mapRoute={mode:'walk',auto:true,points:[[0,-62],[0,-90]]};
+const route=camera.mapRoute={mode:'walk',auto:true,points:[[0,camera.z],[0,camera.z-28]]};
 walking.step(.05,false);
 world.onpointerdown(finger(9,200,200));
 world.onpointermove(finger(9,360,200));
@@ -221,7 +221,7 @@ world.onpointerup(finger(9));
 const gaze=camera.yaw;
 assert.ok(gaze>.1);
 walking.step(.05,false);
-assert.ok(route.auto && camera.z< -62);
+assert.ok(route.auto && camera.z<route.points[0][1]);
 assert.equal(camera.x,0);
 assert.equal(camera.yaw,gaze);
 walking.pads.recentre();

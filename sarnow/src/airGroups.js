@@ -1,4 +1,5 @@
 import {randomStream,TAU} from './mesh.js';
+import {BELWEDER} from './hillPlan.js';
 import {openingDay,sunPath} from './seasons.js';
 
 const {sin,cos,atan2}=Math;
@@ -6,7 +7,7 @@ const {sin,cos,atan2}=Math;
 // never an individual wingbeat. Coordinates are metres above lake datum.
 export const groups=[
   {name:'Rooks',kind:'rook',count:11,x:348,z:-137,y:91,rx:49,rz:83,rate:.156,range:285,hz:4.4},
-  {name:'Buzzards',kind:'buzzard',count:2,x:495,z:-178,y:211,rx:43,rz:48,rate:-.203,range:455,hz:3.1},
+  {name:'Buzzards',kind:'buzzard',count:2,x:495,z:-178,y:BELWEDER.y+58,rx:43,rz:48,rate:-.203,range:455,hz:3.1},
   {name:'White storks',kind:'stork',count:4,x:354,z:53,y:183,rx:74,rz:59,rate:.168,range:540,hz:2.7},
   {name:'Jackdaws',kind:'jackdaw',count:16,x:134,z:-200,y:91,rx:44,rz:54,rate:-.217,range:240,hz:5.6}
 ];

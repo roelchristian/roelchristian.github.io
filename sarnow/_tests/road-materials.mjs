@@ -58,6 +58,6 @@ assert.equal(new Set(styles.values()).size,6);
 
 import {surfacedRoads} from '../src/grounds.js';
 const stripAt=(x,z)=>surfacedRoads.find(([[[a,b]]])=>a===x && b===z)[0];
-assert.equal(parkSurface(stripAt(61,44.55)),'garden');
-assert.equal(parkSurface(stripAt(61,63.45)),'flags');
-assert.equal(parkSurface(stripAt(91,114.5)),'brick');
+assert.equal(parkSurface(stripAt(84,59.55)),'garden');
+assert.equal(parkSurface(stripAt(84,78.45)),'flags');
+assert.equal(parkSurface(stripAt(122,143.5)),'brick');

@@ -181,7 +181,7 @@ import {stableLots} from '../src/stableDetails.js';
 for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-93,6,368.72],[-89,6,368.77],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[153,-75,371.08],[87,-165,369.5],
     [58,-224,369.2],[88,-276,371.2],[88,55,368.72],[150,-172,370.2],
-    [208,-44,372.3],[178,-312,372.54]]) {
+    [208,-44,372.3],[178,-312,373]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }
 for(const [x,z] of stableLots) assert.ok(!canStand(x,z));
@@ -226,8 +226,8 @@ for(let j=1;j<cartRoad.length;j++) {
     assert.ok(canStand(x+(u-x)*t,z+(v-z)*t),'Obstructed cart road');
   }
 }
-assert.equal(Math.round(distance),381);
-console.log('Plate XXIX levels, yard obstacles, west steps and 381 m cart road passed.');
+assert.equal(Math.round(distance),419);
+console.log('Plate XXIX levels, yard obstacles, west steps and 419 m cart road passed.');
 
 // Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
 import {forecourt,turf} from '../src/grounds.js';

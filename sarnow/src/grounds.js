@@ -176,7 +176,12 @@ walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(8,14.08),toHill(0,
 export const beechWalk=walk(2.7,[glassExit,[-79,102],[-59,110],[-52,126],[-55,147],
   [-70,155],[-91,146],guestWalk[18]],true);
 gradePromenade(beechWalk,25.96,18.24);
-const limeOval=walk(1.8,Array.from({length:49},(_,i)=>[-130+19*Math.cos(i*Math.PI/24),111+15*Math.sin(i*Math.PI/24)]));
+// Turn the last few metres away from the pier at the foot of the stair.
+const limeOval=walk(1.8,Array.from({length:49},(_,i)=>{
+  const a=i*Math.PI/24,z=111+15*Math.sin(a);
+  const inset=i>42 ? (111-z)*.96*Math.exp(-((111-z)**2)/33) : 0;
+  return [-130+19*Math.cos(a)-inset,z];
+}));
 for(const line of [limeWalk,guestWalk,limeOval])throughWalks.add(line);
 // The lake lawn reaches the foot of the centre steps. Join the two
 // flanking walks across the frontage, between the borders and the roses.
@@ -230,7 +235,7 @@ walk(2,[[roseAxis,148.6],[roseAxis,156]]);
 // the chapel parapet clear, then sweep below the summer-house.
 export const chapelWalk=walk(2.35,[[roseAxis,156],[79,157],[71,154.4],[65,154.3],[61,162],
   [68,169],[91,171],[103,176],[99,184],[84,189],[62,183],[48,189]],true);
-gradePromenade(chapelWalk,26.74,16.78,10);
+gradePromenade(chapelWalk,26.74,16.59,10);
 walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
 walk(1.8,[rosePoint(15),[90,10],[108,12],[118,16],[118,23],[118,32]],true);
 walk(1.6,[[roseAxis,30],[88,26],[97,23],[103,23],[118,23],[125,23]]);
@@ -320,8 +325,8 @@ for(const line of [lowerCrossWalk,limeWalk,beechWalk,chapelWalk]){
   privateWalks.add(line);
   throughWalks.add(line);
 }
-gradePromenade(walk(2.1,[[39.5,144.5],[44,166],[48,189]],true),22.99,16.78,10);
-gradePromenade(walk(2.1,[[48,189],[44,203],[35,216],[32.73,216.36]],true),16.78,12.64,10);
+gradePromenade(walk(2.1,[[39.5,144.5],[44,166],[48,189]],true),22.99,16.59,10);
+gradePromenade(walk(2.1,[[48,189],[44,203],[35,216],[32.73,216.36]],true),16.59,12.64,10);
 gradePromenade(walk(2.05,[[-39.5,144.5],[-46,166],[-47,190],grottoWalk[0]],true),22.99,14.69,9);
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
   valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
@@ -331,10 +336,11 @@ const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));
 for(const [line,w] of paths) {
   const [x,z]=line[0];
   if(dressed.has(line) || w===roseWidth && (x===49 || line[0]===roseApproach[0])) designate(line,'flags');
+  else if(line===sacristyWalk) designate(line,'brick');
   else if(privateWalks.has(line)) designate(line,'garden');
   else if(line===coalLane || line===yardRoad) designate(line,'setts',true);
   else if(w>=3) designate(line,w>=4.5?'estate':'stone',true);
-  else if(line===sacristyWalk || (x< -68 && x> -99 && z<84 && z>=-12) || (x>=44 && z<0)) designate(line,'brick');
+  else if((x< -68 && x> -99 && z<84 && z>=-12) || (x>=44 && z<0)) designate(line,'brick');
   else designate(line,'garden');
 }
 for(const [line,w] of parkRoads) {

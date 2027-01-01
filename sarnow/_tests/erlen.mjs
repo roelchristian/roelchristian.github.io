@@ -46,7 +46,7 @@ for(const [from,to] of [[0,1],[1,2],[2,3]]) {
 const node=()=>({style:{},children:[],append(el){this.children.push(el);},prepend(el){this.children.unshift(el);},setAttribute(){}});
 const body=node();
 globalThis.document={body,createElement:node};
-const camera={x:0,z:-62},coach=carriageControls(camera,ground,()=>'en',()=>{},true);
+const camera={...carriagePoint(0,1)},coach=carriageControls(camera,ground,()=>'en',()=>{},true);
 assert(coach.departTo(0,true,false,true));
 const button=key=>body.children[0].children.find(e=>e.className==='coach-'+key);
 button('more').onclick();

@@ -1,6 +1,6 @@
 // Metres from the spring. The five light sources and the glass cups share
 // these positions. The datum is checked against the path elevation.
-export const datum=6.942334;
+export const datum=7.066086;
 export const votives=[-1,1].flatMap(s=>Array.from({length:s<0?3:2},(_,i)=>
   [s*(.843+.116*i),1.328,1.724-.041*(i%2)]));
 export const rock=168, flame=169;

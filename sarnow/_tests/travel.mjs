@@ -269,8 +269,12 @@ for(const [i,[x,z,u,v,w]] of bridges.entries()) {
   if(i===0 || i===3) assert.ok(!canStand(x-v*3.15,z+u*3.15,true));
 }
 assert.ok(!canStand(-450,230.33,true));
-for(const [x,z] of [[-9,335],[5,321],[-442.73,232.58]]) assert.equal(wadeDepth(x,z),null);
+for(const [x,z] of [[0,335],[5,341],[-442.73,232.58]]) assert.equal(wadeDepth(x,z),null);
 console.log('Horse fords, pedestrian banks, lake depth, retreats, crossings and mill works passed.');
+
+// The old off-axis landing is now open water beside the straight pier.
+assert(wadeDepth(-9,335)>wadeLimit);
+assert(wadeDepth(5,321)>0 && wadeDepth(5,321)<wadeLimit);
 
 // Just above and below the former 10 cm threshold the saddle should move
 // proportionately, with the same response over a slow frame or three fast ones.

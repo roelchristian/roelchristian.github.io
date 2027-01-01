@@ -9,7 +9,7 @@ for(const [i,v] of views.entries()) {
   assert.equal(nearest(v),i);
   assert.ok(matches(v.label).includes(i));
 }
-assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel'),views.findIndex(v=>v.label==='Rectory')]);
+assert.deepEqual(matches('  cHaPeL '),[9,views.findIndex(v=>v.label==='Sarnowski chapel'),views.findIndex(v=>v.label==='Rectory'),views.findIndex(v=>v.slug==='chapel-promenade')]);
 assert.deepEqual(matches('mill'),[14,18,19,views.findIndex(v=>v.slug==='timber-yard'),
   views.findIndex(v=>v.label==='Mill road workshops'),views.findIndex(v=>v.label==='Linseed press'),
   views.findIndex(v=>v.slug==='mill-cascade'),views.findIndex(v=>v.slug==='woodland-bridge')]);
