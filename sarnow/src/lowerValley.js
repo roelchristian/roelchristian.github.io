@@ -1,16 +1,60 @@
 import {townDetail,hasTownDetail} from './drohobycz.js';
 import {stationDetail} from './station.js';
 import {liszniaDetail} from './lisznia.js';
-import {localMesh,box,hip,ring,surface,tri,tint,randomStream,windSurface} from './mesh.js';
+import {localMesh,quad,box,hip,ring,surface,tri,tint,randomStream,windSurface} from './mesh.js';
 import {inscription} from './lettering.js';
 import {sheaves,drying} from './harvestSeason.js';
 import {terrain} from './estate.js';
 import {estateTree} from './estateTrees.js';
-import {farms,markers,groves} from './lowerPlan.js';
+import {farms,markers,groves,cordwood} from './lowerPlan.js';
 import {roadX,riverX,halfChannel,monasteryLevel} from './regionPlan.js';
 import {buildMonastery} from './monastery.js';
 
+// The piles stand between paired stakes. Keep the pale split ends visible
+// from the ride and sink the bottom course into the uneven verge.
+function timberPiles(){
+  const random=randomStream(188512);
+  for(const [x,z] of cordwood){
+    const y=terrain(x,z);
+    surface(17);
+    for(const s of [-1,1])for(const t of [-1,1])
+      box(x+s*.64,y-.32,z+t*1.73,.105,1.85+random()*.19,.11,0x57402c);
+    for(let j=0;j<4;j++)for(let k=0;k<9-j;k++){
+      const u=z+(k-4+j*.5)*.37,base=y-.16+j*.337;
+      const length=1.66+random()*.26;
+      box(x,base,u,length,.35,.36,tint(0x634630,.78+.4*random()));
+      for(const s of [-1,1]){
+        const end=x+s*(length*.5+.008);
+        const point=(h,d)=>[end,base+h,u+s*d];
+        quad(point(.035,-.145),point(.305,-.145),point(.305,.145),point(.035,.145),
+          tint(0xc59c67,.78+.33*random()));
+      }
+    }
+  }
+}
+
+// Follow the undulations of the aftermath in broken swaths. The lighter
+// cocks belong to the two hay cuts, the tied sheaves to the cereal harvest.
+function harvestRows(i,dense){
+  for(const [e,x,n,kind] of [[3684,21,6,drying],[3904,143,8,drying],[4085,159,6,drying],
+    [4320,139,7,drying],[4712,214,9,drying],[4850,334,5,sheaves],[4961,464,7,sheaves],
+    [5138,618,8,drying],[5221,677,8,sheaves],[5370,826,9,sheaves],[5512,1026,7,sheaves],
+    [5722,1356,8,sheaves],[5843,1521,9,sheaves],[5954,1668,7,sheaves]]){
+    if(Math.floor(e/96)!==i)continue;
+    const rng=randomStream(e),hay=kind===drying;
+    surface(kind);
+    for(let j=0;j<n;j++){
+      const u=x+j*(hay?6:4.8)+rng(),v=-e+Math.sin(j*.72)*2+rng();
+      const y=terrain(u,v),r=(hay?1.45:.77)*(.84+.25*rng()),h=.86+.42*rng();
+      ring(u,y-.32,v,r,h+.32,r*.67,hay?0x938747:0xad8546,8);
+      ring(u,y+h,v,r*.67,.53,.08,hay?0xafa057:0xcaa660,8);
+      if(dense&&!hay)ring(u,y+h*.7,v,r*.81,.086,r*.8,0x76532d,8);
+    }
+  }
+}
+
 export function buildLowerValley(){
+  timberPiles();
   for(const [x,z,w,d,barn] of farms){
     const y=terrain(x,z),h=barn?3.8:2.8;
     surface(16);
@@ -70,6 +114,7 @@ export function buildLowerValley(){
 // A moving window of seed heads, stones, rushes and grasses. The permanent
 // terrain and every solid object remain available on the first frame.
 function verge(i,dense){
+  if(i>=38&&i<=62)harvestRows(i,dense);
   if(dense){
     if(i>=51&&i<=104)liszniaDetail(i);
     if(i>=131&&i<=137)stationDetail(i);

@@ -1,3 +1,4 @@
+import {barDrives} from './lowerPlan.js';
 import {gateObstacles,millObstacles,millWalls,stacks} from './timberPlan.js';
 // The village occupies both sides of the road. Southings increase with x,
 // eastings with -z. The yard and village green share their graded benches.
@@ -169,6 +170,7 @@ for(const rail of kopaniaRails)solid(...rail);
 // for dry valley shelves. Neither the number nor the lots are surveyed.
 export const firstHolding=premises.length;
 export const firstTrack=sideRoads.length;
+sideRoads.push(...barDrives);
 const croft=randomStream(18950713);
 function holding(x,z,byreSide){
   const s=Math.sign(roadX(z)-x),w=5.9+croft()*1.1;

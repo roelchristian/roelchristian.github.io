@@ -27,7 +27,9 @@ for(let e=3350;e<5010;e+=6+seed()*11) {
   }
 }
 export function lowerBlocked(x,z) {
-  if(z>-3300) return false;
+  if(z>-2330) return false;
+  if(cordwood.some(([u,v])=>Math.abs(u-x)<1.32 && Math.abs(v-z)<2.15))return true;
+  if(z>-3300)return false;
   return farms.some(([u,v,w,d])=>Math.abs(u-x)<w/2+.4 && Math.abs(v-z)<d/2+.4) ||
     markers.some(([u,v])=>Math.abs(x-u)<.9 && Math.abs(z-v)<.9) ||
     groves.some(([u,v,h])=>Math.abs(x-u)<h*.035+.32 && Math.abs(z-v)<h*.035+.32);
@@ -53,3 +55,47 @@ for(const [x,z] of [[-105,-3730],[-88,-3980],[298,-4020],[-108,-4280],[295,-4695
     groves.push([u,v,6+11*seed(),i%3?'alder':'oak']);
   }
 }
+
+// Field entrances on the Bar road. Run beside the house to the barn door,
+// leaving a clear turning space at the back of each pair.
+export const barDrives=[];
+for(let i=0;i<farms.length;i+=2){
+  const [x,z]=farms[i], [u,v]=farms[i+1], s=Math.sign(u-x);
+  const mouth=v+(i===0?-2:3);
+  barDrives.push([[[roadX(mouth),mouth],[x-s*13,v+1],[x,v],[u-s*6,v]],2.75]);
+  barDrives.push([[[x-s*13,v+1],[x-s*9,z+2],[x-s*4.4,z]],1.3]);
+}
+function nearDrive(x,z){
+  return barDrives.some(([line])=>line.slice(1).some(([u,v],i)=>{
+    const [a,b]=line[i],dx=u-a,dz=v-b;
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+    return Math.hypot(x-a-t*dx,z-b-t*dz)<3.5;
+  }));
+}
+for(let i=groves.length-1;i>=0;i--)if(nearDrive(...groves[i]))groves.splice(i,1);
+const fruit=randomStream(188408);
+for(const [x,z,,,barn] of farms){
+  if(barn)continue;
+  const s=Math.sign(x-roadX(z));
+  for(let j=0;j<8;j++){
+    const a=x+s*(8+6*(j%4))+fruit(),b=z-13-Math.floor(j/4)*7+fruit();
+    if(Math.abs(a-riverX(b))<20||Math.abs(a-roadX(b))<14||
+      groves.some(([u,v])=>Math.hypot(u-a,v-b)<5))continue;
+    groves.push([a,b,4.1+fruit()*2.2,j%3?'apple':'pear']);
+  }
+}
+
+// Small, staggered parcels on the dry side of the flood meadow. Keep
+// Kopania's lane, the telegraph and the tributary mouths in grass.
+for(const [a,b,l,r] of [[4830,4880,328,371],[4940,5020,456,505],
+  [5090,5190,602,666],[5198,5286,666,772],[5350,5422,815,915],
+  [5500,5560,1010,1142],[5580,5660,1185,1317],[5700,5776,1340,1484],
+  [5820,5900,1510,1642],[5940,6010,1656,1780]]){
+  const mid=Math.round(a+(b-a)*(.36+.25*fruit()));
+  lowerFields.push([a,mid,l,r,0xafa2b3],[mid+2,b,l+6,r-9,fruit()<.5?0x7799b3:0xb097cc]);
+}
+
+// Short stacks of cut billets in the woodland ride and on the valley road.
+// Dimensions are shared by the walk and the rendering.
+export const cordwood=[[2350,-1],[2650,1],[2950,-1],[3240,1],[4870,-1],[5060,1],
+  [5310,1],[5630,-1],[5880,1]].map(([e,s])=>[roadX(-e)+s*(e<3300?10:19),-e]);

@@ -14,7 +14,7 @@ import {lowerRenderer} from '../src/lowerValley.js';
 
 test('Road, traffic lanes, doorways and wayfinding',()=>{
   // Distances from the relocated carriage porch, in metres.
-  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5881,8477,12416]);
+  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5879,8476,12414]);
   for(const dir of [-1,1]){
     for(let s=stages[1];s<=stages[3];s+=.9)for(const offset of [0,2.16]){
       const {x,z}=cartPose(s,dir,offset);
@@ -116,4 +116,20 @@ test('Classroom aisles, village well and working yards match their footprints',(
     for(const s of [-1,1])assert.ok(canStand(a,z+s*2,true));
   }
   for(const {kind,x,z} of villagePlots)if(kind!=='bed')assert.ok(!canStand(x,z));
+});
+
+import {barDrives,cordwood} from '../src/lowerPlan.js';
+test('Bar farm drives admit a rider and the timber stacks leave the ride clear',()=>{
+  for(const [line,width] of barDrives)for(let j=1;j<line.length;j++){
+    const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z;
+    const n=Math.ceil(2*Math.hypot(dx,dz));
+    for(let k=0;k<=n;k++){
+      const u=x+k*dx/n,v=z+k*dz/n;
+      assert.ok(canStand(u,v,true),JSON.stringify([u,v,width]));
+    }
+  }
+  for(const [x,z] of cordwood){
+    assert.ok(!canStand(x,z,true));
+    for(const d of [-2,0,2])assert.ok(canStand(roadX(z)+d,z,true));
+  }
 });

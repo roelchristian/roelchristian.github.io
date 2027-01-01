@@ -75,7 +75,7 @@ function section(e,seam) {
     if(far)for(let x=5600;x<end;x+=32)if(railNear(x,z))line.push(x);
     line.push(end,road);
     if(anchors)line.push(...anchors);else line.push(river);
-    if(e>=3450 && e<=5140) for(const [a,b,l,r] of lowerFields)
+    if(e>=3450 && e<=6010) for(const [a,b,l,r] of lowerFields)
       if(e>=a && e<=b) line.push(l,r);
     for(const s of [-1,1]) {
       for(const d of far?[10,210]:[5.8,12,24,51,96,155,210]) line.push(road+s*d);
@@ -121,7 +121,7 @@ function strip(a,b,sample) {
   const e=-(a[0][2]+b[0][2])/2;
   const road=roadX(-e),river=riverX(-e);
   const margin=halfChannel(-e),ra=riverX(a[0][2]),rb=riverX(b[0][2]);
-  const plots=e<3450 || e>5140?[]:lowerFields.filter(([start,end])=>start<e && e<end);
+  const plots=e<3450 || e>6010?[]:lowerFields.filter(([start,end])=>start<e && e<end);
   // Pair both banks and the deepest line before choosing diagonals.
   // On steeply oblique reaches the river can shift several channel
   // widths between rows, otherwise dry land triangles span the water.
