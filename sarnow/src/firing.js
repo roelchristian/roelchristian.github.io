@@ -28,7 +28,10 @@ export function firing(f,hour,w) {
     case 'saloon':return cold*(stove?burn(t,11,15):burn(t,15,21.8));
     case 'dining':return cold*Math.max(.54*burn(t,11.6,14),burn(t,17,20.7));
     case 'billiard':case 'smoking':return cold*burn(t,18.7,23.6);
-    case 'study':case 'library':return cold*(stove?charge:burn(t,8,20.6));
+    case 'library':
+      // On cold evenings keep the reading-room grate going after dinner.
+      return cold*(stove?charge:burn(t,8,20.6+1.9*unit((9-outside)/9)));
+    case 'study':return cold*(stove?charge:burn(t,8,20.6));
     case 'jozef':return cold*Math.max(burn(t,7,9.5),burn(t,16.5,23));
     default:return cold*(stove?charge:burn(t,13.7,22.6));
   }
