@@ -138,7 +138,10 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     lamps.push([-4.57,1.38],[-5.07,-2.84],[3.25,-3.02],[6.5,-3.02],[6.77,1.92]);
   } else if(id==='post-office') {
     // The central passage gives the family a yard entrance of its own.
-    for(const s of [-1,1])wall(true,s*1.06,-V+.26,V-.26,[[-2.31,1.28],[2.36,1.34]]);
+    wall(true,-1.06,-V+.26,V-.26,[[-2.31,1.28],[2.36,1.34]]);
+    // Reach the bedroom only through the kitchen. The family has a
+    // solid wall beside the bed instead of a door onto the sorting aisle.
+    wall(true,1.06,-V+.26,V-.26,[[2.36,1.34]]);
     wall(false,0,1.14,U-.26,[[2.31,1.25]]);
     room('Postal hall',-U,-1.06,.22,V);
     room('Sorting room',-U,-1.06,-V,.22);
@@ -148,13 +151,13 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     item('pigeonholes',-2.68,-3.65,2.88,.58);
     item('writing',-5.46,-3.36,2.42,.96,1);
     item('stool',-5.46,-2.38,.45,.45);
-    item('sacks',-6.56,-1.64,1.08,1.2);
+    item('mailbags',-6.56,-1.64,1.08,1.2);
     item('chest',-2.46,-1.02,1.32,.72);
     item('settle',-6.81,2.35,2.17,.64,0,-1);
-    item('writing',-3.77,3.46,2.31,.81);
+    item('writing-slope',-3.77,3.46,2.31,.81,0,2);
     item('stool',-3.77,2.65,.43,.43);
-    item('range',4.2,.78,1.28,1.29);
-    item('dresser',6.78,2.13,2.78,.72,0,1);
+    item('range',4.2,.92,1.81,1.61);
+    item('dresser',6.78,2.13,3.12,.72,0,1);
     item('table',4.38,2.66,1.82,.95,1);
     item('bench',4.38,3.64,1.91,.41);
     item('stool',5.79,2.66,.44,.44);
@@ -162,8 +165,10 @@ function premises(id,label,lot,h,aliases,first,look,holding) {
     item('bed',5.95,-2.73,1.66,2.21,-1);
     item('bed',3.94,-2.79,1.09,2.07,-1);
     item('wash',2.23,-3.49,1.61,.77,0,2);
-    item('chest',5.5,-.57,1.98,.71);
-    lamps.push([-4,.32],[-5.46,-3.36],[2.5,-1.54]);
+    item('chest',5.5,-.57,1.98,.71,0,2);
+    item('clock',-6.84,-.62,.66,.56);
+    item('pegs',.86,-.42,1.48,.31,1,-1);
+    lamps.push([-4,-.62],[-5.46,-3.36],[2.5,-1.54]);
   } else if(id==='office') {
     for(const k of [-1,1]) wall(true,1.29*k,-3.54,3.54,[[0,1.44]]);
     room('Village clerk',-U,-1.29,-V,V);room('Council room',1.29,U,-V,V);

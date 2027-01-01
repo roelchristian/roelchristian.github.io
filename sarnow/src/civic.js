@@ -23,6 +23,7 @@ const well=site(445.5,496,3.3,3.3), pump=site(599,480,1.9,1.9);
 const yardCart=site(626,510,1.8,3.8,-.98);
 const offset=([x,z,,,a],u,v,w,d)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a),w,d,a];
 export const civicLots=[inn,school,forge,office,cottage,shop,doctor,well,pump,...yard,yardCart,post];
+civicLots.push(offset(post,4.55,-4.56,2.14,.62));
 for(const side of [-1,1]) {
   civicLots.push(offset(gate,side*3.69,0,2.15,7.5));
   civicLots.push(offset(inn,side*8.6,6.4,4,.6));
@@ -372,20 +373,46 @@ export function buildCivic(tree,terrain,frame) {
   {
     const counter=house(post,terrain,0xeee2c7,shingle,3.61,5);
     const {block,p}=counter;
-    board(counter,0,4.25,2.79,'C. K. URZĄD POCZTOWY',4.35);
+    board(counter,0,4.25,2.943,'C. K. URZĄD POCZTOWY',4.35);
+    // Split wood under the kitchen eaves. Keep the sill above the cover,
+    // and the rear step and wicket to the left completely clear.
+    surface(61);
+    block(4.55,-.18,-4.56,2.14,.89,.59,0x76543a);
+    register(p(4.55,.36,-4.59),1.6,()=>{
+      surface(61);
+      for(const side of [-1,1])block(4.55+side*1.03,-.14,-4.89,.081,.914,.096,timber);
+      block(4.55,.71,-4.64,2.28,.063,.77,0x604832);
+      const rand=randomStream(7593);
+      for(let j=0;j<4;j++)for(let i=0;i<12;i++){
+        const x=3.66+i*.161+(j%2)*.025,h=.01+j*.17;
+        block(x,h,-4.884,.144,.139+.025*rand(),.082,tint(0xc29869,.72+rand()*.36));
+      }
+      surface(0);
+    });
     // Brass-edged letter slot and locked collection door.
     surface(0);
     block(1.63,1,4.45,.61,.88,.38,0xb57b24);
     block(1.63,1.88,4.45,.68,.07,.44,0x43392c);
     const paint=(x,y,z,w,h,col)=>quad(p(x-w/2,y,z),p(x+w/2,y,z),p(x+w/2,y+h,z),p(x-w/2,y+h,z),col);
     paint(1.63,1.66,4.65,.48,.096,0x272422);
-    block(1.63,1.76,4.68,.53,.035,.108,0xd8b05b);
+    paint(1.63,1.76,4.734,.53,.035,0xd8b05b);
     paint(1.63,1.14,4.65,.48,.4,0x87511f);
     paint(1.63,1.47,4.67,.068,.068,0xedcc79);
-    block(-1.62,1.18,4.32,1.07,1.25,.14,timber);
+    paint(-1.62,1.18,4.39,1.07,1.25,timber);
     paint(-1.62,1.26,4.4,.94,1.09,0xe9d7ab);
+    paint(-1.62,2.08,4.411,.61,.024,0x675440);
+    for(let j=0;j<6;j++)paint(-1.62,1.426+j*.097,4.411,j%2?.64:.5,.012,0x795e42);
     register(p(0,1.8,4.43),2.5,()=>{
       surface(0);
+      block(1.63,1.76,4.68,.53,.035,.106,0xd8b05b);
+      // Fixed strap hinges, rivets, keyhole and the lift to the slot.
+      for(const h of [1.2,1.44]){
+        block(1.41,h,4.666,.074,.032,.022,0x41372b);
+        block(1.389,h-.014,4.673,.021,.052,.024,0x272422);
+      }
+      block(1.63,1.486,4.685,.013,.03,.01,0x30241b);
+      for(const sign of [-1,1])for(const h of [1.32,2.26])
+        block(-1.62+sign*.419,h,4.42,.018,.018,.027,0x4a4035);
       // Two-headed eagle stencilled on the collection door.
       paint(1.63,1.22,4.662,.057,.15,0x29221c);
       for(const sign of [-1,1]){
@@ -395,7 +422,27 @@ export function buildCivic(tree,terrain,frame) {
         tri(point(.035,.14),point(.046,.184),point(.108,.146),0x29221c);
       }
       inscription('SARNÓW',(x,y)=>p(-1.62+x*.016,2.08+y*.017,4.43),0x352921);
-      for(let j=0;j<8;j++)block(-1.62,1.4+j*.076,4.425,j%3?.68:.49,.012,.009,0x634c38);
+      block(-1.62,1.18,4.316,1.07,1.25,.142,timber);
+    },()=>{
+      surface(0);
+      for(let j=0;j<6;j++)for(let i=0;i<5;i++)
+        paint(-1.87+i*.125,1.391+j*.097,4.44,i%2?.069:.094,.006,0x7e6644);
+      for(const x of [-1.85,-1.62,-1.39])paint(x,1.36,4.439,.007,.63,0xb09769);
+    });
+    // A little work at the threshold and water staining under the stone sills.
+    register(p(0,1.4,4.5),8,()=>{
+      surface(0);
+      for(const x of [-6,-3,3,6]){
+        for(const k of [-1,1]){
+          const u=x+k*.71;
+          tri(p(u-.049,.91,4.257),p(u+.048,.91,4.257),p(u,.59,4.257),0xcfc5ae);
+        }
+      }
+      for(const x of [-.72,.72])block(x,.232,4.62,.014,.006,.713,0x736b5e);
+      for(const x of [-.92,.92]){
+        block(x,.234,4.6,.036,.145,.036,0x37342d);
+        block(x,.356,4.6,.036,.03,.32,0x37342d);
+      }
     });
   }
   const officeFrame=house(office,terrain,0xe9d6b1,shingle,3.47,5);
