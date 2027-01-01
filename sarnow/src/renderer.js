@@ -106,6 +106,8 @@ import {farmyards,roadMask} from './grounds.js';
 import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
 import {localMesh,sceneSteps,loadSteps,uploadWorkspace,cross,randomStream} from './mesh.js';
+import {palaceFires} from './palaceFires.js';
+import {firing} from './firing.js';
 import {fireView} from './fireView.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
 import {leafSheet,sheetSize,prepareLeaves} from './canopy.js';
@@ -326,6 +328,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.deleteVertexArray(block.vao);
     gl.deleteBuffer(block.buffer);
   });
+  const libraryGrate=palaceFires.find(f=>f.use==='library' && f.kind==='open');
   const clapper=makeClapper(),towerBase=terrain(latin.x,latin.z);
   upload(clapper);
   const glazing=localMesh(buildGlass);
@@ -1230,6 +1233,13 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         set(palace);
         gl.uniform1f(palace.u.fromGarden,exteriorLight(camera));
         gl.uniform1f(palace.u.glassTime,still?0:seconds);
+        // Supply the temperature before the opaque pass as well as the glass pass.
+        gl.uniform1f(palace.u.outsideTemp,report.temp);
+        if(palace.u.libraryEmbers) {
+          const heat=libraryGrate?firing(libraryGrate,light.hour,report):0;
+          const pulse=still?1:1+.047*Math.sin(7.3*seconds)+.029*Math.sin(13.1*seconds);
+          gl.uniform1f(palace.u.libraryEmbers,heat<.045?0:heat*pulse);
+        }
         gl.uniform1i(palace.u.treeLit,feast.treeLit);
         rooms(camera,still,seen,palace.u.model);
         gl.uniformMatrix4fv(palace.u.model,false,resetModel);
