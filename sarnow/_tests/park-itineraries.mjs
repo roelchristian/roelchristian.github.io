@@ -16,7 +16,7 @@ const area=Math.abs(ponyTurf.reduce((s,[x,z],i)=>s+x*ponyTurf.at(i-1)[1]-z*ponyT
 assert(area>14800 && area<15500, area);
 const lengths=[highWalk,woodReturn.concat(highWalk.slice(highWalk.indexOf(descent)+1)),fruitWalk,meadowWalk,alderLink,returnSweep].map(len);
 console.log('Park paths, eastern grassland',lengths,area);
-for(const [i,n] of [775,430,412,178,47,57].entries())assert(Math.abs(lengths[i]-n)<10, [i,n,lengths[i]]);
+for(const [i,n] of [775,430,412,178,38,57].entries())assert(Math.abs(lengths[i]-n)<10, [i,n,lengths[i]]);
 for(const p of grassPaths)assert.equal(parkSurface(p),'grass');
 for(const p of [...grassPaths,highWalk,alderLink])assert.equal(parkVehicle(p),false);
 assert(roadRoutes.some(r=>r.points===returnSweep));

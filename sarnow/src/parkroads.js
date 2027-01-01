@@ -1,5 +1,6 @@
 import {parkOpening} from './parkPlanting.js';
-import {highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
+import {seeSite,seePoint} from './seeWalk.js';
+import {landingWalk,seeBankWalk,exedraWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
 import {eastService,eastDrive,eastWalk} from './eastPark.js';
 // Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
 // relative to the upper left of the plan, including 75 px of west margin.
@@ -46,10 +47,10 @@ export const lakeCircuit=path(2.45,[
   [536,190],[518,187],[487,196],[444,231],
   ...[[-274,506],[-243,534],[-213,561],[-186,599],[-162,627],[-152,652]].map(plot),
   [205,397],[183,395],[165,400],[156,412],...crossing(153,441,.998,.063),
-  [158,486],
+
   // Keep the bridge approaches, rise above the meadow, then double
   // back behind the wooded point and descend along the willow cove.
-  ...[[-62,720],[-48,723],[-31,739],[-22,746],[-7,750],[12,748],
+  ...[[-87,727],[-75,728],[-68,731],[-57,734],[-44,735],[-31,739],[-22,746],[-7,750],[12,748],
     [39,735],[68,730],[96,718],[121,689],[139,653],[155,641],
     [181,644],[207,638],[231,624],[260,599],[285,580]].map(plot),[326,894],[322,948],[329,973],
   ...crossing(364,1012,.67,-.7424),[387,1028],[401,1027],[416,1015],[421,997],[419,975],[418,916],[438,897],
@@ -57,7 +58,7 @@ export const lakeCircuit=path(2.45,[
   [682,665],[688,634],[682,602],fork
 ],true,false);
 
-// Keep the enclosed shore below the Seehaus and the landings for walkers.
+// Keep the enclosed shore below the lime lawn and the landings for walkers.
 // Elsewhere the promenade and drive share a single formation, including
 // the three surveyed crossings. Register each strip only once for the map,
 // planting clearances, the ground texture and the route planner.
@@ -88,18 +89,12 @@ export const southCrossing=inlandArc.find(([x])=>Math.abs(x-36)<.01);
 export const pleasureCircuit=[...lakeCircuit.slice(a,b),...inlandArc];
 parkRoads.push([pleasureCircuit,3.8]);
 
-// Common station with the return sweep, 49.1 m out from the Seehaus.
-// The southern passage shares the stable lane as far as the coach range,
-// then rounds the eastern edge of the deer walk, clear of the pavilion.
-// The sitting hall looks directly towards the island belvedere.
-// Both the returning coach and the house doors use this one datum.
-export const seeSite={x:-139,z:176,angle:-Math.atan2(41,254.5),floor:16.05};
-const c=Math.cos(seeSite.angle),s=Math.sin(seeSite.angle);
-export const seePoint=(u,v)=>[seeSite.x+u*c-v*s,seeSite.z+u*s+v*c];
-const seeHead=seePoint(-12.75,-49.1);
+// The north drive continues from the nursery at the edge of the lime lawn.
+export {seeSite,seePoint};
+const seeHead=[-159.4,129.55];
 const yardHead=[142+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
 export const northDrive=path(3.8,[
-  ...[seeHead,[-174,131],[-197,139],[-219,157],[-224,178],
+  ...[seeHead,[-164,134],[-174,135],[-197,139],[-219,157],[-224,178],
     [-214,203],[-191,234],[-166,252],[-158,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
@@ -118,9 +113,10 @@ export const pleasureRoads=new Set([pleasureCircuit,northDrive,southDrive]);
 import {brookWalks} from './erlenBrookPlan.js';
 const inlet=indexAt([153,441]);
 const station=i=>pleasureCircuit[inlet-a+i];
+const drivePoint=(x,z)=>lakeCircuit[indexAt(plot([x,z]))];
 export const erlenHalt=[-82.5,734];
 export const erlenSweep=[station(4),[-95.8,728.78],[-92.6,730.29],[-89.6,732.08],[-86.2,733.55],
-  erlenHalt,[-79.3,733.57],[-76,732.14],[-73,729.7],[-70.6,726.5],[-68.3,722.45],station(13)];
+  erlenHalt,[-79.3,733.57],[-76,732.14],[-72.6,731.06],drivePoint(-68,731)];
 export const loggiaWalk=[erlenHalt,[-83,731.5],[-85,729.8],station(7),[-88,724.2],[-91.5,721],[-93,718],[-93,716.85]];
 pleasureRoads.add(erlenSweep);
 parkRoads.push([erlenSweep,5.2],[loggiaWalk,1.85],
@@ -128,10 +124,21 @@ parkRoads.push([erlenSweep,5.2],[loggiaWalk,1.85],
   [[[-93,718],[-97,722],[-99,721.5],[-101.8,721],[-102,719]],1.44],
   ...brookWalks.map(line=>[line,1.35]));
 
+// The house has a separate pull-in below the through drive. The team
+// stands parallel to the porch, well clear of both pedestrian approaches.
+export const guestHalt=seePoint(0,-17.5);
+export const guestSweep=path(4.5,[
+  station(6),[-86,724.6],[-78,720.1],[-73.5,718.8],seePoint(6,-17.5),
+  guestHalt,seePoint(-9,-17.5),seePoint(-20,-17.5),[-39,734.5],drivePoint(-31,739)
+].map(plot),true,false);
+guestSweep[0]=station(6);
+guestSweep[guestSweep.length-1]=drivePoint(-31,739);
+pleasureRoads.add(guestSweep);
+parkRoads.push([guestSweep,4.5]);
+
 // West of the meadow the coach can draw off the circuit. Both
 // mouths share exact stations with the main road and the riding guide.
 export const prospectHalt=[-7,757];
-const drivePoint=(x,z)=>lakeCircuit[indexAt(plot([x,z]))];
 export const prospectSweep=path(5.2,[drivePoint(-31,739),[-26,745],[-21,751],
   [-15,755],prospectHalt,[1,756],[7,752],drivePoint(12,748)].map(plot),true,false);
 pleasureRoads.add(prospectSweep);
@@ -239,7 +246,7 @@ export const orchardLink=path(4.4,[stable,...[[134,-231],[157,-233],[188,-233]].
 // Narrow strips are never added to the driving graph.
 pleasureRoads.add(returnSweep);
 parkRoads.push([returnSweep,4.7],[highWalk,1.85],[woodReturn,1.6],
-  [fruitWalk,1.65],[meadowWalk,1.65],[alderLink,1.8],[ponyRide,2.4]);
+  [fruitWalk,1.65],[meadowWalk,1.65],[alderLink,2.3],[landingWalk,1.78],[seeBankWalk,1.5],[exedraWalk,1.7],[ponyRide,2.4]);
 export const farmLane=eastService;
 pleasureRoads.add(eastDrive);
 parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
@@ -252,7 +259,7 @@ export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(
 const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
 
 // Keep links across water and between walks at intermediate map scales.
-export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+export const throughWalks=new Set([southWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,landingWalk,seeBankWalk,exedraWalk,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
 
 // Smaller walks on the lake side of the drive. Anchor both ends to
 // the surveyed circuit so that walkers can rejoin it at each fork.
@@ -268,7 +275,7 @@ function bankWalk(start,points,end,width) {
 export const woodlandPromenades=[
   bankWalk([-274,506],[[-253,517],[-230,530],[-213,548],[-196,572],
     [-183,590],[-165,608],[-153,624]],[-152,652],1.45),
-  bankWalk([-62,720],[[-47,710],[-33,714],[-20,722],[-7,725],[2,725],[10,719],
+  bankWalk([-31,739],[[-24,732],[-16,727],[-7,725],[2,725],[10,719],
     [26,704],[43,695],[63,690],[85,691],[105,679],[121,660]], [139,653],1.6),
   bankWalk([155,641],[[167,634],[178,633],[190,633],[203,629],[219,619],
     [239,605],[256,576],[270,564],[291,559]],[311,572],1.45)
@@ -287,7 +294,13 @@ export function clearVista(x,z) {
     for(const line of brookWalks)for(const [a,b] of line)
       if(Math.abs(x-a)<4 && Math.abs(z-b)<4)return true;
   }
-  // Reserve both house fronts, the lime lawn and the island prospect.
+  // Keep the house, its two approaches and its view over the water open.
+  if(z>655 && z<742 && x> -94 && x< -18) {
+    const a=x-seeSite.x,b=z-seeSite.z,c=Math.cos(seeSite.angle),s=Math.sin(seeSite.angle);
+    const u=Math.abs(a*c+b*s),v=b*c-a*s;
+    if((u<34 && v> -24 && v<22) || (u<10 && v>18))return true;
+  }
+  // Reserve the lime lawn and the island prospect from the east bank.
   if(x< -93 && x> -182 && z>88 && z<221) return true;
   if(z>205 && z<345 && Math.abs(x+139-(z-176)*41/254.5)<18) return true;
   if(z<95 || z>762) return false;

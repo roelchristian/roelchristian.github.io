@@ -8,8 +8,8 @@ import {southernNames,districtCoach,districtStops,villageStops,measureCoach} fro
 import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
-import {inlandArc,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
+import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
+import {guestHalt,guestSweep,inlandArc,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -221,27 +221,20 @@ function easternSpan(kind){
 }
 export function lakeSpan(kind=true){
   if(kind==='east-halt'||branches.includes(kind))return easternSpan(kind);
-  if(kind==='guest'||kind==='north-garden'||kind==='glasshouse-halt'){
-    if(!guestTrip){
-      const approach=drive.slice(junction(drive,seeBranch[0])+1).reverse();
-      const back=seeBranch.slice(0,junction(seeBranch,northDrive[0])).reverse();
-      const road=[...approach,...seeBranch,...guestSweep,...back,...approach.reverse()];
-      guestTrip=measureCoach(road,guestBase,[drive.at(-1),guestHalt,northGardenHalt,glasshouseHalt],[seeBranch[0]]);
-    }
-    const halt=kind==='glasshouse-halt'?3:kind==='north-garden'?2:null;
-    return [guestBase,halt?guestStation(halt):guestTrip.end];
-  }
-  if(gardenTransfers[kind])return gardenSpan(kind);
+  const guest=kind==='guest'||kind==='north-garden'||kind==='glasshouse-halt';
+  if(!guest && gardenTransfers[kind])return gardenSpan(kind);
   if(kind==='pond') return longSpan();
   const grand=kind==='grand';
-  if(grand?!grandTrip:!excursion){
+  if(guest?!guestTrip:grand?!grandTrip:!excursion){
     const at=junction;
     const south=southDrive.at(-1),north=northDrive.at(-1);
     // Omit the 290 m inland arc between the branches. Both halts retain
     // their own pull-offs, passed in reverse on the longer eastern outing.
     const ring=pleasureCircuit.slice(0,-1);
     const lap=[...ring.slice(at(ring,north)),...ring.slice(0,at(ring,south)+1)];
-    for(const bay of [erlenSweep,prospectSweep]){
+    // Visiting coaches pass the Erlenloggia without taking its halt.
+    // Return by the southern shore so the pair never has to back up.
+    for(const bay of guest?[guestSweep]:[erlenSweep,prospectSweep]){
       const entry=at(lap,bay[0]),exit=at(lap,bay.at(-1));
       lap.splice(entry,exit-entry+1,...bay);
     }
@@ -257,8 +250,14 @@ export function lakeSpan(kind=true){
       grandTrip=measureCoach(road,grandBase,[...halts,eastHalt],[...forks,eastDrive[0],eastDrive.at(-1)]);
     }else{
       const road=[...western,...drive.slice(at(drive,branch)+1)].reverse();
-      excursion=measureCoach(road,lakeBase,halts,forks);
+      if(guest)guestTrip=measureCoach(road,guestBase,
+        [drive.at(-1),guestHalt,northGardenHalt,glasshouseHalt],forks);
+      else excursion=measureCoach(road,lakeBase,halts,forks);
     }
+  }
+  if(guest) {
+    const halt=kind==='glasshouse-halt'?3:kind==='north-garden'?2:null;
+    return [guestBase,halt?guestStation(halt):guestTrip.end];
   }
   return grand?[grandBase,grandTrip.end]:[lakeBase,excursion.end];
 }
@@ -350,12 +349,13 @@ export function roadLoad(s,dir,ground) {
   // Walk the pair across the three lake decks. Include the approach
   // before the leading horses reach the boards and the rear axle clears.
   let approach=Infinity;
-  if(s>=lakeBase-16 && s<pondBase) for(let i=0;i<3;i++) {
+  const onLake=(s>=lakeBase-16 && s<pondBase) || (s>=guestBase-16 && s<gardenBase);
+  if(onLake) for(let i=0;i<3;i++) {
     const [a,b]=bridges[i];
     approach=Math.min(approach,(x-a)**2+(z-b)**2);
   }
   // Keep the pair at a walk past the mounting block.
-  const lakeDeck=approach<=18**2 || (s>=lakeBase && s<pondBase &&
+  const lakeDeck=approach<=18**2 || (onLake &&
     ((x-erlenHalt[0])**2+(z-erlenHalt[1])**2<13**2 ||
      (x-prospectHalt[0])**2+(z-prospectHalt[1])**2<16**2));
   // A collected trot through the bays, then a walk across the arch.

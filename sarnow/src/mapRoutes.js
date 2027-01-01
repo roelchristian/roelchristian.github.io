@@ -20,9 +20,11 @@ import {canStand,onIsland,fall} from './estate.js';
 import {islandDeck,islandPier} from './island.js';
 import {boathouseHome,woodlandPier,woodlandDeck} from './landing.js';
 import {boatClear} from './rowing.js';
-import {roads} from './grounds.js';
+import {roads,guestHalt} from './grounds.js';
+import {seePier,seeDeck} from './seeWalk.js';
+import {alderLink,landingWalk,seeBankWalk,exedraWalk} from './parkWalks.js';
 import {parkVehicle} from './parkSurface.js';
-import {passingBays,lakeAxis} from './parkroads.js';
+import {passingBays,lakeAxis,guestSweep,erlenHalt} from './parkroads.js';
 import {northPaths,northStair} from './northWalk.js';
 import {palm,glassRoom} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
@@ -343,7 +345,7 @@ const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
 const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const onFoot=new Set([alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
@@ -356,6 +358,9 @@ function buildRoads() {
     onFoot.add(line);
   }
   garden.push([palmPassage,2],[galleryAisle,1.8]);
+  // The porch apron and pier are surfaced separately from the gravel walks.
+  walk([guestHalt,alderLink.at(-1),exedraWalk[0]]);
+  walk([landingWalk.at(-1),point(seePier)]);
   walk(promenade);
   for(const sign of [-1,1]) {
     const x=sign*6.4;
@@ -549,7 +554,9 @@ function byRoad(a,b,ride) {
     for(const [other,d] of node.edges) {
       if(ride && other.footOnly) continue;
       const width=Math.min(node.width,other.width);
-      const g=best[node.id]+d*(ride && (node.walk||other.walk)?4:ride && width<2.4?width<1.7?4:1.8:1);
+      // Keep walkers under the gallery rather than in the carriage pull-in.
+      const pullIn=!ride && node.points===guestSweep && other.points===guestSweep;
+      const g=best[node.id]+d*(pullIn?2:ride && (node.walk||other.walk)?4:ride && width<2.4?width<1.7?4:1.8:1);
       if(g>=best[other.id])continue;
       before[other.id]=node.id;best[other.id]=g;
       push(heap,other,g+distance(other.p,end.node.p));
@@ -659,9 +666,18 @@ function leg(camera,target) {
     return indoors(a,target.inPalace?b:door,palaceLevel(camera.palaceRise),target.inPalace?palaceLevel(target.palaceRise):0);
   if(camera.boat) {
     const boat=camera.boat;
-    const dock=woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
+    const guest=seeDeck(...b)!==null || target.label==='Lake house' || target.slug==='seehaus-walk' || target.slug==='erlenloggia';
+    const dock=guest?[seePier.x,seePier.z-4.8]:woodlandDeck(...b)!==null ? [woodlandPier.x,woodlandPier.z-4.8]
       : island(b)?[islandPier.x,islandPier.z-4.6]:boat.inside?[boathouseHome.x,324]:[0,347.5];
-    return {via:'land',points:local(point(boat),dock,(x,z)=>boatClear(boat,x,z),2.5,1800)};
+    const from=point(boat),free=(x,z)=>boatClear(boat,x,z);
+    // The island masks both home berths. Check the open channel south
+    // of its tip before spending the local search budget on the shore.
+    if(Math.min(boat.z,dock[1])<380 && Math.max(boat.z,dock[1])>640) {
+      const turn=[14,500];
+      if(visible(from,turn,free,.35) && visible(turn,dock,free,.35))
+        return {via:'land',points:[from,turn,dock]};
+    }
+    return {via:'land',points:local(from,dock,free,2.5,1800)};
   }
   if(island(a)) return {points:local(a,island(b)?b:point(islandPier),canStand,.5),via:island(b)?null:'board'};
   const ride=!!camera.mounted;
@@ -682,6 +698,8 @@ function leg(camera,target) {
       (!fork || distance(p,b)<distance(fork,b))) fork=p;
     if(fork) return {via:'dismount',points:byRoad(a,fork,true)};
   }
+  if(ride && (seeDeck(...b)!==null || target.slug==='seehaus-walk' || target.slug==='erlenloggia'))
+    return {via:'dismount',points:byRoad(a,target.slug==='erlenloggia'?erlenHalt:guestHalt,true)};
   if(ride && woodlandDeck(...b)!==null)
     return {via:'dismount',points:byRoad(a,[woodlandPier.x,633],true)};
   if(ride && (target.slug==="ticket-hall" || target.slug==="platform" || target.stationRoom || target.train))

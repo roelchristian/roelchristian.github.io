@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {canStand,ground} from '../src/estate.js';
 import {buildPark} from '../src/park.js';
 import {carriageControls,carriagePoint,lakeSpan} from '../src/carriage.js';
-import {guestHalt,toHill} from '../src/grounds.js';
+import {pleasureCircuit,guestSweep} from '../src/parkroads.js';
+import {roadRoutes} from '../src/roadRoutes.js';
+import {guestHalt,toHill,fromHill,glasshouseHalt,northGardenHalt} from '../src/grounds.js';
 if(process.env.FULL_PARK)buildPark();
 const node=()=>({style:{},children:[],append(el){this.children.push(el);},prepend(el){this.children.unshift(el);},setAttribute(){}});
 const body=node();
@@ -13,6 +15,13 @@ const [start,end]=lakeSpan('guest'),{target}=camera.carriage;
 assert(target>start && target<end);
 const stop=carriagePoint(target,1);
 assert(Math.hypot(stop.x-guestHalt[0],stop.z-guestHalt[1])<.1);
+assert(roadRoutes.some(({points})=>points===guestSweep));
+assert(pleasureCircuit.every(([x,z])=>Math.hypot(x-stop.x,z-stop.z)>8));
+for(const [kind,[x,z]] of [['glasshouse-halt',glasshouseHalt],['north-garden',northGardenHalt]]){
+ const [origin,halt]=lakeSpan(kind),p=carriagePoint(halt,1);
+ assert.equal(origin,start);
+ assert(Math.hypot(p.x-x,p.z-z)<.2 && halt<target);
+}
 let y,heading,levels=[];
 for(let d=start;d<end;d+=.5) {
  const p=carriagePoint(d,1),h=ground(p.x,p.z);
@@ -25,7 +34,7 @@ for(let d=start;d<end;d+=.5) {
  }
  levels.push(h);y=h;heading=p.heading;
 }
-for(let v=19.85;v>=7;v-=.1)assert(canStand(...toHill(0,-v)));
+for(let v=-fromHill(stop.x,stop.z)[1];v>=7;v-=.1)assert(canStand(...toHill(0,-v)));
 camera.carriage.s=target;
 coach.step(.1,false,false,false);
 assert(!camera.carriage && coach.parked());

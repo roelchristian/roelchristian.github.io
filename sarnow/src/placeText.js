@@ -267,6 +267,8 @@ export const placeText={
   'Survey':['Panorama','Übersicht'],
   'Lake house':['Dom nad jeziorem','Seehaus'],
   'Seehaus':['Dom nad jeziorem','Seehaus'],
+  'Lake house landing':['Pomost przy domu nad jeziorem','Steg am Seehaus'],
+  'Covered walk':['Kryta galeria','Gedeckter Gang'],
   'Orangery':['Oranżeria','Orangerie'],
   'Rose garden':['Ogród różany','Rosengarten'],
   'Kitchen court':['Dziedziniec kuchenny','Küchenhof'],

@@ -1,3 +1,5 @@
+import {seePier} from './seeWalk.js';
+import {house} from './grounds.js';
 import {woodlandPier} from './landing.js';
 import {CASTLE,towerFloors} from './castlePlan.js';
 import {BELWEDER} from './hillPlan.js';
@@ -67,6 +69,8 @@ export function rememberVisit(snapshot) {
   setInterval(()=>{if(!document.hidden) save();},2000);
 }
 
+const mooredAt=(skiff,pier)=>!skiff.aboard && Math.hypot(skiff.x-pier.x,skiff.z-pier.z+2.3)<=.01;
+
 export function position(camera,riding,survey) {
   // Save the landing and elapsed time, so the flight can be reconstructed
   // without treating the treads as ordinary ground or an open well.
@@ -76,7 +80,7 @@ export function position(camera,riding,survey) {
   // The label only seeds the saved view. Coordinates are checked on restore.
   const label=camera.mapRoute || camera.carriage ?
     (views.find(v=>v.label===camera.label)?.label??views.find(v=>!!v.y===!!survey)?.label):camera.label;
-  const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || camera.inSee || camera.inCastle)));
+  const b=camera.boats.find(boat=>!boat.home && (boat.aboard || !(riding || survey || inPalace || parish || camera.service || (camera.inSee && !mooredAt(boat,seePier)) || camera.inCastle)));
   return {courtRise:camera.courtRise||0,serviceNorth:96,palaceSpan:124,galleryLength,summitX:BELWEDER.x,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
@@ -134,6 +138,13 @@ export function resumePosition(saved) {
       saved={...saved,x:BELWEDER.x+c*dx-s*dz,z:BELWEDER.z+s*dx+c*dz,yaw:saved.yaw+turn};
     }
   }
+  // A saved visitor in an east-bank room retains the same position and
+  // bearing in that room after the house has turned across the lake.
+  if(saved.inSee && Math.hypot(saved.x+139,saved.z-176)<32) {
+    const angle=house.angle+Math.atan2(41,254.5),c=Math.cos(angle),s=Math.sin(angle);
+    const u=saved.x+139,v=saved.z-176;
+    saved={...saved,x:house.x+c*u-s*v,z:house.z+s*u+c*v,yaw:saved.yaw+angle};
+  }
   const inSee=saved.inSee===true, seeLevel=inSee?saved.seeLevel:0;
   if(![-1,0,1].includes(seeLevel)) return;
   const {x,z,yaw,pitch,label,riding,survey,inPalace,skiff}=saved;
@@ -147,7 +158,7 @@ export function resumePosition(saved) {
   if(inCastle && (survey||riding||inSee||inPalace||parish||service||skiff||saved.gallery||saved.stairTime!=null||
       !Number.isInteger(castleLevel)||towerFloors[castleLevel]==null)) return;
   if(service!==null && ((!['kitchen','annexe','inn','mill'].includes(service)&&!villageRooms.has(service)&&!yardPlans.has(service))||survey||riding||parish||inSee||inPalace||skiff||saved.gallery||saved.stairTime!=null)) return;
-  if(skiff && (survey || riding || parish || inSee || inPalace)) return;
+  if(skiff && (survey || riding || parish || (inSee && !mooredAt(skiff,seePier)) || inPalace)) return;
   const boats=[createBoat(),createBoat(true)];
   let boat=null;
   if(skiff) {
@@ -157,7 +168,7 @@ export function resumePosition(saved) {
     if(skiff.aboard) {
       if(!boatClear(b,skiff.x,skiff.z)) return;
       boat=b;
-    } else if(!onIsland(x,z) && Math.hypot(skiff.x-woodlandPier.x,skiff.z-woodlandPier.z+2.3)>.01) return;
+    } else if(!onIsland(x,z) && !mooredAt(skiff,woodlandPier) && !mooredAt(skiff,seePier)) return;
     Object.assign(b,{home:false,aboard:skiff.aboard,x:skiff.x,z:skiff.z,yaw:skiff.yaw,stroke:skiff.stroke});
   }
   if([survey,inSee,inPalace,parish,boat].filter(Boolean).length>1 || (riding && (boat||inSee||inPalace||parish))) return;

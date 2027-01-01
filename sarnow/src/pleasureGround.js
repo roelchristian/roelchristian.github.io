@@ -19,7 +19,7 @@ const drifts=[
   [-83,133,15,9,.57,8,'beech'],[-61,159,13,7,1.2,6,'hornbeam'],
   [-24,164,16,7,1.45,6,'beech'],[-83,182,20,9,.94,9,'lime'],
   [-68,209,10,7,-.23,4,'beech'],[-37,234,13,9,-.68,6,'hornbeam'],
-  // Flanks of the Seehaus lawn. Leave the main arch open.
+  // Flanks of the eastern lawn. Leave the main arch open.
   [-161,231,14,7,.27,5,'beech'],[-90,214,7,10,.82,4,'maple'],
   [-87,243,9,14,.37,5,'cherry'],[-162,260,22,11,-.8,9,'oak'],
   // Southern lawns. Two bays of open meadow below the chapel.
@@ -35,7 +35,8 @@ export function openProspect(x,z) {
   if(Math.abs(x)<17) return true;
   if(Math.abs(x+39+.052*z)<12.5) return true;
   const [u,v]=fromHill(x,z);
-  if(v>10 && Math.abs(u)<19) return true;
+  if(v>10 && v<355 && Math.abs(u)<19) return true;
+  if(z>176 && z<400 && Math.abs(x+139-(z-176)*41/254.5)<19)return true;
   if(x>0 && z<200 && Math.abs(x-111*z/189)<14) return true;
   if(z>242 && z<312 && x>40 && x<120){
     // The southern seat looks obliquely through the edge of the oak

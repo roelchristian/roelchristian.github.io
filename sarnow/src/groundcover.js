@@ -11,7 +11,8 @@ import {sward,flowers,bush} from './botany.js';
 import {grassWind,flowerWind,reedWind,sedgeWind} from './herbs.js';
 import {lake,shore} from './estate.js';
 import {hayParcels,park} from './landPlan.js';
-import {roads,villageLots} from './grounds.js';
+import {seePier} from './seeWalk.js';
+import {fromHill,roads,villageLots} from './grounds.js';
 import {outCentres} from './outfarmPlan.js';
 import {bank} from './waterways.js';
 import {tri,quad,surface,tint,randomStream,TAU} from './mesh.js';
@@ -236,6 +237,7 @@ function lakeBeds(ground,onPath) {
       if(b>604 && b<636 && Math.abs(a-190)<4)continue;
       if((b<350 && ((a> -38 && a< -24) || (Math.abs(a)<2.5) ||
          (a> -5.1 && a< -1.2) || (a>9 && a<19))) ||
+         (b>seePier.z-4 && b<seePier.z+18 && Math.abs(a-seePier.x)<3.5) ||
          onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<2.1) continue;
       const d=shore(a,b);
       if(d< -1.3 || d>2.4) continue;
@@ -273,6 +275,11 @@ export function buildGroundcover(ground) {
         const off=side*(width*.5+.58+rand()**2*1.55),t=d+2.6*(rand()-.5);
         const X=x+t*u-v*off,Z=z+t*v+u*off;
         // Keep turf and bushes off the exedra and the landing abutment.
+        if(Z>650 && Z<740 && X> -96 && X< -15) {
+          if(Z<seePier.z+18 && Math.abs(X-seePier.x)<2.6)continue;
+          const [u,v]=fromHill(X,Z);
+          if(Math.abs(u)<26.8 && v> -14.8 && v<20.8)continue;
+        }
         if(parkAmenityBlocked(X,Z,true) || (Z>714 && Z<723 && Math.abs(X+7)<7.5) ||
            (Z>610 && Z<632 && Math.abs(X-190)<2.6))continue;
         if(Math.abs(X)<102 && Z> -139 && Z<109 || onPath(X,Z) || pondMargin(X,Z)<1 || bank(X,Z)<1.9 || shore(X,Z)<3) continue;

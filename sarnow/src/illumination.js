@@ -2,6 +2,7 @@
 // and curtains. Occupied rooms keep the same hours on successive circuits.
 // Register each flame at the actual centre of its glass so its pool of
 // light follows any adjustment to the architecture or terrain.
+import {seeSite} from './seeWalk.js';
 export const lamps=new Map();
 const capacity=24;
 export function lantern(position,radius) {
@@ -29,9 +30,9 @@ export function roomAt([x,y,z],occupancy=.43) {
   const n=Math.sin(37.51*x+91.39*y+64.17*z)*19853.93;
   const r=(n-Math.floor(n))/occupancy;
   // The lodge shutter looking directly along the drive, the summer
-  // villa on the northern lawn, and occasional stable casements.
+  // villa on the west bank, and occasional stable casements.
   if(Math.abs(x+456)<.7 && Math.abs(z+23)<.65)return 55;
-  if(Math.abs(x+139)<38 && Math.abs(z-176)<26)return r<1?59:0;
+  if(Math.abs(x-seeSite.x)<30 && Math.abs(z-seeSite.z)<22)return r<1?59:0;
   if((Math.abs(x-126)<8 && Math.abs(z+94.2)<12 ||
       Math.abs(x-198)<19 && Math.abs(z+64.4)<9) && r<1)return 60;
   return r<1 ? ordinary[Math.floor(ordinary.length*r)] : 0;

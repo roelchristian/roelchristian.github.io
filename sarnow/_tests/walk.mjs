@@ -106,7 +106,7 @@ import {fountainRadius,apronRadius} from '../src/fountain.js';
 assert.deepEqual(lakeCircuit[0],lakeCircuit.at(-1));
 const length=lakeCircuit.slice(1).reduce((s,[x,z],i)=>
   s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
-assert.equal(Math.round(length),2080);
+assert.equal(Math.round(length),2074);
 assert.deepEqual(pleasureCircuit[0],pleasureCircuit.at(-1));
 for(const drive of [northDrive,southDrive]) {
   const [x,z]=drive.at(-1);
@@ -251,23 +251,20 @@ for(let j=1;j<cartRoad.length;j++) {
 assert.equal(Math.round(distance),419);
 console.log('Plate XXIX levels, yard obstacles, west steps and 419 m cart road passed.');
 
-// Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
-import {forecourt,turf} from '../src/grounds.js';
-for(const [path,w,d] of [[forecourt[0],30,24],[turf,21,15]]) {
-  const local=path.map(p=>fromHill(...p));
-  for(const [i,size,centre] of [[0,w,0],[1,d,-29.6]]) {
-    const axis=local.map(p=>p[i]);
-    assert.ok(Math.abs(Math.max(...axis)-centre-size/2)<1e-6);
-    assert.ok(Math.abs(Math.min(...axis)-centre+size/2)<1e-6);
-  }
-}
-for(let d=12.75;d<42;d+=.125) {
+// The west-bank pull-in is separate from the through lane. Cross the
+// gravel apron on foot and climb the porch from the new dismount point.
+import {forecourt,house,guestHalt} from '../src/grounds.js';
+import {guestSweep} from '../src/parkroads.js';
+assert.deepEqual(guestHalt,toHill(0,-17.5));
+for(const p of [guestSweep[0],guestSweep.at(-1)])assert.ok(pleasureCircuit.includes(p));
+// The upper edge meets the masonry. The lower apron is clear for alighting.
+for(const point of forecourt[0].slice(2))assert.ok(canStand(...point));
+for(let d=12.75;d<=17.5;d+=.125) {
   const p=toHill(0,-d);
   assert.ok(canStand(...p));
-  assert.ok(Math.abs(ground(...p)-15.24)<.02);
+  assert.ok(Math.abs(ground(...p)-(house.floor-.81))<.05);
 }
-assert.ok(canStand(...toHill(-12.75,-53)));
-console.log('Seehaus sweep, turf, gravel apron and approach passed.');
+console.log('Seehaus pull-in, through lane and gravel apron passed.');
 
 // XXV: the boarding steps are reached from the T, not from open water.
 // A horse in the shallows cannot cross the mooring posts or ropes.
@@ -294,7 +291,7 @@ for(const wing of [-1,1]) {
   assert.ok(canStand(...toHill(wing*3.32,10)));
   assert.ok(!canStand(...toHill(wing*1.66,10)));
 }
-assert.ok(ground(...toHill(-7.42,-11))>15.5);
+assert.ok(ground(...toHill(-7.42,-11))>house.floor-.5);
 console.log('Landing ramp, boarding treads, Seehalle extension and Seehaus entrances passed.');
 
 // The orchard is a through walk between the two lanes, even after

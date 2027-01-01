@@ -11,17 +11,17 @@ const houseMesh=localMesh(buildSeehaus).data;
 const garden=localMesh(()=>lakeGarden(terrain,trees)).data;
 assert(garden.count/3<70000);
 let planting=0;
-// Keep tree trunks and crowns out of the view to the island. Include
+// Keep tree trunks and crowns out of the salon view over open water. Include
 // the downhill side of the lawn, well beyond the immediate terrace.
 for(let i=0;i<garden.count;i++) {
   const [u,v]=fromHill(garden.xyz[i*5],garden.xyz[i*5+2]);
   const y=garden.xyz[i*5+1];
   if(v>21 && v<190 && Math.abs(u)<2.25) {
     const sight=(house.floor-.12+1.69)*(1-(v-12.8)/164.2);
-    assert(y<sight,'Island view obstructed at '+[u,v]);
+    assert(y<sight,'Water view obstructed at '+[u,v]);
   }
-  if(Math.abs(u)<6 && Math.abs(v+29.6)<4) {
-    assert(y<house.floor+.04,'Front bed screens the steps');
+  if(Math.abs(u+17)<5 && Math.abs(v+11.46)<.7) {
+    assert(y<house.floor+.04,'Service border screens the windows');
     if(garden.bytes[i*20+19]===92) planting++;
   }
 }
@@ -36,10 +36,10 @@ for(const mesh of [houseMesh,garden,panes]) {
 }
 for(const mounted of [true,false]) {
   const clear=(u,v)=>assert(canStand(...toHill(u,v),mounted),'Blocked at '+[u,v]);
-  for(const [u,v] of [[-12,46],[0,12.8],[-12.75,-53],[-10,-43]]) clear(u,v);
+  for(const [u,v] of [[0,27],[0,12.8],[0,-22],[-14,-17.5]]) clear(u,v);
   for(let u=-24;u<=29;u+=.125) clear(u,13.86);
   for(const u of [-3.32,0,3.32]) for(let v=7;v<19;v+=.125) clear(u,v);
-  for(let v=-42;v<=-7;v+=.125) clear(0,v);
+  for(let v=-22;v<=-7;v+=.125) clear(0,v);
   for(const side of [-1,1]) {
     assert(!canStand(...toHill(side*15.3,11.37),mounted));
     assert(!canStand(...toHill(side*15,15.06),mounted));
@@ -50,9 +50,13 @@ for(const door of seeDoors) {
   assert(canStand(pos.x,pos.z));
   assert.equal(seeDoor(pos,false),door);
 }
-// A ray from the middle arch down to the water in front of the island.
-const [islandX,islandZ]=fromHill(-98,430.5);
-assert(Math.abs(islandX)<1e-6 && islandZ>257 && islandZ<259);
+// The salon faces open water south of the island. The lower-ground
+// cellar remains above normal lake level and the old site is walkable.
+assert(canStand(-139,176));
+assert(house.floor-2.95>0);
+const [sx,sz]=toHill(0,1);
+assert(Math.abs(Math.atan2(sx-house.x,house.z-sz)*180/Math.PI-24)<1e-8);
+for(let d=48;d<=278;d+=2)assert(shore(...toHill(0,d))<0 && terrain(...toHill(0,d))<0);
 const eye=ground(...toHill(0,12.8))+1.69;
 assert(shore(...toHill(0,177))<0);
 for(let i=0;i<194;i++) {
@@ -60,4 +64,4 @@ for(let i=0;i<194;i++) {
   assert(terrain(...toHill(0,12.8+164.2*t))<eye*(1-t));
 }
 assert.equal(ground(...toHill(0,12.8)),house.floor-.12);
-console.log('Seehaus glazing, island sightline, carriage drive, seven entrances and terrace clearances passed.');
+console.log('Seehaus glazing, salon sightline, carriage drive, seven entrances and terrace clearances passed.');

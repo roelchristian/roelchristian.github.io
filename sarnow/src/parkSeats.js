@@ -8,7 +8,7 @@ export const parkSeats=[
   {x:-207.85,z:-93,angle:Math.atan2(-5,1),rustic:false}
 ].map(b=>({...b,c:Math.cos(b.angle),s:Math.sin(b.angle)}));
 
-// Backs are on the outside of the walks. The two wing seats face west,
+// Backs are on the outside of the walks. The two wing seats face the lake,
 // the rest look across the path towards a break in the lakeside trees.
 // Rest on the uphill side, between the two mature trees on the bend.
 export const grottoSeat=[-84.05,239.18,-1.18];
@@ -29,7 +29,7 @@ const circuitSeats=[
 export const allParkSeats=[...parkSeats,...circuitSeats];
 
 export function parkSeatBlocked(x,z) {
-  if(x< -287 || x>352 || z< -95 || z>695) return false;
+  if(x< -287 || x>352 || z< -95 || z>712) return false;
   for(const b of allParkSeats) {
     const dx=x-b.x,dz=z-b.z;
     if(Math.abs(dx*b.c+dz*b.s)<1.29 && Math.abs(dz*b.c-dx*b.s)<.68) return true;

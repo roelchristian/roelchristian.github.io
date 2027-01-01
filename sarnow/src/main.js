@@ -7,6 +7,7 @@ import {buildLoggias} from './palaceLoggias.js';
 import {buildE2Exterior} from './e2Wings.js';
 import {e2Plan} from './e2Plan.js';
 import {woodlandDeck} from './landing.js';
+import {seeDeck,seePier,seeArcadeRoof} from './seeWalk.js';
 import {workingRoom} from './workingRooms.js';
 import {inOffice} from './economyWorksPlan.js';
 import {flightControls} from './flight.js';
@@ -54,7 +55,7 @@ import {secondFloorViews} from './mapRooms.js';
 import {cellarViews} from './cellarPlan.js';
 import {storey,armsView} from './palaceStairs.js';
 import {palaceOnFoot,crossPalace,thresholds} from './palaceAccess.js';
-import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland,moorAtWoodland} from './rowing.js';
+import {createBoat,boatClear,boardingDock,boardBoat,stepBoat,nearDock,leaveBoat,returnBoat,moorAtIsland,moorAtWoodland,moorAtSeehaus} from './rowing.js';
 import {shedFloor,atShedDoor} from './boathouse.js';
 import {walkLoftStair} from './familyChapel.js';
 import {latinApproach} from './villagePlan.js';
@@ -331,6 +332,7 @@ function go(i) {
   const v=typeof i==='object'?i:views[i];
   if(onIsland(v.x,v.z)) moorAtIsland(camera.boats[0]);
   else if(v.slug==='woodland-landing') moorAtWoodland(camera.boats[0]);
+  else if(v.slug===seePier.slug) moorAtSeehaus(camera.boats[0]);
   survey=!!v.y;
   camera.agl=v.agl;
   camera.aerial=survey;
@@ -353,7 +355,7 @@ function updateDoor(refresh=false, arrival=null) {
   const railway=z<-12650 && (!!camera.railRise||stationBlocked(x,z,true));
   const promenade=!!camera.courtRise || esplanadeFloor(x,z)!==undefined || loggiaHeight(x,z)!==undefined ||
     (Math.abs(x)<6.45 && z>=westTop && z<westFoot);
-  const footOnly=promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||atShedDoor(x,z)||shedFloor(x,z)!==null;
+  const footOnly=promenade||nahujOnFoot(x,z)||workingRoom(x,z)===true||inOffice(x,z)||(Math.abs(z-CASTLE.z)<1.7 && x>CASTLE.x+4 && x<CASTLE.x+7.4)||railway||palaceOnFoot(x,z)||seeOnFoot(x,z)||serviceOnFoot(x,z)||churchOnFoot(x,z)||!!garden||atGardenDoor(x,z)||onIsland(x,z)||woodlandDeck(x,z)!==null||seeDeck(x,z)!==null||seeArcadeRoof(x,z)||atShedDoor(x,z)||shedFloor(x,z)!==null;
   // Capture once, before dismounting resets the gallop. Connected rooms,
   // stairs and a skiff trip from the boathouse belong to the same visit.
   const visiting=!survey && !!(indoors() || footOnly || camera.boat);
@@ -444,7 +446,7 @@ function useBoat(automatic=false) {
   const frozen=clock.weather.frozen;
   if(camera.boat || (frozen && !b.home)) {
     // A freeze returns an occupied boat immediately. Visitors already
-    // ashore at either stage can choose the same transfer at the pier.
+    // ashore at any stage can choose the same transfer at the pier.
     const dock=frozen?returnBoat(b):leaveBoat(b);
     if(!dock) return;
     camera.boat=null;
@@ -453,7 +455,7 @@ function useBoat(automatic=false) {
       $('#location span').textContent=t(dock.label);
     }
     const {x,z}=dock;
-    Object.assign(camera,{x,z,yaw:dock.label==='Island' || dock.slug==='woodland-landing'?Math.PI:0,pitch:-.12});
+    Object.assign(camera,{x,z,yaw:dock.label==='Island' || dock.slug==='woodland-landing' || dock.slug===seePier.slug?Math.PI:0,pitch:-.12});
   } else {
     if(!boardBoat(b,frozen)) return;
     // Visitors can walk back from the cove and take the other skiff.
@@ -1067,8 +1069,8 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='seehaus-garden' || entry==='seehaus-terrace') {
     const garden=entry==='seehaus-garden';
-    const [x,z]=garden?toHill(-12,46):toHill(0,12.8);
-    const yaw=house.angle+(garden?.246:Math.PI+.22);
+    const [x,z]=garden?toHill(0,27):toHill(0,12.8);
+    const yaw=house.angle+(garden?0:Math.PI);
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch:garden?.077:-.083});
   }
   if(Object.hasOwn(serviceViews,entry)) {
@@ -1076,12 +1078,12 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='seehaus-oval') {
-    const [x,z]=toHill(-10,-43);
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:house.angle+2.56,pitch:.06});
+    const [x,z]=toHill(-14,-17.5);
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:house.angle+Math.PI-.68,pitch:.06});
   }
   if(entry==='seehaus') {
-    const [x,z]=toHill(-12.75,-53);
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle-Math.atan2(12.75,53),pitch:.04});
+    const [x,z]=toHill(0,-22);
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI+house.angle,pitch:.04});
   }
   const software=!recovery.map && !webgl && canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   if(!webgl) progress(software?"Preparing the grounds…":"Opening the estate map…");

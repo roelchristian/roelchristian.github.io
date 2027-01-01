@@ -1,10 +1,11 @@
 // Finished sections are in metres above the lake. The terrace lift is
 // already in the renderer and carriage camera, so take it out exactly once.
+import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
-import {limeDrive,inlandArc,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,erlenSweep,prospectSweep} from './parkroads.js';
+import {limeDrive,inlandArc,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {eastDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach,chapelWalk} from './grounds.js';
-import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
+import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const cell=(x,z)=>Math.floor(x/16)*128+Math.floor(z/16);
@@ -132,6 +133,26 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
       p.weight=ease(p.s/3);
     }
   }
+  // Hold the dismount point on the porch datum. The return lane climbs
+  // to the through drive, while the footpath stays on the lower shelf.
+  if(line===guestSweep || line===exedraWalk || line===alderLink){
+    const level=seeSite.floor-.81;
+    if(line===guestSweep){
+      const stop=points.reduce((p,q)=>Math.abs(q.x-guestHalt[0])<Math.abs(p.x-guestHalt[0])?q:p);
+      for(const p of points){
+        const t=p.s-stop.s;
+        p.h=level+(t<0?(level-a.y)/stop.s:(b.y-level)/(b.s-stop.s))*t;
+        p.weight=ease(Math.min(p.s,b.s-p.s)/3);
+      }
+    }else if(line===exedraWalk){
+      for(const p of points){
+        p.h=level+(b.y-level)*ease((p.s-17)/(b.s-17));
+        p.weight=ease(Math.min(p.s,b.s-p.s)/2);
+      }
+    }else{
+      for(const p of points)p.h=a.y+(level-a.y)*Math.min(1,p.s/23);
+    }
+  }
   const radius=width/2;
   for(let i=1;i<points.length;i++){
     const p=points[i-1],q=points[i],u=q.x-p.x,v=q.z-p.z;
@@ -172,7 +193,9 @@ export function setParkGrades(base){
   form(woodReturn,1.6,13,.087,at,0,Infinity,3,.009);
   // Keep the pull-offs on the same easy grade as the through road.
   for(const bay of [erlenSweep,prospectSweep])form(bay,5.2,6,.074,at,0,Infinity,5);
-  form(alderLink,1.8,6,.073,at,0,Infinity,4);
+  form(guestSweep,4.5,2.5,.074,at,0,Infinity,4,.01);
+  form(exedraWalk,1.7,2.3,.074,at,0,Infinity,3,.006);
+  form(alderLink,2.3,2.5,.073,at,0,Infinity,3,.006);
   for(const line of [fruitWalk,meadowWalk,ponyRide])
     form(line,line===ponyRide?3:1.6,9,.078,at,0,Infinity,8,.008);
 }

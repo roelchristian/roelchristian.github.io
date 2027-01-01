@@ -298,7 +298,7 @@ About halfway up the lime drive, take the narrow gravel walk on the right. It ru
 
 The [landing](./?view=landing) has a sloping approach and two low boarding treads. The [mooring](./?view=boats) overlooks the green skiff. The Seehalle has an open platform on piles that projects another 1.06–1.94 m beyond the original terrace. The rails follow the bank.
 
-The [Seehaus](./?view=seehaus) opens on the carriage side. The [carriage oval](./?view=seehaus-oval) has a low border of clipped box and pale summer flowers. Mixed shrubs give way to looser groups of flowering trees and long grass below the terrace. From the [garden lawn](./?view=seehaus-garden), approach the three arches between the flower beds. The [terrace](./?view=seehaus-terrace) looks down the slope towards the island. The open stone railing, garden seats, climbing roses, groups of trees and grading of the lawn are interpretations. Study V retains the 51 m frontage. The [lake salon](./?view=seehaus-hall) opens off a cross hall. The [breakfast room](./?view=seehaus-breakfast) and south sitting room have French doors to the dining loggia and reading bay. The striped awning opens in fine summer weather. The [upper rooms](./?view=seehaus-upper) give each wing two more bedrooms. The earlier atlas plates predate this arrangement. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
+The [Seehaus](./?view=seehaus) stands on the west bank. The guest carriage pulls in beside the porch, leaving the lake drive clear. A [covered walk](./?view=seehaus-walk) leads to the Erlenloggia overlooking the alder pool. From the [landing](./?view=seehaus-landing), follow the gravel path to the [terrace](./?view=seehaus-terrace). The salon looks 24° south of east across open water. Study V retains the 51 m frontage. The [lake salon](./?view=seehaus-hall) opens off a cross hall. The [breakfast room](./?view=seehaus-breakfast) and north sitting room have French doors to the dining loggia and reading bay. The striped awning opens in fine summer weather. The [upper rooms](./?view=seehaus-upper) give each wing two more bedrooms. The earlier atlas plates predate this arrangement. The fittings of the two boats, the timber framing of the shed, the planting and the finishes are interpretations.
 
 ## Stable yard and folwark
 
@@ -447,7 +447,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | belvedere.js | Gallery, marble seats, spiral staircase and guided ascent |
 | landing.js, boathouse.js | Landing stage, skiffs, oars and walkable boat shed |
 | rowing.js, island.js | Boat handling, berths, island stage, path and planting |
-| seehaus.js, lakeGarden.js | Lake house, loggias, approach and terrace planting |
+| seehaus.js, lakeGarden.js, seeWalk.js | Lake house, loggias, approach and terrace planting |
 | seehalle.js | Open lake pavilion and extended deck |
 | mill.js, millPlan.js, millRooms.js | Lower mill, working floors and transmission, wheel, sluice, byre, cottage and former upper mill |
 | farmPlan.js, farm.js | Farm lanes, garden walls, outbuildings, orchard and cottages |

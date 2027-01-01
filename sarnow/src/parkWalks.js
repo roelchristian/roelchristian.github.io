@@ -1,5 +1,6 @@
 // Metres south and west of the house. Use the same short chords for the
 // ground, the cartography and the route finder, including the shared descent.
+import {seePoint,seePaths} from './seeWalk.js';
 import {eastWalk} from './eastPark.js';
 function line(start,...curves){
   const points=[start];
@@ -29,7 +30,8 @@ export const highWalk=line([92.413360751398,720.473932400427],
 export const woodReturn=line(highWalk[15],
   [[57.7,755.7],[91.1,747.1],[127.1,764.4]],
   [[163.1,781.7],[190.3,775.6],descent]);
-export const alderLink=line([-93,718],[[-76,711],[-60.7,708.3],[-47,710]]);
+// The covered walk takes the place of the former woodland cut-through.
+export const {arcade:alderLink,stage:landingWalk,exedra:exedraWalk,bank:seeBankWalk}=seePaths(seePoint);
 export const fruitWalk=line([-51,-327],
   [[-103.5,-308.1],[-137,-292],[-180.4,-319.3]],
   [[-223.8,-346.6],[-260.5,-335.4],[-235,-366.4]],

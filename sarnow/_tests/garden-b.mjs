@@ -17,7 +17,7 @@ for(const [axis,low,high] of [[0,-45,45],[1,21,88]]) {
 for(const [x,z] of corners)assert(inParterreBed(x,z));
 assert(!canStand(0,60) && canStand(0,51));
 for(const [x,z] of orangeTubs)assert(!inParterreBed(x,z));
-assert.deepEqual([palm.x,palm.z,house.x,house.z],[-280,-24,-139,176]);
+assert.deepEqual([palm.x,palm.z,house.x,house.z],[-280,-24,-57,706]);
 import {lift} from '../src/gradeField.js';
 for(const [x,z,h] of [[0,92,26.3],[0,114,21.5],[0,152,21.5],[0,176,15.5],[0,204,15.5]])
   assert(Math.abs(ground(x,z)+lift(x,z)-h)<.001);

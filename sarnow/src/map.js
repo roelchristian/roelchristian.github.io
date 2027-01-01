@@ -80,6 +80,7 @@ import {outViews,orchardTrees,outFences} from './outfarmPlan.js';
 import {edgeViews,crofts,yards,fruitTrees,edgeFences,edgeRoads} from './villageEdgesPlan.js';
 import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,palaceRoom} from './indoorMap.js';
 import {woodlandPier,woodlandDeck} from './landing.js';
+import {seePier,seeDeck,seeArcadePlan,seeArcadeRoof} from './seeWalk.js';
 import {islandWalk,islandPier} from './island.js';
 import {gateX,gateZ,pierOffset,pierWidth,gateScreens,gateApron,gateFurniture} from './parkGate.js';
 import {demesne} from './demesne.js';
@@ -106,7 +107,7 @@ import {farmBuildings,farmBeds,fruitRows,ranges,farmBend,farmExit} from './farmP
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,palaceWalks,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
+import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,limeSeat,rectoryHedges,gravelCourts,forecourt,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill,seeDoors,seeTerrace,seeBranch,stableApproach,cartRoad} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -172,8 +173,8 @@ export const areas={
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
   xxix:{x:-8,z:-350,width:950,height:820,ids:[gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
-  palace:{x:0,z:29,width:580,height:740,ids:[...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,5,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:68,width:1830,height:1190,ids:[...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  palace:{x:0,z:29,width:580,height:740,ids:[...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
+  park:{x:-18,z:68,width:1830,height:1190,ids:[...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -316,12 +317,18 @@ export function areaTitle({x,z},span,index) {
   if(x< -365 && z>95 && z<330) return 'Lower mill';
   if(x< -380 && x>= -510 && z<=95) return 'Main park gate';
   if(x>320 && z>370) return 'Upper mill';
+  if(span<=540 && z>600) {
+    if(seeDeck(x,z)!==null) return seePier.label;
+    if(seeArcadeRoof(x,z)) return 'Covered walk';
+    if(place?.slug==='erlenloggia' && Math.hypot(place.x-x,place.z-z)<9) return place.label;
+    const [a,b]=sites['Lake house'];
+    if(Math.hypot(x-a,z-b)<33) return 'Lake house';
+  }
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
   if(span<=360 && x>=48 && x<=93 && z>=-142 && z<=-96) return 'Paddock';
   if(span<=360 && x>=141 && x<=204 && z>=-224 && z<=-170) return 'Family orchard';
   if(z< -231 && z> -462 && x> -270 && x<300) return 'Eastern park';
   if(span<=360) {
-    if(Math.hypot(x+139,z-176)<48) return 'Lake house';
     if(Math.hypot(x-153,z+115)<60) return 'Stable yard';
     if(Math.hypot(x-roseAxis,z-148)<21) return 'Chapel';
     if(x>=roseLeft && x<=roseRight && z>=roseGate && z<=roseEnd) return 'Rose garden';
@@ -975,7 +982,7 @@ export function sameMapScale(a,b,mini=false,elevation=false) {
     mapDetail(a,mini)===mapDetail(b,mini) && detailBand(a)===detailBand(b) &&
     (!elevation || contourBand(a)===contourBand(b)));
 }
-const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':boat?.z>600?'woodland':'island';
+const mooring=boat=>boat?.aboard?'rowing':boat?.home?'home':boat?.z;
 function miniPaper(ctx,canvas,w,h,cache,centre,camera,building) {
   const {image}=cache;
   // The only boats on the paper are moored. Rowing changes the position
@@ -1041,6 +1048,12 @@ export function travelSpan(camera,survey,building,room='') {
       const gap=Math.max(0,(p.x-p.w/2-x)*4,(x-front-1.64)*4,Math.abs(z-p.z)-p.d/2);
       if(gap<4) return 14+116*fall(.9,4,gap);
     }
+  }
+  // At the west bank the ordinary lake span hides the short walks.
+  // Ease in on foot only. The skiff and through riders keep the lake view.
+  if(!camera.mounted && z>600) {
+    const [a,b]=sites['Lake house'],distance=Math.hypot(x-a,z-b);
+    if(distance<100) return 130+245*fall(50,100,distance);
   }
   const keepDistance=Math.hypot(x-CASTLE.x,z-CASTLE.z);
   if(keepDistance<115 && !camera.mounted) return 65+155*fall(24,115,keepDistance);
@@ -2078,7 +2091,6 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       ellipse(sign*45,z,3,3,wood,hedge,.5);
   }
   if(street) for(const outline of forecourt) line(outline,gravel,.6,gravel);
-  if(street) line(turf,hedge,.65,lawn);
   if(street) rect(-62,0,124,10,gravel);
   // The winter range has its own visibility bounds, beyond the parterre.
   if(street && here(palmHouse.x,palmHouse.z,40)) {
@@ -2289,8 +2301,11 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     rect(-239.48,-54.5,2.86,5.3,roof);
     for(const x of [-219.45,-228.55]) rect(x-.79,-39.41,1.58,3.78,glass);
   }
-  if(houses) ellipse(-130,111,18,14,lawn);
   const hillRect=(a,b,u,v,fill)=>line([[a,b],[u,b],[u,v],[a,v]].map(p=>toHill(...p)),ink,.64,fill);
+  if(houses && here(...seeArcadePlan[0],46)) {
+    line(seeArcadePlan,ink,2.78*scale+1);
+    line(seeArcadePlan,roof,2.78*scale);
+  }
   if(houses) line(seeTerrace.map(p=>toHill(...p)),ink,.64,gravel);
   if(street) hillRect(-25.5,-10.4,25.5,10.4,roof);
   if(yardsVisible) hillRect(-5.25,-10.4,5.25,10.4,stone);
@@ -2311,6 +2326,8 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
     rect(-7,340,14,3,wall);
     rect(wx-.97,wz+1,1.94,14.75,bridge);
     rect(wx-3,wz-1,6,2,bridge);
+    rect(seePier.x-1,seePier.z+1,2,seePier.length-1,bridge);
+    rect(seePier.x-3,seePier.z-1,6,2,bridge);
     rect(ix-1,iz,2,11.5,bridge);
     rect(ix-3,iz-1,6,2,bridge);
   }
@@ -2329,7 +2346,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(camera.boat) {
     const r=(full?5:7)/scale;
     const home=camera.boat.inside?[-28.8,320]:[0,344];
-    for(const [x,z] of [home,[ix,iz],[wx,wz]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
+    for(const [x,z] of [home,[ix,iz],[wx,wz],[seePier.x,seePier.z]]) ellipse(x,z,r,r,colours().dot,colours().halo,2);
   }
   if(street) rect(hall.x-hall.width/2,hall.z,hall.width,hall.covered,roof);
   if(houses) line([[hall.x-4,hall.z+hall.covered],[hall.x+4,hall.z+hall.covered],
@@ -2667,7 +2684,7 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
     Array.from(options.children).forEach((button,index)=>button.setAttribute('aria-pressed',index===i));
     const building=interior();
     // Keep matching rooms aligned when comparing two storeys. Refit a
-    // different footprint, such as the bell tower or Seehaus north cellar.
+    // different footprint, such as the bell tower or Seehaus cellar.
     if(search.value || (camera.inSee && i===0) || old.width!==building.width || old.height!==building.height ||
        !localPlan(building,surface.clientWidth,surface.clientHeight)) return centreHere(true);
     paint();
@@ -3841,7 +3858,8 @@ export function estateMap(camera,go,resetInput,depart,changeSetting) {
       camera.z>5 && esplanadeFloor(camera.x,camera.z)!==undefined?'Grand esplanade':
       Math.abs(camera.x)<6.45 && camera.z>=westTop && camera.z<westFoot?'Terrace steps':
       Math.abs(camera.x)<6.45 && camera.z>=westFoot && camera.z<=104?'Parterre':
-      woodlandDeck(camera.x,camera.z)!==null?woodlandPier.label:onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
+      seeArcadeRoof(camera.x,camera.z)?'Covered walk':
+      seeDeck(camera.x,camera.z)!==null?seePier.label:woodlandDeck(camera.x,camera.z)!==null?woodlandPier.label:onIsland(camera.x,camera.z)?(camera.z>=430 && Math.abs(camera.x+98)<9?'Belvedere':'Island'):
       parishPlace(camera) || (distance(camera,views[i])<36?views[i].label:areaTitle(camera,215,i)));
     if($('#location span').textContent!==name) $('#location span').textContent=name;
     if(mini.hidden) return;

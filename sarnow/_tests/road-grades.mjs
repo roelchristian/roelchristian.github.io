@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {buildPark} from '../src/park.js';
 import {ground,terrain,canStand} from '../src/estate.js';
 import {approachRoads} from '../src/approach.js';
-import {roads,stableApproach,cartRoad} from '../src/grounds.js';
+import {roads,stableApproach,cartRoad,seeBranch,coalLane} from '../src/grounds.js';
 import {lakeCircuit,millRoad,timberApproach,southLane,farmLane,orchardRoad,southWalk,millWalk,leatWalk,seeTurn,serviceTurn,limeDrive} from '../src/parkroads.js';
 import {fieldLane,timberRoad,southRoad,brookRide} from '../src/valleyPlan.js';
 import {highRoad} from '../src/villagePlan.js';
@@ -56,8 +56,8 @@ for(const [points,limit] of [[lakeCircuit,.12],[millRoad,.125],[timberApproach,.
   }
 }
 // The Seehaus turns off once before the stable road, with coal deliveries off the side drive.
-assert.deepEqual(roads[3][0][0],seeTurn);
-assert.ok(roads[3][0].includes(roads[7][0][0]));
+assert.deepEqual(seeBranch[0],seeTurn);
+assert.ok(seeBranch.includes(coalLane[0]));
 assert.deepEqual(limeDrive.at(-1),serviceTurn);
 assert.ok(!roads.some(([line])=>line.some(([x,z])=>Math.hypot(x+138,z+182)<6)));
 
@@ -74,7 +74,7 @@ for(const points of [stableApproach,cartRoad,farmLane,lead[0]]) {
   }
 }
 // Check both bridge axes and the descent on the ground used by riders.
-for(const points of [southWalk,millWalk,leatWalk,roads[3][0],roads[7][0]]) {
+for(const points of [southWalk,millWalk,leatWalk,seeBranch,coalLane]) {
   const {at,length}=route(points);
   for(let d=0;d<length;d+=.5) assert.ok(canStand(...at(d),true),'Blocked at '+at(d));
 }

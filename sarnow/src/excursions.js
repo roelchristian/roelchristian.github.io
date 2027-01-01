@@ -14,7 +14,7 @@ const emit=detail=>document.dispatchEvent(new CustomEvent('beginjourney',{detail
 export const outings=[
   ['arrival',['Arrival by carriage','Przyjazd powozem','Ankunft im Wagen'],['Inn','Main park gate','Court']],
   ['residence',['At the residence','W pałacu','Am Schloss'],['Terrace']],
-  ['walk',['A walk in the park','Spacer po parku','Spaziergang im Park'],['Lake house','Marian grotto','Landing']],
+  ['walk',['A walk in the park','Spacer po parku','Spaziergang im Park'],['Lime lawn','Marian grotto','Landing']],
   ['morning-walk',['The Countess’s morning walk','Poranny spacer hrabiny','Morgenspaziergang der Gräfin'],['South terrace prospect','Countess’s peonies','Flower promenade','Rose garden','Reading arbour','Breakfast garden','Croquet lawn']],
   ['glasshouses',['The formal gardens','Ogrody ozdobne','Die Ziergärten'],['Parterre','Orangery','Palm house','Winter galleries','Carpet bed','Tree nursery trials']],
   ['devotions',['Chapel and grotto','Kaplica i grota','Kapelle und Grotte'],['Chapel','Rose garden','Marian grotto']],
@@ -27,8 +27,8 @@ export const outings=[
   ['old-fruit-trees',['By the old fruit trees','Wśród starych drzew owocowych','Bei den alten Obstbäumen'],['Counting room','Fruit walk','Pony meadow']],
   ['guest-drive',['By carriage to the lake house','Powozem do domu nad jeziorem','Mit der Kutsche zum Seehaus'],['Court','Lake house','Court']],
   ['deer-walk',['Deer and woodland','Zwierzyniec i las','Wildpark und Wald'],['Summer-house','Deer walk','Deer park']],
-  ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Lake house','First weir','Palace prospect']],
-  ['evening-gardens',['Evening promenade','Spacer wieczorny','Abendpromenade'],['Terrace','Rose garden','Chapel','Lower lawns','Landing','Marian grotto','Lake house','Lime lawn','Palm house','Parterre','Terrace']],
+  ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Alder bridge','Alder loggia','Lake house','Palace prospect']],
+  ['evening-gardens',['Evening promenade','Spacer wieczorny','Abendpromenade'],['Terrace','Rose garden','Chapel','Lower lawns','Landing','Marian grotto','Lime lawn','Palm house','Parterre','Terrace']],
   ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable yard','Family orchard','Orchard fork','Estate administration','Granary','Home farm','Farm labourers’ houses']]
 ];
 

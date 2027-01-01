@@ -2,7 +2,7 @@ import {gardenSurface} from './gardenYear.js';
 import {roots,shoot} from './botany.js';
 // Open-grown trees on the two sides of the lime drive. Keep the centre
 // of the lower lawn open from the mill fork to the bend above the house.
-import {toHill} from './grounds.js';
+import {eastLawn} from './parkPlanting.js';
 import {estateTree,plume} from './estateTrees.js';
 import {terrain,trees} from './estate.js';
 import {treeWind,TAU,randomStream,quad,tri,tint,ring,surface} from './mesh.js';
@@ -11,7 +11,7 @@ const oak={bark:0x544534,leaf:0x536931,spread:.49,girth:.031,arms:15};
 const beech={bark:0x787468,leaf:0x48612f,spread:.38,girth:.024,arms:11};
 const copper={...beech,leaf:0x673c38};
 const birch={bark:0xd5cdb7,leaf:0x839443,spread:.21,girth:.013,arms:8};
-// Set the veteran copper beech on the outside of the Seehaus bend,
+// Set the veteran copper beech on the outside of the east lawn bend,
 // clear of the winter gallery and the service path behind the glass.
 const copperAtTurn=[-279,151];
 const planting=[
@@ -24,7 +24,7 @@ const planting=[
   [oak,-422,7,18],[birch,-403,65,14],[birch,-410,68,16],[birch,-406,73,11],
   [birch,-420,-97,17],[birch,-425,-95,13],[birch,-417,-103,16],
   [beech,-365,-187,23],[beech,-375,-193,16],
-  // The high sweep and the turn down to the Seehaus.
+  // The high sweep and the turn down to the east lawn.
   [oak,-276,-143,19],[copper,-229,-188,21],[beech,-180,-28,15],[copper,...copperAtTurn,17],
   [birch,-242,-158,16],[birch,-237,-156,11],[birch,-244,-151,18],
   [birch,-119,-5,16],[birch,-123,-2,13],[birch,-130,-1,15]
@@ -204,7 +204,7 @@ function veterans(){
 export function buildParkSpecimens() {
   veterans();
   // The old limes mark the meadow below the labyrinth, leaving the
-  // long flower beds and the approach to the Seehaus in the clear.
+  // long flower beds and the approach to the east lawn in the clear.
   for(const [x,z,h] of [[-282,168,16],[-272,178,14],[-264,180,17],[-279,184,15]]) {
     estateTree(x,terrain(x,z),z,h,h*.026,'lime',true);
     trees.push([x,z,.82]);
@@ -218,7 +218,7 @@ export function buildParkSpecimens() {
     [beech,26,-32,15],[birch,20,-43,12],[birch,24,-41,9],
     [oak,-34,23,16],[birch,-29,30,13.4],[birch,-27,32,10.5],
     [beech,26,42,15.4],[birch,33,39,12.8],[birch,35,42,14.2]
-  ]) specimen(kind,...toHill(u,v),h);
+  ]) specimen(kind,...eastLawn(u,v),h);
   // Two unequal groups on the outer shoulders of the lawn.
   for(const [x,z,h] of [[-369,-54,21],[-376,-60,14],[-365,-63,17],
       [-263,157,18],[-267,164,12],[-253,-192,20]]) {

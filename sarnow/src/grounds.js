@@ -1,3 +1,4 @@
+import {seeArcadeRoof} from './seeWalk.js';
 import {grassPaths} from './parkWalks.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
@@ -55,8 +56,8 @@ export const stableApproach=stableLane(fork);
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
 walk(3.6,[[0,courtOval.z+courtOval.rz],[0,-43.25]]);
 
-import {seeSite as house,seePoint as toHill} from './parkroads.js';
-export {house,toHill};
+import {seeSite as house,seePoint as toHill,northDrive,guestHalt} from './parkroads.js';
+export {house,toHill,guestHalt};
 const c=Math.cos(house.angle),s=Math.sin(house.angle);
 
 export const fromHill=(x,z)=>[(x-house.x)*c+(z-house.z)*s,(z-house.z)*c-(x-house.x)*s];
@@ -73,7 +74,8 @@ export const seeEdge=u=>18.4-3.2*Math.min(1,Math.max(0,(Math.abs(u)-5.25)/6.85))
 export const seeTerraceSeats=[[-11.55,11.22,-8.13,13.33],[9.12,11.18,10.65,13.31],
   [-5.87,14.18,-5.59,14.46],[-11.75,14.18,-11.47,14.46]];
 export function seeSheltered({x,z,aerial}) {
-  if(aerial || Math.abs(x-house.x)>16 || Math.abs(z-house.z)>19) return false;
+  if(aerial || Math.abs(x-house.x)>39 || Math.abs(z-house.z)>24) return false;
+  if(seeArcadeRoof(x,z))return true;
   const [u,v]=fromHill(x,z);
   return (u> -11.88 && u< -5.44 && v>10.4 && v<14.4) ||
     (Math.abs(u)<5.25 && Math.abs(v)>6.4 && Math.abs(v)<10.4);
@@ -90,24 +92,9 @@ export function seeSill(u,v,reach=1.05) {
   return null;
 }
 
-// Seehaus, XVIII and XLI. Local u follows the front towards the south.
-// Measure d outwards from the house centre through the east loggia.
-const east=(u,d)=>toHill(u,-d);
-const centre=29.6, radius=9.75, straight=3, width=4.5;
-const north=-straight-radius;
-const arc=(u,d,r,start,end,n)=>Array.from({length:n+1},(_,i)=>{
-  const a=start+(end-start)*i/n;
-  return east(u+r*Math.cos(a),d+r*Math.sin(a));
-});
-function sweep(r) {
-  const half=Math.PI/2;
-  return [...arc(straight,centre,r,-half,half,40),
-          ...arc(-straight,centre,r,half,3*half,40),east(straight,centre-r)];
-}
-// Swing out beyond the nursery and the north end of the lime walk.
-// Fixed stations keep the nursery fork, garden halt and Seehaus return
-// exactly on the centreline, in either direction of carriage travel.
-const seeJoin=east(north,49.1);
+// The garden drive crosses the old Seehaus spur without a dead end.
+// Fixed stations keep the nursery and garden halts on the centreline.
+const seeJoin=northDrive[0];
 export const northGardenHalt=[-295,124];
 const branch=[
   ...bend(seeTurn,[-150,-146],[-151,-83],[-186,-83],28),
@@ -115,26 +102,13 @@ const branch=[
   ...bend([-251,-114],[-329,-114],[-353,-25],[-353,46],42),
   ...bend([-353,46],[-353,95],[-338,124],northGardenHalt,22),
   ...bend(northGardenHalt,[-247,124],[-231,114],[-199,114],21),
-  ...bend([-199,114],[-177,114],east(north,68),seeJoin,13),
-  seeJoin,east(north,centre)];
-export const seeBranch=walk(width,branch);
-const returnArc=walk(width,arc(-straight,centre+2*radius,radius,Math.PI,1.5*Math.PI,24));
-const arrivalOval=walk(width,sweep(radius));
-export const guestHalt=east(0,centre-radius);
-// Approach from the north, stop in front of the loggia, then round
-// the southern end of the oval and leave by the short return curve.
-export const guestSweep=[...arrivalOval.slice(62,82),guestHalt,...arrivalOval.slice(0,41),
-  ...returnArc.slice(0,-1).reverse()];
-const apron=[[-5.4,10.4],[5.4,10.4],[6.8,14.2],[10,18],[11.5,22],
-             [-11.5,22],[-10,18],[-6.8,14.2]].map(([u,d])=>east(u,d));
-// Close the sliver of ground where the two carriage tracks meet.
-const throat=[east(north,centre),east(north,centre+2*radius),east(-straight,centre+radius)];
-export const forecourt=[sweep(radius+width/2),apron,throat];
-export const turf=Array.from({length:81},(_,i)=>{
-  const a=i*Math.PI/40;
-  return east(10.5*Math.cos(a),centre+7.5*Math.sin(a));
-});
-walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4)]);
+  ...bend([-199,114],[-175,114],[-149,114],seeJoin,16),seeJoin];
+export const seeBranch=walk(4.5,branch);
+// A flared gravel apron at the foot of the porch steps joins the
+// covered walk and the south service door to the carriage bay.
+export const forecourt=[[[-8.75,-10.4],[5.4,-10.4],[5.4,-13.2],[8,-17.5],
+  [-11,-17.5],[-8.75,-13.2]].map(([u,v])=>toHill(u,v))];
+walk(2.02,[toHill(-7.42,-11.05),toHill(-7.42,-13.4)]);
 // The coal wagon turns in before the drive passes behind the nursery.
 // Keep its route clear of the visitors' walks on the garden side.
 export const glasshouseHalt=seeBranch.reduce((p,q)=>Math.hypot(q[0]+199,q[1]+87)<Math.hypot(p[0]+199,p[1]+87)?q:p);
@@ -193,38 +167,18 @@ walk(1.85,[[-152,24],[-152,22]]);
 // The transverse walk returns to the parterre at both ends.
 import {northPaths,northWicket} from './northWalk.js';
 paths.push(...northPaths);
-// Follow the lip of the north flower bed to the Seehaus. Meet the
-// upper path at the gate between the bed and the central broderie.
+// Restore the footpath across the north lawn to the old mill walk.
 const guestFork=[-104,162];
 export const limeWalk=walk(2.25,[[-88,116],[-105,119],[-121,133],[-120,147],guestFork],true);
-const guestWalk=walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(17,13.86),toHill(0,13.86),toHill(-13.3,13.86)]);
+const lawnWalk=walk(2.25,[guestFork,[-128,175],[-155,186],lowerWalk[0]],true);
 export const beechWalk=walk(2.7,[[-67,133],[-82,133],[-88,141],[-91,152],guestFork],true);
-for(const line of [limeWalk,guestWalk,beechWalk])throughWalks.add(line);
+for(const line of [limeWalk,lawnWalk,beechWalk])throughWalks.add(line);
 walk(2.25,[northGardenHalt,[-296.5,106],[-296.5,85.5]],true);
 walk(2.05,[[-149,116],[-158,124],seeJoin],true);
-// The lake lawn reaches the foot of the centre steps. Join the two
-// flanking walks across the frontage, between the borders and the roses.
-// Both the loggia and island gallery now overlook continuous grass.
-const end=toHill(29,19.1),northEnd=toHill(-29,19.1);
-// The stair ends at 20.55 m. Recess the uphill edge of the gravel under
-// the lowest tread, keeping the centreline inside the 21 m lawn reserve.
-const footWalk=20.95;
-walk(2.25,[[0,13.86],[0,18.4],[0,20.55],[0,footWalk]].map(p=>toHill(...p)));
-walk(2.1,[toHill(29,12.8),end]);
-const northLeg=walk(2.1,[lowerWalk[0],toHill(-38,28),toHill(-35,20),northEnd],true);
-// Ease the lawn walk below the lowest tread, retaining both old junctions.
-const promenade=walk(2.8,[northEnd,...Array.from({length:21},(_,i)=>{
-  const u=(i-10)*2;
-  return toHill(u,19.1+(footWalk-19.1)*.5*(1+Math.cos(Math.PI*Math.max(0,Math.abs(u)-6)/14)));
-}),end]);
-// Width alone would invite a coach through the glasshouse or across the lake lawn.
-export const privateWalks=new Set([promenade,...[...galleryPaving,...northPaths].map(([line])=>line)]);
-const lawnLeg=walk(2.1,[end,toHill(40,19.1),[-90,188],[-84,189]],true);
-// The breakfast terrace opens off the south steps. A narrower spur
-// bends round the roses to the quiet seat at the northern end.
-walk(1.55,[[29,12.8],[30.85,10.75],[30.85,8.25]].map(p=>toHill(...p)),true);
-walk(1.5,[northEnd,toHill(-28.9,15.7),toHill(-30,13.25),toHill(-31.4,12.3)],true);
-for(const line of [northLeg,promenade,lawnLeg]) throughWalks.add(line);
+// The wing steps and garden seats are reached from the lake terrace.
+walk(2.25,[[0,13.86],[0,18.4],[0,20.55]].map(p=>toHill(...p)));
+walk(2.1,[[0,13.86],[17,13.86],[25.5,12.8],[28,12.6]].map(p=>toHill(...p)));
+export const privateWalks=new Set([...galleryPaving,...northPaths].map(([line])=>line));
 export const gardenLink=walk(2.05,[guestFork,[-92,167],[-88,181],[-84,189]],true);
 walk(2.05,[[-84,189],[-85,203],[-75,209],[-51,208],grottoWalk[0]],true);
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
@@ -638,8 +592,6 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
   ctx.fillStyle='rgb('+finish.drive+',0,0)';
   fill(gateApron);
   for(const outline of forecourt) fill(outline);
-  ctx.globalCompositeOperation='destination-out';
-  fill(turf);
   const data=ctx.getImageData(0,0,size,size).data;
   canvas.width=0;
   if(material==='software') {

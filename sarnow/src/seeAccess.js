@@ -80,7 +80,7 @@ export function crossSee(camera,site) {
 }
 export function seeRoom(camera) {
   const [a,b]=atlas(camera.x,camera.z);
-  if(a>17.1 && Math.abs(b)>=10.5 && Math.abs(b)<14.58) return b<0?'North stair':'South stair';
+  if(a>17.1 && Math.abs(b)>=10.5 && Math.abs(b)<14.58) return b<0?'South stair':'North stair';
   const room=plan(camera.seeLevel).rooms.find(([l,n,r,s])=>a>=l&&a<=r&&b>=n&&b<=s);
   return room?.[4]??'Passage';
 }

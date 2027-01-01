@@ -44,7 +44,7 @@ assert.deepEqual(matches('stables'),[29]);
 assert.deepEqual(matches('granary'),[30]);
 assert.deepEqual(matches('orchard'),[31,views.findIndex(v=>v.slug==='family-orchard'),views.findIndex(v=>v.slug==='lisznia-orchards'),views.findIndex(v=>v.label==='Fruit drying shed')]);
 assert.deepEqual(matches('Bootshaus'),[33]);
-assert.deepEqual(matches('Seehaus'),[5]);
+assert.deepEqual(matches('Seehaus'),[5,views.findIndex(v=>v.slug==='seehaus-landing'),views.findIndex(v=>v.slug==='seehaus-walk')]);
 assert.deepEqual(matches('altana nad jeziorem'),[32]);
 assert.deepEqual(matches('rowing boat'),[3]);
 

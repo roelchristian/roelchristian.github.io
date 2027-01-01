@@ -1,3 +1,4 @@
+import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
 import {formalGrade,terraceStep,terraceBlocked,terraceViews} from './terracePlan.js';
 import {bosquetBlocked,bosquetViews} from './bosquetsPlan.js';
@@ -90,7 +91,7 @@ import {farmBuildings} from './farmPlan.js';
 import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
 import {millBuildings,millRace,raceBed} from './mill.js';
 import {roseSeats,roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
-import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
+import {guestHalt,wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
 // Zero height is the ordinary water level (348 m above sea level).
@@ -222,12 +223,12 @@ setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
 export function terrain(x,z) {
   let h=roadSurface(x,z);
-  // Preserve the flat centre of the Seehaus sweep after the northern
-  // carriage approach has been blended into the hillside.
-  if(x> -168 && x< -121 && z>124 && z<174){
+  // Cut the upper shoulder behind the bay. Keep the gravel outside
+  // the masonry and the two service thresholds level with their steps.
+  if(x> -94 && x< -17 && z>681 && z<737){
     const [u,v]=fromHill(x,z);
-    const edge=Math.max(Math.abs(u)-7,Math.abs(v+29.6)-12.5);
-    if(edge<6)h+=(house.floor-.81-h)*(1-fall(0,6,edge));
+    const edge=Math.max(Math.abs(u)-25.7,-v-(u>12?10.4:11.75),v-10);
+    if(edge<2)h+=(house.floor-.81-h)*(1-fall(0,2,edge));
   }
   // Keep the last few metres of the coal lane and the stokehouse
   // thresholds level even where the carriage drive bank overlaps.
@@ -272,6 +273,9 @@ function baseTerrain(x,z) {
     if(ch&&ch.edge<6)return base;
   }
   let land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  // Keep the foot of the terrace above the lake, tapering the fill
+  // into the bank before the waterline. Leave the alder pool intact.
+  if(z>650 && z<744 && x> -95 && x< -9) land=seeBank(x,z,land);
   // The gallery landings are level with the indoor flags. Fade out
   // at the two walks so their lateral falls remain undisturbed.
   const sideDistance=Math.abs(Math.abs(x)-gardenAxis);
@@ -317,11 +321,30 @@ function baseTerrain(x,z) {
   }
   return gardenGrade(x,z,land);
 }
+function seeBank(x,z,h) {
+  const [u,v]=fromHill(x,z),a=Math.abs(u),grade=house.floor-.81;
+  // The short return stair and the tea table occupy the north end.
+  const end=26.4+4.5*fall(0,6,u);
+  const edge=Math.max(a-end,-v-13.8,v-Math.max(16,21.1-.72*Math.max(0,a-5.6)));
+  const weight=(1-fall(0,10-4.3*fall(0,6,u),edge))*(1-fall(18,26,v)*fall(6,12,a));
+  h+=(grade-h)*weight;
+  const front=Math.max(a-6,Math.abs(v+15)-4);
+  h+=(grade-h)*(1-fall(0,7,front));
+  // A gravel ramp meets the first timber at exactly the deck height.
+  const [sx,sz]=landingWalk[0],foot=seePier.z+seePier.length;
+  if(z<=sz+1.6 && z>foot-5 && Math.abs(x-seePier.x)<12){
+    const t=clamp((sz-z)/(sz-foot),0,1);
+    const run=Math.max(0,(t-.045)/.955);
+    const target=grade+(.62-grade)*run;
+    const d=Math.abs(x-sx-(seePier.x-sx)*Math.min(1,t*1.8));
+    h+=(target-h)*(1-fall(2.3,6,d))*fall(foot-4,foot,z)*(1-fall(sz,sz+1.6,z));
+  }
+  return h;
+}
 function parkHeight(x,z) {
   const rough=Math.sin(x*.023)*Math.sin(z*.034)+.46*Math.cos(z*.08+x*.051);
   const rim=fall(145,400,Math.max(Math.abs(x),-z,z-425));
-  // Level platforms for the three ranges. The lake house stands below
-  // the formal garden, on the shoulder to the north-west of the palace.
+  // The upper lawn retains the shoulder below the northern avenue.
   const platform=Math.max(Math.abs(x),z,-z);
   let park=20.72+1.28*(1-fall(0,13,z))
     +fall(155,220,platform)*(rough*1.12+rim*(6+rough*1.6));
@@ -329,7 +352,7 @@ function parkHeight(x,z) {
   const yards=fall(-45,0,x)*(1-fall(285,352,x))*(1-fall(-360,-418,z))*(1-fall(-40,0,z));
   park+=(22-park)*yards;
   // The northern avenue reaches a pair of lodges on a level saddle.
-  const hill=1-fall(33,86,Math.hypot(x-house.x,z-house.z));
+  const hill=1-fall(33,86,Math.hypot(x+139,z-176));
   park+=(15.24-park)*hill;
   if(x < -90 && z>133) park-=fall(133,236,z)*fall(90,150,-x)*8;
   const mill=Math.max(Math.abs(x+466)-45,Math.abs(z-212)-78);
@@ -375,12 +398,6 @@ function parkHeight(x,z) {
     const level=Math.max(1-fall(8,20,sill),1-fall(0,14,wing));
     park+=(-6.5-park)*level;
   }
-  // Carry the entrance level across the sweep and blend back into the hill.
-  if(x> -211 && x< -67 && z>90 && z<209) {
-    const [u,v]=fromHill(x,z);
-    const r=Math.hypot(Math.max(0,Math.abs(u)-7),v+29.6);
-    park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-99.5,-108,x);
-  }
   park=nurseryGrade(x,z,park);
   // Keep the foot of the palace bank level at the north gallery.
   if(x< -36.5 && x> -97 && z> -2 && z<21) {
@@ -420,15 +437,15 @@ function parkHeight(x,z) {
     const lawn=(1-fall(9,43,Math.abs(x+39+.036*z)))*fall(85,129,z)*(1-fall(210,244,z));
     height+=lawn*Math.min(0,28.08-.078*z-height);
   }
-  // Preserve the level house plinth and the lawn falling to the island.
-  // Grade after the shoreline pass so it cannot lower the loggia steps.
+  // Retain the cut of the former eastern lawn. Its north edge sets
+  // the mill-path grade and the long south slope opens onto the island.
   if(x> -221 && x< -59 && z>86 && z<338) {
-    const [u,v]=fromHill(x,z);
+    const [u,v]=lawnAxes(x,z);
     const edge=Math.max(Math.abs(u)-33,Math.abs(v)-20);
-    const court=Math.hypot(Math.max(0,Math.abs(u)-8),v+29.6)-16;
-    height+=(house.floor-.81-height)*(1-fall(0,27,Math.min(edge,court)));
+    const shoulder=Math.hypot(Math.max(0,Math.abs(u)-8),v+29.6)-16;
+    height+=(15.24-height)*(1-fall(0,27,Math.min(edge,shoulder)));
     const blend=(1-fall(14,48,Math.abs(u)))*fall(20,32,v)*(1-fall(103,132,v));
-    height+=Math.min(0,house.floor-.81-.137*(v-20)-height)*blend;
+    height+=Math.min(0,15.24-.137*(v-20)-height)*blend;
   }
   const section=channelAt(x,z),edge=section?.edge??Infinity;
   if(edge<85) {
@@ -495,7 +512,7 @@ export function ground(x,z) {
     if(stair!==undefined) return stair;
   }
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
-  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??coveSteps(x,z,terrain)??woodlandDeck(x,z)??islandDeck(x,z)??shedFloor(x,z);
+  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??coveSteps(x,z,terrain)??woodlandDeck(x,z)??seeDeck(x,z)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   const landing=churchApproachHeight(x,z,terrain)??serviceLanding(x,z,terrain);
   if(landing!=null) return landing;
@@ -510,7 +527,7 @@ export function ground(x,z) {
     return palaceFloor-courtRiser*clamp((court.z-z-courtLanding)/courtGoing+.5,0,2);
   if(onSteps(x,z)) return terrain(churchX,churchZ)+stepHeight(z);
   if(raceDeck(x,z)) return Math.abs(z-232.58)>4.5?.725:.85;
-  if(x< -98 && z>86) {
+  if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<5.25 && v< -10.4 && v> -12.7) return house.floor-.12+.69*(v+10.4)/2.3;
     if(Math.abs(u+7.42)<.96 && v<= -10.4 && v> -11.68) return house.floor-.12+.69*(v+10.4)/1.28;
@@ -518,8 +535,8 @@ export function ground(x,z) {
     if(u>25.5 && u<27.65 && v>10 && v<15.2) return house.floor-.12-.69*(u-25.5)/2.15;
     if(Math.abs(u)<=25.5 && v>=10.4 && v<=seeEdge(u)) return house.floor-.12;
     if(Math.abs(u)<5.25 && Math.abs(v)>=6.4 && Math.abs(v)<=10.4) return house.floor-.12;
-    if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return 15.24+.69*(11.68+v)/1.28;
-    if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
+    if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return house.floor-.81+.69*(11.68+v)/1.28;
+    if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return house.floor-.81+.69*(12.7+v)/2.3;
   }
   const deckY=loggiaHeight(x,z);
   if(deckY!==undefined) return deckY;
@@ -609,7 +626,7 @@ export function wadeDepth(x,z) {
   const q=burnAt(x,z),section=channelAt(x,z);
   if(q && q.edge<.35 && (section?.edge??Infinity)>=0 && flowing(q.index))
     return Math.max(0,q.level-terrain(x,z));
-  if(woodlandDeck(x,z)!==null || onIsland(x,z) || shedFloor(x,z)!==null) return null;
+  if(seeDeck(x,z)!==null || woodlandDeck(x,z)!==null || onIsland(x,z) || shedFloor(x,z)!==null) return null;
   if((section?.edge??Infinity)>=.75 && (z<=200 || shore(x,z)>=2.4)) return null;
   if(hallAccess(x,z)===true || onLanding(x,z) || raceDeck(x,z) || typeof deck(x,z)==='number') return null;
   return Math.max(0,(section?.level??0)-terrain(x,z));
@@ -624,7 +641,8 @@ export function canStand(x,z,mounted=false) {
     for(const [l,r,n,f] of loggiaWalls)
       if(x>l-.27 && x<r+.27 && z>n-.27 && z<f+.27) return false;
   }
-  if(woodlandDeck(x,z)!==null) return !mounted;
+  if(seeDeck(x,z)!==null || woodlandDeck(x,z)!==null) return !mounted;
+  if(z>690 && z<730 && x< -47 && x> -98 && seeArcadeBlocked(x,z,mounted))return false;
   if(z>705 && z<740 && x> -99 && x< -77){
     if(loggiaBlocked(x,z,mounted)||haltBlocked(x,z))return false;
     if(loggiaFloor(x,z)!==null)return true;
@@ -690,7 +708,7 @@ export function canStand(x,z,mounted=false) {
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-60)<fountainRadius+.2 || Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
-  if(x< -98 && z>86) {
+  if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {
       const door=!mounted && seeSill(u,v);
@@ -737,7 +755,7 @@ export const views=[
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI,pitch:-.105},
   {label:'Landing',x:0,z:339.88,yaw:Math.PI,pitch:-.025},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
-  {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
+  {label:'Lake house',x:guestHalt[0],z:guestHalt[1],yaw:house.angle-Math.PI,pitch:.14,aliases:'Seehaus west bank guest house'},
   {label:'Orangery',x:-265,z:-24,yaw:-Math.PI/2,pitch:.028},
   {label:'Rose garden',x:roseCentre,z:110,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
@@ -847,7 +865,8 @@ views.push(...westernViews,
 
 // Preserve bookmarks in all earlier releases.
 views.push(...fieldViews,...nahujowiceViews);
-import {parkVisits} from './parkWalks.js';
+import {seeArcadeBlocked,seeDeck,seePier} from './seeWalk.js';
+import {alderLink,parkVisits,landingWalk} from './parkWalks.js';
 views.push(...parkVisits);
 
 // Keep ground arrivals at the feet of the roof stairs. These bookmarks also
@@ -864,3 +883,9 @@ export const palaceWalks=[
   })
 ];
 views.push(...palaceWalks,...terraceViews,...bosquetViews);
+
+// Keep the old house bookmark and add the new stops after all saved indices.
+// Look down the covered walk from the bend, towards the guest porch.
+const [walkX,walkZ]=alderLink.at(-3),[porchX,porchZ]=alderLink.at(-1);
+views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
+  yaw:Math.atan2(porchX-walkX,walkZ-porchZ),pitch:-.065,aliases:'Seehaus Erlenloggia arcade kryte przejście Laubengang'});

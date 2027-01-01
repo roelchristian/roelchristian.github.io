@@ -40,6 +40,7 @@ import {buildParkMargins} from './parkMargins.js';
 import {buildShoreGardens} from './shoreGardens.js';
 import {buildFormalGardens,cone as gardenYew} from './formalGardens.js';
 import {buildPrivateGarden} from './privateGarden.js';
+import {buildSeeWalk} from './seeWalk.js';
 import {buildLoggia} from './erlenLoggia.js';
 import {buildErlenGrove} from './erlenGrove.js';
 import {buildFootBridge,buildBrookGarden} from './erlenBrook.js';
@@ -117,7 +118,7 @@ import {buildParkFlora} from './parkFlora.js';
 import {buildShrubberies,lowerTurf} from './lowerPark.js';
 import {buildPaddock} from './stableGrove.js';
 import {buildAvenue,stableGrove} from './avenue.js';
-import {roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
+import {toHill,roads,lodges,rectoryHedges,limeSeat} from './grounds.js';
 
 let rng=randomStream(1895);
 const pick=values=>values[Math.floor(rng()*values.length)];
@@ -238,6 +239,8 @@ function* meadow() {
       if((u> -86 && u< -66 && v> -5 && v<20) ||
          (u> -69 && u< -10 && v> -67 && v< -61) ||
          (u> -90 && u< -49 && v>7 && v<16)) return 3;
+      // Resolve the terrace bank, covered walk and foot of the jetty.
+      if(u> -95 && u< -18 && v>668 && v<739)return 4;
       // Resolve the service yard and the path to the gardener’s house.
       if(u> -94 && u< -58 && v> -17 && v<24) return true;
       // Follow the rise beneath the esplanade and the bank above the Seehaus.
@@ -516,7 +519,7 @@ function woodland() {
       if(i*i+j*j<=r*r) occupied.add(key(x+i,z+j));
   }
   function plant(x,z,h,detail,color) {
-    if((x< -93 && x> -182 && z>88 && z<221) ||
+    if((z>664 && z<730 && x> -92 && x< -21) || (x< -93 && x> -182 && z>88 && z<221) ||
        (z>205 && z<345 && Math.abs(x+139-(z-176)*41/254.5)<18)) return;
     if(outCentres.some(([a,b])=>Math.abs(x-a)<60 && Math.abs(z-b)<80) ||
        edgeLots.some(([a,b,w,d])=>Math.abs(x-a)<13 && Math.abs(z-b)<13 && Math.hypot(x-a,z-b)<Math.hypot(w,d)/2+3) ||
@@ -781,6 +784,7 @@ export function* parkSteps() {
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
   crossingGardens();
   buildLoggia();
+  buildSeeWalk(toHill,terrain);
   const [ex,ez]=footBridge;
   buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
   buildBrookGarden();

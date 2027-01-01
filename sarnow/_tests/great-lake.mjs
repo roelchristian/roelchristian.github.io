@@ -3,10 +3,11 @@ import {shoreline} from '../src/mapWater.js';
 import {allParkSeats} from "../src/parkSeats.js";
 import {veteranTrees} from "../src/parkSpecimens.js";
 import {views,canStand,ground,shore} from '../src/estate.js';
+import {seePaths,seePoint,seePier,seeSite,seeArcadeRoof} from '../src/seeWalk.js';
 import {woodlandPier} from '../src/landing.js';
 import {planRoute} from '../src/mapRoutes.js';
 import {position,resumePosition} from '../src/tourState.js';
-import {createBoat,boardBoat,boatClear,nearDock,moorAtWoodland,boardingDock} from '../src/rowing.js';
+import {createBoat,boardBoat,boatClear,nearDock,leaveBoat,moorAtWoodland,boardingDock} from '../src/rowing.js';
 import {lakeSpan,carriagePoint} from '../src/carriage.js';
 import {prospectHalt,erlenHalt,woodlandPromenades} from '../src/parkroads.js';
 
@@ -45,3 +46,44 @@ for(const inside of [false,true]){
 }
 assert.equal(planRoute(terrace,woodlandPier).via,null);
 console.log('Gross lake area, square metres',area,'Carriage excursion, metres',end-start);
+
+// Every footway has to clear the porch posts, wing seat and terrace wall.
+// Include intermediate samples where a chord could clip a corner.
+const paths=seePaths(seePoint);
+for(const line of [...Object.values(paths),[paths.stage.at(-1),[seePier.x,seePier.z]]]){
+  let y=ground(...line[0]);
+  for(let i=1;i<line.length;i++) {
+    const [a,b]=line[i-1],[c,d]=line[i],n=Math.ceil(Math.hypot(c-a,d-b)*10);
+    for(let j=0;j<=n;j++){
+      const x=a+(c-a)*j/n,z=b+(d-b)*j/n,h=ground(x,z);
+      assert(canStand(x,z) && Math.abs(h-y)<.19,[x,z,h,y].join());
+      y=h;
+    }
+  }
+}
+assert(seeArcadeRoof(...paths.arcade[3]));
+assert(!canStand(...paths.arcade[3],true));
+assert(!canStand(seePier.x,seePier.z,true));
+
+const [sx,sz]=seePoint(.15,1.03);
+const hall={label:'Lake house',x:sx,z:sz,inSee:true,seeLevel:0,seeRise:0,yaw:seeSite.angle,pitch:0};
+for(const inside of [false,true]) {
+  const boats=[createBoat(),createBoat(true)],i=Number(inside),boat=boats[i];
+  assert(boardBoat(boat));
+  const route=planRoute({boat},seePier);
+  assert.equal(route.via,'land');
+  assert(route.points.length>=2 && route.points.every(p=>boatClear(boat,...p)));
+  [boat.x,boat.z]=route.points.at(-1);
+  assert.equal(leaveBoat(boat)?.slug,seePier.slug);
+  for(const view of [seePier,hall]){
+    const saved=position({...view,boats},false,false),restored=resumePosition(saved);
+    assert(restored && boardingDock(restored.boats[i],seePier.x,seePier.z)?.slug===seePier.slug);
+  }
+  assert(!boardBoat(boat,true));
+  assert(boardBoat(boat) && boatClear(boat,boat.x,boat.z));
+}
+// Migrate an existing visit to exactly the same place in the cross hall.
+const old=-Math.atan2(41,254.5),c=Math.cos(old),s=Math.sin(old);
+const moved=resumePosition({...hall,riding:false,survey:false,yaw:old,
+  x:-139+.15*c-1.03*s,z:176+.15*s+1.03*c});
+assert(moved?.inSee && Math.hypot(moved.x-sx,moved.z-sz,moved.yaw-seeSite.angle)<1e-6);

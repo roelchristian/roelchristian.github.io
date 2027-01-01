@@ -225,6 +225,19 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       p.weight=1;
     }
   }
+  // The guest coach returns across the farm road beyond the woodland
+  // bridge. Tie the two beds together before indexing the farm road,
+  // so the nearest segment cannot change the height under an axle.
+  if(line===outRoads[2][0]){
+    for(const p of stations){
+      const gap=Math.hypot(p.x-421,p.z-514.55);
+      if(gap>=12)continue;
+      const weight=ease((12-gap)/8);
+      const level=bed(cells.get(key(p.x,p.z)),p.x,p.z,p.h);
+      p.y+=(level-p.y)*weight;
+      p.weight+=(1-p.weight)*weight;
+    }
+  }
   // Keep the cutting and the shore in separate layers. On a path
   // between two banks, a nearest-road switch would introduce a step.
   const grid=line===inlandArc?arcBed:line===northDrive || line===southDrive?spurBed:cells;

@@ -49,6 +49,7 @@ export function parkOpening(x,z){
   }
   if(z<90 || z>849)return false;
   if(z>603){
+    if(z>664 && z<730 && x> -92 && x< -21)return true;
     if(z>670 && z<720)for(const [a,b,start,slope,r] of brookGaps)
       if(x>a && x<b && Math.abs(z-start-slope*(x-a))<r)return true;
     if(z<highSeat[1]+10 && Math.abs(x-highSeat[0]*z/highSeat[1])<14+Math.max(0,highSeat[1]-z)*.054)return true;
@@ -58,3 +59,9 @@ export function parkOpening(x,z){
   if(z>=184 && z<427 && Math.abs(x+139-(z-176)*41/254.5)<13)return true;
   return z<=603 && Math.abs(x-woodSeat[0]*z/woodSeat[1])<11;
 }
+
+// The existing beech lawn stays on the east bank. Its established
+// planting follows the historic sightline to the island pavilion.
+const bearing=-Math.atan2(41,254.5),c=Math.cos(bearing),s=Math.sin(bearing);
+export const eastLawn=(u,v)=>[-139+c*u-s*v,176+s*u+c*v];
+export const lawnAxes=(x,z)=>[(x+139)*c+(z-176)*s,(z-176)*c-(x+139)*s];

@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import {trees,terrain,treeWithin} from '../src/estate.js';
 import {localMesh} from '../src/mesh.js';
-import {toHill} from '../src/grounds.js';
+import {eastLawn} from '../src/parkPlanting.js';
 import {clearParkTree} from '../src/northClearance.js';
 import {clearVista} from '../src/parkroads.js';
 import {lakeGarden} from '../src/lakeGarden.js';
 import {crossingGardens} from '../src/crossingGardens.js';
 import {buildErlenGrove} from '../src/erlenGrove.js';
 
-const old=[toHill(18,71),toHill(-51,108),[-124,719]];
-const next=[toHill(21,62),toHill(-57.5,110),[-120,719]];
+const old=[eastLawn(18,71),eastLawn(-51,108),[-124,719]];
+const next=[eastLawn(21,62),eastLawn(-57.5,110),[-120,719]];
 for(const [x,z] of old)assert(!clearParkTree(x,z),`Gravel clearance at ${x},${z}`);
 for(const [x,z] of next)assert(clearParkTree(x,z,2.6,2),`Verge at ${x},${z}`);
 if(process.env.FULL_PARK){

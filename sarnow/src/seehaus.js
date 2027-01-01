@@ -1,6 +1,6 @@
 import {buildSeePlan} from './seePlan.js';
 import {buildSeeFurniture} from './seeFurniture.js';
-// Seehaus, XXXVII–XXXIX. u runs south, v west. Heights in metres
+// Seehaus, XXXVII–XXXIX. u runs north, v east. Heights in metres
 // above the principal floor, with the terrace a step below the sill.
 import {lantern,roomAt} from './illumination.js';
 import {box,ring,quad,tri,tint,surface,randomStream} from './mesh.js';

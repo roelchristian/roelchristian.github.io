@@ -1,6 +1,7 @@
 // Plate XXV. The abutment follows the slope down to the fixed T-shaped head.
 // Heights are metres above ordinary lake level. The lower treads face west.
 import {box,ring,quad,tri,unit,cross,tint,TAU,randomStream,surface,localMesh} from './mesh.js';
+import {seePier} from './seeWalk.js';
 
 const oak=0x8c6039, pitch=0x49362c, tar=0x332e26, iron=0x383733;
 const brass=0xbd8a41, hemp=0xc49f6e, ash=0xc79760, cream=0xf3e6c3;
@@ -34,7 +35,8 @@ function line(a,b,sag,r=.016) {
 }
 
 export function buildLanding() {
-  woodlandLanding();
+  timberLanding(woodlandPier);
+  timberLanding(seePier);
   const rnd=randomStream(1895);
   // Taper the gravel into the sides of the abutment. The meadow uses
   // a coarser ground mesh than the walking surface.
@@ -283,8 +285,8 @@ export function woodlandDeck(x,z) {
   const u=Math.abs(x-woodlandPier.x),v=z-woodlandPier.z;
   return (u<=2.39 && Math.abs(v)<=.87 || u<=.75 && v>=0 && v<=15.75) ? .62 : null;
 }
-function woodlandLanding() {
-  const {x,z}=woodlandPier, rnd=randomStream(188506);
+function timberLanding({x,z}) {
+  const rnd=randomStream(188506);
   const timber=()=>tint(0x95785d,.86+.24*rnd());
   surface(24);
   for(let i=0;i<24;i++) box(x-2.875+.25*i,.54,z,.241,.08,2,timber());

@@ -3,9 +3,11 @@ import {terrain,trees,treeWithin,canStand} from './estate.js';
 import {estateTree} from './estateTrees.js';
 import {box,ring,tri,surface,randomStream} from './mesh.js';
 import {bush,sward,flowers} from './botany.js';
+import {seeArcadeRoof} from './seeWalk.js';
+import {parkOpening} from './parkPlanting.js';
 import {alderLink} from './parkWalks.js';
 import {brookWalks} from './erlenBrookPlan.js';
-import {pleasureCircuit,erlenSweep,loggiaWalk} from './parkroads.js';
+import {pleasureCircuit,guestSweep,erlenSweep,loggiaWalk} from './parkroads.js';
 import {bank} from './waterways.js';
 
 export function haltBlocked(x,z) {
@@ -32,15 +34,16 @@ export function buildErlenGrove(){
   // Survey only once. The interval between the columns and the lake
   // remains open, as does the oblique view towards the iron arch.
   const edges=[];
-  for(const line of [pleasureCircuit,erlenSweep,loggiaWalk,alderLink,...brookWalks]){
+  for(const line of [pleasureCircuit,guestSweep,erlenSweep,loggiaWalk,alderLink,...brookWalks]){
     for(let i=1;i<line.length;i++) {
       const [a,b]=line[i-1],[c,d]=line[i];
       if(a< -196 || a> -25 || b<605 || b>835)continue;
       const u=c-a,v=d-b;
-      edges.push([a,b,u,v,1/(u*u+v*v||1),line===pleasureCircuit?4.3:line===erlenSweep?3.9:2.1]);
+      edges.push([a,b,u,v,1/(u*u+v*v||1),line===pleasureCircuit?4.3:line===erlenSweep||line===guestSweep?3.9:2.1]);
     }
   }
   function clear(x,z) {
+    if(parkOpening(x,z))return false;
     if(x> -101 && x< -85 && z<719 && z>625)return false;
     if(x< -97 && x> -117 && z>709 && z<730)return false;
     if(z>727&&z<740&&x> -91&&x< -72)return false;
@@ -105,10 +108,10 @@ function borders(){
     flowers(x+.12,2.45,707.16,.78,1);
     for(let i=0;i<9;i++){
       const a=.55+i*.19,r=5.28+.34*rng(),u=-93+side*r*Math.sin(a),v=711+r*Math.cos(a);
-      bush(u,terrain(u,v),v,.75+.51*rng());
+      if(!seeArcadeRoof(u,v) && !seeArcadeRoof(u+.6,v+.6))bush(u,terrain(u,v),v,.75+.51*rng());
     }
   }
-  for(const [x,z,dx,dz] of [[-99,709,-.4,-5],[-87,709,1.8,-8],[-101,697,.9,-6],
+  for(const [x,z,dx,dz] of [[-99,709,-.4,-5],[-89,703,1.8,-8],[-101,697,.9,-6],
     [-103,714,4.4,2],[-118,698,2,-4],[-119,708,1,2],[-110,692,2,-4],[-99,684,1,-8]]){
     for(let i=0;i<14;i++){
       const t=i/14,a=x+dx*t+rng()-.5,b=z+dz*t+rng()-.5,y=terrain(a,b);

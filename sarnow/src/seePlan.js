@@ -1,5 +1,5 @@
-// Seehaus, Study V. Atlas x runs inland from the west façade, y south from
-// the centre-line. All rectangles are [west, north, east, south] in metres.
+// Seehaus, Study V. Atlas x runs inland from the lake façade, y north from
+// the centre-line. All rectangles are [lakeward, south, inland, north] in metres.
 import {house,toHill} from './grounds.js';
 import {box,quad,surface,tint,randomStream} from './mesh.js';
 
@@ -57,7 +57,7 @@ for(const s of wings) {
   V(10.6,5.25,9.15,[[7.15,1.2]]);
   V(10.6,13.15,25.15,[[14.67,1.02],[18.62,1.65],[22.22,.99]]);
   // Breakfast and bedroom are separate. The connecting door moves to the
-  // private corner salon in the north apartment alone.
+  // private corner salon in the south apartment alone.
   H(11.95,.4,5.4,s<0?[]:[[2.41,1.38]],.30,3.85,s<0?0xecd6a1:suite);
   H(18.65,.4,5.40,s<0?[[2.41,1.38]]:[],.30,3.85,suite);
   H(16.70,5.4,10.6);
@@ -85,7 +85,7 @@ for(const s of wings) {
   room(10.6,5.25,13.33,20.35,'Passage');
   room(13.33,5.25,16.98,9.46,s<0?'Pantry':'Service room');
   room(16.98,5.25,20.8,9.46,s<0?'Delivery room':'Footman’s room');
-  room(13.33,9.46,20.8,14.72,s<0?'North stair':'South stair');
+  room(13.33,9.46,20.8,14.72,s<0?'South stair':'North stair');
   room(13.33,14.72,16.98,20.35,'Washroom');
   room(16.98,14.72,20.8,16.92,'Closet');
   room(16.98,16.92,20.8,20.35,'Bath');

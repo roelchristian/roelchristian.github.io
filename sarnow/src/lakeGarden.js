@@ -1,3 +1,4 @@
+import {eastLawn} from './parkPlanting.js';
 import {clearParkTree} from './northClearance.js';
 import {gardenSurface} from './gardenYear.js';
 import {register} from './exteriorDetail.js';
@@ -5,7 +6,7 @@ import {fern} from './parkFlora.js';
 import {citrusCrown} from './citrus.js';
 import {sward,bush,boxSprig} from './botany.js';
 // Plates XXXVII, XXXIX and XLI. The open turf and the line of sight
-// between the middle arch and the island are kept clear.
+// from the middle arch over the lake are kept clear.
 import {spray} from './canopy.js';
 import {estateTree} from './estateTrees.js';
 import {grassWind,reedWind,flowerWind} from './herbs.js';
@@ -116,29 +117,13 @@ function border(u,v,terrain,rnd) {
   surface(0);
 }
 
-function grassEdge() {
-  const rim=(i,k,y)=>{
-    const a=i*TAU/96,[x,z]=toHill((10.5+k)*Math.cos(a),-29.6+(7.5+k)*Math.sin(a));
-    return [x,house.floor-.81+y,z];
-  };
-  for(let i=0;i<96;i++) {
-    const j=i+.991;
-    // Sunken edging, with a cut turf lip just above the carriage gravel.
-    surface(16);
-    quad(rim(i,.105,.033),rim(j,.105,.033),rim(j,-.055,.043),rim(i,-.055,.043),i%3?0xbba88a:0xc4b494);
-    quad(rim(i,.105,.033),rim(i,.105,-.10),rim(j,.105,-.10),rim(j,.105,.033),0x978064);
-    surface(0);
-    quad(rim(i,-.055,.04),rim(j,-.055,.04),rim(j,-.33,-.012),rim(i,-.33,-.012),0x738245);
-  }
-}
-
 export function lakeGarden(terrain,trees) {
   const rnd=randomStream(1887);
   for(const s of [-1,1]) {
     for(const [a,b] of [[4.64,12.15],[24.4,11.87],[12.48,12.15],[18.7,11.87]])
       citrus(s*a,b,house.floor-.12,trees,rnd);
     for(const a of [5.93,24.86]) citrus(s*a,-11.27,terrain(...toHill(s*a,-11.27)),trees,rnd);
-    for(const a of [13.8,22]) border(s*a,16.97,terrain,rnd);
+    if(s<0)border(-15.8,16.23,terrain,rnd);
     seat(s*15.3,11.37,trees);
     climbingRose(s,terrain,rnd);
     shoreRushes(s,terrain,rnd);
@@ -159,7 +144,6 @@ export function lakeGarden(terrain,trees) {
     trees.push([x,121,.32,'fixture']);
   }
   surface(0);
-  grassEdge();
   shrubbery(terrain,trees);
   wingGardens(terrain,trees);
   for(const s of [-1,1]) lamp(...toHill(s*12.1,14.97),house.floor+.894,trees);
@@ -407,20 +391,12 @@ function roughGrass(u,v,r,terrain,rnd) {
 
 function shrubbery(terrain,trees) {
   const rnd=randomStream(19741);
-  plantingBed(0,-29.6,5.72,3.46,0,true,terrain,rnd);
-  for(const s of [-1,1]) {
-    for(const [u,v,a,b,t] of [
-      [17.7,-11.71,5.76,.83,0],[19.87,-25,2.32,1.46,-.82],
-      [24,-28,3.66,1.84,-.43],[27.33,-4,5.28,1.24,1.57],
-      [27.25,4.12,3.83,1.15,1.52],[15.76,22.18,6.86,1.17,.028],
-      [10.28,23.26,3.6,1.29,-.23],[24.13,22.67,2.98,1.4,.47]
-    ]) plantingBed(s*u,v,a,b,s*t,false,terrain,rnd);
-  }
-  // A change of scale from the clipped beds to the longer grass under
-  // the trees. Tuck the two returns behind the shrubs on the wings.
-  for(const [u,v,a,b,t] of [[-26,27,5.3,2.3,-.94],[-23,33,4.56,1.68,.39],
-    [23,38,5.43,2.25,.71],[20,35,3.86,1.43,.17],[-24,-39,6.2,2.2,.64],
-    [23,-37,5.7,2.26,-.85]]) plantingBed(u,v,a,b,t,false,terrain,rnd);
+  // Low borders along the service façade stop short of both doors.
+  // The northern gable is kept free for the path back to the loggia.
+  plantingBed(-17,-11.46,5.85,.73,0,true,terrain,rnd);
+  plantingBed(13.6,21.3,4.56,1.04,-.08,false,terrain,rnd);
+  plantingBed(23.2,22.8,3.1,1.71,.32,false,terrain,rnd);
+  // Keep the mature trees on the original lawn and along its shore.
   for(const [u,v,h,kind] of [
     [-19,-42,6,'cherry'],[18,-38,5.8,'hawthorn'],[-28,-17,7,'pear'],
     [-24,28,5.1,'hawthorn'],[22,38,6.7,'cherry'],[31,31,8,'maple'],
@@ -429,19 +405,14 @@ function shrubbery(terrain,trees) {
     [-55,106,11,'alder'],[-57.5,110,7.3,'alder'],[26,113,8.4,'maple'],
     [-51,134,9,'willow'],[-54,136,8,'alder'],[-31,126,8.7,'willow']
   ]) {
-    const [x,z]=toHill(u,v),y=terrain(x,z);
+    const [x,z]=eastLawn(u,v),y=terrain(x,z);
     if(clearParkTree(x,z)){
       estateTree(x,y,z,h,h*.019,kind,v<50);
       const crown=kind==='lime'?h*.32:kind==='alder'?h*.25:undefined;
       trees.push([x,z,.23+h*.019,undefined,crown]);
     }
-    for(let i=0;i<18;i++) {
-      const t=i*2.4+u,d=.45+2.8*rnd();
-      roughGrass(u+d*Math.cos(t),v+d*Math.sin(t),.15+.13*rnd(),terrain,rnd);
-    }
   }
-  for(const [u,v,r] of [[-11,25,2.25],[-21,35,3.4],[-24,55,2.8],
-    [-31,63,4.4],[14,24,2.9],[18,34,3.3],[25,43,2.6],[14,64,3.5]]) {
+  for(const [u,v,r] of [[12,26,2.25],[18,34,3.3],[24,37,2.6],[17,29,3.5]]) {
     for(let i=0;i<6;i++) {
       const a=u+r*(rnd()*2-1),b=v+r*(rnd()*2-1);
       for(let j=0;j<9;j++) roughGrass(a+rnd()-.5,b+rnd()-.5,.137+.148*rnd(),terrain,rnd);
@@ -454,7 +425,7 @@ function shoreRushes(s,terrain,rnd) {
   // Small broken patches either side of the view to the island.
   for(let i=0;i<6;i++) {
     const u=s*(16+i*1.42+rnd());
-    let lo=105,hi=200;
+    let lo=19,hi=86;
     for(let k=0;k<10;k++) {
       const v=(lo+hi)/2;
       if(terrain(...toHill(u,v))>.18) lo=v; else hi=v;
@@ -543,13 +514,13 @@ function wingGardens(terrain,trees) {
   });
   trees.push([x,z,.76,'fixture']);
   for(const side of [-1,1]) {
-    const a=29.25+side*1.54,b=5.79;
+    const a=30.14+side*1.01,b=5.79;
     citrus(a,b,terrain(...toHill(a,b)),trees,rnd);
   }
-  // Layer a screen behind the table where the nursery hedge turns.
+  // Beyond the table, leave the gable walk and the brook prospect open.
   // In the shade at the other end, carry the understorey up to the seat.
-  for(const [a,b,h,kind] of [[30,2,3,'hawthorn'],[31.6,2.8,2.5,'dogwood'],
-      [29.2,.25,2.4,'hazel'],[-32,6.2,6.6,'hornbeam'],[-34.3,8.4,2.1,'elder'],
+  for(const [a,b,h,kind] of [[31.6,2.8,2.5,'dogwood'],
+      [32,.25,2.4,'hazel'],[-32,6.2,6.6,'hornbeam'],[-34.3,8.4,2.1,'elder'],
       [-29.7,7.7,1.8,'hazel'],[-34.8,10,1.7,'dogwood']]) {
     const [X,Z]=toHill(a,b),Y=terrain(X,Z);
     // Short sprays on coppiced stems preserve a broken winter silhouette.

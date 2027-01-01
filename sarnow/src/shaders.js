@@ -1113,7 +1113,7 @@ vec3 cellarLight(vec2 p,float height,vec3 N,vec3 base,float material) {
   else if(south<14.72) lamp=xy.x<16.98?vec2(12.,-10.):vec2(18.9,-7.34);
   else lamp=vec2(15.15,-17.3);
   vec2 delta=lamp-xy;
-  vec3 L=vec3(${Math.cos(house.angle)}*delta.y-${-Math.sin(house.angle)}*delta.x,2.16-height,-${-Math.sin(house.angle)}*delta.y-${Math.cos(house.angle)}*delta.x);
+  vec3 L=vec3(${Math.cos(house.angle)}*delta.y-${-Math.sin(house.angle)}*delta.x,2.16-height,-${-Math.sin(house.angle)}*delta.y-(${Math.cos(house.angle)})*delta.x);
   float d2=max(.02,dot(L,L));
   float direct=.53+.47*max(0.,dot(N,L)*inversesqrt(d2));
   float pool=1.54*direct/(1.+.31*d2);
@@ -1436,24 +1436,6 @@ void main(){
         }
         gravel=mix(gravel,shale,hill*(1.-smoothstep(30.,62.,d)));
       }
-      float sweepWear=0.;
-      // Seehaus gravel. Follow the two semicircles and their common
-      // tangents. Let each wheel mark break up before the outer drives.
-      if(abs(pos.x-hillOrigin.x)<60. && abs(pos.z-hillOrigin.y)<67. && d<104.) {
-        vec2 q=toLocal*(pos.xz-hillOrigin);
-        float bend=length(vec2(max(0.,abs(q.x)-3.),q.y+29.6))-9.75;
-        float grit=noise(q*55.)-.5;
-        float wear=abs(abs(bend+.16*blade+.13*swath)-.74);
-        float track=(1.-smoothstep(.022,.23,wear))*(.55+.49*blade+.33*swath+.38*grit);
-        float border=1.-smoothstep(.13,.55,abs(abs(bend)-2.25+.27*blade));
-        float fade=1.-smoothstep(54.,104.,d);
-        sweepWear=fade*(1.-smoothstep(2.3,3.8,abs(bend)));
-        gravel+=fade*(.147*grit-.085*border-vec3(.131,.127,.111)*track*(1.+.64*wetness));
-        float lay=sin(2.58*(q.x*.82+q.y*.57)+.41*blade);
-        float mown=1.-smoothstep(26.,49.,length(q));
-        float tips=noise(q*vec2(82.,19.))-.5;
-        base+=fade*(.175*tips+vec3(-.038,.015,.008)+mown*.028*lay-.07*border);
-      }
       // On the carriage avenue the wheels run about 1.5 m apart.
       // Let the marks wander, thin out and collect water independently
       // of the turf, so the centre of the drive stays slightly raised.
@@ -1506,7 +1488,7 @@ void main(){
         vec3 rolled=vec3(.757,.663,.503);
         gravel=mix(gravel,rolled+.042*swath,walk);
       }
-      gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
+      gravel=roadFinishAt(pos.xz,d,forest,abs(wear),pathCover,gravel,kind,edge);
       float turf=(1.-forest)*(1.-parcel.a+.85*meadow)*(1.-pathCover);
       base=turfDetail(base,pos.xz,d,turf);
       if(abs(eye.x-keepOrigin.x)<6. && abs(eye.z-keepOrigin.z)<6. && eye.y>keepOrigin.y+11.)
@@ -2329,7 +2311,7 @@ void main(){
   } else if(interior.w>=3.) {
     vec3 q=pos-interior.xyz;
     vec2 p=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},-${-Math.sin(house.angle)},${Math.cos(house.angle)})*q.xz;
-    // Exclude terrain and plinth inside the north cellar, leaving the
+    // Exclude terrain and plinth inside the south cellar, leaving the
     // independently drawn stair and cellar mesh intact.
     if(interior.w<3.5 && q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
     if(q.y<-.02 && interior.w>3.5) lit=cellarLight(p,q.y+2.95,N,base,round(pigment.a));

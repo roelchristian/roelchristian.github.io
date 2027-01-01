@@ -5,13 +5,16 @@ import {onLanding} from './follies.js';
 import {shedFloor} from './boathouse.js';
 import {islandDeck,islandPier} from './island.js';
 import {skiffHome,boathouseHome,woodlandDeck,woodlandPier} from './landing.js';
+import {seeDeck,seePier} from './seeWalk.js';
 
 const landing={label:'Landing',x:0,z:342.7,launchZ:347.5};
 const shed={label:'Boathouse',x:-31,z:315,launchZ:324};
 const pier={label:'Island',...islandPier,launchZ:islandPier.z-4.6};
 const cove={...woodlandPier,launchZ:woodlandPier.z-4.8};
 // A moored skiff is stored by position in existing tour saves.
-const guestDock=boat=>Math.abs(boat.z-cove.z)<4 ? cove : pier;
+const house={...seePier,launchZ:seePier.z-4.8};
+const guests=[{dock:pier,deck:islandDeck},{dock:cove,deck:woodlandDeck},{dock:house,deck:seeDeck}];
+const guestDock=boat=>guests.find(({dock})=>Math.abs(boat.z-dock.z)<4);
 const mainland=boat=>boat.inside?shed:landing;
 const launchX=dock=>dock===shed?boathouseHome.x:dock.x;
 
@@ -22,8 +25,9 @@ export function createBoat(inside=false) {
 export function boardingDock(boat,x,z) {
   if(boat.aboard) return null;
   if(!boat.home) {
-    const dock=guestDock(boat);
-    const deck=dock===cove?woodlandDeck:islandDeck;
+    const berth=guestDock(boat);
+    if(!berth) return null;
+    const {dock,deck}=berth;
     return deck(x,z)!==null && z<dock.z+2 ? dock : null;
   }
   if(!boat.inside) return z>=339.5 && onLanding(x,z) ? landing : null;
@@ -38,12 +42,14 @@ export function returnBoat(boat) {
 
 export function boardBoat(boat,frozen=false) {
   if(boat.aboard || frozen) return false;
-  const from=boat.home?mainland(boat):guestDock(boat), to=boat.home?pier:mainland(boat);
+  const from=boat.home?mainland(boat):guestDock(boat)?.dock, to=boat.home?pier:mainland(boat);
+  if(!from) return false;
   const x=launchX(from), z=from.launchZ;
   // From the cove, aim for the open water off the shed before the
   // final turn into the well. A direct line would hit the green skiff.
   const aimZ=from===cove && to===shed ? 338 : to.launchZ;
-  const yaw=Math.atan2(launchX(to)-x,z-aimZ);
+  // Pass the island’s southern tip before turning back towards the palace.
+  const yaw=from===house?Math.atan2(14-x,z-500):Math.atan2(launchX(to)-x,z-aimZ);
   Object.assign(boat,{x,z,yaw,aboard:true,home:false});
   return true;
 }
@@ -55,8 +61,8 @@ export function nearDock(boat) {
   const face=boat.inside?320:343.8;
   const home=mainland(boat);
   if(boat.z>face-1 && Math.hypot(boat.x-launchX(home),boat.z-face)<7) return home;
-  if(boat.z<pier.z && Math.hypot(boat.x-pier.x,boat.z-pier.z+1)<7) return pier;
-  if(boat.z<cove.z && Math.hypot(boat.x-cove.x,boat.z-cove.z+1)<7) return cove;
+  for(const {dock} of guests)
+    if(boat.z<dock.z && Math.hypot(boat.x-dock.x,boat.z-dock.z+1)<7) return dock;
   return null;
 }
 
@@ -65,11 +71,12 @@ function moor(boat,dock) {
 }
 export function moorAtIsland(boat) { moor(boat,pier); }
 export function moorAtWoodland(boat) { moor(boat,cove); }
+export function moorAtSeehaus(boat) { moor(boat,house); }
 
 export function leaveBoat(boat) {
   const dock=nearDock(boat);
   if(!dock) return null;
-  if(dock===pier || dock===cove) moor(boat,dock);
+  if(dock!==mainland(boat)) moor(boat,dock);
   else returnBoat(boat);
   return dock;
 }
@@ -81,6 +88,8 @@ const structures=[
   [-1.8,1.8,312,340],          // landing walk
   [-7,7,340,343.85],           // crosshead and steps
   [10,18,315,325],                 // Seehalle apron
+  [house.x-3,house.x+3,house.z-1,house.z+1],
+  [house.x-1,house.x+1,house.z+1,house.z+house.length],
   [cove.x-3,cove.x+3,cove.z-1,cove.z+1],
   [cove.x-1,cove.x+1,cove.z+1,cove.z+15.75],
   [pier.x-3,pier.x+3,pier.z-1,pier.z+1],
