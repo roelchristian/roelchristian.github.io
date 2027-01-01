@@ -9,7 +9,7 @@ import {sedgeWind} from './herbs.js';
 import {estateTree} from './estateTrees.js';
 import {BELWEDER,bridleway,hillFootpath,hillDistance,southernPromenade,woodlandWalk,retreatCentres} from './hillPlan.js';
 import {register} from './exteriorDetail.js';
-import {ledges,along,flights,railLines} from './hillWalk.js';
+import {ledges,along,flights,railLines,treadLevel} from './hillWalk.js';
 import {terrain,trees,canStand,treeWithin} from './estate.js';
 import {box,ring,quad,tri,randomStream,tint,surface,TAU} from './mesh.js';
 
@@ -201,9 +201,11 @@ export function buildHill(tree) {
     });
   }
   surface(16);
-  for(const {treads} of flights) for(const [x,z,u,v] of treads) {
-    const top=terrain(x+.245*u,z+.245*v)+.017;
-    const width=1.55+rng()*.12,col=tint(0xb2a38c,.86+.21*rng()),a=Math.atan2(v,u);
+  const repairs=randomStream(18943);
+  for(const {treads,side} of flights) for(const [x,z,u,v] of treads) {
+    const top=treadLevel(x,z,u,v,terrain);
+    const rand=side?rng:repairs;
+    const width=1.55+rand()*.12,col=tint(side?0xb2a38c:0x958979,.86+.21*rand()),a=Math.atan2(v,u);
     box(x,top-.33,z,.56,.33,width,col,a);
     // A rubbed nosing just below the walking plane.
     const lip=(t,k)=>[x-.284*u-v*t+.004*u*k,top-.027+.028*k,z-.284*v+u*t+.004*v*k];
@@ -211,6 +213,16 @@ export function buildHill(tree) {
   }
   railLines.forEach(handrail);
   surface(0);
+  // Chipped fieldstone and tufts where the ends of the flags meet the bank.
+  for(const {treads,side} of flights) {
+    if(side) continue;
+    const [x,z,c,s]=treads[0],sign=repairs()<.5?-1:1;
+    for(let i=0;i<3;i++) {
+      const d=sign*(.93+.26*repairs()),t=.35*i-.42;
+      stone(x+c*t-s*d,z+s*t+c*d,.07+.09*repairs(),.04+.07*repairs(),repairs);
+    }
+    verge(x-s*sign*1.28-.3,z+c*sign*1.28-.3,repairs);
+  }
   const growth=randomStream(1848);
   for(const [path,offset,count] of [[hillFootpath,1.47,108],[bridleway,2.44,128]]) {
     roadside(path,count,1848+count,(x,z,dx,dz)=>{

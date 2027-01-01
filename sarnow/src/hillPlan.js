@@ -192,14 +192,22 @@ export function hillHeight(x,z,base) {
       const r=kind===1?1.78:kind===2?1.04:.8;
       const edge=d-r;
       if(edge<=0) {
-        if(d<hard) { hard=d;level=s.y+s.dy*t; }
+        if(d<hard) {
+          hard=d;
+          // Wear a shallow hollow down the walk, with a slight camber on the ride.
+          level=s.y+s.dy*t+(kind===0?-.039*(1-(d/r)**2)*ease((radius-20)/12):kind===1?-.024*(d/r)**2*ease((radius-20)/12):0);
+        }
         continue;
       }
       if(hard<Infinity)continue;
       // The cut tapers faster on the narrow stair path. Weight by
       // segment length so extra survey stations do not widen a bend.
-      const fade=1-d/18,w=fade*fade*s.mass/(edge*edge);
-      sum+=w*(s.y+s.dy*t);
+      const fade=1-d/18;
+      // Carry the shoulder out across the slope. Favour nearby stations
+      // over the opposite arm of a bend, then feather into the raw survey.
+      const reach=kind===0?6:kind===1?4.6:0;
+      const w=fade*fade*s.mass/(edge*edge)*(1+reach*reach/(edge*edge));
+      sum+=w*(s.y+s.dy*t-(kind===1?.024*ease((radius-20)/12):0));
       total+=w;
     }
     h=hard<Infinity?level:sum/total;

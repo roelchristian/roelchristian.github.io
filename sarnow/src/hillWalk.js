@@ -71,7 +71,13 @@ export function along(line,d) {
     d-=span;
   }
 }
-export const flights=[[177,23,1],[210,27,1],[377,17,-1],[837,24,-1]].map(([start,n,side])=>{
+// Single flags and short unrailed repairs on rising pitches only.
+// Fixed stations keep the stones in place across visits and detail levels.
+export const flights=[
+  [177,23,1],[210,27,1],[377,17,-1],[837,24,-1],
+  [41,1,0],[135,2,0],[159,3,0],[235,1,0],[331,3,0],[358,1,0],
+  [401,2,0],[462,1,0],[792,2,0],[867,3,0],[911,1,0],[939,2,0]
+].map(([start,n,side])=>{
   const treads=Array.from({length:n},(_,i)=>along(hillFootpath,start+i*.49));
   const [x,z]=treads[n>>1];
   return {x,z,side,treads};
@@ -82,23 +88,27 @@ export function bridgeLevel(t,w,terrain) {
   const a=terrain(...bridgePoint(-1,w)),b=terrain(...bridgePoint(5.5,w));
   return a+(b-a)*(t+1)/6.5+.018;
 }
+export function treadLevel(x,z,c,s,terrain) {
+  return terrain(x+.245*c,z+.245*s)+.017;
+}
 export function stairSurface(x,z,terrain) {
   if(x>353 && x<363 && z>35 && z<41) {
     const [t,w]=bridgeFrame(x,z);
     if(t>=-1 && t<=5.5 && Math.abs(w)<=1.4) return bridgeLevel(t,w,terrain);
   }
-  if(x<450 || x>1010 || z< -390 || z> -120) return;
+  if(x<390 || x>1045 || z< -390 || z> -20) return;
   for(const f of flights) {
     if(Math.abs(x-f.x)>9 || Math.abs(z-f.z)>9) continue;
     for(const [u,v,c,s] of f.treads) {
       const dx=x-u,dz=z-v;
       if(Math.abs(dx*c+dz*s)<.252 && Math.abs(dz*c-dx*s)<.77)
-        return terrain(u+.245*c,v+.245*s)+.017;
+        return treadLevel(u,v,c,s,terrain);
     }
   }
 }
 export const railLines=[];
 for(const {treads,side} of flights) {
+  if(!side) continue;
   let end;
   for(let i=0;i<treads.length;i++) {
     if(i%3 && i!==treads.length-1) continue;
