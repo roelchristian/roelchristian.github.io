@@ -350,7 +350,12 @@ export function parkGrade(x,z,h,gardenDrive=false){
     }
     // Let the existing bank promenade retain its own camber below the fork.
     // Feather the contour path into the surveyed ascent at both forks.
-    if(line===contourRound)weight*=ease((hillDistance(x,z)-1.8)/4);
+    if(line===contourRound) {
+      // The contour walk crosses the ride obliquely above the deer park.
+      // Return it to the survey on both approaches, clear of the crossing.
+      const crossing=ease((x-425)/18)*ease((z+70)/33);
+      weight*=ease((hillDistance(x,z)-1.8)/(4+12*crossing));
+    }
     if(line===highWalk && z<644)weight*=ease((z-641)/3);
     if(line===southDrive && x>325 && z>0 && z<100)weight*=ease((354.7-x)/8.8);
     // Keep the crossing level, feathering the bank towards the two turns.

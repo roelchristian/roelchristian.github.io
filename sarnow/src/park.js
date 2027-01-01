@@ -264,6 +264,10 @@ function* meadow() {
       if(u< -1600 && v<0 && bank(u,v)<6+r)return true;
       // Preserve the fine terrace grid across the entrance and the vaulted ramp.
       if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
+      // Keep the two summit hairpins in the same grid as the keep.
+      // A change of grid here interpolates across a whole 24 m cell,
+      // bridging the lower road to the upper one through open air.
+      if(u>914 && u<1190 && v> -330 && v<139 && hillDistance(u,v)<7+r)return 7;
       if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
       if((u> -86 && u< -66 && v> -5 && v<20) ||
          (u> -73 && u< -10 && v> -84 && v< -77) ||
@@ -347,7 +351,8 @@ function* meadow() {
       const river=bank(x-dx/2,z-dz/2)<5+Math.hypot(dx,dz)/2;
       const step=fine[j][i]===12 ? .91 : fine[j][i]===10 ? (x>1880 && x<1970 && z<0 ? 1.5 : 2.8) : fine[j][i]===9 ? .95 : fine[j][i]===8 ? 3.6 : fine[j][i]===7 ? (summit?.55:1.1) : fine[j][i]===6 ? 4 : water ? 1.26 : fine[j][i]===4 && z>930 ? 2 : ditch ? .45 : (garden || summit) ? .55 : 1.55;
       const nx=Math.ceil(dx/step),nz=Math.ceil(dz/step);
-      const bed=water||river||fine[j][i]===12||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
+      const trail=x>285 && x<1195 && z> -380 && z<180 && hillDistance(x-dx/2,z-dz/2)<7+Math.hypot(dx,dz)/2;
+      const bed=trail||water||river||fine[j][i]===12||fine[j][i]===10?new Float32Array((nz+1)*(nx+1)):null;
       if(bed) bankMesh.set(j*coords.length+i,{bed,nx,nz});
       let prev;
       for(let v=0;v<=nz;v++) {
@@ -454,7 +459,7 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 // Preserve the surveyed planting stream, independently of the number
 // of forks or sprays. Formerly each tree consumed its own section of
 // this stream for its crown, plus a colour draw on unlabelled trees.
-function tree(x,z,h,detail=false,colour,kind) {
+function tree(x,z,h,detail=false,colour,kind,soil=terrain) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
   if((Math.abs(x)<68&&z<2&&z> -79) || !bosquetClear(x,z,h*.22) || (z>80 && z<179 && Math.abs(x)<(z<122?73:68)+h*.23))return;
@@ -473,7 +478,7 @@ function tree(x,z,h,detail=false,colour,kind) {
   // Reserve the surveyed shade trees before scattering the woodland.
   // Consume their neighbours’ random draws above so later stands stay put.
   if(!kind && x<0 && northTrees.some(([u,v])=>(x-u)**2+(z-v)**2<5.5**2))return;
-  const y=terrain(x,z),w=h*.023;
+  const y=soil(x,z),w=h*.023;
   if(z>380 && z<555 && (x>260 || x< -255) && y<.18 && shore(x,z)<1.25)return;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
@@ -822,7 +827,7 @@ export function* parkSteps() {
   yield 64;
   buildWayside(terrain);
   buildBurialGround(tree);
-  buildHahaBridge(terrain); buildRetreats(tree,terrain); buildHill(tree); buildBelweder();
+  buildHahaBridge(terrain); buildRetreats(tree,terrain); buildHill((x,z,h,detail,colour,kind)=>tree(x,z,h,detail,colour,kind,renderedGround),renderedGround); buildBelweder();
   castleHill(); buildCastleTower(); castleRooms();
   summitPaving(); castleGarden();
   yield 65;

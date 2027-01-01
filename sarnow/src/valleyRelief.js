@@ -1,5 +1,5 @@
 import {yardLevel} from './northwestPlan.js';
-import {hillHeight} from './hillPlan.js';
+import {hillHeight,hillDistance} from './hillPlan.js';
 import {bridges,channelAt} from './waterways.js';
 import {heights} from './valleyGrid.js';
 import {outCentres} from './outfarmPlan.js';
@@ -108,6 +108,14 @@ export function valleyHeight(x,z,inner) {
   }
   // The interpolated toe of Belweder otherwise fills the last cove
   // by half a metre. Blend the ridge out before the new waterline.
+  // The Belweder relief is measured from the valley survey. Carry that
+  // datum under the lower climbs before cutting the paths into the slope.
+  // The old park surface is up to seven metres lower here.
+  if(x>320 && x<614 && z> -442 && z<190) {
+    const shoulder=fade((x-320)/105)*fade((190-z)/104)*fade((z+442)/76);
+    const nearClimb=1-fade((hillDistance(x,z)-12)/20);
+    if(nearClimb)h+=(surveyHeight(x,z)-h)*shoulder*nearClimb;
+  }
   const ridge=hillHeight(x,z,h);
   h=arm ? ridge+(h-ridge)*arm*fade((x-419)/58)*fade((665-x)/111) : ridge;
   for(const [a,b,y] of pads.get(id)??empty) {

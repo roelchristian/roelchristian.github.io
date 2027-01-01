@@ -60,9 +60,9 @@ function handrail([x,z,u,v],i) {
 
 // Low, irregular clumps of woodrush and broad leaves on the cut banks.
 // Deep roots keep them grounded where the survey triangles meet the slope.
-function verge(x,z,rng) {
+function verge(x,z,rng,soil=terrain) {
   for(let j=0;j<3;j++) {
-    const a=x+rng()*.61,b=z+rng()*.61,y=terrain(a,b),size=.16+.37*rng();
+    const a=x+rng()*.61,b=z+rng()*.61,y=soil(a,b),size=.16+.37*rng();
     sedgeWind(3,y);
     const green=tint(j?0x647731:0x425c29,.88+rng()*.23);
     for(let k=0;k<7;k++) {
@@ -101,14 +101,14 @@ function rock(x,y,z,c,s,w,d,h,rng,large) {
   const peak=p(-.08*w,.17*d,h);
   for(let i=0;i<n;i++) tri(last[i],last[(i+1)%n],peak,tint(colour,1.04+.15*rng()));
 }
-function stone(x,z,r,h,rng) {
+function stone(x,z,r,h,rng,soil=terrain) {
   // Preserve the original woodland stream. Facet count cannot move trees.
   const a=rng()*TAU;
   for(let i=0;i<10;i++) rng();
   // The verges run into the same clearing as the terrace.
   if(Math.hypot(x-X,z-Z)<25+r)return;
   surface(248);
-  rock(x,terrain(x,z),z,Math.cos(a),Math.sin(a),r,r*.68,h,randomStream(Math.floor(a*1e8)),false);
+  rock(x,soil(x,z),z,Math.cos(a),Math.sin(a),r,r*.68,h,randomStream(Math.floor(a*1e8)),false);
   surface(0);
 }
 function outcrop({x,z,c,s,w,d,h},i) {
@@ -132,8 +132,8 @@ function outcrop({x,z,c,s,w,d,h},i) {
   const g=randomStream(seed+4);
   for(const sign of [-1,1]) verge(x+sign*s*d-.24,z-sign*c*d-.3,g);
 }
-function fir(x,z,h) {
-  estateTree(x,terrain(x,z),z,h,h*.019,'fir',hillDistance(x,z)<12);
+function fir(x,z,h,soil) {
+  estateTree(x,soil(x,z),z,h,h*.019,'fir',hillDistance(x,z)<12);
   trees.push([x,z,.4+h*.02]);
 }
 
@@ -168,7 +168,7 @@ function roadside(line,count,seed,place){
     pos+=len;
   }
 }
-export function buildHill(tree) {
+export function buildHill(tree,soil=terrain) {
   ascentSites.length=0;
   const rng=randomStream(4651895);
   const tones=[0x4d6734,0x617939,0x697e3e,0x425d36,0x73843d];
@@ -180,7 +180,7 @@ export function buildHill(tree) {
     if(z< -331 && (x>848 || x<590)) return;
     const height=Math.min(10+rng()*14,headroom(x,z));
     if(height<5 || !canStand(x,z) || treeWithin(x,z,5)) return;
-    if(rng()<.14) fir(x,z,height);
+    if(rng()<.14) fir(x,z,height,soil);
     else tree(x,z,height,rng()<.025,tones[Math.floor(rng()*tones.length)]);
   }
   for(let i=0;i<450;i++) {
@@ -196,7 +196,7 @@ export function buildHill(tree) {
         const edge=sign*((ride?2.24:1.35)+rng()*.87);
         const a=x-dz*edge,b=z+dx*edge;
         if(oldGround(a,b)||hillDistance(a,b)<(ride?2.16:1.25))return;
-        for(let i=0;i<2;i++)stone(a+dx*i*.23,b+dz*i*.23,.08+.26*rng(),.04+.16*rng(),rng);
+        for(let i=0;i<2;i++)stone(a+dx*i*.23,b+dz*i*.23,.08+.26*rng(),.04+.16*rng(),rng,soil);
       }
     });
   }
@@ -219,21 +219,21 @@ export function buildHill(tree) {
     const [x,z,c,s]=treads[0],sign=repairs()<.5?-1:1;
     for(let i=0;i<3;i++) {
       const d=sign*(.93+.26*repairs()),t=.35*i-.42;
-      stone(x+c*t-s*d,z+s*t+c*d,.07+.09*repairs(),.04+.07*repairs(),repairs);
+      stone(x+c*t-s*d,z+s*t+c*d,.07+.09*repairs(),.04+.07*repairs(),repairs,soil);
     }
-    verge(x-s*sign*1.28-.3,z+c*sign*1.28-.3,repairs);
+    verge(x-s*sign*1.28-.3,z+c*sign*1.28-.3,repairs,soil);
   }
   const growth=randomStream(1848);
   for(const [path,offset,count] of [[hillFootpath,1.47,108],[bridleway,2.44,128]]) {
     roadside(path,count,1848+count,(x,z,dx,dz)=>{
       const side=(growth()<.5?-1:1)*(offset+.88*growth());
       const a=x-dz*side-.3,b=z+dx*side-.3;
-      if(!oldGround(a,b)&&hillDistance(a+.3,b+.3)>=offset-.04)verge(a,b,growth);
+      if(!oldGround(a,b)&&hillDistance(a+.3,b+.3)>=offset-.04)verge(a,b,growth,soil);
     });
   }
   for(let i=0;i<52;i++) {
     const a=yaw+(growth()-.5)*4.8,r=5+7*growth();
-    verge(X+r*Math.sin(a),Z-r*Math.cos(a),growth);
+    verge(X+r*Math.sin(a),Z-r*Math.cos(a),growth,soil);
   }
   ledges.forEach(outcrop);
   // Low thorn and hazel on the brows of the meadow. Preserve the open
@@ -251,7 +251,7 @@ export function buildHill(tree) {
       if(oldGround(x,z)||castleClearing(x,z)||hillDistance(x,z)<4.2||!canStand(x,z)) continue;
       const h=Math.min(headroom(x,z),(.78+1.72*seed())*(1-.91*Math.abs(u)/span));
       if(h<.72) continue;
-      const y=terrain(x,z);
+      const y=soil(x,z);
       treeWind(j%3?'hawthorn':'hazel',y,h,()=>{
         for(let n=0;n<5;n++){
           const t=n*2.4+seed()*.6,r=.31*h;
@@ -263,7 +263,7 @@ export function buildHill(tree) {
   }
   surface(0);
   // Leave the brow below the parapet open to the palace and lake.
-  buildMilestones(terrain);
+  buildMilestones(soil);
   promenadePlanting(tree);
   buildLower();
   buildMiddle(tree);

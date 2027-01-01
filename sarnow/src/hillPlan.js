@@ -211,6 +211,15 @@ export function hillHeight(x,z,base) {
       total+=w;
     }
     h=hard<Infinity?level:sum/total;
+    // Keep the ride continuous where a narrower traverse meets it at
+    // an acute angle. Ease the branch into the outer verge of the ride.
+    if(pathD<9) {
+      const rideBed=nearest(cell,x,z,1);
+      if(rideBed && rideBed.d<5.8) {
+        const camber=.024*Math.min(1,rideBed.d/1.78)**2*ease((radius-20)/12);
+        h+=(rideBed.y-camber-h)*(1-ease((rideBed.d-1.78)/4.02))*(1-ease((pathD-4)/5));
+      }
+    }
     if(pathD<18) {
       if(x>351 && x<365 && z>34 && z<43) {
         // Shallow gravel ramps meet the slightly raised deck.
