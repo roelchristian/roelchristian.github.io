@@ -3,6 +3,7 @@ import {terrain,trees,treeWithin,canStand} from './estate.js';
 import {estateTree} from './estateTrees.js';
 import {box,ring,tri,surface,randomStream} from './mesh.js';
 import {bush,sward,flowers} from './botany.js';
+import {alderLink} from './parkWalks.js';
 import {brookWalks} from './erlenBrookPlan.js';
 import {pleasureCircuit,erlenSweep,loggiaWalk} from './parkroads.js';
 import {bank} from './waterways.js';
@@ -31,7 +32,7 @@ export function buildErlenGrove(){
   // Survey only once. The interval between the columns and the lake
   // remains open, as does the oblique view towards the iron arch.
   const edges=[];
-  for(const line of [pleasureCircuit,erlenSweep,loggiaWalk,...brookWalks]){
+  for(const line of [pleasureCircuit,erlenSweep,loggiaWalk,alderLink,...brookWalks]){
     for(let i=1;i<line.length;i++) {
       const [a,b]=line[i-1],[c,d]=line[i];
       if(a< -196 || a> -25 || b<605 || b>835)continue;
@@ -56,7 +57,7 @@ export function buildErlenGrove(){
     [-173,711,'hornbeam',16],[-177,727,'beech',20],[-151,712,'alder',15],
     [-94,736,'hornbeam',17],[-90,741,'beech',23],[-81,741,'beech',22],[-74,739,'hornbeam',19],
     [-66,732,'beech',17],[-61,723,'hornbeam',16],[-53,718,'beech',22],
-    [-83,719,'hornbeam',16],[-76,715,'beech',19],[-68,711,'beech',21],
+    [-83,719,'hornbeam',16],[-76,715,'beech',19],[-68,706,'beech',21],
     [-83,704,'alder',14],[-78,692,'hornbeam',15],[-84,681,'alder',16],[-80,664,'beech',19],
     [-104,683,'alder',15],[-117,655,'hornbeam',18],[-141,697,'beech',22]
   ]){

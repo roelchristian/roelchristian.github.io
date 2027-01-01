@@ -8,5 +8,5 @@ export function designate(line,material,drive=false) {
 export function parkSurface(line) {return palette.get(line)??null;}
 export function parkVehicle(line) {return palette.has(line)?vehicles.has(line):null;}
 // Midpoints between existing coverage codes, leaving the public roads intact.
-const codes={garden:34,flags:65,brick:86,stone:133,setts:202,estate:255};
+const codes={grass:0,garden:34,flags:65,brick:86,stone:133,setts:202,estate:255};
 export function parkCode(line,fallback) {return codes[palette.get(line)]??fallback;}

@@ -1,3 +1,4 @@
+import {buildParkAmenities} from './parkAmenities.js';
 import {buildGardenStair} from './gardenStair.js';
 import {buildGardenFittings} from './gardenFittings.js';
 import {wingPlantingClear} from './e2Plan.js';
@@ -767,6 +768,7 @@ export function* parkSteps() {
     const angle=rand()*TAU;
     plume([x,y,z],angle,2.4*r,2.42*h,col,72+Math.floor(rand()*5),3);
   },terrain);
+  buildParkAmenities(terrain);
   buildParkSeats(terrain); buildCircuitSeats(terrain);
   buildParkFlora();
   addInnYard(); addDomesticLife(); buildPrivies(terrain);

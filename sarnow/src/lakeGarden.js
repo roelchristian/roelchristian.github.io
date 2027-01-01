@@ -423,7 +423,7 @@ function shrubbery(terrain,trees) {
   for(const [u,v,h,kind] of [
     [-19,-42,6,'cherry'],[18,-38,5.8,'hawthorn'],[-28,-17,7,'pear'],
     [-24,28,5.1,'hawthorn'],[22,38,6.7,'cherry'],[31,31,8,'maple'],
-    [-40,61,12,'hornbeam'],[-44,65,15,'beech'],[-37,60,5.1,'hazel'],
+    [-40,61,12,'hornbeam'],[-37,67,15,'beech'],[-37,60,5.1,'hazel'],
     [15,68,9,'hornbeam'],[18,71,12,'lime'],[13,65,4.7,'hawthorn'],
     [-55,106,11,'alder'],[-51,108,7.3,'alder'],[26,113,8.4,'maple'],
     [-51,134,9,'willow'],[-54,136,8,'alder'],[-31,126,8.7,'willow']

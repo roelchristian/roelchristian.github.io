@@ -1,3 +1,5 @@
+import {parkOpening} from './parkPlanting.js';
+import {highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
 import {eastService,eastDrive,eastWalk} from './eastPark.js';
 // Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
 // relative to the upper left of the plan, including 75 px of west margin.
@@ -90,12 +92,12 @@ const seeHead=seePoint(-12.75,-49.1);
 const yardHead=[142+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
 export const northDrive=path(3.8,[
   ...[seeHead,[-174,131],[-197,139],[-219,157],[-224,178],
-    [-214,203],[-201,244],[-185,268]].map(plot),northJoin
+    [-214,203],[-191,234],[-166,252],[-158,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
   ...[yardHead,[162,-76],[197,-76],[215,-76],[223,-70],[226,-58],[221,-39],[202,-26],[179,-22],
     [160,-13],[164,9],[172,35],[164,68],[145,102],[145,136],
-    [160,176],[157,200],[139,217],[119,223]].map(plot),southJoin
+    [160,176],[157,200],[134,204],[116,206],[101,211]].map(plot),southJoin
 ]);
 northDrive[0]=seeHead;
 southDrive[0]=yardHead;
@@ -184,8 +186,8 @@ export const leatWalk=path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8
 export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
   [696,135],[712,141],[724,155]]);
 // Set the mill carts back from the crossing of the two pleasure walks.
-// The last 24 m towards the grotto are reserved for a little gravel path.
-export const millLink=path(1.8,[turn,[710,447]],false);
+// The last 32 m towards the grotto are reserved for a little gravel path.
+export const millLink=path(1.8,[turn,...[[-84,218],[-88,215],[-94,216],[-101,219]].map(plot),[710,447]],false);
 // Bring the mill road behind the relocated lodge and ease it into the original fork.
 export const millRoad=path(4.4,[[710,447],[705,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,81],[967,81],[981,76],[992,65]]);
@@ -216,6 +218,11 @@ path(3.2,[[96.6,-165],[110,-166],[146,-166]].map(plot),false);
 // Follow the headland outside the apple and pear rails. The pleasure
 // drive rejoins the stable lane north of this junction.
 export const orchardLink=path(4.4,[stable,...[[134,-231],[157,-233],[188,-233]].map(plot),farm]);
+// Finish the return on the stable approach and the head of the avenue.
+// Narrow strips are never added to the driving graph.
+pleasureRoads.add(returnSweep);
+parkRoads.push([returnSweep,4.7],[highWalk,1.85],[woodReturn,1.6],
+  [fruitWalk,1.65],[meadowWalk,1.65],[alderLink,1.8],[ponyRide,2.4]);
 export const farmLane=eastService;
 pleasureRoads.add(eastDrive);
 parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
@@ -228,7 +235,7 @@ export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(
 const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);
 
 // Keep links across water and between walks at intermediate map scales.
-export const throughWalks=new Set([lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
+export const throughWalks=new Set([highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,ponyRide,lakePromenade,millLink,leatWalk,millWalk,groveWalk,grottoWalk,iceWalk,deerLink,summerWalk]);
 
 // Smaller walks on the lake side of the drive. Anchor both ends to
 // the surveyed circuit so that walkers can rejoin it at each fork.
@@ -254,6 +261,10 @@ path(1.55,[[190,633],[190,627.75]].map(plot),false);
 // A seated eye on the west bank looks down the existing lawn opening.
 // Protect the centre and keep the two old files of limes on its edges.
 export function clearVista(x,z) {
+  if(parkOpening(x,z))return true;
+  // The woodland bridge seat has its own narrow gravel spur outside
+  // the road register. Leave the bend and the last two metres clear.
+  if(z>533 && z<561 && Math.abs(x-381-Math.max(0,551-z)*.43)<2.65)return true;
   if(z>645 && z<930 && x> -265 && x< -40) {
     if(z<742 && x> -104 && x< -64) return true;
     for(const line of brookWalks)for(const [a,b] of line)

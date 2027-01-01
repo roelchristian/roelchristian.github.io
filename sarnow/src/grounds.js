@@ -1,3 +1,4 @@
+import {grassPaths} from './parkWalks.js';
 import {gradePromenade,limeHead,limeFoot} from './gardenGrade.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
@@ -345,7 +346,8 @@ for(const [line,w] of paths) {
   else designate(line,'garden');
 }
 for(const [line,w] of parkRoads) {
-  if(line===limeDrive) designate(line,'estate',true);
+  if(grassPaths.has(line)) designate(line,'grass');
+  else if(line===limeDrive) designate(line,'estate',true);
   else if(passingBays.has(line)) designate(line,'stone');
   else if(pleasureRoads.has(line) || line===stableApproach || line===orchardRoad || line===orchardLink || line===farmLane) designate(line,'stone',true);
   else if(w<2.5) designate(line,'garden');
@@ -581,9 +583,11 @@ export function roadMask(size,span=1600,cx=-190,cz=172,material=false) {
       continue;
     }
     ctx.lineWidth=width;
+    if(grassPaths.has(points)) ctx.globalAlpha=.36;
     ctx.beginPath();
     for(const [x,z] of points) ctx.lineTo(x,z);
     ctx.stroke();
+    ctx.globalAlpha=1;
   }
   ctx.fillStyle='#000';
   // Shallow gravel bays, with a softer worn edge under each bench.

@@ -1,3 +1,4 @@
+import {setParkGrades,parkGrade} from './parkGrade.js';
 import {gardenGrade,stairBlocked,stairFloor} from './gardenGrade.js';
 import {loggiaHeight,loggiaWalls} from './loggiaPlan.js';
 import {e2Plan} from './e2Plan.js';
@@ -49,6 +50,7 @@ import {haltBlocked} from './erlenGrove.js';
 import {footBridge} from './erlenBrookPlan.js';
 import {gardenSeatBlocked} from './crossingGardens.js';
 import {parkSeatBlocked} from './parkSeats.js';
+import {parkAmenityBlocked,coveSteps} from './parkAmenities.js';
 import {lowerView} from './lowerPark.js';
 import {blockedByRock,hillViews,railLines,stairSurface} from './hillWalk.js';
 import {graves,calvary} from './burialPlan.js';
@@ -211,7 +213,11 @@ function survey(x,z){
   return eastVillageGrade(x,z,eastFarmGrade(x,z,h));
 }
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
+setParkGrades(baseTerrain);
 export function terrain(x,z) {
+  return parkGrade(x,z,baseTerrain(x,z));
+}
+function baseTerrain(x,z) {
   if(z< -13050){
     const p=railNear(x,z);
     if(p){
@@ -438,7 +444,7 @@ export function ground(x,z) {
     if(stair!==undefined) return stair;
   }
   if(z<-2340) return regionGround(x,z)??terrain(x,z);
-  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??woodlandDeck(x,z)??islandDeck(x,z)??shedFloor(x,z);
+  const platform=retreatFloor(x,z,terrain)??privyFloor(x,z,terrain)??belwederFloor(x,z)??stairSurface(x,z,terrain)??coveSteps(x,z,terrain)??woodlandDeck(x,z)??islandDeck(x,z)??shedFloor(x,z);
   if(platform!==null) return platform;
   const landing=churchApproachHeight(x,z,terrain)??serviceLanding(x,z,terrain);
   if(landing!=null) return landing;
@@ -618,7 +624,7 @@ export function canStand(x,z,mounted=false) {
       if(Math.hypot(x-a-t*dx,z-b-t*dz)<2.37) return false;
     }
   }
-  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
+  if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
@@ -779,3 +785,5 @@ views.push(...westernViews,
 
 // Preserve bookmarks in all earlier releases.
 views.push(...fieldViews,...nahujowiceViews);
+import {parkVisits} from './parkWalks.js';
+views.push(...parkVisits);

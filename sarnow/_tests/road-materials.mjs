@@ -54,7 +54,8 @@ for(const line of [...pleasureRoads,stableApproach,limeDrive,coalLane]) assert.e
 for(const line of [...pleasureRoads,...passingBays]) assert.equal(parkSurface(line),'stone');
 const styles=new Map();
 for(const [line] of roads) if(parkSurface(line)) styles.set(parkSurface(line),parkCode(line));
-assert.equal(new Set(styles.values()).size,6);
+assert.equal(styles.get('grass'),0);
+assert.equal(new Set(styles.values()).size,7);
 
 import {surfacedRoads} from '../src/grounds.js';
 const stripAt=(x,z)=>surfacedRoads.find(([[[a,b]]])=>a===x && b===z)[0];

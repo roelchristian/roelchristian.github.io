@@ -1,4 +1,7 @@
 import {pondMargin} from './ponds.js';
+import {parkAmenityBlocked} from './parkAmenities.js';
+import {grassPaths} from './parkWalks.js';
+import {parkOpening} from './parkPlanting.js';
 import {parkRoads} from './parkroads.js';
 import {sward,flowers,bush} from './botany.js';
 // Hay meadows on plate II and the ragged waterline of XVII. Everything
@@ -126,7 +129,7 @@ function hayMeadows(ground,onPath) {
     for(let j=0;j<n;j++) {
       const t=TAU*rng(),d=r*Math.sqrt(rng()),u=d*cos(t),v=.54*d*sin(t);
       const a=x+u*cos(angle)-v*sin(angle),b=z+v*cos(angle)+u*sin(angle);
-      if(onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<1.4) continue;
+      if(parkAmenityBlocked(a,b,true) || onPath(a,b) || pondMargin(a,b)<1 || bank(a,b)<1.4) continue;
       const y=ground(a,b);
       if(j%6===0) bloom(a,y,b,kind,rng);
       else tuft(a,y,b,h*(1.2-.54*d/r),rng);
@@ -153,6 +156,12 @@ function hayMeadows(ground,onPath) {
     [-612.3,-752.2,2.2,3],[-613.6,-748,2.7,1],[-609,-752,2.4,4],
     [278,176,2.6,1],[278,180,2.7,4],[274,183,2.2,3],[272,179,2.9,0],[265,185,3,2]
   ]) colony(x,z,r,76,kind,rng);
+  // Hay left standing between the shorter verges. Keep the centre of
+  // the pony ground mown. A separate stream preserves the old colonies.
+  const hay=randomStream(187511);
+  for(const [x,z] of [[-24,-361],[2,-369],[19,-366],[53,-352],[73,-370],
+    [199,803],[224,786],[236,764],[252,787],[268,753]])
+    colony(x,z,4.7,23,Math.floor(hay()*5),hay);
 }
 
 // Persistent straw carries last year's panicles through the frost.
@@ -232,20 +241,21 @@ export function buildGroundcover(ground) {
     const [x,z]=line[k-1],[a,b]=line[k],len=Math.hypot(a-x,b-z);
     if(!len) continue;
     const u=(a-x)/len,v=(b-z)/len;
+    const mown=grassPaths.has(line);
     for(let d=rand()*2;d<len;d+=1.2+rand()*3.6) {
       const side=rand()<.5?-1:1,kind=Math.floor(rand()*3),flowering=rand()<.41;
-      const h=.18+.29*rand();
+      const h=mown?.14+.16*rand():.18+.29*rand();
       for(let j=0;j<7;j++) {
         const off=side*(width*.5+.58+rand()**2*1.55),t=d+2.6*(rand()-.5);
         const X=x+t*u-v*off,Z=z+t*v+u*off;
         // Keep turf and bushes off the exedra and the landing abutment.
-        if((Z>714 && Z<723 && Math.abs(X+7)<7.5) ||
+        if(parkAmenityBlocked(X,Z,true) || (Z>714 && Z<723 && Math.abs(X+7)<7.5) ||
            (Z>610 && Z<632 && Math.abs(X-190)<2.6))continue;
         if(Math.abs(X)<102 && Z> -139 && Z<109 || onPath(X,Z) || pondMargin(X,Z)<1 || bank(X,Z)<1.9 || shore(X,Z)<3) continue;
         const Y=ground(X,Z);
         sward(X,Y,Z,h*(.59+.63*rand()));
         if(flowering && j%2===0) flowers(X,Y,Z,.68+.55*rand(),kind);
-        if(j===1 && Math.abs(off)>width*.5+1.6 && rand()<.32) bush(X,Y,Z,.71+.68*rand());
+        if(j===1 && Math.abs(off)>width*.5+1.6 && rand()<.32 && !mown && !parkOpening(X,Z)) bush(X,Y,Z,.71+.68*rand());
       }
     }
   }

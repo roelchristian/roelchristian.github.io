@@ -1,3 +1,5 @@
+import {parkVisits,ponyTurf} from './parkWalks.js';
+import {parkFixtures} from './parkAmenities.js';
 import {outerCart} from './approach.js';
 import {stairPoint,stairRun,flights as limeFlights,stairGoing} from './gardenGrade.js';
 import {gardenFittings} from './gardenFittings.js';
@@ -157,10 +159,10 @@ const arrivalPins=['lime-avenue','dniester','stryj','carriage-porch'].map(garden
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
-  xxix:{x:-8,z:-350,width:950,height:820,ids:[gardenPin('eastern-park'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
+  xxix:{x:-8,z:-350,width:950,height:820,ids:[gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-32,z:4,width:500,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:68,width:1720,height:1190,ids:[gardenPin('eastern-park'),3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:68,width:1830,height:1190,ids:[...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -495,10 +497,11 @@ function makeRoadPaths() {
         points[0]===cartRoad[0] && surface==='setts'?street:
         classes.get(points)??(extent>110?secondary:extent>44?lane:drive);
       const level=rank>=secondary && extent<6?door:rank;
-      const key=level+'/'+width+'/'+foot;
+      const turf=surface==='grass';
+      const key=level+'/'+width+'/'+foot+'/'+turf;
       let group=groups.get(key);
       if(!group) {
-        group={level,width,foot,path:new Path2D(),x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity};
+        group={level,width,foot,turf,path:new Path2D(),x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity};
         groups.set(key,group);
       }
       group.path.moveTo(-z,x);
@@ -524,10 +527,10 @@ export function drawRoads(ctx,centre,scale,mini=false,w=Infinity,h=Infinity) {
   // All casings first so junctions stay open. Minor walks are dotted
   // until the true width of the pavement can be shown on screen.
   for(const outline of [true,false]) {
-    for(const {level,width,path,foot,x0,x1,z0,z1} of roadPaths) {
+    for(const {level,width,path,foot,turf,x0,x1,z0,z1} of roadPaths) {
       if(level>band || x0>centre.x+dx || x1<centre.x-dx ||
          z0>centre.z+dz || z1<centre.z-dz) continue;
-      const fine=foot && width*scale<2;
+      const fine=turf || (foot && width*scale<2);
       if(outline && fine) continue;
       const px=Math.max((foot?1.1:roadPens[level])*pen,width*scale);
       ctx.lineWidth=(px+(outline?pen*(foot?.9:1.4):0))/scale;
@@ -1615,6 +1618,8 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
       }
     }
   }
+  if(!building && street && scale>.12 && Math.abs(centre.x-82)*scale<h/2+150*scale && Math.abs(centre.z+300)*scale<w/2+110*scale)
+    line(ponyTurf,hedge,.6,colours()===palettes.dark?'#80a46b38':'#99b36352');
   if(!building && street) drawParkLimits(ctx,centre,scale,full,here);
   drawRoads(ctx,centre,scale,!full,w,h);
   if(close && here(...pondPost,4)){
@@ -1980,6 +1985,10 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     const rim=Array.from({length:17},(_,i)=>[-7+7*Math.cos(i*Math.PI/16),722-7*Math.sin(i*Math.PI/16)]);
     line(rim,stone,Math.max(1,.25*scale),gravel);
     for(const x of [-10.7,-3.3]) line([[x-1.05,721],[x+1.05,721]],ink,Math.max(1,.5*scale));
+  }
+  if(detail) for(const {x,z,c,s,w,d,kind} of parkFixtures){
+    if(kind==='shelter')rect(x-w/2,z-d/2,w,d,roof);
+    else line([[x-c*w/2,z-s*w/2],[x+c*w/2,z+s*w/2]],ink,Math.max(1,d*scale));
   }
   if(detail) for(const {x,z,c,s} of parkSeats)
     line([[x-c,z-s],[x+c,z+s]],ink,Math.max(1,.5*scale));

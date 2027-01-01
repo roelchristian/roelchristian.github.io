@@ -1,0 +1,191 @@
+// Finished sections are in metres above the lake. The terrace lift is
+// already in the renderer and carriage camera, so take it out exactly once.
+import {lift} from './gradeField.js';
+import {limeDrive,inlandArc,northDrive,southDrive,millRoad,millLink,erlenSweep,prospectSweep} from './parkroads.js';
+import {eastDrive} from './eastPark.js';
+import {roads,seeBranch,stableApproach} from './grounds.js';
+import {highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
+
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const cell=(x,z)=>Math.floor(x/16)*128+Math.floor(z/16);
+const grid=new Map();
+// Broad, irregular lobes fade to zero with a horizontal tangent. Keep
+// the fen, old fruit trees, farm entrances and the two long views clear.
+function swell(x,z,a,b,rx,rz){
+  const t=1-((x-a)/rx)**2-((z-b)/rz)**2;
+  return t>0?t*t:0;
+}
+function meadow(x,z,h){
+  if(z< -253 && z> -431){
+    return h+.68*swell(x,z,-206,-309,68,49)
+      +.47*swell(x,z,36,-336,51,45)
+      +.127*swell(x,z,88,-276,21,23)
+      -.32*swell(x,z,116,-304,55,43)
+      +.55*swell(x,z,120,-399,74,31);
+  }
+  // Draw the southern contour back into the meadow before the cove.
+  if(z>668 && z<770 && x>221 && x<325)
+    h-=.85*swell(x,z,273,718,51,49);
+  if(z>707 && x> -121 && x<390){
+    return h-.86*swell(x,z,193,898,102,59)
+      +1.12*swell(x,z,45,923,101,63)
+      +.92*swell(x,z,-64,853,53,50)
+      +.85*swell(x,z,-65,796,45,43)
+      -.98*swell(x,z,65,761,39,25)
+      +1.3*swell(x,z,309,787,76,51);
+  }
+  // Bed the six stone treads below their upper noses.
+  if(z>627 && z<633 && Math.abs(x-190)<1.6)
+    h-=.12*ease((1.6-Math.abs(x-190))/.72)*ease((z-627)/.76)*ease((632.67-z)/.58);
+  if(z>625 && z<638 && x>169 && x<193){
+    const edge=((x-181)/11)**2+((z-631)/6)**2;
+    return h+(1.35+.018*(z-631)-h)*ease((1-edge)/.91)*ease((633-z)/2);
+  }
+  return h;
+}
+
+// Limit the uphill and downhill envelopes independently. The midpoint
+// balances excavation and fill. Hold shared junctions at their surveyed
+// levels and round the changes of gradient with a short binomial filter.
+function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
+  const points=[];
+  let run=0;
+  for(let i=1;i<line.length;i++){
+    const [x,z]=line[i-1],u=line[i][0]-x,v=line[i][1]-z;
+    const d=Math.hypot(u,v),n=Math.ceil(d/4);
+    for(let j=0;j<n;j++){
+      const s=run+d*j/n;
+      if(s>=from && s<to)points.push({x:x+u*j/n,z:z+v*j/n,s});
+    }
+    run+=d;
+  }
+  if(run<=to)points.push({x:line.at(-1)[0],z:line.at(-1)[1],s:run});
+  const a=points[0],b=points.at(-1);
+  for(const p of points){
+    p.y=at(p.x,p.z);
+    // Fit the mill lane through the same saddle as the north drive.
+    if(line===millRoad)p.y=Math.min(p.y,9.75+.077*Math.abs(100-p.s));
+    p.lo=p.hi=p.y;
+    p.weight=ease(Math.min(p.s-a.s,b.s-p.s)/fade);
+    // The gravel of the existing south walk is set out from its own
+    // stair foot. Retain that crossing and the lawn above and below.
+    if(line===inlandArc)p.weight*=ease((Math.abs(p.s-184)-16)/24);
+    if(line===millRoad)p.weight*=ease((Math.abs(p.s-89)-2)/10);
+    // Carry the descending high path unchanged through the grass fork.
+    if(line===woodReturn)p.weight*=ease((b.s-p.s-4)/46);
+  }
+  for(const dir of [1,-1]){
+    for(let i=1;i<points.length;i++){
+      const j=dir>0?i:points.length-1-i,p=points[j],q=points[j-dir];
+      const rise=grade*Math.abs(q.s-p.s);
+      p.lo=Math.min(p.lo,q.lo+rise);
+      p.hi=Math.max(p.hi,q.hi-rise);
+    }
+  }
+  for(const p of points){
+    const da=(p.s-a.s)*grade,db=(b.s-p.s)*grade;
+    p.h=Math.max(a.y-da,b.y-db,Math.min(a.y+da,b.y+db,(p.lo+p.hi)/2));
+  }
+  // Fit the axial and oblique seats to a gently graded shoulder. The
+  // path runs behind the two benches, three metres uphill of the seats.
+  if(line===highWalk){
+    const behind=([x,z])=>points.reduce((a,b)=>
+      Math.hypot(a.x-x,a.z-z-3)<Math.hypot(b.x-x,b.z-z-3)?a:b);
+    const first=behind(highSeat),second=behind(woodSeat);
+    const fork=behind([45.3,736.5]),cove=behind([273,715]);
+    for(const p of points){
+      p.h=Math.max(p.h,19.52-grade*Math.abs(p.s-first.s),
+        9.46-grade*Math.abs(p.s-fork.s),cove.y+.03-grade*Math.abs(p.s-cove.s));
+      p.h=Math.min(p.h,24.69+grade*Math.abs(p.s-second.s));
+      // Ease the last twelve metres into the existing shore road.
+      p.h=Math.min(p.h,b.y+.071*Math.min(12,b.s-p.s)+grade*Math.max(0,b.s-p.s-12));
+    }
+  }
+  for(let pass=0;pass<5;pass++){
+    let prev=a.h;
+    for(let i=1;i<points.length-1;i++){
+      const p=points[i],q=points[i+1],d=p.s-points[i-1].s;
+      const next=(p.h+prev+(q.h-prev)*d/(q.s-points[i-1].s))/2;
+      prev=p.h;p.h=next;
+    }
+  }
+  const radius=width/2,r=radius+bank;
+  for(let i=1;i<points.length;i++){
+    const p=points[i-1],q=points[i],u=q.x-p.x,v=q.z-p.z;
+    if(u*u+v*v<1e-8)continue;
+    const seg={p,q,u,v,k:1/(u*u+v*v)};
+    for(let x=Math.floor((Math.min(p.x,q.x)-r)/16);x<=Math.floor((Math.max(p.x,q.x)+r)/16);x++)
+      for(let z=Math.floor((Math.min(p.z,q.z)-r)/16);z<=Math.floor((Math.max(p.z,q.z)+r)/16);z++){
+        const id=x*128+z;
+        if(!grid.has(id))grid.set(id,[]);
+        const layers=grid.get(id);
+        if(layers.at(-1)?.line!==line)layers.push({line,radius,bank,crown,segments:[]});
+        layers.at(-1).segments.push(seg);
+      }
+  }
+}
+
+export function setParkGrades(base){
+  grid.clear();
+  const at=(x,z)=>parkGrade(x,z,base(x,z))+lift(x,z);
+  // Stop short of both the gate sill and the lime avenue crest.
+  form([...limeDrive,...roads[0][0].slice(1)],6,22,.073,at,66,655,25);
+  form(seeBranch,4.5,14,.071,at,0,351,10);
+  form(stableApproach,4.7,10,.073,at);
+  form(eastDrive,4,14,.073,at,0,Infinity,16);
+  form(returnSweep,4.7,9,.07,at);
+  form(inlandArc,3.8,17,.079,at,0,414,12);
+  form(southDrive,3.8,12,.076,at);
+  form(northDrive,3.8,12,.076,at);
+  form(millRoad,4.4,10,.077,at,0,294,10);
+  form(millLink,1.8,4,.075,at,0,Infinity,.5);
+  form(highWalk,1.85,21,.077,at,0,Infinity,.5);
+  form(woodReturn,1.6,13,.087,at,0,Infinity,3,.009);
+  // Keep the pull-offs on the same easy grade as the through road.
+  for(const bay of [erlenSweep,prospectSweep])form(bay,5.2,6,.074,at,0,Infinity,5);
+  form(alderLink,1.8,6,.073,at,0,Infinity,4);
+  for(const line of [fruitWalk,meadowWalk,ponyRide])
+    form(line,line===ponyRide?3:1.6,9,.078,at,0,Infinity,8,.008);
+}
+
+export function parkGrade(x,z,h){
+  if(x< -465 || x>399 || z< -433 || z>990)return h;
+  h=meadow(x,z,h);
+  const layers=grid.get(cell(x,z));
+  if(!layers)return summerSlope(x,z,h);
+  const liftY=lift(x,z);
+  for(const {line,radius,bank,segments,crown} of layers){
+    let nearest=(radius+bank)**2,weight=0,y=0;
+    for(const {p,q,u,v,k} of segments){
+      const a=x-p.x,b=z-p.z,t=Math.max(0,Math.min(1,(a*u+b*v)*k));
+      const d=(a-t*u)**2+(b-t*v)**2;
+      if(d>=nearest)continue;
+      nearest=d;
+      weight=p.weight+t*(q.weight-p.weight);
+      y=p.h+t*(q.h-p.h);
+    }
+    // Let the existing bank promenade retain its own camber below the fork.
+    if(line===highWalk && z<644)weight*=ease((z-641)/3);
+    if(!weight)continue;
+    const d=Math.sqrt(nearest);
+    const cross=crown*Math.min(d,radius);
+    h+=(y-liftY-cross-h)*weight*ease((radius+bank-d)/bank);
+  }
+  return summerSlope(x,z,h);
+}
+
+// Fit the summer-house between the fixed chapel platform and the lower
+// carriageway. Hold the foot of both flights level and carry the grade
+// of the crossing through the gap between the two road formations.
+function summerSlope(x,z,h){
+  if(x<88 || x>132 || z<153 || z>222)return h;
+  const centre=111-.34*Math.max(0,z-201);
+  const edge=Math.abs(x-centre);
+  if(edge>=19)return h;
+  const ground=18.12+.089*Math.max(0,183-z)-.095*Math.min(16,Math.max(0,z-195))-.055*Math.max(0,z-211);
+  const width=19-14.5*ease((z-195)/10);
+  // Keep the carriage camber intact where walker and driver cross.
+  const crossing=1-ease((z-199)/6)+ease((z-211)/4)*ease((x-102)/3);
+  const bank=ease((width-edge)/Math.min(13,width-1.35))*crossing*ease((z-153)/7)*(1-ease((z-217)/5));
+  return h+bank*(ground-h);
+}

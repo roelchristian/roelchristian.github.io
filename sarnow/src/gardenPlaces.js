@@ -26,7 +26,7 @@ export const gardenTransfers={
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
   switch(target.label){
-    case 'Eastern park': case 'Counting room': return 'east-halt';
+    case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
     case 'Estate administration': return 'office-halt';
     case 'Farm labourers’ houses': case 'Hryniuks’ former cottage': return 'workers-halt';
     case 'Home farm': case 'Farm smithy': case 'Granary': case 'Threshing barn': return 'farm-halt';
@@ -35,6 +35,13 @@ export function gardenTransfer(target){
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
+  'High walk':['Górna promenada','Höhenweg'],
+  'Woodland prospect':['Widok z buczyny','Buchenblick'],
+  'Beech shelter':['Altana bukowa','Buchenlaube'],
+  'Willow cove':['Zatoka wierzbowa','Weidenbucht'],
+  'Fruit walk':['Ścieżka sadownicza','Obstbaumweg'],
+  'Pony meadow':['Łąka do jazdy konnej','Reitwiese'],
+  'Lake and eastern park':['Jezioro i park wschodni','See und Ostpark'],
   'Eastern park':['Park wschodni','Ostpark'],
   'Threshing barn':['Stodoła z boiskiem','Dreschscheune'],
   'Farm smithy':['Kuźnia folwarczna','Hofschmiede'],

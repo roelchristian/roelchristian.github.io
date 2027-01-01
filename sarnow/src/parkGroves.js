@@ -2,11 +2,15 @@ import {wingPlantingClear} from './e2Plan.js';
 // Park groups in metres south and west. The two long arcs on the further
 // bank leave the inlet and reed meadows open. The companion groups at
 // the deer walk and the distant feeding ground are separate plantations.
+import {parkBelts} from './parkPlanting.js';
+import {inside} from './groundcover.js';
+import {parkFixtures} from './parkAmenities.js';
+import {ponyTurf} from './parkWalks.js';
 import {eastBoundary} from './eastPark.js';
 import {clearVista} from './parkroads.js';
 import {canStand,shore,terrain,trees,views} from './estate.js';
 import {roads,lodges,buildings,walls} from './grounds.js';
-import {landLots,landFences} from './landPlan.js';
+import {landLots,landFences,park} from './landPlan.js';
 import {bank} from './waterways.js';
 import {parkRoe} from './mammalHabitat.js';
 import {estateTree} from './estateTrees.js';
@@ -51,10 +55,13 @@ export const groveGroups=[
   [51,-435,31,10,.22,9,'wood'],[100,-430,34,9,.21,13,'screen'],
   [136,-411,32,10,.23,12,'wood'],[169,-419,34,8,.23,13,'screen'],
   [216,-398,28,9,.28,9,'wood'],[283,-325,17,10,.71,6,'oak'],
-  [301,-252,29,12,1.7,9,'wood'],[240,-197,13,7,-.8,3,'oak']
+  [301,-252,29,12,1.7,9,'wood'],[240,-197,13,7,-.8,3,'oak'],
+  ...parkBelts
 ].map(([x,z,rx,rz,angle,count,kind])=>({x,z,rx,rz,angle,count,kind}));
 
 const palettes={
+  beech:['beech','beech','beech','hornbeam','oak'],
+  alder:['alder','alder','alder','maple'],
   fruit:['apple','pear','apple'],
   oak:['oak','oak','lime','beech','hornbeam'],
   wood:['beech','oak','beech','hornbeam','fir','spruce'],
@@ -83,9 +90,11 @@ export function reserve(eastern=false) {
   for(const [path,width] of roads)
     for(let i=1;i<path.length;i++)put(...path[i-1],...path[i],width/2+2.4);
   for(const [a,b,c,d] of [...walls,...landFences])put(a,b,c,d,2.4);
+  for(const {x,z} of parkFixtures)put(x,z,x,z,4.5);
   for(const [x,z] of trees)put(x,z,x,z,3.7);
   function clear(x,z){
     if(x> -253 && x< -199 && z> -22 && z<91)return false; // protect the forcing yard
+    if(z< -225 && z> -375 && x> -30 && x<195 && inside(ponyTurf,x,z))return false;
     if(clearVista(x,z) || !wingPlantingClear(x,z))return false;
     const near=buckets.get(id(cell(x),cell(z)));
     if(near)for(const seg of near){
@@ -134,7 +143,16 @@ function fallen(x,z,a,clear,put){
 
 export function buildGroves(){
   const {put,clear}=reserve(true);
-  for(const {x,z,rx,rz,angle,count,kind} of groveGroups){
+  plantGroups(groveGroups.slice(0,-parkBelts.length),put,clear,false);
+  plantBelts({put,clear});
+}
+
+export function plantBelts({put,clear}=reserve(true)){
+  plantGroups(groveGroups.slice(-parkBelts.length),put,clear,true);
+}
+
+function plantGroups(groups,put,clear,extension){
+  for(const {x,z,rx,rz,angle,count,kind} of groups){
     const random=randomStream(188201+x*971+z*71),c=Math.cos(angle),s=Math.sin(angle);
     const beechWood=x===15&&z===774,coppice=x===277&&z===579;
     let wantBole=beechWood;
@@ -144,15 +162,30 @@ export function buildGroves(){
     for(let i=0,n=0;i<count*6 && n<count;i++){
       const a=random()*TAU,r=Math.sqrt(random())*(.96+.1*Math.cos(3*a)+.07*Math.sin(5*a));
       const u=rx*Math.cos(a)*r,v=rz*Math.sin(a)*r,X=x+c*u-s*v,Z=z+s*u+c*v;
+      if(extension && !inside(park,X,Z))continue;
       if(!clear(X,Z))continue;
       if(wantBole&&fallen(X,Z,angle,clear,put)){wantBole=false;continue;}
       const species=beechWood?'beech':coppice?'hornbeam':choose(palettes[kind]);
-      const h=(beechWood?26:coppice?11:kind==='fruit'?7:kind==='wet'?16:kind==='screen'?14:23)*(1.12-.37*r*r)*(.73+random()*.43);
+      const mature=beechWood?26:coppice?11:kind==='fruit'?7:kind==='wet'?16:kind==='screen'?14:
+        kind==='beech'?25:kind==='alder'?22:23;
+      const h=mature*(1.12-.37*r*r)*(.73+random()*.43);
       const w=h*(species==='oak'?.031:.021);
       trees.push([X,Z,w+.37]);
-      put(X,Z,X,Z,beechWood?6.5:coppice?3.1:4.4);
+      put(X,Z,X,Z,beechWood?6.5:coppice?3.1:extension?Math.max(5,h*.43):4.4);
       estateTree(X,terrain(X,Z),Z,h,w,species);
       n++;
+      if(extension){
+        // Just the broken edge casts a skirt of low growth. Give the old
+        // fruit hedge thorns, and the stream a much lower dogwood margin.
+        if((kind==='fruit' || n%4===0) && r>.5){
+          const a0=a+angle,p=X+Math.max(6,h*.46)*Math.cos(a0),q=Z+Math.max(6,h*.46)*Math.sin(a0);
+          if(inside(park,p,q) && clear(p,q)){
+            const stool=kind==='fruit'?'hawthorn':kind==='alder'?'dogwood':choose(['hazel','elder']);
+            estateTree(p,terrain(p,q),q,1.3+1.1*random(),.044,stool);
+          }
+        }
+        continue;
+      }
       if(beechWood||kind==='fruit'||n%3!==0 || (r<.61 && kind!=='screen'))continue;
       const side=a+angle+.37;
       for(let k=-1;k<=1;k++){

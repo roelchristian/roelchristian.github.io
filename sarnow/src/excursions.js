@@ -1,6 +1,8 @@
 // Use the same stops, coach and road solver as trips picked on the map.
 import {views} from './estate.js';
-import {lakeCircuit} from './parkroads.js';
+import {highWalk,woodReturn,descent,fruitWalk,meadowWalk} from './parkWalks.js';
+import {eastWalk} from './eastPark.js';
+import {lakeCircuit,woodlandPromenades} from './parkroads.js';
 import {stops} from './planner.js';
 import {t} from './i18n.js';
 import {sunPath} from './seasons.js';
@@ -18,6 +20,10 @@ export const outings=[
   ['promenade',['Round the Great Lake','Wokół Wielkiego Jeziora','Um den Großen See'],['Great Lake','First weir','Great Lake']],
   ['pleasure-drive',['Afternoon pleasure drive','Popołudniowa przejażdżka','Nachmittagsausfahrt'],['Court','Great Lake','Court']],
   ['east-drive',['Eastern park circuit','Przejażdżka po parku wschodnim','Ostparkrundfahrt'],['Court','Eastern park','Court']],
+  ['grand-drive',['Lake and eastern park','Jezioro i park wschodni','See und Ostpark'],['Court','Great Lake','Eastern park','Court']],
+  ['western-heights',['The western heights','Zachodnie wzgórza','Westliche Höhen'],['High walk','Woodland prospect','Willow cove']],
+  ['wood-return',['Short woodland walk','Krótki spacer leśny','Kurzer Waldspaziergang'],['Great Lake','Willow cove']],
+  ['old-fruit-trees',['By the old fruit trees','Wśród starych drzew owocowych','Bei den alten Obstbäumen'],['Counting room','Fruit walk','Pony meadow']],
   ['guest-drive',['By carriage to the lake house','Powozem do domu nad jeziorem','Mit der Kutsche zum Seehaus'],['Court','Lake house','Court']],
   ['deer-walk',['Deer and woodland','Zwierzyniec i las','Wildpark und Wald'],['Summer-house','Deer walk','Deer park']],
   ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Lake house','First weir','Palace prospect']],
@@ -41,12 +47,36 @@ export function promenade(){
   });
 }
 
+// Mark the actual line on each leg so the routing solver cannot skip
+// the prospects by sending walkers straight down the carriage road.
+function pleasureWalk(id,labels){
+  let points;
+  if(id==='western-heights')points=highWalk;
+  else if(id==='wood-return')points=[...woodReturn,...highWalk.slice(highWalk.indexOf(descent)+1)];
+  else{
+    const join=eastWalk.indexOf(fruitWalk.at(-1))+1;
+    points=[...fruitWalk,...eastWalk.slice(join),...meadowWalk.slice(1)];
+  }
+  if(id!=='old-fruit-trees'){
+    const bank=woodlandPromenades[2],a=lakeCircuit.findIndex(([x,z])=>Math.hypot(x-points.at(-1)[0],z-points.at(-1)[1])<.01);
+    const b=lakeCircuit.indexOf(bank[0]);
+    points=[...points,...lakeCircuit.slice(a+1,b),...bank.slice(0,9)];
+  }
+  const start={x:points[0][0],z:points[0][1],yaw:Math.atan2(points[1][0]-points[0][0],points[0][1]-points[1][1]),pitch:.095,label:labels[0]};
+  const legs=[];
+  for(let i=0;i<points.length-1;i+=28){
+    const promenade=points.slice(i,i+29),[x,z]=promenade.at(-1);
+    legs.push({x,z,promenade,label:labels[Math.min(labels.length-1,Math.floor((i+28)*labels.length/points.length))]});
+  }
+  return {start,trip:{target:legs[0],legs,auto:true,mode:'foot'}};
+}
 export function journeyFor(id){
   const row=outings.find(o=>o[0]===id);
   if(!row)return;
-  if(id==='arrival'||id==='pleasure-drive'||id==='guest-drive'||id==='east-drive'){
+  if(['western-heights','wood-return','old-fruit-trees'].includes(id))return pleasureWalk(id,row[2]);
+  if(id==='grand-drive'||id==='arrival'||id==='pleasure-drive'||id==='guest-drive'||id==='east-drive'){
     const from=id==='arrival'?6:0;
-    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
+    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
   }
   const [start,...legs]=id==='promenade'?promenade():places(row[2]);
   return {start,trip:legs.length?{target:legs[0],legs,auto:true,mode:'foot'}:null};
