@@ -1,3 +1,4 @@
+import {buildApartments} from './stateApartments.js';
 import {loomGLSL} from './looms.js';
 import {upholsteryGLSL} from './upholstery.js';
 import {palaceTemperature} from './palaceHeat.js';
@@ -223,22 +224,23 @@ export function buildInterior() {
   buildSalons();
   buildSouthWing();
   buildNorthWing();
+  buildApartments();
   buildBackStairs();
   buildCellars();
   buildAttic();
   surface(0);
 }
 
-// Bake the diffuse wash and contact shade in plan at 10 samples/metre.
+// Keep the original texture budget. Seven samples/metre cover both new returns.
 // R measures proximity to projecting masonry, G and B the light reaching
 // in from the casements, with a wider blue component for reflected light.
 export function lightMap({walls,columns,windows,outerDoors,upper,furniture}=groundPlan) {
   const pixels=new Uint8Array(512*896*4);
   function paint(e,s,u,v,pad,channel,falloff) {
-    const l=Math.floor((e+15-pad)*10),r=Math.ceil((u+15+pad)*10);
-    const t=Math.floor((s+44.8-pad)*10),b=Math.ceil((v+44.8+pad)*10);
+    const l=Math.floor((e+15-pad)*7),r=Math.ceil((u+15+pad)*7);
+    const t=Math.floor((s+64.-pad)*7),b=Math.ceil((v+64.+pad)*7);
     for(let j=Math.max(0,t);j<Math.min(b,896);j++) for(let i=Math.max(0,l);i<Math.min(r,512);i++) {
-      const x=(i+.5)/10-15,y=(j+.5)/10-44.8;
+      const x=(i+.5)/7-15,y=(j+.5)/7-64.;
       const dx=Math.max(e-x,0,x-u),dy=Math.max(s-y,0,y-v);
       const k=(j*512+i)*4+channel;
       pixels[k]=Math.max(pixels[k],255*falloff(dx,dy));
@@ -304,7 +306,7 @@ void shadePalace(vec3 pos, vec3 view) {
   if(attic && fromGarden>.5) discard;
   if(cellar) {
     float ramp=pos.x<0.?.34:.51;
-    h+=${-cellarRise}+.36*clamp((28.+ramp-abs(pos.x))/(2.*ramp),0.,1.);
+    h+=${-cellarRise}+.36*clamp((48.+ramp-abs(pos.x))/(2.*ramp),0.,1.);
   }
   else if(attic) h-=${atticRise};
   else if(upper) h-=5.38;
@@ -603,20 +605,20 @@ void shadePalace(vec3 pos, vec3 view) {
     vec2 edge=abs(fract(q)-.5);
     base+=.05*tex+.075*(noise(floor(q)+.5)-.5)-.14*smoothstep(.48,.5,max(edge.x,edge.y));
   } else base+=.024*tex;
-  vec2 p=vec2(4.-pos.z+((attic||cellar)?51.2:0.),44.8+pos.x+(upper?89.6:0.));
-  vec4 irradiance=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(102.4,179.2));
+  vec2 p=vec2(4.-pos.z+((attic||cellar)?73.142857:0.),64.+pos.x+(upper?128.:0.));
+  vec4 irradiance=texture(wash,(p+vec2(-N.z,N.x)*.24)/vec2(146.285714,256.));
   vec3 light=irradiance.rgb;
   // The north wall of the state staircase spans both storeys. Keep
   // the edge shade at the real floor and soffit, off the shield.
   bool landing=!attic && !cellar && pos.x< -19.68 && pos.x> -20.64 && pos.z< -12.54 && pos.z> -20.17;
   if(landing) {
     float blend=smoothstep(4.25,6.5,pos.y-22.);
-    vec2 q=(vec2(4.-pos.z,44.8+pos.x)+vec2(-N.z,N.x)*.24)/vec2(102.4,179.2);
+    vec2 q=(vec2(4.-pos.z,64.+pos.x)+vec2(-N.z,N.x)*.24)/vec2(146.285714,256.);
     light=mix(texture(wash,q).rgb,texture(wash,q+vec2(0.,.5)).rgb,blend);
   }
   float high=smoothstep(0.,.62,solar.y);
   // Follow the gradient of the sky wash towards the nearest opening.
-  vec2 uv=p/vec2(102.4,179.2), stepUV=vec2(.64)/vec2(102.4,179.2);
+  vec2 uv=p/vec2(146.285714,256.), stepUV=vec2(.64)/vec2(146.285714,256.);
   vec2 rise=vec2(texture(wash,uv+vec2(stepUV.x,0.)).b-texture(wash,uv-vec2(stepUV.x,0.)).b,
                  texture(wash,uv+vec2(0.,stepUV.y)).b-texture(wash,uv-vec2(0.,stepUV.y)).b);
   vec3 skyDir=normalize(vec3(rise.y,.035+.035*max(0.,2.9-h),-rise.x));
@@ -642,18 +644,18 @@ void shadePalace(vec3 pos, vec3 view) {
     if(cellar) {
       // Lantern centres in buildCellars. The passage is lit separately
       // from the two runs of stores, including the cross passages.
-      float room=s<4.4?0.:s<10.?7.:s<19.82?14.5:s<28.?23.5:31.;
+      float room=s<4.4?0.:s<10.?7.:s<19.82?14.5:s<28.?23.5:s<48.?4.+8.*floor(s/8.):51.;
       float side=e<0.?-5.5:5.5;
-      if(s>36.18) {
-        room=39.;
+      if(s>56.18) {
+        room=59.;
         side=e< -1.36?-6.:e<4.79?1.6:11.75;
-      } else if(s>34.11) {
-        room=35.2;
+      } else if(s>54.11) {
+        room=55.2;
         side=5.6*clamp(round(e/5.6),-1.,2.);
       } else if(abs(e)<1.36) {
         side=0.;
         room=7.*round(s/7.);
-      } else if(room==31.) {
+      } else if(room==51.) {
         if(e>6.43) side=9.6;
         else if(e>0.) side=4.;
         else if(pos.x>0.) side=e< -6.46?-8.6:-4.;
@@ -662,8 +664,8 @@ void shadePalace(vec3 pos, vec3 view) {
       }
       delta=vec3(pos.x-(pos.x<0.?-room:room),pos.y-20.4,side-e);
     } else {
-      delta=vec3(s-8.*min(4.,round(s/8.)),h-2.39,e);
-      if(s>33.6) delta=vec3(s-35.2,h-2.39,e-6.*clamp(round(e/6.),0.,3.));
+      delta=vec3(s-8.*min(6.,round(s/8.)),h-2.39,e);
+      if(s>53.6) delta=vec3(s-55.2,h-2.39,e-6.*clamp(round(e/6.),0.,3.));
     }
     float d2=dot(delta,delta);
     float pool=(.85+.31*dot(N,normalize(-delta)))/(1.+.34*d2);
@@ -702,6 +704,14 @@ void shadePalace(vec3 pos, vec3 view) {
   ${southLighting}
   // The wing lamps switch at the storey line, halfway up the sconces.
   if(!landing) { ${northLighting} }
+  // Regular spacing lets the two rows of pendants share one lookup.
+  if(abs(pos.x)>=28. && (abs(pos.x)<48. || pos.z< -45.)) {
+    float e=-11.-pos.z,s=abs(pos.x);
+    vec2 nearest=s<48.?vec2(e< -1.25?-5.37:e>1.33?5.95:0.,clamp(30.+5.*round((s-30.)/5.),30.,45.)):
+      vec2(e<41.2?37.6:45.1,s<54.04?51.:s>56.18?59.:55.11);
+    vec3 delta=vec3(vec2(e,s)-nearest,h-3.2);
+    lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(delta,delta));
+  }
   ${privateShading}
   ${centralLighting}
   ${passageLighting}

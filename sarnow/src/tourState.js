@@ -69,7 +69,7 @@ export function position(camera,riding,survey) {
   const {x,z,yaw,pitch}=camera.stair?.from??camera;
   const {label,parish,inPalace,gallery}=camera;
   const b=camera.boats.find(boat=>!boat.home);
-  return {x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
+  return {palaceSpan:124,x,z,yaw,pitch,label,inCastle:camera.inCastle,castleLevel:camera.castleLevel,railRise:camera.railRise,riding,survey,inPalace,service:camera.service,serviceRise:camera.serviceRise,inSee:camera.inSee,seeLevel:camera.seeLevel,seeRise:camera.seeRise,palaceRise:camera.palaceRise,parish:parish?.label,gallery,loft:camera.loft,belfry:camera.belfry,stairTime:camera.stair?.castle?undefined:camera.stair?.time,
     agl:survey?camera.agl:undefined,flightSpeed:survey?camera.flightSpeed:undefined,
     castleFlight:camera.stair?.castle?{dx:camera.stair.dx,dz:camera.stair.dz,time:camera.stair.time}:undefined,
     skiff:b && {inside:b.inside,aboard:b.aboard,x:b.x,z:b.z,yaw:b.yaw,stroke:b.stroke}};
@@ -79,6 +79,14 @@ export function position(camera,riding,survey) {
 // the spot against today's walls, trees and banks before putting the visitor there.
 export function resumePosition(saved) {
   if(!saved) return;
+  // Older saves measure wing rooms and offices from the former corners.
+  if(!saved.palaceSpan && Number.isFinite(saved.x)) {
+    const side=Math.abs(saved.x);
+    const shift=saved.inPalace && side>=28 && side<=42 ? Math.sign(saved.x)*20 :
+      saved.service==='kitchen' && saved.x>=52 && saved.x<=65 ? 20 :
+      saved.service==='annexe' && saved.x>=59 && saved.x<=81 ? 10 : 0;
+    if(shift) saved={...saved,x:saved.x+shift,palaceSpan:124};
+  }
   // Migrate bookmarks made before the tower joined the summit.
   if(saved.label==='Castle Hill' || saved.inCastle && saved.x>1800) {
     const x=saved.x-1820,z=saved.z-980;

@@ -33,7 +33,7 @@ assert.equal(plants,8*7+24);
 assert.ok(far<near);
 renderPlants(51,37,()=>false,()=>assert.fail('Hidden rose'));
 console.log(triangles,'triangles including shared rose models.');
-const [line,width]=roads.find(([p])=>p[0][0]===42 && p[0][1]===4.8);
+const [line,width]=roads.find(([p])=>p[0][0]===62 && p[0][1]===4.8);
 assert.equal(width,roseWidth);
 assert.deepEqual(line.slice(-2),[[roseAxis,19],[roseAxis,65]]);
 assert.equal(ground(...line[0]),palaceFloor);

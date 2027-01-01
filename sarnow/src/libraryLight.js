@@ -4,8 +4,8 @@ import {glass,glaze,wallSilk} from './jozefLight.js';
 
 export const libraryFunctions=`
 float westBay(float x,bool maps) {
-  if(maps) return x< -24.315?-26.05:-22.58;
-  return x< -17.21?-19.:x< -13.685?-15.42:-11.95;
+  if(maps) return x< -24.7?-26.4:-23.;
+  return x< -16.8?-18.9:x< -13.?-14.7:-11.3;
 }
 float libraryPane(vec2 hit,vec2 slope,bool maps,float penumbra) {
   float centre=westBay(hit.x,maps);
@@ -27,6 +27,7 @@ float librarySun(vec3 p,bool maps) {
   if(solar.z<.10 || solar.y<.012) return 0.;
   vec2 slope=solar.xy/solar.z;
   float reach=-2.76-p.z;
+  if(p.x+slope.x*reach> -13.) reach+=3.;
   vec2 hit=p.xy+slope*reach;
   float pass=libraryPane(hit,slope,maps,.017+.018*reach);
   // Moving from the gallery side towards an upper light, rays which
@@ -61,7 +62,7 @@ export const libraryLighting=`
     vec3 p=vec3(pos.x,pos.y-22.,pos.z);
     vec3 V=normalize(view),ray=reflect(-V,N);
     float side=westBay(p.x,maps);
-    vec3 window=vec3(side,p.y>5.1?8.26:2.66,-2.65);
+    vec3 window=vec3(side,p.y>5.1?8.26:2.66,side> -13.?.35:-2.65);
     if(maps) window.y=2.66;
     vec3 lightDir=normalize(window-p);
     vec3 lamp=maps?vec3(-27.32,1.585,-7.76):vec3(-16.09,1.315,-6.93);

@@ -389,7 +389,7 @@ function gardenPaving() {
       }
     }
   }
-  flags(rosePoint,-.81,approachLength,.99,38,3);
+  flags(rosePoint,-.81,approachLength,.99,52,3);
   flags(along,36.5,41,.99,8,3);
   flags(along,68,77,.99,16,3);
   // Carry the two routes from the house into the chapel walk. Leave

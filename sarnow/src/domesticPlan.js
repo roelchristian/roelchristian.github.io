@@ -47,10 +47,10 @@ plots(dwellings.map(c=>c.lot),{
 
 // Produce at the scullery wall, churns by the larder, wood below the
 // bakehouse. The covered ways and the passage to the annexe remain free.
-put('produce',50.98,-42.6,Math.PI/2);
-put('milk',50.94,-23.7,Math.PI/2);
-put('wood',66,-22.5,-Math.PI/2);
-put('barrow',66.58,-29.4,1.49);
+put('produce',70.98,-42.6,Math.PI/2);
+put('milk',70.94,-23.7,Math.PI/2);
+put('wood',87.15,-22.5,-Math.PI/2);
+put('barrow',87.15,-29.4,1.49);
 // Leave clear the three riding-stable doors, mounting block and pump.
 put('tack',71.85,-114.81,-Math.PI/2);
 put('barrow',72.35,-105.72,1.43);

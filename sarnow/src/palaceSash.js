@@ -2,29 +2,29 @@
 export function palaceLights(upper) {
   const windows=[];
   for(const r of [-1,1]) {
-    for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56]) {
+    for(const e of [-9.56,-5.45,-1.32,2.79,6.9,11,15.1,19.21,23.31,27.45,31.56,35.6,39.32,43.04,46.76]) {
       if(!upper && (r<0 ? e===11 : e===2.79 || e===23.31 || e===27.45)) continue;
-      windows.push([e,r*42,r<0?'N':'S',1.47]);
+      windows.push([e,r*62,r<0?'N':'S',1.47]);
     }
-    for(const s of [30.48,35,39.52]) {
+    for(const s of [50.48,55,59.52]) {
       windows.push([-12,r*s,'W',1.48]);
-      if(upper || r<0 || s!==35) windows.push([34,r*s,'E',1.48]);
+      if(upper || r<0 || s!==55) windows.push([49,r*s,'E',1.48]);
     }
-    for(const e of [12.63,16.64,20.6,24.5,28.24,31.77]) windows.push([e,r*28,r<0?'S':'N',1.43]);
-    for(const s of [11.95,15.42,19,22.58,26.05]) windows.push([-9,r*s,'W',1.48],[10,r*s,'E',1.48]);
-    for(const s of [4,8]) windows.push([-12,r*s,'W',1.66],[13,r*s,'E',1.59]);
+    for(const e of [12.63,16.64,20.6,24.5,28.24,31.77,35.6,39.32,43.04,46.76]) windows.push([e,r*48,r<0?'S':'N',1.43]);
+    for(const s of [14.7,18.9,23,26.4,29.9,34,38,42,46]) windows.push([-9,r*s,'W',1.48],[10,r*s,'E',1.48]);
+    for(const s of [4,8,11.3]) windows.push([-12,r*s,'W',1.66],[13,r*s,'E',1.59]);
   }
   if(upper) windows.push([-12,0,'W',1.78],[13,0,'E',1.85]);
   return windows;
 }
 
 export function sash([e,s,side,w],upper) {
-  const raised=upper && side==='N' && s===28 && e>22;
-  const service=upper && s===42 && e>14 && e<30;
+  const raised=upper && side==='N' && s===48 && e>22 && e<34;
+  const service=upper && s===62 && e>14 && e<30;
   const balcony=upper && s===0 && side==='E';
-  const centre=Math.abs(s)<10;
+  const centre=Math.abs(s)<13;
   const arch=upper ? balcony || (centre && side==='W') :
-    centre || (Math.abs(s)>28 && Math.abs(s)<42) || (Math.abs(s)===42 && (e< -8 || e>30));
+    centre || (Math.abs(s)>48 && Math.abs(s)<62) || (Math.abs(s)===62 && (e< -8 || e>45));
   const sill=raised?2.56:balcony?1.28:upper?1.11:1.5;
   const head=upper?(raised||service?4.24:4.76):4.49;
   const rise=arch?w*.375:0,jamb=head-rise;
@@ -32,10 +32,10 @@ export function sash([e,s,side,w],upper) {
   // Winter inserts in the servants' range, linen rooms and the smaller
   // guest apartments. The family suites and state rooms keep both pairs.
   const removable=upper ?
-    (Math.abs(s)===28 && (e<18 || e>27 || s>0)) ||
-    (s===42 && e>14 && e<22) || (s< -21 && s> -28) ||
-    (e===34 && Math.abs(s)<34) :
-    (s===-42 && e>13) || (s===-28 && e>10) || (e===34 && s<0);
+    (Math.abs(s)===48 && (e<18 || e>27 || s>0)) ||
+    (s===62 && e>14 && e<22) || (s< -21 && s> -28) ||
+    (e===49 && Math.abs(s)<54) :
+    (s===-62 && e>13) || (s===-48 && e>10) || (e===49 && s<0);
   return {sill,head,rise,jamb,rows,removable};
 }
 
@@ -60,7 +60,7 @@ export function faceLights(p,width,upper) {
 // stand about 10 cm proud of that plane. Glass beds are 19.5 cm apart.
 export const innerSetback=.16;
 export function projection(e,s,side) {
-  if(side==='W') return e===-9?2:Math.abs(s)<10?1.5:1;
+  if(side==='W') return e===-9?2:Math.abs(s)<13?1.5:1;
   if(side==='E') return e===13?.5:1;
   return 0;
 }

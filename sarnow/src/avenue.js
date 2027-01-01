@@ -220,7 +220,7 @@ function frameCourt(occupied) {
     [-33,-105,16],[-39,-109,17],[-31,-99,12]];
   const stableSide=[[-25,-172,17],[-17,-169,19],[-10,-175,15],[-4,-165,19,-1],
     [2,-159,16],[8,-164,14],[9,-151,18],[17,-145,16],[11,-141,15],
-    [22,-135,17],[21,-120,18],[24,-114,16],[18,-106,15],[18,-98,12],[19,-91,11]];
+    [22,-135,17],[21,-120,18],[24,-114,16],[25,-109,15],[29.6,-106,12],[29,-102,11]];
   for(const group of [inside,stableSide]) for(const [x,z,h,side] of group) {
     if(occupied(x,z)) continue;
     const fork=avenueTree(x,z,h,randomStream(1777+x+13*z),x>0);
@@ -245,7 +245,10 @@ function roofGlimpse(occupied) {
     [-49,-133,6.15],[-46,-130,6.3],[-45,-126,7.05],[-43,-123,6.7],
     [-41,-126,7.1],[-40,-121,7.7],[-37,-123,7.1],[-36,-119,7.6],
     [-33,-118,6.8],[-34,-112,6.4],[-30,-113,6.7],
-    [-34,-124,6.3],[-32.5,-120.5,5.9],[-28,-117,4.7]
+    [-34,-124,6.3],[-32.5,-120.5,5.9],[-28,-117,4.7],
+    // An oblique group between the crown and the road leaves the new
+    // south ridge just visible at the first curve in the drive.
+    [-39,-130,6.84],[-31,-125,7.36],[-33.13,-128,7.04],[-37.53,-133,6.43]
   ];
   for(const [x,z,h] of groups) {
     if(occupied(x,z) || trees.some(([u,v])=>Math.hypot(x-u,z-v)<2.4)) continue;

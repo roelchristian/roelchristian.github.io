@@ -93,7 +93,6 @@ function buildRange(p,terrain) {
   }
   if(id!=='stable') for(let i=0;i<d;i++) {
     const m=z-d/2+i+.39, u=screen+.37;
-    if(id==='domestic' && m> -64.7) continue; // north corner of the annexe
     bush(u,terrain(u,m),m,1.22+.19*Math.sin(m*16));
     boxSprig(u+.13,terrain(u,m)+.38,m,1.27);
   }

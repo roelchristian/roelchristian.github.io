@@ -1539,7 +1539,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   ellipse(0,courtOval.z,7.2,5.4,lawn);
   for(const outline of forecourt) line(outline,gravel,.6,gravel);
   line(turf,hedge,.65,lawn);
-  rect(-42,0,84,10,gravel);
+  rect(-62,0,124,10,gravel);
   // Avoid tracing the box embroidery when the gardens are off the sheet.
   if(Math.abs(centre.x+10)<h/(2*scale)+50 && Math.abs(centre.z-50)<w/(2*scale)+40) {
     line([[-36.5,12.5],[36.5,12.5],[36.5,87.5],[-36.5,87.5],[-36.5,83],
@@ -1569,9 +1569,9 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     for(const [x,z] of urnCentres) ellipse(x,z,.8,.8,gravel,stone,.75);
     ellipse(0,51,1.24,1.24,stone,gravel,.8);
   }
-  if(!building || !camera.inPalace) line([[-42,-46],[-28,-46],[-28,-22],[-10,-22],[-10,-24.5],[10,-24.5],
-        [10,-22],[28,-22],[28,-46],[42,-46],[42,2],
-        [28,2],[28,0],[10,0],[10,2.5],[-10,2.5],[-10,0],[-28,0],[-28,2],[-42,2]],
+  if(!building || !camera.inPalace) line([[-62,-61],[-48,-61],[-48,-22],[-13,-22],[-13,-24.5],[13,-24.5],
+        [13,-22],[48,-22],[48,-61],[62,-61],[62,2],
+        [48,2],[48,0],[13,0],[13,2.5],[-13,2.5],[-13,0],[-48,0],[-48,2],[-62,2]],
         ink,.9,wall);
   if(scale>1.1 && !camera.inPalace) {
     rect(-3.18,court.z-courtFoot,6.36,courtFoot,gravel,stone);

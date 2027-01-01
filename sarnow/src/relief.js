@@ -137,21 +137,22 @@ export function rise(x,z,old) {
   }
 
   // Retaining terraces at the palace, covered passages and kitchens.
-  if(x>-123 && x<107 && z>-75 && z<120) {
-    h=bench(h,22,x,z,39,83,-65,1,7);                // service wing
+  if(x>-123 && x<108 && z>-80 && z<120) {
+    h=bench(h,22,x,z,39,102,-66,1,6);                // service wing
     h=bench(h,22,x,z,74,89,-14,4,12);               // rectory
     h=bench(h,21.8,x,z,74,86,23,54,11);             // chapel and lime
     const bank=11+15*fade(18,63,z);
     h=bench(h,20.72,x,z,-99.5,-42,17.5,82,bank);     // glasshouses
     h=bench(h,20.72,x,z,40,68,18,66,7);             // rose garden
-    h=bench(h,22,x,z,-34,34,-63,0,9);               // open entrance court
+    h=bench(h,22,x,z,-65,65,-70,0,7);               // open entrance court
     const platform=22-1.28*fade(0,13,z);
-    h=bench(h,platform,x,z,-44,44,-51,87.5,18);
+    h=bench(h,platform,x,z,-64,64,-62,11,5);
+    h=bench(h,20.72,x,z,-44,44,13,87.5,5);
     // Keep the fuel yard on the nursery level. Feather the northern
     // edge down to the surveyed spot by the privy, outside the store.
-    h=bench(h,20.72,x,z,-83.5,-61,-18,16,6.5);
+    h=bench(h,20.72,x,z,-89.5,-65.8,-18,16,1.35);
     // Carry the north door of the coal store level to the barrow turn.
-    h=bench(h,20.72,x,z,-87.1,-82,2.5,12,9.1);
+    h=bench(h,20.72,x,z,-91.1,-86,2.5,12,9.1);
     // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
       const garden=z>=20.5?20.3:20.72-.42*Math.max(0,z-westFoot)/(20.5-westFoot);
@@ -179,10 +180,10 @@ export function rise(x,z,old) {
   // up the rise gradually, with a shorter bank towards the stables.
   // Stop at the fuel yard, stable yards and lower garden walks.
   if(x> -106 && x<133 && z> -138 && z<18) {
-    const approach=fade(-138,-65,z), yard=fade(-82,-65,z);
+    const approach=fade(-138,-70,z), yard=fade(-82,-69,z);
     const front=approach+(yard-approach)*fade(6,32,x);
-    const north=fade(-106,-44,x)*(1-fade(-32,-5,z)*fade(-44,-51,x));
-    const south=fade(133,89,x)*(1-fade(-37,-57,z)*fade(83,94,x));
+    const north=fade(-106,-65,x)*(1-fade(-32,-5,z)*fade(-64,-65.8,x));
+    const south=fade(133,103,x)*(1-fade(-53,-57,z)*fade(91,94.5,x));
     const flank=fade(44,74,x);
     h+=palaceLift*front*north*south*fade(13+5*flank,4*flank,z);
     // At the south end bring the turf flush with the paving of the
@@ -190,10 +191,20 @@ export function rise(x,z,old) {
     const side=Math.abs(x);
     // Lower only the carriage court. Recover the original benches along
     // both wings and taper the cut out along the existing avenue.
-    if(side<28 && z< -18 && z> -72)
-      h-=courtDrop*fade(28,18,side)*fade(-72,-65,z)*fade(-18,-24.5,z);
-    if(x>37 && x<50 && z>0 && z<13)
-      h+=(palaceFloor-h)*fade(37,41,side)*fade(50,42,side)*fade(13,6.7,z);
+    if(side<48 && z< -18 && z> -87)
+      h-=courtDrop*fade(48,36,side)*fade(-87,-70,z)*fade(-18,-24.5,z);
+    if(x>37 && x<70 && z>0 && z<13)
+      h+=(palaceFloor-h)*fade(37,41,side)*fade(70,62,side)*fade(13,6.7,z);
+  }
+  // Keep the working-stable thresholds level along the full yard, with
+  // the change in elevation taken up beyond the annexe’s south door.
+  if(x>91 && x<133 && z> -77 && z< -53)
+    h=bench(h,22.77,x,z,94.5,129.5,-71.65,-57.15,3.5);
+  // Blend the avenue into the gate apron without a dip at the
+  // intersection with the stable lane.
+  if(z>-100 && z< -70 && Math.abs(x)<19) {
+    const level=22.68-.95*((z+70)/30)**2;
+    h+=(level-h)*fade(19,7,Math.abs(x))*fade(-100,-85,z);
   }
   return roseGrade(h,x,z);
 }

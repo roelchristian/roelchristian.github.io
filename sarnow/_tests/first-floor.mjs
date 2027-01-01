@@ -11,21 +11,21 @@ import {views} from '../src/estate.js';
 import {travel,eyeHeight} from '../src/travel.js';
 
 // Walk the upper floor in decimetres from the hall, excluding open wells.
-const stride=500, grid=new Uint8Array(stride*860);
-const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+43)*10);
+const stride=640, grid=new Uint8Array(stride*1260);
+const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+63)*10);
 const queue=[cell(7,0)];
 grid[queue[0]]=1;
 for(const k of queue) {
   for(const i of [k-1,k+1,k-stride,k+stride]) {
     if(grid[i]) continue;
-    const e=(i%stride)/10-13,s=Math.floor(i/stride)/10-43;
+    const e=(i%stride)/10-13,s=Math.floor(i/stride)/10-63;
     if(canWalkPalace(s,-11-e,firstPlan) && clearDoorLeaves(s,-11-e,true) && stairRise(s,-11-e,storey)===storey) {
       grid[i]=1;
       queue.push(i);
     } else grid[i]=255;
   }
 }
-assert.equal(new Set(firstRooms.map(r=>Number(r[2])).filter(Boolean)).size,35);
+assert.equal(new Set(firstRooms.map(r=>Number(r[2])).filter(Boolean)).size,50);
 assert(!firstRooms.some(r=>r[2]==='16')); // merged into the expanded bedroom
 for(const [e,s,key,name] of firstRooms) {
   assert.equal(grid[cell(e,s)],1,name);
@@ -36,7 +36,7 @@ for(const [e,s,key,name] of firstRooms) {
 // movables, across the northern return. Bedroom 17 now takes in the old
 // study and the former Lake Saloon 26 belongs to the private suite.
 const area={};
-for(let i=-60;i<170;i++) for(let j=-210;j< -140;j++) {
+for(let i=-60;i<170;i++) for(let j=-310;j< -240;j++) {
   const key=palaceRoom((j+.5)/5,-11-(i+.5)/5,storey).split(' · ')[0];
   area[key]=(area[key]??0)+.04;
 }
@@ -44,8 +44,8 @@ const privateArea=keys=>keys.reduce((sum,key)=>sum+area[key],0);
 assert(area['17']>48 && area['26']>50);
 assert(privateArea(['15','17','18','26','35'])>137);
 assert(privateArea(['15','17','18','26','35'])>1.2*privateArea(['21','22','23','24']));
-assert.equal(firstPlan.openings.length,78);
-assert.equal(firstPlan.windows.length,76);
+assert.equal(firstPlan.openings.length,104);
+assert.equal(firstPlan.windows.length,112);
 for(const [e,s,axis,width,depth] of firstPlan.openings) {
   for(const delta of [-1,0,1]) {
     const offset=delta*(depth/2+.3);
@@ -67,8 +67,8 @@ function walk(c,e,s) {
 const start=([e,s])=>({...views[0],boats:[],inPalace:true,palaceRise:0,x:s,z:-11-e,y:palaceFloor+1.69});
 const routes=[
   ...[2.86,8.295].map(e=>[[5.595,-11.5],[5.595,-16],[5.595,-19.48],[e,-19.48],[e,-11.5]]),
-  ...[-1,1].map(r=>[[11.8,r*37.55],[8,r*37.55],[5.55,r*37.55],[5.55,r*39.76],[11.8,r*39.76]]),
-  [[-3.05,39.31],[-6,39.31],[-7.97,39.31],[-7.97,40.53],[-3.05,40.53]]
+  ...[-1,1].map(r=>[[11.8,r*57.55],[8,r*57.55],[5.55,r*57.55],[5.55,r*59.76],[11.8,r*59.76]]),
+  [[-3.05,59.31],[-6,59.31],[-7.97,59.31],[-7.97,60.53],[-3.05,60.53]]
 ];
 for(const route of routes) {
   const c=start(route[0]);

@@ -48,6 +48,7 @@ export function palaceLight(x,z,upper) {
     if(x>5.93) return 18;
     return upper?32:58;
   }
+  if(span>=28 && span<48) return garden?(upper?36:24):(upper?18:16);
   if(span<28) {
     if(x<0) return garden?(x> -20.8?47:0):(x> -20.8?29:0);
     if(garden) return upper?(x<17.2?41:x<20.8?0:28):(x<17.2?0:16);
@@ -60,15 +61,15 @@ export function palaceLight(x,z,upper) {
       // western casements and the former study's northern casements
       // now all belong to the corner bedroom. The old public lake
       // saloon is the private saloon and shares a single evening light.
-      if(e< -10 && span<34.04) return 53;
-      if(e< -10 || (span>36.18 && e<.1)) return 21;
-      if(span>36.18 && e<4.79) return 52;
+      if(e< -10 && span<54.04) return 53;
+      if(e< -10 || (span>56.18 && e<.1)) return 21;
+      if(span>56.18 && e<4.79) return 52;
       return 0;
     }
-    return e>10 && e<21.55?(span>36?15:56):0;
+    return e>10 && e<21.55?(span>56?15:56):0;
   }
   if(e< -2.18) return upper?0:43;
-  if(span>36 && e>21.28) return upper?0:11;
+  if(span>56 && e>21.28) return upper?0:11;
   return 0;
 }
 
@@ -124,13 +125,13 @@ export function windowLights({hour,dusk},rgb=new Float32Array(61*3),celebration=
 }
 
 export function palacePane(x,z) {
-  return Math.abs(x)<43.1 && z> -47 && z<3.6;
+  return Math.abs(x)<63.1 && z> -62 && z<3.6;
 }
 
 export const windowGlow=`
 uniform vec3 windowLights[61];
 bool palacePane(vec3 p) {
-  return abs(p.x)<43.1 && p.z> -47. && p.z<3.6;
+  return abs(p.x)<63.1 && p.z> -62. && p.z<3.6;
 }
 vec3 festalLight(float room) {
   return windowLights[0]*(room>60.?.31:1.)*(.88+.12*fract(.618034*room));

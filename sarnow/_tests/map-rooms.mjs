@@ -18,7 +18,7 @@ for(const entry of palaceDestinations) {
   for(const translation of placeText[label]) assert(aliases.includes(translation),id);
 }
 const archive=palaceDestinations.find(r=>r.label==='Family archive');
-assert.equal(archive.x,-30.93);
+assert.equal(archive.x,-50.93);
 const colours={arrow:'#123',route:'#456',halo:'#abc',dot:'#678'};
 const labels=[],washes=[];
 const ctx=new Proxy({

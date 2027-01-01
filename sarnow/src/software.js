@@ -525,7 +525,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           if((kind===245 && !fitted) || (inside && kind===246 && fitted)) continue;
           if(throughGlass && inPalace) {
             const k=i*5, h=xyz[k+1];
-            if(Math.abs(xyz[k])<43.1 && xyz[k+2]>-47 && xyz[k+2]<3.6 &&
+            if(Math.abs(xyz[k])<63.1 && xyz[k+2]>-62 && xyz[k+2]<3.6 &&
               ((kind===15 && bytes[a+15]!==121 && h>palaceFloor+.65 && h<palaceFloor+10.2) || (y>palaceFloor+11.12 && h>palaceFloor+11.04))) continue;
           }
           if(!inside && ((kind===247 && (weather.day<134 || weather.day>275)) ||

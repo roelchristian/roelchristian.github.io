@@ -10,20 +10,20 @@ export const westFoot=westTop+westSteps*westGoing;
 // and the end of the south range. Both entrances and returns use these
 // same planes, including when a visit is resumed halfway through a door.
 export const outerDoors=[
-  [13,0,'E',2.52], [-12,0,'W',2.54], [11.3,-42,'N',1.42],
-  [25.5,42,'S',1.7], [2.79,42,'S',1.64], [34,35.14,'E',1.46]
+  [13,0,'E',2.52], [-12,0,'W',2.54], [11.3,-62,'N',1.42],
+  [25.5,62,'S',1.7], [2.79,62,'S',1.64], [49,55.14,'E',1.46]
 ];
 const normals={E:[0,-1,0],S:[1,0,Math.PI/2],W:[0,1,Math.PI],N:[-1,0,-Math.PI/2]};
 export const thresholds=outerDoors.map(([e,s,side,width])=>{
   const [dx,dz,angle]=normals[side], court=s===0 && side==='E', terrace=side==='W';
-  const iz=-11-e, z=court?-24.5:terrace?2.5:side==='E'?-46:iz;
+  const iz=-11-e, z=court?-24.5:terrace?2.5:side==='E'?-61:iz;
   return {palace:true,court,terrace,x:s,z,ix:s,iz,angle,width,dx,dz,
     // Include the lining, skirting and the visitor's clearance inside.
     depth:court?2.1:Math.abs(z-iz)+1.09};
 });
 
-// Retain the gate tangent at -61.8 and the positions of the carriage posts.
-export const courtOval={z:-46.3,rx:13.75,rz:15.5,width:5.1};
+// Retain the gate tangent at -67 and the positions of the carriage posts.
+export const courtOval={z:-48.9,rx:21,rz:18.1,width:5.1};
 export const court=thresholds[0], apronDepth=3.39;
 export const courtRiser=.14, courtGoing=.43, courtDrop=2*courtRiser;
 // The upper edge is 12 cm in front of the column bases. The remaining
@@ -33,7 +33,7 @@ export const courtFoot=apronDepth+2*courtGoing;
 export const courtGrade=palaceFloor-courtDrop;
 
 export function openingAt(x,z) {
-  if(Math.abs(x)>42.4 || z>2.9 || z< -46.4) return null;
+  if(Math.abs(x)>62.4 || z>2.9 || z< -61.4) return null;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z;
     // Leave room for the folded leaves, including on oblique approaches.
@@ -47,7 +47,7 @@ export function openingAt(x,z) {
 // Let the rider alight before the horse's head reaches the columns or the
 // masonry. Turning under the portico must never put the visitor in the saddle.
 export function palaceOnFoot(x,z) {
-  if(Math.abs(x)>45 || z>5 || z< -49) return false;
+  if(Math.abs(x)>65 || z>5 || z< -64) return false;
   for(const site of thresholds) {
     const a=x-site.x,b=z-site.z,d=a*site.dx+b*site.dz;
     if(d>=0 && d<(site.court?courtFoot+1.56:2.15) &&

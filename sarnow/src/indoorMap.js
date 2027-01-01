@@ -38,6 +38,7 @@ export function placeName(label) {
 }
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
+import {extensionLabels} from './stateApartments.js';
 export const rooms=[
   [7.18,0,'1','Entrance hall'],
   [7.41,8.11,'2','Cloakroom'],
@@ -85,15 +86,18 @@ export const rooms=[
   [-3.01,40.21,'D','Private stair'],
 ];
 
+for(const room of rooms) if(Math.abs(room[1])>=28) room[1]+=20*Math.sign(room[1]);
+rooms.push(...extensionLabels(false));
+
 // Close only the door lines when assigning names. A narrow passage beside a
 // large room must not acquire its neighbour's label through the plaster.
 const labels=[];
-const stride=480;
-const cell=(e,s)=>Math.floor((s+43)*10)*stride+Math.floor((e+13)*10);
+const stride=640;
+const cell=(e,s)=>Math.floor((s+63)*10)*stride+Math.floor((e+13)*10);
 function roomLabels({walls,openings},rooms) {
-  const grid=new Uint8Array(stride*860);
+  const grid=new Uint8Array(stride*1260);
   function seal(e,s,u,v) {
-    for(let y=Math.floor(10*(s+43));y<=Math.floor(10*(v+43));y++)
+    for(let y=Math.floor(10*(s+63));y<=Math.floor(10*(v+63));y++)
       grid.fill(255,y*stride+Math.floor((e+13)*10),y*stride+Math.floor((u+13)*10)+1);
   }
   for(const wall of walls) seal(...wall);
@@ -191,14 +195,14 @@ function roomWash(ctx,c,plan,camera) {
   ctx.save();
   ctx.globalAlpha=.21;
   ctx.fillStyle=c.arrow;
-  for(const [e,s,w,h] of washes.get(seed)) ctx.fillRect(e/10-13,s/10-43,w/10,h/10);
+  for(const [e,s,w,h] of washes.get(seed)) ctx.fillRect(e/10-13,s/10-63,w/10,h/10);
   ctx.restore();
 }
 
 const apartmentNames={'Józef’s bedroom':'Józef','Władysław’s bedroom':'Władysław'};
 const principal=new Set(['Entrance hall','Garden hall','Library','Map room','Family archive','Great saloon',
   'Józef’s bedroom','Władysław’s bedroom','Countess’s bedroom','Great dining room','Reserve wines',
-  'Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
+  'Picture gallery','Music room','Billiard room','Muniment gallery','Bottling room','Lamp store','Airing linen','Boxroom','Luggage','Chambermaids']);
 function annotations(ctx,c,keys,camera,scale,inset) {
   if(inset && scale<5.5 || !inset && scale<2.1) return;
   // Work in CSS pixels so key numbers stay legible on a fitted phone plan.
@@ -258,9 +262,9 @@ function palace(ctx,c,camera,scale,inset) {
   const level=palaceLevel(rise),upper=level===1;
   const {walls,windows,openings,outerDoors,columns,thickness:t,furniture,rooms:keys}=plans[1+level];
   ctx.fillStyle=c.halo;
-  ctx.fillRect(-9,-28,19,56);
-  ctx.fillRect(-12,-10,25,20);
-  for(const s of [-42,28]) ctx.fillRect(-12,s,12+(plans[level+1].eastLimit??34),14);
+  ctx.fillRect(-9,-48,19,96);
+  ctx.fillRect(-12,-13,25,26);
+  for(const s of [-62,48]) ctx.fillRect(-12,s,12+(plans[level+1].eastLimit??49),14);
   if(!camera.isFloorPreview) roomWash(ctx,c,plans[level+1],camera);
   ctx.fillStyle=c.wall;
   for(const [a,b,u,v] of walls) ctx.fillRect(a,b,Math.max(.23,u-a),Math.max(.23,v-b));
@@ -599,7 +603,7 @@ export function indoorBounds(camera,survey) {
     const p=servicePlan(camera);
     return {title,x:p.north+p.d/2,z:p.west-p.w/2,width:p.w,height:p.d};
   }
-  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-22,width:46,height:84};
+  if(camera.inPalace) return {title:'Palace · '+title,x:0,z:-29.5,width:61,height:124};
   if(camera.inSee) {
     const c=Math.abs(Math.cos(house.angle)),s=Math.abs(Math.sin(house.angle));
     return {title,x:house.x,z:house.z,width:20.8*c+51*s,height:51*c+20.8*s};

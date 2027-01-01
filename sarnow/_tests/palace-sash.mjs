@@ -42,5 +42,5 @@ for(const plan of [groundPlan,firstPlan]) {
   }
   offset+=plan.outerDoors.length*6;
 }
-assert.equal(matched,145);
+assert.equal(matched,217);
 console.log(matched,'paired windows agree across the façades, returns and interior glass.');

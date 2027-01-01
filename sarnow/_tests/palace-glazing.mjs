@@ -31,7 +31,7 @@ for(let start=0;start<count;start+=6) {
   }
   assert.deepEqual(uv,new Set(['0,0','255,0','255,255','0,255']));
 }
-assert.equal(inserts,32);
+assert.equal(inserts,48);
 assert.ok(warmth.size>=6);
 // Both floors remain visible across the library well.
 for(const [eye,target] of [[1.69,7],[7,1.69]]) {
@@ -42,7 +42,7 @@ for(const [eye,target] of [[1.69,7],[7,1.69]]) {
 // over the brow of the lawn to open water beyond the spring.
 const h=palaceFloor+storey+1.26,run=423;
 for(let z=3;z<=run;z++) {
-  const x=-39.19-(z+2.25)*.052;
+  const x=-59.19-(z+2.25)*.0043;
   assert(terrain(x,z)<h*(run-z)/(run+2.25),'Obstruction at '+[x,z]);
   if(z===run) assert(shore(x,z)<0);
 }

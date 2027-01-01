@@ -612,7 +612,7 @@ function maps() {
 // Gathered curtains are made up in strips. The brass tie pinches the
 // folds to one side, leaving the casement and its sill exposed.
 function curtains(s,mapRoom) {
-  const {p,block:B}=frame(-7.887,s,'E');
+  const {p,block:B}=frame(s> -13?-10.887:-7.887,s,'E');
   material(69);
   B(0,.01,4.418,2.38,.046,.048,brass);
   for(const side of sides) {
@@ -856,7 +856,7 @@ function chandelier() {
 }
 
 function fittings() {
-  for(const s of [-11.95,-15.42,-19,-22.58,-26.05]) curtains(s,s< -20);
+  for(const s of [-11.3,-14.7,-18.9,-23,-26.4]) curtains(s,s< -20);
   buildGallery();
   ladder();
   tiledStove();

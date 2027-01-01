@@ -42,8 +42,8 @@ function behindFloor({x,y,z},box,floor,wells) {
   const r=x+Math.max(a*(box.r-x),b*(box.r-x))+.04;
   const n=z+Math.min(a*(box.n-z),b*(box.n-z))-.04;
   const f=z+Math.max(a*(box.f-z),b*(box.f-z))+.04;
-  if(l< -42 || r>42 || n< -45 || f>1) return false;
-  if((n< -21 || f> -2) && !(l>=-10 && r<=10 && n>=-24 || r<=-28 || l>=28)) return false;
+  if(l< -62 || r>62 || n< -60 || f>1) return false;
+  if((n< -21 || f> -2) && !(l>=-13 && r<=13 && n>=-24 || r<=-48 || l>=48)) return false;
   for(const [e,s,u,v] of wells) if(l<v && r>s && n< -11-e && f> -11-u) return false;
   return true;
 }
@@ -58,7 +58,7 @@ export function palaceVisibility(camera,seen) {
 // The survey planes lie inside deep reveals. Blend the night lighting
 // across each doorway and keep both views available between its jambs.
 export function doorDistance({x,y,z}) {
-  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>52 || z< -56 || z>13) return Infinity;
+  if(y<palaceFloor || y>palaceFloor+3.5 || Math.abs(x)>72 || z< -71 || z>13) return Infinity;
   let distance=Infinity;
   for(const site of thresholds) distance=Math.min(distance,Math.hypot(x-site.x,z-site.z));
   return distance;

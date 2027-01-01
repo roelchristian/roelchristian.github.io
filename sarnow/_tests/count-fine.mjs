@@ -4,7 +4,7 @@ import {localMesh} from '../src/mesh.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
 import {roomCraft} from '../src/roomCraft.js';
 
-for(const [room,x,z,limit] of [[office,15,-16,2600],[study,29.2,-3.4,1800]]) {
+for(const [room,x,z,limit] of [[office,15,-16,2600],[study,49.2,-3.4,1800]]) {
   const {data}=localMesh(room.build);
   assert(data.count>0 && data.count<=limit*3);
   assert.deepEqual(data.bytes,localMesh(room.build).data.bytes);

@@ -117,7 +117,7 @@ function hatShelf({B,p,R},w) {
 }
 
 // 27. The headboard and both passages follow the plate.
-for(const s of [-22.58,-26.05]) detail(9.29,s,'W',1.48,0,'drapes',claret);
+for(const s of [-23,-26.4]) detail(9.29,s,'W',1.48,0,'drapes',claret);
 detail(2.388,-26.415,'S',0,0,nightPot);
 place(2.957,-26.415,'S',1.594,2.24,'bed',claret);
 place(4.255,-27.189,'S',.694,.582,'table',walnut);
@@ -171,7 +171,7 @@ lamp(11.69,-30.726);
 
 // 28 and 29. Two independent rooms west of the passage.
 for(const [s,col,wide] of [[-26.05,sage,false],[-22.58,blue,true]]) {
-  detail(-8.29,s,'E',1.48,0,'drapes',col);
+  detail(-8.29,wide?-23:-26.4,'E',1.48,0,'drapes',col);
   place(-6.28,s-.36,'S',wide?1.47:1.07,2.08,'bed',col);
   place(-5.07,s-.97,'S',.62,.53,'table',walnut);
   detail(-5.07,s-.97,'S',0,0,'lamp');

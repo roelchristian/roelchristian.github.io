@@ -20,14 +20,20 @@ function sheet(a,b,c,d,id) {
   use(0);
 }
 
-export function suite(upper) {
+// Furniture from the two original wings is surveyed relative to the old returns.
+export function wingPosition(s) {
+  return Math.abs(s)>=28 && Math.abs(s)<=42 ? s+20*Math.sign(s) : s;
+}
+export function suite(upper,project=wingPosition) {
   const furniture=[], fixtures=[], lights=[], presses=[];
   function registerPress(e,s,face,w,d) {
+    s=project(s);
     const [a,b]=facing[face],floor=palaceFloor+(upper?storey:0);
     const p=(u,y,t)=>[s+a*(d/2+t)-b*u,floor+y,-11-e-a*u-b*(d/2+t)];
     presses.push({p,w});
   }
   function detail(e,s,face,draw) {
+    s=project(s);
     const [a,b]=facing[face];
     fixtures.push(()=>{
       const p=(x,z,y)=>[s+a*z-b*x,palaceFloor+(upper?storey:0)+y,-11-e-a*x-b*z];
@@ -39,19 +45,19 @@ export function suite(upper) {
   }
   function place(e,s,face,w,d,kind,colour,covering) {
     const [u,v]=facing[face][0]?[w/2,d/2]:[d/2,w/2];
-    if(kind!=='picture' && kind!=='mirror') furniture.push([e-u,s-v,e+u,s+v]);
+    if(kind!=='picture' && kind!=='mirror') furniture.push([e-u,project(s)-v,e+u,project(s)+v]);
     if(kind==='press') registerPress(e,s,face,w,d);
     const make=typeof kind==='function'?kind:pieces[kind];
     detail(e,s,face,f=>make({...f,covering},w,d,colour,kind));
   }
   function lamp(e,s,large=false) {
-    lights.push([e,s]);
+    lights.push([e,project(s)]);
     detail(e,s,'S',f=>pendant(f,upper?5.6:4.95,large));
   }
   function rug(e,s,w,d,col,medallion=false,kind) {
     detail(e,s,'S',f=>carpet(f,w,d,col,medallion,kind));
   }
-  return {furniture,lights,presses,registerPress,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
+  return {furniture,lights,presses,project,registerPress,place,detail,lamp,rug,build(){for(const draw of fixtures) draw();surface(0);}};
 }
 
 function seat({B,p,covering='horsehair'},w,d,col=0x794138,kind) {

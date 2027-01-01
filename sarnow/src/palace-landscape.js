@@ -13,7 +13,7 @@ const {sin,cos}=Math;
 // Plate XVIII. Keep the centre of the five-metre drive on the same ellipse
 // as the map. A shallow crown falls away to two worn tracks and a cut sod.
 function carriageSweep(rand) {
-  const count=144, gap=5;
+  const count=144, gap=3;
   const section=[
     // Offset from the drive centre, height over grade, finish, colour.
     [-3.5,.043,38,turf],[-2.63,.045,38,0x788340],[-2.55,.027,36,0x7c6543],
@@ -36,7 +36,7 @@ function carriageSweep(rand) {
     const a=rows[i],b=rows[(i+1)%count];
     const gate=i>=count/2-gap && i<count/2+gap;
     // Run the gravel right up to the limestone apron.
-    const apron=i<12 || i>=count-12;
+    const apron=i<10 || i>=count-10;
     for(let j=0;j<section.length-1;j++) {
       if((gate||apron) && j>=13) break;
       const [,,finish,col]=section[j];
@@ -61,7 +61,7 @@ function carriageSweep(rand) {
     const a=rows[count/2+i],b=rows[count/2+i+1];
     let l=a[13],r=b[13];
     surface(35);
-    for(const [z,width,h] of [[-65,3.16,.034],[-67,3.08,.038],[-69,3,.023],[-71,3,-.045]]) {
+    for(const [z,width,h] of [[-70.2,3.16,.034],[-71.3,3.08,.038],[-73,3,.023],[-74,3,-.045]]) {
       const point=k=>{
         const x=-width*k/gap;
         return [x,terrain(x,z)+h,z];
@@ -77,8 +77,8 @@ function carriageSweep(rand) {
 // eaves. Mitre the turns at the two angles of the court.
 function runnels(side,rand) {
   surface(16);
-  const route=[[8.48,-24.5,0,-1],[10,-24.5,1,-1],[10,-22,1,-1],
-               [28,-22,-1,-1],[28,-46,-1,0]];
+  const route=[[8.48,-24.5,0,-1],[13,-24.5,1,-1],[13,-22,1,-1],
+               [48,-22,-1,-1],[48,-61,-1,0]];
   for(let i=1;i<route.length;i++) {
     const a=route[i-1],b=route[i],n=Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.71);
     const point=(t,d,h)=>{
@@ -261,7 +261,7 @@ function courtLawns(rand) {
   }
   for(const sign of [-1,1]) {
     for(let j=0;j<125;j++) {
-      const x=sign*(5+21.6*rand()),z=-63.5+39.8*rand();
+      const x=sign*(5+40.6*rand()),z=-63.5+39.8*rand();
       if(Math.hypot(x/(courtOval.rx+4.05),(z-centre)/(courtOval.rz+4.1))<1 || Math.abs(x)<11 && z> -30) continue;
       const h=.037+.059*rand();
       const col=tint(0x7d903f,.81+.31*rand());
@@ -271,7 +271,7 @@ function courtLawns(rand) {
     // A few low rosettes and daisies survive in the uncut strips.
     for(let i=0;i<62;i++) {
       const t=rand()*TAU;
-      const x=sign*(18.3+7.9*rand()),z=-62+37.6*rand();
+      const x=sign*(26.3+18.9*rand()),z=-62+37.6*rand();
       const base=terrain(x,z),y=base+.061+.052*rand();
       grass(rand,x,base,z,.088,0x718439,7);
       flowerWind(92,base);
@@ -419,13 +419,13 @@ export function buildPalaceLandscape() {
   courtLawns(randomStream(47238));
   for(const sign of [-1,1]) {
     runnels(sign,rand);
-    for(const z of [-48.4,-52.7,-57,-61.3]) lime(rand,sign*25,z,6.6+rand()*.72);
+    for(const z of [-35.5,-43.5,-51.5,-59.5]) lime(rand,sign*39,z,6.6+rand()*.72);
   }
   // Two pairs on the flanking lawns frame the approach in both directions.
   // Keep the whole sweep, its gate throat and the five central bays open.
   for(const side of [-1,1]) {
-    lime(rand,side*17.8,-33.2,8.65+rand()*.55,true);
-    lime(rand,side*15.4,-58.5,7.92+rand()*.73,true);
+    lime(rand,side*26.8,-33.2,8.65+rand()*.55,true);
+    lime(rand,side*26.8,-58.5,7.92+rand()*.73,true);
   }
   surface(0);
 }

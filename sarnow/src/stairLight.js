@@ -33,7 +33,7 @@ export const stairLighting=`
       lit+=base*warm*(.045+.29*dusk)*(.35+max(dot(N,normalize(L)),0.))*(.19+pool);
       if(solar.z<-.075 && solar.y>0.) {
         vec2 hit=pos.xy+solar.xy*((-20.84-pos.z)/solar.z);
-        float bay=hit.x+(hit.x< -17.21?19.:hit.x< -13.685?15.42:11.95);
+        float bay=hit.x+(hit.x< -16.8?18.9:hit.x< -13.?14.7:11.3);
         float h=hit.y-22.,head=h<5.?4.05:10.14,sill=h<5.?1.21:6.49;
         float blur=.024+.028*max(pos.z+20.84,0.);
         float opening=1.-smoothstep(-blur,blur,max(abs(bay)-.66,max(sill-h,h-head)));

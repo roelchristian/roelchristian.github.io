@@ -40,6 +40,6 @@ for(const site of serviceDoors.filter(s=>buildingsWithDoors.has(s.service))) {
   assert(canStand(out.x,out.z),site.service+' exit obstructed');
 }
 for(const mounted of [true,false]) {
-  for(const p of [[87,-76],[49,-80],[49,-114],[47,-37.5],[61,-48.6]]) assert(canStand(...p,mounted),String(p));
+  for(const p of [[87,-76],[49,-80],[49,-114],[67,-37.5],[81.125,-48.6],[71.125,-52.3]]) assert(canStand(...p,mounted),String(p));
 }
 console.log('Service elevations, window positions, passages and exits passed.',triangles,'triangles.');

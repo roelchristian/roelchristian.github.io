@@ -138,7 +138,7 @@ for(const [f,r] of [[-1,0],[0,1],[0,-1]]) {
   const gate=trip(-482,-35.5,Math.PI/2);
   gate.move(fast,20);
   assert.ok(gate.camera.x> -464);
-  const {camera,move,motion}=trip(26,18); // Clear of the peony border.
+  const {camera,move,motion}=trip(35.8,18); // Clear of the peony border.
   move(fast,24);
   assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));
   near(motion.pace,0);
@@ -211,7 +211,7 @@ for(const x of [-12,12]) {
 }
 // Reach the terrace at full speed, even on a slow frame.
 {
-  const {camera,move,motion}=trip(26,18); // Clear of the peony border.
+  const {camera,move,motion}=trip(35.8,18); // Clear of the peony border.
   motion.speed=16;
   move(gallop,6);
   assert.ok(camera.z>11.75 && camera.z<12 && canStand(camera.x,camera.z));

@@ -113,7 +113,7 @@ export function inspectionCovers(terrain) {
 // Match the pitch beside each of the two short service chimneys.
 export function vents(sign,pitch) {
   surface(16);
-  const x=sign*34.05,z=-32.04,y=palaceFloor+18.32-.95*pitch;
+  const x=sign*54.05,z=-32.04,y=palaceFloor+18.32-.95*pitch;
   const at=(u,v)=>[x+u*sign,y+pitch*u+.022,z+v];
   quad(at(-.24,-.22),at(.24,-.22),at(.24,.22),at(-.24,.22),lead);
   ring(x,y-.13,z,.119,.345,.079,lead,10);

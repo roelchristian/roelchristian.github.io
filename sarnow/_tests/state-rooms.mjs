@@ -50,7 +50,7 @@ for(const rect of [...greatSaloonFurniture,...upperHallFurniture,...centralFurni
   assert(firstFurniture.includes(rect));
   const [a,b,c,d]=rect,e=(a+c)/2,s=(b+d)/2;
   assert(!canWalkPalace(s,-11-e,firstPlan));
-  assert(light[4*(Math.floor(10*(e+15))+512*Math.floor(10*(s+44.8)))+3]>0);
+  assert(light[4*(Math.floor(7*(e+15))+512*Math.floor(7*(s+64)))+3]>0);
 }
 for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainPassage,buildHalls,buildPalaceStairs]) {
   const {data}=localMesh(build);
@@ -94,9 +94,9 @@ for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainP
 }
 
 // For repeated plate keys use the partition between the two named spaces.
-const divide={'5':(e,s)=>e>5.57,'29':(e,s)=>s>0,'31':(e,s)=>s>35,'32':(e,s)=>s>0};
+const divide={'5':(e,s)=>e>5.57,'29':(e,s)=>s>0,'31':(e,s)=>s>55,'32':(e,s)=>s>0};
 const numbered=firstRooms.filter(([, ,key])=>Number(key));
-assert.equal(numbered.length,39); // former study 16 is now part of bedroom 17
+assert.equal(numbered.length,54); // former study 16 is now part of bedroom 17
 for(const [e,s,key,name] of numbered) {
   const part=divide[key];
   assert(firstFurniture.some(([a,b,c,d])=>{
@@ -117,7 +117,7 @@ function clear(e,s) {
 }
 clear(7.62,7.3); // View of the tapestry from in front of the settee.
 // The library gallery door opens outwards into the west half of the passage.
-for(let s=-33.5;s<27.6;s+=.1) {
+for(let s=-53.5;s<47.6;s+=.1) {
   for(const e of (Math.abs(s+16.02)<.3?[.15,.4,.62]:[-.54,.04,.62])) clear(e,s);
 }
 for(let e=0;e<9.2;e+=.1) clear(e,7.84);

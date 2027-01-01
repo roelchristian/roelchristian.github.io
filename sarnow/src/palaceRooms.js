@@ -1,3 +1,4 @@
+import {extensionFinishes} from './stateApartments.js';
 import {sash} from './palaceSash.js';
 import {wallSilk} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
@@ -12,6 +13,7 @@ const use=material=>surface(material,3);
 // The painted finishes distinguish the suites along the central passage.
 // The same rectangles set the bounds of the individual floor finishes.
 const groundFinishes=[
+  ...extensionFinishes(false),
   // [east, south, east, south, distemper, floor, material]
   [-12,-10,-1.25,10,0xe1d7b9,0xb0794b,65], // garden hall
   [-1.25,-10,1.33,10,0xece0c9,0xe5d6ba,64],
@@ -28,25 +30,26 @@ const groundFinishes=[
   [1.33,10,10,21.35,0xc0c2a3,0x9c6b45,65],
   [1.33,21.35,5.57,28,0xe1ddca,0xc6b395,14],
   [5.57,21.35,10,28,0xddcdb1,0xb08357,65],
-  [-12,-42,4.79,-36.18,0xc5c5b5,0x98704e,65], // archive
-  [4.79,-42,24.95,-36.18,0xe0dbc5,0xc7b599,14],
-  [24.95,-42,34,-36.18,0xd9c2b0,0xa9774e,65],
-  [-12,-36.18,34,-34.04,0xebe0c8,0xcebea3,14],
-  [-12,-34.04,-1.25,-28,0xc5c5b5,0x98704e,65],
-  [-1.25,-34.04,1.33,-28,0xece0c9,0xdcc9a9,64],
-  [1.33,-34.04,10,-28,0xc5c5b5,0x98704e,65],
-  [10,-34.04,34,-28,0xd4d5c3,0xbead93,14],
-  [-12,28,-2.18,42,0xd5afa0,0x966039,65], // Count's apartments
-  [-2.18,28,-1.25,34,0xd5afa0,0x966039,65],
-  [-1.25,28,1.33,34,0xece0c9,0xdcc9a9,64],
-  [-2.18,34,1.33,42,0xe1ddca,0xbcab92,14],
-  [1.33,28,34,34.04,0xd4d5c3,0xbead93,14],
-  [1.33,34.04,34,36.18,0xebe0c8,0xcebea3,14],
-  [1.33,36.18,34,42,0xe0dbc5,0xc7b599,14]
+  [-12,-62,4.79,-56.18,0xc5c5b5,0x98704e,65], // archive
+  [4.79,-62,24.95,-56.18,0xe0dbc5,0xc7b599,14],
+  [24.95,-62,34,-56.18,0xd9c2b0,0xa9774e,65],
+  [-12,-56.18,34,-54.04,0xebe0c8,0xcebea3,14],
+  [-12,-54.04,-1.25,-48,0xc5c5b5,0x98704e,65],
+  [-1.25,-54.04,1.33,-48,0xece0c9,0xdcc9a9,64],
+  [1.33,-54.04,10,-48,0xc5c5b5,0x98704e,65],
+  [10,-54.04,34,-48,0xd4d5c3,0xbead93,14],
+  [-12,48,-2.18,62,0xd5afa0,0x966039,65], // Count's apartments
+  [-2.18,48,-1.25,54,0xd5afa0,0x966039,65],
+  [-1.25,48,1.33,54,0xece0c9,0xdcc9a9,64],
+  [-2.18,54,1.33,62,0xe1ddca,0xbcab92,14],
+  [1.33,48,34,54.04,0xd4d5c3,0xbead93,14],
+  [1.33,54.04,34,56.18,0xebe0c8,0xcebea3,14],
+  [1.33,56.18,34,62,0xe0dbc5,0xc7b599,14]
 ];
 // Plate XXXII. Keep the saloon and anteroom distinct from the rooms
 // of the two wings. Finishes are provisional, like those below.
 const firstFinishes=[
+  ...extensionFinishes(true),
   [-12,-10,-1.25,10,0xc2cfc0,0xb98452,65],
   [-1.25,-28,1.33,28,0xf3e6d0,0xe2cba9,64],
   [1.33,-10,13,5.93,0xf0dfbf,0xbc8857,65],
@@ -62,33 +65,33 @@ const firstFinishes=[
   [1.33,21.35,10,28,0xe3dbc3,0xcbb897,14],
   // The corner suite. Both parts of the enlarged bedroom use the same
   // floor, wall finish and dado, including across the former partition.
-  [-12,-42,-6.72,-34.04,0xe0d7c3,0xa67550,65,0xc5bfa7],
-  [-6.72,-42,.1,-38,0xe0d7c3,0xa67550,65,0xc5bfa7],
-  [.1,-42,4.79,-36.18,0xb9c2ae,0xa07653,65,0xa5ae98],
-  [-6.72,-38,-3.32,-36.06,0xdcd6c6,0xaa805c,65,0xbcb9a8],
-  [-6.72,-36.06,-4.73,-34.04,0xdcd6c6,0xaa805c,65,0xbcb9a8],
-  [-4.73,-36.06,-3.32,-34.04,0xd9e0d7,0xd4c5ad,64],
-  [-3.32,-38,.1,-36.18,0xe2dccb,0xaa805c,65],
-  [-3.32,-36.18,-1.25,-34.04,0xe2dccb,0xaa805c,65],
-  [4.79,-42,13.05,-36.18,0xe5dbc7,0xcab995,14],
-  [13.05,-42,34,-36.18,0xb9c5cc,0x975d39,65],
-  [-1.25,-36.18,34,-34.04,0xeee2cb,0xcab995,14],
-  [-12,-34.04,-1.25,-28,0xbbcbc9,0xad784a,65,0x9baea9],
-  [-1.25,-34.04,1.33,-28,0xeee2cb,0xe2cba9,64],
-  [1.33,-34.04,13.66,-28,0xdcd5bc,0xb38861,65],
-  [13.66,-34.04,21.55,-28,0xc6b69d,0x915d3c,65],
-  [21.55,-34.04,34,-28,0xd6d9c9,0xa87a55,65],
-  [-12,28,-1.25,34,0xe8c8c2,0xb78053,65],
-  [-1.25,28,10,34,0xe8dfcc,0xcdb896,14],
-  [-12,34,-6.44,42,0xcddcdc,0xe1d1b9,64],
-  [-6.44,34,.64,42,0xe6ced0,0xb07c52,65],
-  [.64,34,10,34.04,0xe8dfcc,0xcdb896,14],
-  [10,28,17.71,34.04,0xc4c9b3,0xb68760,65],
-  [17.71,28,21.77,34.04,0xe3dac3,0xcab995,14],
-  [21.77,28,34,34.04,0xc9cebc,0xa7764d,65],
-  [.64,34.04,34,36.18,0xeee2cb,0xcab995,14],
-  [.64,36.18,21.28,42,0xe5dbc7,0xcab995,14],
-  [21.28,36.18,34,42,0xe7d5aa,0xb58355,65]
+  [-12,-62,-6.72,-54.04,0xe0d7c3,0xa67550,65,0xc5bfa7],
+  [-6.72,-62,0.1,-58,0xe0d7c3,0xa67550,65,0xc5bfa7],
+  [0.1,-62,4.79,-56.18,0xb9c2ae,0xa07653,65,0xa5ae98],
+  [-6.72,-58,-3.32,-56.06,0xdcd6c6,0xaa805c,65,0xbcb9a8],
+  [-6.72,-56.06,-4.73,-54.04,0xdcd6c6,0xaa805c,65,0xbcb9a8],
+  [-4.73,-56.06,-3.32,-54.04,0xd9e0d7,0xd4c5ad,64],
+  [-3.32,-58,0.1,-56.18,0xe2dccb,0xaa805c,65],
+  [-3.32,-56.18,-1.25,-54.04,0xe2dccb,0xaa805c,65],
+  [4.79,-62,13.05,-56.18,0xe5dbc7,0xcab995,14],
+  [13.05,-62,34,-56.18,0xb9c5cc,0x975d39,65],
+  [-1.25,-56.18,34,-54.04,0xeee2cb,0xcab995,14],
+  [-12,-54.04,-1.25,-48,0xbbcbc9,0xad784a,65,0x9baea9],
+  [-1.25,-54.04,1.33,-48,0xeee2cb,0xe2cba9,64],
+  [1.33,-54.04,13.66,-48,0xdcd5bc,0xb38861,65],
+  [13.66,-54.04,21.55,-48,0xc6b69d,0x915d3c,65],
+  [21.55,-54.04,34,-48,0xd6d9c9,0xa87a55,65],
+  [-12,48,-1.25,54,0xe8c8c2,0xb78053,65],
+  [-1.25,48,10,54,0xe8dfcc,0xcdb896,14],
+  [-12,54,-6.44,62,0xcddcdc,0xe1d1b9,64],
+  [-6.44,54,0.64,62,0xe6ced0,0xb07c52,65],
+  [0.64,54,10,54.04,0xe8dfcc,0xcdb896,14],
+  [10,48,17.71,54.04,0xc4c9b3,0xb68760,65],
+  [17.71,48,21.77,54.04,0xe3dac3,0xcab995,14],
+  [21.77,48,34,54.04,0xc9cebc,0xa7764d,65],
+  [0.64,54.04,34,56.18,0xeee2cb,0xcab995,14],
+  [0.64,56.18,21.28,62,0xe5dbc7,0xcab995,14],
+  [21.28,56.18,34,62,0xe7d5aa,0xb58355,65]
 ];
 const contains=([l,t,r,b],e,s)=>e>=l && e<r && s>=t && s<b;
 

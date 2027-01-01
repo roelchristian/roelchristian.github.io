@@ -12,6 +12,7 @@ import {palette as C} from './palacePalette.js';
 export function decorateBays({p,block,panel},width,count,special='',entries=[]) {
   const east=special==='east', west=special==='west', end=special==='end'||special==='southEnd';
   const south=special==='south', outer=south||special==='north';
+  const gallery=special==='gallery';
   const inner=special==='southReturn'||special==='northReturn';
   const centre=east||west, pitch=width/count;
   const [x,,z]=p(0,0,0);
@@ -227,13 +228,13 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   for(const light of lower) {
     const {u,sill,rise,head}=light;
     window(u,sill,centre?1.98:1.61,false,!!rise,false,false,head,light);
-    if(!inner && !(south && u>2 && u<17)) basement(u);
+    if(!inner && !(south && u> -5.5 && u<9.5)) basement(u);
   }
   for(let i=0;i<upper.length;i++) {
     const light=upper[i],{u,sill,head,rise}=light;
     const balcony=east && u===0,sideEnd=outer && (i===0||i===upper.length-1);
     window(u,balcony?5.97:5.38+sill,balcony?2.3:centre?2.02:1.67,true,!!rise,balcony,
-      centre||end||sideEnd,5.38+head,light);
+      centre||end||sideEnd||(gallery && i===4),5.38+head,light);
     if(west) guard(u);
     if(i>0 && (end||west||east&&Math.abs(u-pitch/2)>4)) pilaster((u+upper[i-1].u)/2);
   }
@@ -271,10 +272,24 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   }
   surface(16);
   if(east) balconyHood();
-  if(west) { pots(pitch); gardenShield(p); }
-  if(centre) for(const s of [-1,1]) pilaster(s*(width/2-.51));
+  if(west) { pots(4); gardenShield(p); }
+  // Shallow three-bay breaks articulate the long gallery ranges. Return
+  // each course to the plaster, leaving every sash on its survey plane.
+  if(gallery) {
+    const a=(upper[2].u+upper[3].u)/2,b=(upper[5].u+upper[6].u)/2;
+    for(const i of [a,b]) pilaster(i);
+    for(const [v,h,d,c] of [[1.25,.15,.43,C.ivory],[5.41,.12,.4,C.stone],
+      [5.53,.17,.5,C.ivory],[11.08,.16,.55,C.stone],
+      [11.24,.22,.59,C.ivory],[11.46,.12,.72,C.stone],[11.58,.16,.78,C.ivory],
+      [11.74,.07,.82,lead]]) block((a+b)/2,v,d/2,b-a+1.12,h,d,c);
+  }
+  if(centre) for(const s of [-1,1]) pilaster(s*(width/2-.21));
   if(end||outer||inner) for(const s of [-1,1]) for(let i=0;i<19;i++) {
-    const w=i%2?.68:.89;
-    block(s*(width/2+(end ? .225 : -.025)-w/2),1.34+i*.51,.1,w,.478,.25,i%2?C.stone:C.ivory);
+    const w=i%2?.68:.89,x=s*(width/2+(end ? .225 : -.025)),q=x-s*w,y=1.34+i*.51;
+    // Rubbed joints and the exposed return on the quoins. The outer
+    // face meets the next wall and the back is let into the plaster.
+    panel((x+q)/2,y,.225,w,.478,i%2?C.stone:C.ivory);
+    quad(p(q,y,0),p(q,y,.225),p(q,y+.478,.225),p(q,y+.478,0),C.stone);
+    if(end) quad(p(x,y,0),p(x,y,.225),p(x,y+.478,.225),p(x,y+.478,0),C.stone);
   }
 }

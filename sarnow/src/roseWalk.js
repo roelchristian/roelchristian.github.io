@@ -16,17 +16,20 @@ for(const sx of [-1,1]) for(const sz of [-1,1]) {
   });
   roseCorners.push([[x,z],...arc]);
 }
-const r=11.5,cx=roseAxis-r,cz=4.8+r,turn=r*Math.PI/2;
-export const approachLength=turn+19-cz;
-
-// Distance along the walk from the tangent on the terrace. Positive
-// offsets lie on the outside of the bend, towards the lower park.
+// The rose wicket keeps the original axis. A half-turn takes the path
+// round the extended terrace, then a reverse curve meets the garden.
+const r=4.1,cx=63,cz=4.8+r,turn=r*Math.PI,reach=cx-roseAxis-3;
+const elbow=turn+reach,run=elbow+3*Math.PI/2;
+export const approachLength=run+3;
 export function rosePoint(s,offset=0) {
   if(s<=0) return [cx+s,4.8-offset];
-  if(s>=turn) return [roseAxis+offset,cz+s-turn];
-  return [cx+(r+offset)*Math.sin(s/r),cz-(r+offset)*Math.cos(s/r)];
+  if(s<=turn) return [cx+(r+offset)*Math.sin(s/r),cz-(r+offset)*Math.cos(s/r)];
+  if(s<elbow) return [cx-(s-turn),13+offset];
+  if(s<run) return [roseAxis+3-(3-offset)*Math.sin((s-elbow)/3),16-(3-offset)*Math.cos((s-elbow)/3)];
+  return [roseAxis+offset,16+s-run];
 }
-export const roseApproach=[rosePoint(-1),...Array.from({length:33},(_,i)=>rosePoint(turn*i/32)),[roseAxis,19]];
+export const roseApproach=[rosePoint(-1),...Array.from({length:25},(_,i)=>rosePoint(turn*i/24)),
+  ...Array.from({length:13},(_,i)=>rosePoint(elbow+(run-elbow)*i/12)),[roseAxis,19]];
 
 // Constant intermediate gradient with a short easing into each landing.
 function ramp(d,length,ease) {
@@ -39,20 +42,27 @@ function fade(a,b,x) {
   return t*t*(3-2*t);
 }
 export function roseGrade(h,x,z) {
-  if(z>0 && z<19 && x>39 && x<76) {
-    // Match the garden fork to the cross-slope, keeping both entrances
-    // nearly level across the width of the gravel.
-    const dx=x-cx,dz=cz-z;
-    const s=dx<0?dx:dz<0?turn-dz:r*Math.atan2(dx,dz);
-    const d=dx<0?dz-r:dz<0?dx-r:Math.hypot(dx,dz)-r;
-    const grade=palaceFloor-(palaceFloor-roseLevel)*ramp(s+.75,approachLength+.25,2.35);
-    // Fall away from the service lawn on the far side of the fork,
-    // then spread the remaining drop over the turf behind the flowers.
-    const outer=fade(1.55,6.5,d);
-    const lawn=21.97+(palaceFloor-21.97)*fade(6.9,0,z)-1.25*ramp(z-9,10,2);
-    const bank=grade+(lawn-grade)*outer;
-    const w=fade(39,42,x)*fade(76,68,x)*fade(0,3.4,z)*fade(19,16,z)*fade(-7,-1.7,d);
-    h+=(bank-h)*w;
+  if(z>0 && z<19 && x>49 && x<73) {
+    let s,d;
+    if(x>=cx) {
+      s=r*Math.atan2(x-cx,cz-z);
+      d=Math.hypot(x-cx,z-cz)-r;
+    } else if(z<cz) {
+      s=x-cx;
+      d=4.8-z;
+    } else if(x>=roseAxis+3) {
+      s=turn+cx-x;
+      d=z-13;
+    } else if(z<16) {
+      s=elbow+3*Math.atan2(roseAxis+3-x,16-z);
+      d=3-Math.hypot(roseAxis+3-x,16-z);
+    } else {
+      s=run+z-16;
+      d=x-roseAxis;
+    }
+    const grade=palaceFloor-(palaceFloor-roseLevel)*ramp(s,approachLength-.45,2.35);
+    const weight=fade(4.1,1.42,Math.abs(d))*fade(49,53,x)*fade(19,18.55,z);
+    h+=(grade-h)*weight;
   }
   // Do not move the foundations of the wall, sacristy or porch. Take
   // up the rises in the full lengths between gravel and gate piers.

@@ -51,7 +51,7 @@ const c={...views.find(v=>v.label==='Servants’ annexe'),boats:[]};
 Object.assign(c,crossService(c,serviceDoor(c)));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<.001,[a,b].join(' ≠ '));
 function walk(e,s) {
-  const x=59+s,z=-54-e;
+  const x=lower.north+s,z=lower.west-e;
   c.yaw=Math.atan2(x-c.x,c.z-z);
   travel(c,Math.hypot(x-c.x,z-c.z)/2.65,{f:1},{});
   near(c.x,x); near(c.z,z);

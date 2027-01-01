@@ -30,7 +30,7 @@ assert.equal(apertures('latin',[0,.6,.8]).length,0);
 assert.equal(apertures('latin',[.8,.6,0]).length,6*12);
 for(const plan of [groundPlan,firstPlan]) {
   const map=lightMap(plan);
-  const sky=(e,s)=>map[(Math.floor(10*(e+15))+512*Math.floor(10*(s+44.8)))*4+2];
+  const sky=(e,s)=>map[(Math.floor(7*(e+15))+512*Math.floor(7*(s+64)))*4+2];
   for(const [e,s,side] of plan.windows) {
     const [a,b]={E:[-1,0],W:[1,0],N:[0,1],S:[0,-1]}[side];
     assert(sky(e+a,s+b)>sky(e+2*a,s+2*b),[e,s,side].join());

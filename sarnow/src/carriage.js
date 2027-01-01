@@ -57,7 +57,7 @@ export const boardingRadius=26;
 
 // The village inn is a request stop on the existing drive. Its ID is
 // appended so the six established stage IDs remain stable on the map.
-export const boardingPoints=[...stages,894];
+export const boardingPoints=[...stages,894-(67-219/3.56)];
 // Each short chord changes direction instantaneously at its ends. Spread
 // that change over the length of the carriage, with zero curvature where
 // the easing rejoins the straight. Keep the survey chainage for all stops.

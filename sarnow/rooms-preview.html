@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Sarnów · Palace rooms</title>
+<a href="./?precinct=rooms&amp;view=picture-gallery&amp;graphics=software">Inspect the palace rooms</a>
+<script>
+const url=new URL('./',location.href);
+url.search=location.search;
+url.searchParams.set('precinct','rooms');
+if(!url.searchParams.has('view'))url.searchParams.set('view','picture-gallery');
+if(!url.searchParams.has('graphics'))url.searchParams.set('graphics','software');
+location.replace(url);
+</script></html>

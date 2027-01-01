@@ -214,12 +214,12 @@ function parkHeight(x,z) {
   park=nurseryGrade(x,z,park);
   // Cut the foot of the palace bank back to the common level of the
   // east gallery and stokehouse. Feather it into the nursery lawn.
-  if(x< -36.5 && x> -92 && z> -2 && z<21) {
-    const edge=Math.max(-87.35-x,x+39.25,10.85-z,z-13.15);
-    const yard=Math.max(-87.35-x,x+58.9,2.4-z,z-18.8);
+  if(x< -36.5 && x> -96 && z> -2 && z<21) {
+    const edge=Math.max(-91.35-x,x+39.25,10.85-z,z-13.15);
+    const yard=Math.max(-91.35-x,x+66,2.4-z,z-18.8);
     park+=(20.72-park)*(1-fall(0,2.7,Math.min(edge,yard)));
   }
-  if(x<0 && x> -55 && z> -58 && z<18) park=northWalkTerrain(x,z,park);
+  if(x<0 && x> -75 && z> -68 && z<18) park=northWalkTerrain(x,z,park);
   if(z<95 || (x< -460 && z<255)) return park;
   const distance=signedDistance(x,z,lake),d=scallop(distance,x,z);
   // Keep both landings, the shed and the Seehaus sightline on their
@@ -299,7 +299,7 @@ export function ground(x,z) {
   const span=crossingAt(x,z);
   if(span)return bridgeLevel(span);
   if(z<-12952&&z>-12961)return trainFloor(x,z)??regionGround(x,z)??terrain(x,z);
-  if(x<0 && x> -55 && z> -58 && z<18) {
+  if(x<0 && x> -75 && z> -68 && z<18) {
     const stair=northWalkHeight(x,z);
     if(stair!==undefined) return stair;
   }
@@ -329,7 +329,7 @@ export function ground(x,z) {
     if(Math.abs(u+7.42)<.96 && v<=-10.4 && v>=-11.68) return 15.24+.69*(11.68+v)/1.28;
     if(Math.abs(u)<5.25 && v< -10.4 && v>=-12.7) return 15.24+.69*(12.7+v)/2.3;
   }
-  if(Math.abs(x)<42 && z>=0 && z<westTop) return palaceFloor;
+  if(Math.abs(x)<62 && z>=0 && z<westTop) return palaceFloor;
   if(Math.abs(x)<6.45 && z>=westTop && z<westFoot) return palaceFloor-(z-westTop)*riser/westGoing;
   if(hallAccess(x,z)===true) return hall.floor;
   const floor=follyHeight(x,z);
@@ -351,11 +351,11 @@ for(const {x,z,width,length} of graves)
 properties.push([...calvary,1.04,1.04,1,0]);
 const walls=[
   ...[...stableLots,...farmBuildings,...millBuildings,...lodges].map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]),
-  [-28,28,-22,0],[-10,10,-24.5,2.5],[28,42,-46,2],[-42,-28,-46,2],
+  [-48,48,-22,0],[-13,13,-24.5,2.5],[48,62,-61,2],[-62,-48,-61,2],
   [-3.90,-3.18,court.z-apronDepth,court.z-apronDepth+.72],[3.18,3.90,court.z-apronDepth,court.z-apronDepth+.72],
-  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-42,-6.53,9.56,westTop],[6.53,42,9.56,westTop],
+  [-2.99,-1.7,-25.89,-24.5],[1.7,2.99,-25.89,-24.5],[-62,-6.53,9.56,westTop],[6.53,62,9.56,westTop],
   // Short balustrade returns above the banks at the ends of the terrace.
-  [-41.83,-41.36,6.6,9.8],[41.36,41.83,6.6,9.8],
+  [-61.83,-61.36,6.6,9.8],[61.36,61.83,6.6,9.8],
   // Allow a lateral step only where the lowest tread meets the gravel.
   [-6.45,-6.45,westTop,westFoot-2*westGoing],[6.45,6.45,westTop,westFoot-2*westGoing],
   [-37,-25,299,320],
@@ -521,14 +521,14 @@ export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
 });
 export const views=[
   {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
-  {label:'Court',x:0,z:-62,yaw:Math.PI,pitch:.188},
+  {label:'Court',x:0,z:-67,yaw:Math.PI,pitch:.188},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
   {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
   {label:'Orangery',x:-17.5,z:51,yaw:-Math.PI/2,pitch:.028},
   {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
-  {label:'Kitchen court',x:43.43,z:-25.14,yaw:1.37,pitch:.214},
+  {label:'Kitchen court',x:63.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
@@ -557,8 +557,8 @@ export const views=[
   ...edgeViews,...outViews,...landViews,woodView,
   {label:'Island Belvedere',x:-98,z:430.5,yaw:Math.PI,pitch:.329},
   peonyView,
-  {label:'Kitchen',x:50.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
-  {label:'Servants’ annexe',x:61.125,z:-52.28,yaw:0,pitch:.01},
+  {label:'Kitchen',x:70.35,z:-37.5,yaw:Math.PI/2,pitch:.01},
+  {label:'Servants’ annexe',x:71.125,z:-52.28,yaw:0,pitch:.01},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},

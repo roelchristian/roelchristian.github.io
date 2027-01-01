@@ -24,7 +24,7 @@ export function palaceSun(plans) {
     const axis=lateral?'y':'x',cross=lateral?'x':'y',sign='ES'.includes(side)?1:-1;
     const [low,high]=rows.map(row=>nearest(row.sort((a,b)=>a[0]-b[0])));
     const offset=s=>num(projection(lateral?s:depth,lateral?depth:s,side));
-    const extension=offset(0)===offset(35)?offset(0):'(abs(bay.x)<10.?'+offset(0)+':'+offset(35)+')';
+    const extension=offset(0)===offset(35)?offset(0):'(abs(bay.x)<13.?'+offset(0)+':'+offset(35)+')';
     tests+=`
     if(D.${axis}*${num(sign)}>.09) {
       float reach=(${num(depth)}-P.${axis})/D.${axis};
@@ -73,10 +73,10 @@ float windowRay(vec3 pos,float h,bool upper,vec3 N) {
   if(mask<=0.) return 0.;
   // The red channel is exp(-3.4 * distance to masonry). Step to
   // the next possible obstruction, stopping just inside the reveal.
-  vec2 origin=P+vec2(15.,44.8+(upper?89.6:0.));
+  vec2 origin=P+vec2(15.,64.+(upper?128.:0.));
   float t=.15;
   for(int i=0;i<18 && t<run-.10;i++) {
-    float wall=textureLod(wash,(origin+t*D)/vec2(102.4,179.2),0.).r;
+    float wall=textureLod(wash,(origin+t*D)/vec2(146.285714,256.),0.).r;
     mask*=1.-smoothstep(.72,.97,wall);
     if(mask<.005) return 0.;
     t+=max(.105,-.28*log(max(wall,.009)));

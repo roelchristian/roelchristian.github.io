@@ -78,7 +78,7 @@ parkRoads.push([pleasureCircuit,3.8]);
 // then rounds the eastern edge of the deer walk, clear of the pavilion.
 const c=Math.cos(-.31),s=Math.sin(-.31);
 const seeHead=[-130-12.75*c+49.1*s,111.3-12.75*s-49.1*c];
-const yardHead=[74+14*Math.sin(Math.PI/4),-86+14*Math.cos(Math.PI/4)];
+const yardHead=[77+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
 export const northDrive=path(3.8,[
   ...[seeHead,[-175,78],[-190,99],[-226,140],[-232,173],
     [-214,203],[-201,244],[-185,268]].map(plot),northJoin

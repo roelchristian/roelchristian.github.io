@@ -114,15 +114,15 @@ const greens=[0x465e32,0x607b39,0x354f32,0x75873e,0x4f6b33,0x394f2f];
 // lawn inside the masonry instead of relying on depth order. Only split
 // cells at the plinth, leaving the survey grid and planting seed intact.
 function besidePalace(a,b,c,d,grass) {
-  const xs=[a[0],...[-41.8,-28.2,-9.8,9.8,28.2,41.8].filter(x=>x>a[0] && x<c[0]),c[0]];
-  const zs=[a[2],...[-44.8,-23.8,-20.8,-2.2,.8].filter(z=>z>a[2] && z<c[2]),c[2]];
+  const xs=[a[0],...[-61.8,-48.2,-12.8,12.8,48.2,61.8].filter(x=>x>a[0] && x<c[0]),c[0]];
+  const zs=[a[2],...[-59.8,-23.8,-20.8,-2.2,.8].filter(z=>z>a[2] && z<c[2]),c[2]];
   function point(x,z) {
     const u=(x-a[0])/(c[0]-a[0]),v=(z-a[2])/(c[2]-a[2]);
     return [x,(a[1]*(1-u)+b[1]*u)*(1-v)+(d[1]*(1-u)+c[1]*u)*v,z];
   }
   for(let i=1;i<xs.length;i++) for(let j=1;j<zs.length;j++) {
     const l=xs[i-1],r=xs[i],n=zs[j-1],f=zs[j],x=Math.abs((l+r)/2),z=(n+f)/2;
-    if(x<41.8 && (x<9.8?z> -23.8 && z<.8:x>28.2?z> -44.8 && z<.8:z> -20.8 && z< -2.2)) continue;
+    if(x<61.8 && (x<12.8?z> -23.8 && z<.8:x>48.2?z> -59.8 && z<.8:z> -20.8 && z< -2.2)) continue;
     quad(point(l,n),point(r,n),point(r,f),point(l,f),grass);
   }
 }
@@ -206,8 +206,8 @@ function* meadow() {
       // Preserve the fine terrace grid across the entrance and the vaulted ramp.
       if((Math.abs(u)>1100||Math.abs(v)>1230)&&districtClearance(u,v,r+6))return 8;
       if(Math.abs(u-CASTLE.x)<31+r && Math.abs(v-CASTLE.z-5)<26+r) return 7;
-      if((u> -51 && u< -36 && v> -5 && v<18) ||
-         (u> -49 && u< -10 && v> -55 && v< -46) ||
+      if((u> -71 && u< -56 && v> -5 && v<18) ||
+         (u> -69 && u< -10 && v> -67 && v< -61) ||
          (u> -90 && u< -49 && v>7 && v<16)) return 3;
       // Resolve the service yard and the path to the gardener’s house.
       if(u> -94 && u< -58 && v> -17 && v<24) return true;
@@ -253,7 +253,7 @@ function* meadow() {
       const grass=lowerColour[i]=meadowTint(rows,i,j,grain);
       const colA=upperColour[i-1],colB=upperColour[i],colD=lowerColour[i-1];
       if(z<=-2244) continue;
-      if(x> -42 && coords[i-1]<42 && z> -45 && coords[j-1]<1) {
+      if(x> -62 && coords[i-1]<62 && z> -60 && coords[j-1]<1) {
         besidePalace(a[i-1],a[i],b[i],b[i-1],grass);
         continue;
       }
@@ -283,7 +283,7 @@ function* meadow() {
           const y=border ? (a[i-1][1]*(1-u/nx)+a[i][1]*u/nx)*(1-v/nz)
             +(b[i-1][1]*(1-u/nx)+b[i][1]*u/nx)*v/nz : terrain(X,Z);
           // Keep the turf just beneath the terrace flags at the flush exit.
-          const under=garden && X<42.1 && Z<6.9;
+          const under=garden && X<62.1 && Z<6.9;
           if(bed) bed[v*(nx+1)+u]=y;
           let turf=blendTurf(left,right,u/nx);
           if(X>2200 && X<2660 && Z> -660 && Z< -300)
@@ -470,6 +470,7 @@ function woodland() {
        Math.hypot(x-111,z-189)<10 || Math.hypot(x-172,z-111)<13 ||
        (x>145 && x<164 && Math.abs(z-110)<6)) return;
     if(x>270 && x<1080 && z<150 && z> -430) [x,z,h]=hillTree(x,z,h);
+    if((Math.abs(x)<68 && z<14 && z> -72) || (x>61 && x<103 && z<0 && z> -67)) return;
     if(castleClearing(x,z) || pondMargin(x,z)<1.7) return;
     tree(x,z,h,detail,color);
   }
@@ -612,10 +613,10 @@ function chapelGrounds() {
   }
   surface(0);
   for(const [x,z] of [[67,70],[70,73],[71,69],[74,72],[85,63],[102,21],
-      [101,16],[108,18],[106,23],[58,0],[93,-22],[90,-26],[96,-25],[97,-20]])
+      [101,16],[108,18],[106,23],[68.8,1],[93,-22],[93,-26],[96,-25],[97,-20]])
     tree(x,z,10+rng()*4,true);
   for(const [x,z] of [[80,60],[84,65],[91,62],[94,55],[71,0],[71,-5],
-      [71,-10],[78,-19],[84,-20]]) tree(x,z,6.5,true,0x637b39);
+      [71,-10],[94,-15],[97,-13]]) tree(x,z,6.5,true,0x637b39);
 
   // Clipped hedge with a gap on each side for the chaplain's walk.
   surface(34);
@@ -683,6 +684,12 @@ export function buildPark() {
   finishSteps(parkSteps());
 }
 export function* parkSteps() {
+  // Explicit indoor inspection mode. Ordinary visits build the whole estate.
+  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('precinct')==='rooms') {
+    garden();
+    yield 67;
+    return;
+  }
   surveyProspects(terrain);
   const renderedGround=yield* meadow();
   yield 52;

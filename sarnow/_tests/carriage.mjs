@@ -6,6 +6,9 @@ import {buildCoach} from '../src/carriageView.js';
 import {buildCart,cartPose,forecourtPose,forecourtSpeed} from '../src/roadCart.js';
 import {localMesh} from '../src/mesh.js';
 
+// The enlarged court brings the boarding point 5.48 m closer to the inn.
+// Preserve checks at the same physical points on the original survey.
+const shift=67-219/3.56;
 test('carriage follows the continuous ride in either direction, with safe stops',()=>{
   assert.ok(carriageLength>5000 && carriageLength<6000);
   const end=carriagePoint(carriageLength,1);
@@ -34,7 +37,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
   const previous=globalThis.document;
   globalThis.document={body,createElement:node};
   t.after(()=>globalThis.document=previous);
-  const cam={x:0,z:-62},c=carriageControls(cam,ground,()=>'pl',()=>{});
+  const cam={x:0,z:-67},c=carriageControls(cam,ground,()=>'pl',()=>{});
   c.step(.1,false,false,false);
   const [,start,pause,speed,leave]=body.children[0].children;
   assert.match(start.textContent,/klasztoru/);
@@ -53,7 +56,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
   assert.match(start.textContent,/pałacu/);
   start.onclick();
   for(let i=0;i<2000 && cam.carriage;i++) c.step(.1,false,false,false);
-  assert.ok(Math.abs(cam.z+62)<1);
+  assert.ok(Math.abs(cam.z+67)<1);
   c.step(.1,false,false,false);
   start.onclick();
   c.step(.1,false,false,false);
@@ -63,7 +66,7 @@ test('pause, resume, free look, speed controls, return and alight',t=>{
 });
 
 test('Clear road from the posting inn through the Rynek and around the station forecourt',()=>{
-  assert.deepEqual(stages.slice(4).map(Math.round),[13144,15602]);
+  assert.deepEqual(stages.slice(4).map(s=>Math.round(s+shift)),[13144,15602]);
   assert.equal(journeyLength,stages[5]);
   for(let s=stages[3];s<journeyLength;s+=.8)for(const offset of [-2.16,0,2.16]){
     const {x,z}=cartPose(s,1,offset);
@@ -172,7 +175,7 @@ test('pace and time are independent, with gradual starts, steady holds and a che
 test('both teams clear the park bridge and turn without reversing by the well',()=>{
   for(const dir of [-1,1]) {
     let peak=0,total=0;
-    for(let s=862;s<910;s+=.25) {
+    for(let s=862-shift;s<910-shift;s+=.25) {
       const {x,z,heading}=carriagePoint(s,dir);
       const delta=carriagePoint(s+.25,dir).heading-heading;
       const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
@@ -183,7 +186,7 @@ test('both teams clear the park bridge and turn without reversing by the well',(
         assert.ok(canStand(x+forward*Math.sin(heading)+side*Math.cos(heading),
           z-forward*Math.cos(heading)+side*Math.sin(heading),true));
       }
-      if(s<905) assert.ok(roadSpeed(roadLoad(s,dir,ground),2)<=1.62);
+      if(s<905-shift) assert.ok(roadSpeed(roadLoad(s,dir,ground),2)<=1.62);
     }
     assert.ok(peak<.2 && total>1.95);
   }

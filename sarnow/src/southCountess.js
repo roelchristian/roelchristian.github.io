@@ -25,8 +25,8 @@ function hangings({B,p,use},colour,top,spread) {
     B(k*spread,.052,1.29,.204,.134,.045,tint(colour,.77));
   }
 }
-for(const [e,s,c] of [[-8,11.95,silk],[-8,15.42,silk],[-8,19,eau],
-  [-8,22.58,damson],[-8,26.05,damson],[-11,30.48,silk]]) {
+for(const [e,s,c] of [[-11,11.3,silk],[-8,14.7,silk],[-8,18.9,eau],
+  [-8,23,damson],[-8,26.4,damson],[-11,30.48,silk]]) {
   detail(e,s,'E',f=>hangings(f,c,4.89,1));
 }
 

@@ -299,8 +299,9 @@ export function buildSalons() {
   carpet(-4.12,11.978,2.963,3.202);
   carpet(-5.19,22.6,4.284,7.466);
   for(const build of fixtures) build();
-  for(const s of [11.95,15.42]) curtains(-8.16,s,'E',blue);
-  for(const s of [19,22.58,26.05]) curtains(-8.16,s,'E',0x774d45);
+  curtains(-11.16,11.3,'E',blue);
+  curtains(-8.16,14.7,'E',blue);
+  for(const s of [18.9,23,26.4]) curtains(-8.16,s,'E',0x774d45);
   parkView(frame(-3.84,10.22,'S'),2.04,false);
   parkView(frame(-3.76,16.98,'N'),1.59,true);
   landscape(-5.19,27.72,'N',3.286,61);

@@ -80,7 +80,7 @@ function covers(bounds,x,z) {
   assert.ok(Math.abs(u)<=bounds.width/2+1e-6 && Math.abs(v)<=bounds.height/2+1e-6,bounds.title);
 }
 for(const [palaceRise,keys,title] of [[0,rooms,'Ground floor'],[storey,firstRooms,'First floor']]) {
-  const bounds=indoorBounds({inPalace:true,palaceRise,x:38,z:-40});
+  const bounds=indoorBounds({inPalace:true,palaceRise,x:58,z:-40});
   assert.equal(bounds.title,'Palace · '+title);
   for(const [e,s] of keys) covers(bounds,s,-11-e);
 }
@@ -105,7 +105,7 @@ console.log('Indoor map bounds, floor selection and outdoor exclusions passed.')
 for(const [camera,current,count] of [
   [{inPalace:true,x:6,z:-15,palaceRise:storey/2},2,4],
   [{inSee:true,x:-130,z:111,seeLevel:-1},0,3],
-  [{service:'annexe',serviceRise:2,x:64,z:-58},1,2],
+  [{service:'annexe',serviceRise:2,x:74,z:-58},1,2],
   [{inChurch:true,parish:family,x:81,z:36,loft:true},2,3],
   [{inChurch:true,parish:latin,x:latin.x,z:latin.z+14,stair:{tower:true}},1,2],
   [{x:-98,z:450,gallery:false},0,2]
@@ -124,5 +124,5 @@ for(const [camera,current,count] of [
   assert.equal(mapFloors(camera,true),null);
 }
 for(const camera of [{x:0,z:-62},{x:-31,z:306},{x:-98,z:450,boat:{}},
-  {x:54,z:-36,service:'kitchen'},{...greek,parish:greek,inChurch:true}])
+  {x:74,z:-36,service:'kitchen'},{...greek,parish:greek,inChurch:true}])
   assert.equal(mapFloors(camera),null);

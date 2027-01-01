@@ -15,7 +15,7 @@ import {localMesh} from '../src/mesh.js';
 import {views} from '../src/estate.js';
 import {position,resumePosition} from '../src/tourState.js';
 
-assert.equal(northDoors.length,30);
+assert.equal(northDoors.length,42);
 for(const door of northDoors) {
   assert.equal(doorAngle(door,door.s,-11-door.e),Math.PI/2);
   assert.equal(doorAngle(door,0,0),0);
@@ -27,12 +27,12 @@ for(const [plan,items,all,leaves] of [[groundPlan,northGround,groundFurniture,do
   for(const rect of items) {
     const [a,b,c,d]=rect, e=(a+c)/2,s=(b+d)/2;
     assert(all.includes(rect) && !canWalkPalace(s,-11-e,plan));
-    const pixel=Math.floor((e+15)*10)+512*Math.floor((s+44.8)*10);
+    const pixel=Math.floor((e+15)*7)+512*Math.floor((s+64)*7);
     assert(pixels[4*pixel+3]>0);
     for(const other of [...plan.walls,...stairWells,...all]) {
       if(other===rect) continue;
       const [l,t,r,u]=other;
-      assert(a>=r || b>=u || c<=l || d<=t,'Overlap '+rect+' with '+other);
+      assert(a>=r-1e-10 || b>=u-1e-10 || c<=l+1e-10 || d<=t+1e-10,'Overlap '+rect+' with '+other);
     }
     // In the quadrant swept by each leaf, find the nearest point of
     // the expanded furniture rectangle to the hinge.
@@ -69,7 +69,7 @@ const {data}=localMesh(buildNorthWing);
 assert(data.count>0);
 for(let i=0;i<data.count;i++) {
   const s=data.xyz[5*i], y=data.xyz[5*i+1], e=-11-data.xyz[5*i+2];
-  assert(s>=-42 && s<=-10 && e>=-12 && e<=34 && y>=Math.fround(palaceFloor) && y<palaceFloor+11);
+  assert(s>=-62 && s<=-10 && e>=-12 && e<=49 && y>=Math.fround(palaceFloor) && y<palaceFloor+11);
 }
 
 for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
@@ -84,20 +84,20 @@ for(const [name,[e,x,yaw,pitch,upper]] of Object.entries(northViews)) {
 // Room 16 is absorbed by the enlarged bedchamber; the former lake
 // saloon is now the sole principal entrance, with its name on the plan.
 function roomAt(e,s) { return palaceRoom(s,-11-e,storey); }
-assert.equal(roomAt(-9,-37.11),'17 · Józef’s bedroom');
-assert.equal(roomAt(-2,-40),'17 · Józef’s bedroom');
-assert.equal(roomAt(-5,-36.9),'18 · Józef’s dressing room');
-assert.equal(roomAt(-2.16,-37.11),'35 · Józef’s private lobby');
-assert.equal(roomAt(2.47,-38.01),'15 · Józef’s study and books');
-assert.equal(roomAt(-6,-30.5),'26 · Józef’s private saloon');
+assert.equal(roomAt(-9,-57.11),'17 · Józef’s bedroom');
+assert.equal(roomAt(-2,-60),'17 · Józef’s bedroom');
+assert.equal(roomAt(-5,-56.9),'18 · Józef’s dressing room');
+assert.equal(roomAt(-2.16,-57.11),'35 · Józef’s private lobby');
+assert.equal(roomAt(2.47,-58.01),'15 · Józef’s study and books');
+assert.equal(roomAt(-6,-50.5),'26 · Józef’s private saloon');
 assert.deepEqual(northViews['lake-saloon'],northViews.jozef);
-assert.equal(firstPlan.windows.filter(([e,s,side])=>e===-12 && side==='W' && [-35,-39.52].includes(s)).length,2);
-assert(!northDoors.some(d=>d.s===-36.18 && d.e===1.58));
-const entry=northDoors.find(d=>d.e===-1.25 && d.s===-30.93);
+assert.equal(firstPlan.windows.filter(([e,s,side])=>e===-12 && side==='W' && [-55,-59.52].includes(s)).length,2);
+assert(!northDoors.some(d=>d.s===-56.18 && d.e===1.58));
+const entry=northDoors.find(d=>d.e===-1.25 && d.s===-50.93);
 assert.equal(entry.w,1.84);
 assert.equal(entry.hinges.length,2);
 assert.equal(entry.oak,false);
-const service=northDoors.find(d=>d.e===-1.25 && d.s===-35.1);
+const service=northDoors.find(d=>d.e===-1.25 && d.s===-55.1);
 assert(service && service.hinges.length===1 && service.oak);
 // A straight walk from the entrance view opens the main pair, without
 // opening the discreet service door farther along the passage.
@@ -115,46 +115,46 @@ assert(service && service.hinges.length===1 && service.oak);
 }
 // A walker turning north by the map drawers should never have the
 // cupboard leaf across the approach, even if it was opened first.
-const archiveDoor=doors.find(d=>d.e===-5.37 && d.s===-28);
+const archiveDoor=doors.find(d=>d.e===-5.37 && d.s===-48);
 const cupboardDoor=doors.find(d=>d.e===-6.33 && d.s===-26.35);
 assert.equal(cupboardDoor.swing,-1);
 assert.equal(archiveDoor.swing,-1);
 for(const e of [-5.62,-5.37,-5.12]) {
   const move=doorMotion(), reader={palaceRise:0};
-  for(let i=0;i<=124;i++) {
+  for(let i=0;i<=524;i++) {
     const x=-26.3-i*.05,z=-11-e;
     assert(palaceStep(reader,x,z),'Obstructed archive entrance at '+[e,x]);
     const angles=move(x,z);
-    if(Math.abs(x+28)<.25) assert.equal(angles.get(archiveDoor),Math.PI/2);
-    if(i===124) assert.equal(palaceRoom(x,z),'10 · Family archive');
+    if(Math.abs(x+48)<.25) assert.equal(angles.get(archiveDoor),Math.PI/2);
+    if(i===524) assert.equal(palaceRoom(x,z),'10 · Family archive');
   }
 }
 // The full length of both cross passages and the aisles around the long table.
 for(const [rise,route] of [
   // Turn either way after entering from the map room.
   // The paired leaves fold towards the passage. Keep its through route and opposite door clear.
-  [0,[[.1,-29.6],[.1,-32.7],[.1,-30.26],[2.12,-30.26]]],
+  [0,[[.1,-49.6],[.1,-52.7],[.1,-50.26],[2.12,-50.26]]],
   // Walk the full circuit in both directions, including the open passage leaves.
   ...[false,true].map(reverse=>{
-    const loop=[[-2.52,-30.93],[-2.52,-32.77],[-5.37,-32.77],[-5.37,-30.93],[-2.52,-30.93]];
-    return [0,[[-.04,-30.93],...(reverse?loop.reverse():loop),[-.04,-30.93]]];
+    const loop=[[-2.52,-50.93],[-2.52,-52.77],[-5.37,-52.77],[-5.37,-50.93],[-2.52,-50.93]];
+    return [0,[[-.04,-50.93],...(reverse?loop.reverse():loop),[-.04,-50.93]]];
   }),
-  [0,[[-5.37,-30.93],[-.04,-30.93]]],
-  [0,[[-5.37,-30.93],[-5.37,-29.65],[-2.05,-29.65],[-2.05,-30.93],[-.04,-30.93]]],
-  [0,[[-5.37,-30.93],[-6.68,-30.93],[-6.68,-32.67],[-9.75,-32.67],[-9.75,-35.11]]],
-  [0,[[-5.37,-29.58],[-9.04,-29.58]]],
-  [0,[[-10.5,-35.11],[32.4,-35.11]]], [storey,[[.05,-35.11],[32.4,-35.11]]],
-  [0,[[14.68,-37.5],[14.68,-40.61],[23.47,-40.61],[23.47,-37.52],[14.68,-37.52]]],
+  [0,[[-5.37,-50.93],[-.04,-50.93]]],
+  [0,[[-5.37,-50.93],[-5.37,-49.65],[-2.05,-49.65],[-2.05,-50.93],[-.04,-50.93]]],
+  [0,[[-5.37,-50.93],[-6.68,-50.93],[-6.68,-52.67],[-9.75,-52.67],[-9.75,-55.11]]],
+  [0,[[-5.37,-49.58],[-9.04,-49.58]]],
+  [0,[[-10.5,-55.11],[32.4,-55.11]]], [storey,[[.05,-55.11],[32.4,-55.11]]],
+  [0,[[14.68,-57.5],[14.68,-60.61],[23.47,-60.61],[23.47,-57.52],[14.68,-57.52]]],
   [storey,[[.04,-15.53],[-2.78,-15.53],[-2.78,-19.42],[-5.64,-19.42]]],
   // Service access from the back stair reaches 35 without crossing 26.
-  [storey,[[11.65,-30.2],[11.65,-35.1],[-2.28,-35.1],[-2.28,-36.7]]],
+  [storey,[[11.65,-50.2],[11.65,-55.1],[-2.28,-55.1],[-2.28,-56.7]]],
   // A visitor reaches the saloon and its private lobby from the main passage.
-  [storey,[[0,-27],[0,-30.93],[-3.25,-30.93],[-3.25,-32.25],[-2.28,-32.25],[-2.28,-36.7]]],
+  [storey,[[0,-27],[0,-50.93],[-3.25,-50.93],[-3.25,-52.25],[-2.28,-52.25],[-2.28,-56.7]]],
   // Inner doorways lead from the lobby to the bedroom and the separate study.
-  [storey,[[-2.28,-36.7],[-2.28,-37.15],[-2.68,-37.15],[-2.68,-39.52],[-10.97,-39.52]]],
-  [storey,[[-2.28,-37.1],[1.0,-37.1]]],
+  [storey,[[-2.28,-56.7],[-2.28,-57.15],[-2.68,-57.15],[-2.68,-59.52],[-10.97,-59.52]]],
+  [storey,[[-2.28,-57.1],[1.0,-57.1]]],
   // The dressing room opens from the bedroom rather than the public passage.
-  [storey,[[-7.8,-36.59],[-5.1,-36.59],[-4.05,-36.59],[-4.05,-35.55],[-4.05,-36.59]]]
+  [storey,[[-7.8,-56.59],[-5.1,-56.59],[-4.05,-56.59],[-4.05,-55.55],[-4.05,-56.59]]]
 
 ]) {
   const walker={palaceRise:rise,x:route[0][1],z:-11-route[0][0]};
@@ -173,7 +173,7 @@ for(const [rise,route] of [
 for(const [west,north,east] of jozef.furniture) {
   for(const centre of [-9.56,-5.45,-1.32,2.79]) {
     if(west<centre+1.2 && east>centre-1.2)
-      assert(north>=-41.29+.40,'Furniture reaches the north curtains at '+centre);
+      assert(north>=-61.29+.40,'Furniture reaches the north curtains at '+centre);
   }
 }
 const fine=localMesh(jozefFine.build).data;

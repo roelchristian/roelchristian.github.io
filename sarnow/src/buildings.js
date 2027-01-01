@@ -356,8 +356,8 @@ export function finial(x,y,z,urn) {
 function courtPiers() {
   surface(16);
   for(const side of [-1,1]) {
-    const x=side*4.3,y=terrain(x,-65);
-    const {block}=frame(x,y,-65);
+    const x=side*4.3,y=terrain(x,-70.2);
+    const {block}=frame(x,y,-70.2);
     block(0,-.2,0,1.36,4.06,1.36,0xab987e);
     for(const [base,h,w] of [[-.22,.35,1.79],[.13,.29,1.64],[.42,.093,1.73],
       [.513,.081,1.56],[3.18,.087,1.57],[3.267,.24,1.47],[3.507,.085,1.58],
@@ -371,15 +371,15 @@ function courtPiers() {
       for(const a of [-1,1]) block(a*.49,.982,s*.784,.062,1.877,.089,0xeee0c6);
       for(const h of [.96,2.824]) block(0,h,s*.79,1.07,.069,.101,0xecdbbd);
     }
-    finial(x,y+4.014,-65,true);
-    trees.push([x,-65,1.24]);
+    finial(x,y+4.014,-70.2,true);
+    trees.push([x,-70.2,1.24]);
   }
   surface(0);
 }
 
 function enclosures() {
   for(const side of [-1,1]) for(let i=0;i<5;i++)
-    box(side*(42.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
+    box(side*(62.2+i*.4),21.13,4.7,.41,.83-i*.093,4,plinth);
   buildRoseWall(frame,finial);
   for(const [a,b,c,d,h,kind] of walls) {
     if(kind==='rose' || kind==='churchyard') continue;
@@ -387,7 +387,7 @@ function enclosures() {
     const len=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a);
     const rail=kind==='iron',bays=Math.ceil(len/6.4),width=len/bays;
     const screen=rail && h===1.55;
-    const kitchenWall=!rail && Math.min(a,c)>=49 && Math.max(a,c)<=88 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
+    const kitchenWall=!rail && Math.min(a,c)>=65 && Math.max(a,c)<=104 && Math.min(b,d)>=-69 && Math.max(b,d)<=-16;
     const point=t=>[a+(c-a)*t/bays,b+(d-b)*t/bays];
     const levels=Array.from({length:bays},(_,i)=>terrain(...point(i+.5)));
     for(let j=0;j<bays;j++) {
@@ -461,7 +461,7 @@ function enclosures() {
     }
     roof(0,3.2,0,w+.31,d+.39,.93,long?w-1:.1,long?.1:d-1,slate);
     for(const i of [-1,1]) for(const j of [-1,1]) {
-      const u=i*(long?3.5:.94),v=j*(long?d/2-.21:2.74);
+      const u=i*(long?w/2-(d>3?1.5:.35):w/2-.15),v=j*(long?d/2-.21:d/2-.5);
       surface(17);
       block(u,-.12,v,.23,3.24,.23,0x65513e);
       block(u,2.81,v,.336,.139,.336,0x715c40);

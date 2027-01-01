@@ -94,11 +94,11 @@ export function buildRoseMargins() {
   colonies([
     // Small drifts below the terrace return and against the outside
     // of the garden wall. Leave the sightline along both walks open.
-    [46.3,8.63,.47,2.27,.54,3,fern],[47.38,8.97,.57,2.86,.49,15,flower],
+    [63.5,8.63,.47,1.12,.54,3,fern],[63.7,8.97,.57,1.43,.49,15,flower],
     [50.4,12.26,1.17,1.97,.55,2,fern],[50.8,13,1.15,1.65,.52,11,flower],
     [49.9,17.87,0,2.39,.35,3,fern],[51,17.34,0,1.54,.46,10,flower],
     [59.3,17.98,0,2.46,.31,3,fern],[58.08,17.35,0,1.84,.45,13,flower],
-    [56.75,14.1,1.3,1.62,.42,9,flower],
+    [58.75,15.6,1.3,1.62,.42,9,flower],
     [69.16,38.8,1.57,1.48,.29,2,fern],[69.18,45.13,1.57,1.37,.32,2,fern],
     [71.3,39.85,0,1.91,.5,11,flower],[70.9,44.1,0,1.8,.53,9,flower]
   ]);

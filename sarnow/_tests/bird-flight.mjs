@@ -45,7 +45,7 @@ for(let i=0;i<=1050;i++) {
   }
   prev=b;
 }
-assert.ok(first>=8 && first<23 && land>first+3 && land<first+5);
+assert.ok(first>=8 && first<23 && Math.abs(land-first-(.61+Math.hypot(a.x-c.x,a.z-c.z)/8.1))<.2);
 assert.ok(depart-land>47 && depart-land<75);
 assert.ok(prev.x===a.x && prev.z===a.z);
 

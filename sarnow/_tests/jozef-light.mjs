@@ -14,10 +14,10 @@ for(const [e,s,id] of firstRooms.filter(q=>privateIDs.includes(+q[2]))) {
   assert(palaceRoom(s,-11-e,storey).startsWith(id+' ·'));
 }
 for(const [e,s,id] of [
-  [-1.6,-40,17],[-4.7,-39.2,17],[-10,-36,17],
-  [-4.8,-36.46,18],[-2.5,-35.2,35],[-2.6,-37,35],
-  [3.2,-39,15],[-9,-30.1,26],[-3.1,-31.9,26],
-  [0,-35.1,0],[5.1,-38.4,0],[-4.7,-26.4,0],[17.23,-39.13,0]
+  [-1.6,-60,17],[-4.7,-59.2,17],[-10,-56,17],
+  [-4.8,-56.46,18],[-2.5,-55.2,35],[-2.6,-57,35],
+  [3.2,-59,15],[-9,-50.1,26],[-3.1,-51.9,26],
+  [0,-55.1,0],[5.1,-58.4,0],[-4.7,-26.4,0],[17.23,-59.13,0]
 ]) {
   assert.equal(privateRoomAt(e,s),id,'Private lighting at '+[e,s]);
   if(id) assert(palaceRoom(s,-11-e,storey).startsWith(id+' ·'),'Floor plan at '+[e,s]);
@@ -30,9 +30,9 @@ assert(privateShading.includes('int chamber=privateRoom(es)'));
 const bedroom=[],study=[],saloon=[];
 for(const [e,s,axis] of firstPlan.windows) {
   const id=palaceLight(s,-11-e,true);
-  if(axis==='W' && e===-12 && s<-34.04 || axis==='N' && s===-42 && e<.1) bedroom.push(id);
-  if(axis==='N' && s===-42 && e>.1 && e<4.79) study.push(id);
-  if(axis==='W' && e===-12 && s>-34.04 && s<-28) saloon.push(id);
+  if(axis==='W' && e===-12 && s<-54.04 || axis==='N' && s===-62 && e<.1) bedroom.push(id);
+  if(axis==='N' && s===-62 && e>.1 && e<4.79) study.push(id);
+  if(axis==='W' && e===-12 && s>-54.04 && s<-48) saloon.push(id);
 }
 assert.deepEqual(bedroom,[21,21,21,21,21]);
 assert.deepEqual(study,[52]);

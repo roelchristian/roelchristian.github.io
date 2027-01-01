@@ -25,12 +25,12 @@ function roll(a,b,pitch) {
 // the two main slopes at the wing height fixes the length of the hip.
 function mainRoof() {
   const cut=depth*(1-wingRise/rise);
-  const apex=s=>roofPoint(s*32,-11,rise);
-  const join=(s,t)=>roofPoint(s*35,-11+t*cut,wingRise);
+  const apex=s=>roofPoint(s*52,-11,rise);
+  const join=(s,t)=>roofPoint(s*55,-11+t*cut,wingRise);
   roll(apex(-1),apex(1),rise/depth);
   for(const s of [-1,1]) {
-    seams((u,h,v)=>roofPoint(u,-11+s*(depth-v),h),-35,35,depth,rise,32,wingRise/rise);
-    const foot=t=>roofPoint(t*35,-11+s*depth);
+    seams((u,h,v)=>roofPoint(u,-11+s*(depth-v),h),-55,55,depth,rise,52,wingRise/rise);
+    const foot=t=>roofPoint(t*55,-11+s*depth);
     surface(11);
     // Each pitch darkens towards the eaves. The protected roof above
     // the court weathers a little differently from the lake front.
@@ -45,13 +45,13 @@ function mainRoof() {
 }
 
 function wingRoof(x) {
-  const corner=(s,t)=>roofPoint(x+s*wingRun,-22+t*24.56);
-  const ridge=t=>roofPoint(x,-22+t*17,wingRise);
+  const corner=(s,t)=>roofPoint(x+s*wingRun,-29.5+t*32.06);
+  const ridge=t=>roofPoint(x,-29.5+t*24.5,wingRise);
   roll(ridge(-1),ridge(1),wingRise/wingRun);
   for(const s of [-1,1]) {
     surface(11);
-    seams((u,h,v)=>roofPoint(x+s*(wingRun-v),u,h),-46.56,2.56,wingRun,wingRise,17);
-    seams((u,h,v)=>roofPoint(u,-22+s*(24.56-v),h),x-wingRun,x+wingRun,wingRun,wingRise,0);
+    seams((u,h,v)=>roofPoint(x+s*(wingRun-v),u,h),-61.56,2.56,wingRun,wingRise,24.5);
+    seams((u,h,v)=>roofPoint(u,-29.5+s*(32.06-v),h),x-wingRun,x+wingRun,wingRun,wingRise,0);
     quad(corner(s,-1),corner(s,1),ridge(1),ridge(-1),C.slate);
     tri(corner(-1,s),corner(1,s),ridge(s),C.slate);
     surface(16);
@@ -136,23 +136,23 @@ function stack(f,wing=false) {
 export function buildRoofs(face) {
   mainRoof();
   for(const sign of [-1,1]) {
-    const x=sign*35, pitch=wingRise/wingRun;
+    const x=sign*55, pitch=wingRise/wingRun;
     wingRoof(x);
     vents(sign,pitch);
-    const outer=face(sign*42,-22,-sign*Math.PI/2);
-    gutter(outer,49.1);
-    gutter(face(sign*28,-34,sign*Math.PI/2),25.1);
-    for(let i=-2;i<=2;i++) dormer(outer,i*8,pitch);
+    const outer=face(sign*62,-29.5,-sign*Math.PI/2);
+    gutter(outer,64.1);
+    gutter(face(sign*48,-41.5,sign*Math.PI/2),40.1);
+    for(const e of [-4.5,2.8,11,19.2,26.5,34,42]) dormer(outer,sign*(e-18.5),pitch);
     for(const front of [-1,1]) {
       const angle=front>0?0:Math.PI;
-      const end=face(x,-22+front*24,angle);
+      const end=face(x,-29.5+front*31.5,angle);
       gutter(end,15.12);
       dormer(end,0,pitch);
-      const row=face(sign*19,-11+front*11,angle);
-      gutter(row,18);
-      for(const u of [-5,1,7]) dormer(row,sign*front*u,rise/depth);
+      const row=face(sign*30.5,-11+front*11,angle);
+      gutter(row,35);
+      for(const s of [15,21,26,31,38,45]) dormer(row,sign*front*(s-30.5),rise/depth);
     }
     stack(face(x,-31,Math.PI/2),true);
-    for(const u of [12,24]) stack(face(sign*u,-11,0));
+    for(const u of [12,24,40]) stack(face(sign*u,-11,0));
   }
 }

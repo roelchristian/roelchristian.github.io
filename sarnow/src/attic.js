@@ -15,7 +15,7 @@ const use=t=>surface(t,3);
 
 // The long boards have staggered butts. Keep the seams quiet down the passage.
 export const atticFloorGLSL=`
-  vec2 q=abs(pos.x)>34.?pos.zx:pos.xz;
+  vec2 q=abs(pos.x)>54.?pos.zx:pos.xz;
   q/=vec2(4.2,.205);
   q.x+=.32*mod(floor(q.y),3.);
   vec2 edge=abs(fract(q)-.5);
@@ -39,16 +39,16 @@ const contents=[...fittings].sort(([,e,s],[,x,z])=>nearby([e,s],[x,z]));
 function shell() {
   use(121);
   plane(-12,-10,13,10,0,0x89674c);
-  for(const sign of [-1,1]) plane(-9,sign*10,10,sign*28,0,0xa27a53);
+  for(const sign of [-1,1]) plane(-9,sign*10,10,sign*48,0,0xa27a53);
   for(const [a,b,c,d] of stairWells.slice(1,3)) {
-    const t=b>0?28:-42, u=d>0?42:-28;
-    for(const r of [[-12,t,34,b],[-12,d,34,u],[-12,b,a,d],[c,b,34,d]])
+    const t=b>0?48:-62, u=d>0?62:-48;
+    for(const r of [[-12,t,49,b],[-12,d,49,u],[-12,b,a,d],[c,b,49,d]])
       plane(...r,0,0x9a7656);
   }
   use(0);
   for(const r of [-1,1]) {
-    plane(-9,10*r,10,28*r,H,plaster);
-    plane(-12,28*r,34,42*r,H,plaster);
+    plane(-9,10*r,10,48*r,H,plaster);
+    plane(-12,48*r,49,62*r,H,plaster);
   }
   plane(-1.23,-10,1.23,10,H,plaster);
   for(const [l,t,r,b] of partitions) {
@@ -71,7 +71,7 @@ function shell() {
     B(e,s,0,w,d,height,verge?oak:plaster);
     // Plaster follows the last stretch of the rafters between dormers.
     // The recess itself keeps its full headroom.
-    if(Math.abs(s)>10 && Math.abs(s)<28 && (l===-9||r===10) && w>2.4) {
+    if(Math.abs(s)>10 && Math.abs(s)<48 && (l===-9||r===10) && w>2.4) {
       const x=e<0?r:l, y=x+(e<0?.81:-.81);
       quad(P(x,t,2.23),P(x,b,2.23),P(y,b,H),P(y,t,H),0xcac3ac);
       for(const z of [t,b]) tri(P(x,z,2.23),P(x,z,H),P(y,z,H),0xc3bda8);
@@ -80,7 +80,7 @@ function shell() {
     B(e,s,0,w+.046,d+.046,.133,oak);
     if(!verge) B(e,s,H-.124,w+.062,d+.062,.124,wood);
   }
-  for(let s=-30;s<=30;s+=4) B(0,s,H-.16,2.3,.151,.16,wood);
+  for(let s=-50;s<=50;s+=4) B(0,s,H-.16,2.3,.151,.16,wood);
   for(const [e,s,axis,w,d] of doors) {
     const block=(u,y,a,h,b,c)=>axis==='E'?B(e+u,s,y,a,b,h,c):B(e,s+u,y,b,a,h,c);
     use(0);
@@ -136,7 +136,7 @@ function dormer([e,s,side,w]) {
     light(face+.08,.064);
     use(61);
   }
-  const depth=de?(Math.abs(s)>28?(de>0?2.67:2.62):(de>0?2.46:2.56)):e===11?.58:2.48;
+  const depth=de?(Math.abs(s)>48?(de>0?2.67:2.62):(de>0?2.46:2.56)):e===11?.58:2.48;
   block(0,2.48,depth,w+.15,.26,.139,wood);
   for(const k of [-1,1]) block(k*(w/2+.026),0,depth,.086,2.48,.105,oak);
 }
@@ -414,10 +414,10 @@ function furnish([kind,e,s,w,d,k],index) {
 // the washroom. The towels hang clear of the door swing.
 function linenShelf(r) {
   use(61);
-  B(-3.16,32.38*r,1.66,.078,3.16,.15,wood);
-  B(-3.06,32.38*r,1.81,.32,3.16,.055,pine);
+  B(-3.16,52.38*r,1.66,.078,3.16,.15,wood);
+  B(-3.06,52.38*r,1.81,.32,3.16,.055,pine);
   for(let i=0;i<6;i++) {
-    const s=r*(31.1+i*.5);
+    const s=r*(51.1+i*.5);
     B(-3.063,s,1.715,.176,.039,.039,iron);
     const cloth=i%2?linen:0xb0b8af;
     if(i!==1&&i!==4) {
@@ -443,8 +443,8 @@ export function buildAttic() {
   for(const r of [-1,1]) linenShelf(r);
   lights.forEach(dormer);
   contents.forEach(furnish);
-  for(let s=-32;s<=32;s+=8) lamp(0,s);
-  for(const s of [-35.2,35.2]) for(const e of [0,6,12,18]) lamp(e,s);
+  for(let s=-52;s<=52;s+=8) lamp(0,s);
+  for(const s of [-55.2,55.2]) for(const e of [0,6,12,18,27,35,43]) lamp(e,s);
   surface(0);
 }
 

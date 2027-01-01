@@ -33,7 +33,7 @@ for(const {data} of batches.values()) {
     }
   }
 }
-assert.equal(axes.size,21);
+assert.equal(axes.size,31);
 assert.deepEqual([...materials].sort(),[11,12,13,14,15,16,17,18,19]);
 const mask=wallWeather();
 assert.equal(mask.length,width*height);
@@ -66,4 +66,4 @@ for(const side of [-1,1]) {
   assert.ok(!canStand(side*3.54,-26.96),'stone newel');
   assert.ok(!canStand(side*2.03,-25.5),'paired columns');
 }
-console.log('Palace passed:', triangles, 'triangles, 21 garden axes, scheme A, stairs and portal.');
+console.log('Palace passed:', triangles, 'triangles, 31 garden axes, scheme A, stairs and portal.');

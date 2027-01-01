@@ -14,7 +14,7 @@ const privateRooms=[
 ];
 const within=([l,t,r,b],e,s)=>e>=l && s>=t && e<r && s<b;
 export function privateRoomAt(e,s) {
-  return privateRooms.find(([, ...rects])=>rects.some(rect=>within(rect,e,s)))?.[0]??0;
+  return privateRooms.find(([, ...rects])=>rects.some(rect=>within(rect,e,s+20)))?.[0]??0;
 }
 const scalar=x=>Number.isInteger(x)?x+'.':String(x);
 const vec=(x,y)=>'vec2('+scalar(x)+','+scalar(y)+')';
@@ -105,16 +105,16 @@ float tableShade(vec2 es,float h) {
 `;
 
 export const privateShading=`
-  if(upper && pos.x>= -42. && pos.x< -28. && pos.z>= -15.79 && pos.z< 1.) {
-    vec2 es=vec2(-11.-pos.z,pos.x);
+  if(upper && pos.x>= -62. && pos.x< -48. && pos.z>= -15.79 && pos.z< 1.) {
+    vec2 es=vec2(-11.-pos.z,pos.x+20.);
     int chamber=privateRoom(es);
     if(chamber!=0) {
-      vec3 at=vec3(pos.x,h,pos.z), V=normalize(view), normal=normalize(N);
+      vec3 at=vec3(es.y,h,pos.z), V=normalize(view), normal=normalize(N);
       bool bedroom=chamber==17, study=chamber==15,
         dressing=chamber==18, saloon=chamber==26, lobby=chamber==35;
       vec2 lamp=bedroom?nearerPrivate(es,vec2(-.80,-38.85),vec2(-9.71,-34.56)):
         study?nearerPrivate(es,vec2(3.42,-40.53),vec2(3.87,-36.72)):vec2(-4.15,-28.84);
-      vec3 L=vec3(lamp.y-pos.x,1.29-h,es.x-lamp.x);
+      vec3 L=vec3(lamp.y-es.y,1.29-h,es.x-lamp.x);
       float d2=dot(L,L);
       vec3 lampDir=L*inversesqrt(max(d2,.0001));
       float falloff=(dressing || lobby)?0.:1./(1.+3.15*d2);
@@ -125,7 +125,7 @@ export const privateShading=`
       // Keep the cool highlights directed towards the nearest actual
       // casement. All three north windows now belong to the bedroom.
       vec2 bay=privateWindow(es,chamber);
-      vec3 skyDir=normalize(vec3(bay.y-pos.x,2.85-h,es.x-bay.x));
+      vec3 skyDir=normalize(vec3(bay.y-es.y,2.85-h,es.x-bay.x));
       float window=(dressing || lobby ? .12 : 1.)*(1.-dusk);
       float exposure=dot(normal,skyDir);
       lit*=.91+.14*exposure*window;

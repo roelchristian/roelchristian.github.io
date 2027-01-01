@@ -206,6 +206,7 @@ export function cornice(p,width,count) {
     const pitch=width/count,u=((i+.5)/count-.5)*width;
     register(p(u,11.47,.38),pitch,()=>{
       surface(16);
+      bead(p,u,11.275,.195,.19,.145,.335,C.ivory);
       bead(p,u,11.493,pitch,.042,.342,.412,C.ivory);
       bead(p,u,11.668,pitch,.029,.435,.483,C.stone);
       bead(p,u,11.721,pitch,.036,.455,.538,C.ivory);

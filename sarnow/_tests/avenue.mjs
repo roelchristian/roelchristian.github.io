@@ -52,7 +52,7 @@ function approach(metres) {
 // the end of the wing ridge. Keep a band of slate above the windows.
 function skyline(metres) {
   const [x,z]=approach(metres),eye=ground(x,z)+eyeHeight(true);
-  const slope=(35-x)/(-39-z);
+  const slope=(55-x)/(-54-z);
   let high=-Infinity;
   for(const {x:u,z:v,data} of batches.values()) {
     if(u< -128 || u>32 || v< -224 || v> -32) continue;
@@ -66,11 +66,11 @@ function skyline(metres) {
         if((l<0)===(r<0)) continue;
         const t=l/(l-r);
         const y=xyz[a+1]+t*(xyz[b+1]-xyz[a+1]),d=xyz[a+2]+t*(xyz[b+2]-xyz[a+2]);
-        high=Math.max(high,eye+(y-eye)*(-39-z)/(d-z));
+        high=Math.max(high,eye+(y-eye)*(-54-z)/(d-z));
       }
     }
   }
-  return high-ground(35,-39);
+  return high-ground(55,-54);
 }
 // The wall ends at 11.8 m and the ridge is 18.32 m above the court.
 for(const distance of [157,153,150,147]) {
@@ -80,11 +80,11 @@ for(const distance of [157,153,150,147]) {
 
 // Allow for the spread of the crowns on the open lawn. The smaller
 // trees inside the iron railings belong to the court itself.
-for(const [metres,tx,tz] of [[135,35,-46],[95,35,-46],[95,0,-24.5],[75,0,-24.5],
-    [55,-35,-46],[45,-42,-46],[45,42,-46],[35,-42,-46],[35,42,-46]]) {
+for(const [metres,tx,tz] of [[135,55,-61],[95,55,-61],[95,0,-24.5],[75,0,-24.5],
+    [55,-55,-61],[45,-62,-61],[45,62,-61],[35,-62,-61],[35,62,-61]]) {
   const [x,z]=approach(metres);
   for(const [u,v] of trees) {
-    if(v<=z || v>=-65) continue;
+    if(v<=z || v>=-70.2) continue;
     const sight=x+(tx-x)*(v-z)/(tz-z);
     assert.ok(Math.abs(u-sight)>5,'Tree intrudes on the view at '+metres+' m');
   }

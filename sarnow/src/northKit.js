@@ -107,7 +107,7 @@ export function northKit(upper) {
   function place(e,s,face,w,d,...args) {
     const [a,b]=face==='W'||face==='E'?[d/2,w/2]:[w/2,d/2];
     if(args[0]==='press') room.registerPress(e,s,face,w,d);
-    room.furniture.push([e-a,s-b,e+a,s+b]);
+    room.furniture.push([e-a,room.project(s)-b,e+a,room.project(s)+b]);
     detail(e,s,face,w,d,...args);
   }
   return {...room,place,detail};

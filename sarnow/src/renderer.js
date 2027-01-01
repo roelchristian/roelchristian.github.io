@@ -936,7 +936,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     const boats=camera.boats??homes;
     const showRooms=camera.inPalace || (!enclosed && !parish && !camera.inSee &&
       Math.abs(x)<76 && z<36 && z> -81 && y<49 &&
-      inView({l:-43,r:43,n:-47,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
+      inView({l:-63,r:63,n:-62,f:3,b:palaceFloor-.2,t:palaceFloor+14}));
 
     let drawWalker;
     function pass(reflect) {

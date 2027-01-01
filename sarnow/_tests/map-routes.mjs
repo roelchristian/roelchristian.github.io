@@ -85,5 +85,5 @@ for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
 for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
-  assert(passes(points,-60,12) && passes(points,-65,19));
+  assert(passes(points,-65,12) && passes(points,-65,19));
 }

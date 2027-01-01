@@ -35,9 +35,9 @@ import {inWell,galleryStep,clearLibraryFoot} from './libraryGallery.js';
 const point=p=>[p.x,p.z],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const flats=[cellarPlan,groundPlan,firstPlan,atticPlan];
 const sheets=new Map();
-const step=.125,W=688,H=384;
-const pixel=(x,z)=>Math.round((x+43)/step)+W*Math.round((z+46)/step);
-const world=i=>[(i%W)*step-43,Math.floor(i/W)*step-46];
+const step=.125,W=1008,H=504;
+const pixel=(x,z)=>Math.round((x+63)/step)+W*Math.round((z+61)/step);
+const world=i=>[(i%W)*step-63,Math.floor(i/W)*step-61];
 
 // Rasterise the actual wall, furniture, column and folded-door footprints
 // once per floor. The extra margin covers rounding between grid samples.
@@ -45,14 +45,14 @@ function floorSheet(level) {
   if(sheets.has(level)) return sheets.get(level);
   const plan=flats[level+1],mask=new Uint8Array(W*H);
   function block(a,b,c,d,pad=.231) {
-    const first=Math.max(0,Math.ceil((b-pad+43)/step));
-    const last=Math.min(W,Math.floor((d+pad+43)/step)+1);
-    const top=Math.max(0,Math.ceil((35-c-pad)/step));
-    const end=Math.min(H,Math.floor((35-a+pad)/step)+1);
+    const first=Math.max(0,Math.ceil((b-pad+63)/step));
+    const last=Math.min(W,Math.floor((d+pad+63)/step)+1);
+    const top=Math.max(0,Math.ceil((50-c-pad)/step));
+    const end=Math.min(H,Math.floor((50-a+pad)/step)+1);
     for(let i=top;i<end;i++) {
-      const e=35-i*step, de=Math.max(0,a-e,e-c);
+      const e=50-i*step, de=Math.max(0,a-e,e-c);
       for(let j=first;j<last;j++) {
-        const x=j*step-43, ds=Math.max(0,b-x,x-d);
+        const x=j*step-63, ds=Math.max(0,b-x,x-d);
         if(de*de+ds*ds<pad*pad) mask[i*W+j]=1;
       }
     }
@@ -72,10 +72,10 @@ function floorSheet(level) {
   }
   // The wings enclose two open courts. Do not cut across their voids.
   for(let i=0;i<H;i++) {
-    const z=i*step-46,e=-11-z;
+    const z=i*step-61,e=-11-z;
     for(let j=0;j<W;j++) {
-      const x=j*step-43,s=Math.abs(x);
-      if(s>42 || (s<=10?e< -12 || e>13:s<28?e< -9 || e>10:e< -12 || e>(plan.eastLimit??34)) ||
+      const x=j*step-63,s=Math.abs(x);
+      if(s>62 || (s<=13?e< -12 || e>13:s<48?e< -9 || e>10:e< -12 || e>(plan.eastLimit??49)) ||
         (s<21 && s>10 && x<0 && e<0 && (level===0?!clearLibraryFoot(x,z):
           level===1 && inWell(e,x) && !galleryStep(x,z,storey)))) mask[i*W+j]=1;
     }
@@ -138,7 +138,7 @@ function floorPath(mask,a,b) {
   for(let i=end;i>=0;i=prev[i]) path.push(world(i));
   path.reverse();
   return simplify([a,...path,b],(x,z)=>{
-    const u=(x+43)/step,v=(z+46)/step;
+    const u=(x+63)/step,v=(z+61)/step;
     const l=Math.floor(u),r=Math.ceil(u),t=Math.floor(v)*W,d=Math.ceil(v)*W;
     return !(mask[l+t] || mask[l+d] || mask[r+t] || mask[r+d]);
   },step*.5);
@@ -189,7 +189,7 @@ function indoors(a,b,level,goal) {
 }
 const front=point(thresholds[0]),terrace=point(thresholds[1]),sideDoor=point(thresholds[4]);
 // Room 29 has its own door off the south yard, with no door to the passage.
-const cellarEntry=([x,z])=>x>36.18 && z< -11.64 && z> -15.79;
+const cellarEntry=([x,z])=>x>56.18 && z< -11.64 && z> -15.79;
 
 // Small binary heap shared by the road network and local water/foot searches.
 function push(heap,id,cost) {

@@ -8,9 +8,9 @@ import {box,quad,ring,surface} from './mesh.js';
 export const storey=5.38;
 export const stairWells=[
   [1.55,-20.58,9.16,-12.95],
-  [5.01,-41.16,10.53,-36.40],
-  [5.01,36.40,10.53,41.16],
-  [-8.375,38.56,-3.56,41.16]
+  [5.01,-61.16,10.53,-56.4],
+  [5.01,56.4,10.53,61.16],
+  [-8.375,58.56,-3.56,61.16]
 ];
 
 export function stairBlocked(x,z) {
@@ -280,10 +280,10 @@ function stair(index,run,flights) {
 // The inclined delivery way at 29 opens into the cellar only (XXXIV).
 // Close the ground-floor opening with paired boarded covers and iron straps.
 function cellarHatch() {
-  for(let i=0;i<12;i++) box(39.4,palaceFloor+.02,-12.64-i*.2,3.39,.06,.197,i%2?oak:0x815634);
+  for(let i=0;i<12;i++) box(59.4,palaceFloor+.02,-12.64-i*.2,3.39,.06,.197,i%2?oak:0x815634);
   for(const side of [-1,1]) {
-    for(const x of [38.11,40.71]) box(x,palaceFloor+.08,-13.74+side*.64,.083,.03,.92,iron);
-    box(39.4,palaceFloor+.11,-13.74+side*.53,3.4,.073,.09,walnut);
+    for(const x of [58.11,60.71]) box(x,palaceFloor+.08,-13.74+side*.64,.083,.03,.92,iron);
+    box(59.4,palaceFloor+.11,-13.74+side*.53,3.4,.073,.09,walnut);
   }
 }
 
@@ -291,9 +291,9 @@ function cellarHatch() {
 // Build the treads and sample the walking surface from the same runs.
 export const flights=[
   [[4.16,7.03,false,[-1,1]],[1.98,3.74,true,[1]],[7.44,9.15,true,[-1]]],
-  [[-38.58,-36.52,false,[-1]],[-40.79,-38.73,true,[1]]],
-  [[36.52,38.58,false,[1]],[38.73,40.79,true,[-1]]],
-  [[38.73,39.89,false,[1]],[39.95,41.11,true,[-1]]]
+  [[-58.58,-56.52,false,[-1]],[-60.79,-58.73,true,[1]]],
+  [[56.52,58.58,false,[1]],[58.73,60.79,true,[-1]]],
+  [[58.73,59.89,false,[1]],[59.95,61.11,true,[-1]]]
 ];
 export const runs=[5.69,4.44,4.44,4];
 // On the central ascent, with the full relief in view.

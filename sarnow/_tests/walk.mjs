@@ -27,7 +27,7 @@ for(const v of views.filter(v=>!v.y)) assert.ok(canStand(v.x,v.z),v.label);
 assert.equal(ground(0,7),palaceFloor);
 assert.equal(ground(-9,335),.94);
 assert.ok(!canStand(0,-10));       // centre range
-assert.ok(!canStand(34,-40));      // old wing
+assert.ok(!canStand(54,-40));      // extended wing
 assert.ok(!canStand(12,9.8));      // balustrade
 assert.ok(!canStand(0,51));        // fountain
 assert.ok(!canStand(-9,355));      // beyond pier
@@ -69,8 +69,8 @@ for(const side of [-1,1]) {
   assert.ok(Math.abs(fromHill(...p)[1]-side*8)<1e-9);
   assert.ok(!canStand(...toHill(15*side,0)));
 }
-assert.ok(canStand(47,-37.5));
-assert.ok(canStand(61,-48.6));
+assert.ok(canStand(67,-37.5));
+assert.ok(canStand(81.125,-48.6));
 console.log(roads.length+' road traces, covered ways, house walls and loggias passed.');
 
 // Plate XVI and the lake circuit measured on XXVII.
@@ -171,8 +171,8 @@ console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 // The coal-store barrow turn now raises the former spot at (-89, 6).
 import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
-for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,368.65],[-111,-112,366],
-    [-115,-254,364],[-60,-157,367.1],[0,-72,370.53],[87,-72,370.96],[87,-165,369.5],
+for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,368.72],[-111,-112,366],
+    [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[88,-75,371.08],[87,-165,369.5],
     [58,-224,369.2],[88,-276,371.2],[88,55,369.8],[150,-172,370.2],
     [208,-44,372.3],[178,-312,372.9]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
@@ -191,9 +191,9 @@ for(let z=-138;z< -63;z+=.25) {
 assert(canStand(-1.65,32)); // west front view
 // On both sides the open walk should meet the grass without a step.
 for(const sign of [-1,1]) {
-  assert(!canStand(sign*41.6,8));
-  assert.equal(ground(sign*42,5),palaceFloor);
-  for(let x=41;x<=50;x+=.1) {
+  assert(!canStand(sign*61.6,8));
+  assert.equal(ground(sign*62,5),palaceFloor);
+  for(let x=61;x<=(sign<0?64.55:66);x+=.1) {
     assert(canStand(sign*x,5));
     assert(Math.abs(ground(sign*x,5)-ground(sign*(x-.1),5))<.05);
   }
@@ -205,7 +205,7 @@ for(let i=0;i<=14;i++) {
   assert(canStand(0,z));
   assert(Math.abs(ground(0,z)-(22.96-i*.16))<1e-8);
 }
-for(const [x,z] of [[-35,-45],[35,-45],[47,-37.5],[58.5,-33],[70,-59]]) {
+for(const [x,z] of [[-48,-45],[48,-45],[67,-37.5],[78.5,-33],[80,-59]]) {
   assert.equal(ground(x,z),palaceFloor);
 }
 assert.equal(ground(0,-45),palaceFloor-.28);
@@ -219,8 +219,8 @@ for(let j=1;j<cartRoad.length;j++) {
     assert.ok(canStand(x+(u-x)*t,z+(v-z)*t),'Obstructed cart road');
   }
 }
-assert.equal(Math.round(distance),316);
-console.log('Plate XXIX levels, yard obstacles, west steps and 316 m cart road passed.');
+assert.equal(Math.round(distance),314);
+console.log('Plate XXIX levels, yard obstacles, west steps and 314 m cart road passed.');
 
 // Seehaus, XVIII and XLI. The former flowerbed and the new turf are walkable.
 import {forecourt,turf} from '../src/grounds.js';

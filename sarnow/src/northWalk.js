@@ -3,22 +3,22 @@
 import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
 import {palaceFloor,courtOval} from './palaceThresholds.js';
 
-export const northStair={x:-43.7,top:6.32,foot:11,width:1.8,steps:14};
-export const northWicket={x:-32,z:-50.55,gap:3.2};
+export const northStair={x:-63.7,top:6.32,foot:11,width:1.8,steps:14};
+export const northWicket={x:-52,z:-64.8,gap:3.2};
 const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
 const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
 export const northPaths=[
   [[[courtX,gate],[northWicket.x,gate],[x,gate],[x,-22.3],[x,4.8],[x,top],[x,foot],[x,12]],width],
-  [[[x,-22.3],[-42.45,-22.3]],1.6],
-  [[[x,4.8],[-42,4.8]],width],
+  [[[x,-22.3],[-62.45,-22.3]],1.6],
+  [[[x,4.8],[-62,4.8]],width],
   [[[-40.4,12],[-35,12]],1.6]
 ];
 
 export function northWalkHeight(u,v) {
   // The upper cross-path is paved level with the landing above the cut.
-  if(u>=x+half && u<=-42 && Math.abs(v-4.8)<=half) return palaceFloor;
+  if(u>=x+half && u<=-62 && Math.abs(v-4.8)<=half) return palaceFloor;
   if(Math.abs(u-x)>half || v<3 || v>12) return;
   if(v<top) return palaceFloor;
   if(v>=foot) return lower-.055*(v-foot);
@@ -30,15 +30,15 @@ export function northWalkHeight(u,v) {
 export function northWalkTerrain(u,v,base) {
   // Continue the same earthwork under the balustrade return. The former
   // half-metre blend back to terrace height left a ridge beside the stair.
-  if(v< -1 || v>=13 || u<x-4.8 || u>=-35) return base;
+  if(v< -1 || v>=13 || u<x-2.8 || u>=-55) return base;
   const blend=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-  const fade=blend((u-x+4.8)/3.65)*blend((-38-u)/4)*blend((v+1)/4);
+  const fade=blend((u-x+2.3)/1.15)*blend((-58-u)/4)*blend((v+1)/4);
   const cut=v<top?palaceFloor-.035-.185*blend(v-top+1):
     palaceFloor-.22-(palaceFloor-.22-20.72)*(v-top)/(foot-top);
   const grade=v>=foot?base:base+fade*(cut-base);
   // The terrace plinth retains the bank. Keep the strip of lawn in
   // front of its stonework flush with the lower walk.
-  const apron=blend((u+42.85)/.85)*blend((-35-u)/2)*blend((v-8.3)/1.65)*blend((13-v)/2);
+  const apron=blend((u+62.85)/.85)*blend((-55-u)/2)*blend((v-8.3)/1.65)*blend((13-v)/2);
   return grade+apron*(20.72-grade);
 }
 
@@ -69,8 +69,8 @@ export function buildNorthWalk(terrain) {
   band(x-half,courtX-2.37,gate-half,gate+half,true,level);
   band(x-half,x+half,gate+half,-1,false,level);
   band(x-half,x+half,-1,top,false,upper);
-  band(x+half,-42,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-42-u)/.7));
-  band(x+half,-42,4.8-half,4.8+half,true,()=>palaceFloor);
+  band(x+half,-62,-23.1,-21.5,true,(u,v)=>terrain(u,v)+.055*Math.min(1,(-62-u)/.7));
+  band(x+half,-62,4.8-half,4.8+half,true,()=>palaceFloor);
   band(-39.4,-35,11.2,12.8,true,level);
 
   // Return the drip edge around both cheeks. The top flag itself

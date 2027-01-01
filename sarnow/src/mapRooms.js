@@ -30,6 +30,8 @@ const terms={
 };
 const words=s=>[s,...(placeText[s]??[])].join(' ');
 const headings={
+  'Picture gallery':-1.46,'Muniment gallery':-1.43,'Music room':-2.25,'Billiard room':Math.PI,
+  'Porcelain cabinet':2.82,'Breakfast room':0,'Family dining room':0,'Reading room':0,'Tapestry room':0,
   'Józef’s bedroom':-.32,'Józef’s private saloon':Math.PI,'Józef’s study and books':-1.4,
   'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':1.29,
   'State staircase':-Math.PI/2,'North back stair':Math.PI,'South back stair':Math.PI,'Private stair':Math.PI

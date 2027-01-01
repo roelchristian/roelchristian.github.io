@@ -17,7 +17,7 @@ for(const [plan,items,leaves] of [[groundPlan,southGround,doors],[firstPlan,sout
     assert(!canWalkPalace(s,-11-e,plan));
     assert(![...plan.walls,...stairWells,...items.slice(0,i)].some(r=>overlaps(rect,r)),String(rect));
     if(!plan.upper) assert(groundFurniture.includes(rect));
-    const k=Math.floor((e+15)*10)+512*Math.floor((s+44.8)*10);
+    const k=Math.floor((e+15)*7)+512*Math.floor((s+64)*7);
     assert(shadows[4*k+3]>0);
     for(const door of leaves) {
       if(Math.abs(door.e-e)>(c-a)/2+2 || Math.abs(door.s-s)>(d-b)/2+2) continue;
@@ -38,13 +38,13 @@ const draw=palaceDoors(()=>{},(_,m)=>{
   drawn++;
 });
 draw(30,-11,false,storey);
-assert.equal(southDoors.length,37);
+assert.equal(southDoors.length,51);
 assert.equal(drawn,upperDoors.reduce((n,d)=>n+d.hinges.length,0));
 
 // The routes traced in green on Plates XXXI and XXXII.
 for(const [rise,route] of [
-  [0,[[25.5,40.42],[25.5,35.14],[3.51,35.14],[3.43,26.91]]],
-  [storey,[[11.73,36.97],[11.73,35.14],[3.52,35.14],[3.52,27.91],[4.13,26.82],[4.13,20.23]]]
+  [0,[[25.5,60.42],[25.5,55.14],[3.51,55.14],[3.43,26.91]]],
+  [storey,[[11.73,56.97],[11.73,55.14],[3.52,55.14],[3.52,27.91],[4.13,26.82],[4.13,20.23]]]
 ]) {
   const walker={palaceRise:rise};
   for(let i=1;i<route.length;i++) for(let k=0;k<=250;k++) {
@@ -53,6 +53,6 @@ for(const [rise,route] of [
     assert.equal(walker.palaceRise,rise);
   }
 }
-assert.match(palaceRoom(31.1,-36.83,storey),/former room/);
-assert.match(palaceRoom(31.1,-36.83,0),/Housekeeper/);
+assert.match(palaceRoom(51.1,-36.83,storey),/former room/);
+assert.match(palaceRoom(51.1,-36.83,0),/Housekeeper/);
 console.log('South wing furniture, door swings, floor lighting, room names and serving routes passed.');

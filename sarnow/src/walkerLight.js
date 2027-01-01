@@ -1,3 +1,4 @@
+import {extensionLights} from './stateApartments.js';
 import {groundPlan} from './palacePlan.js';
 import {firstPlan} from './palaceFirst.js';
 import {sash} from './palaceSash.js';
@@ -33,12 +34,12 @@ function sources(plan) {
   }
   const pendants=upper?[...northGuestLights,...northFamilyLights,...jozef.lights,
     ...countess.lights,...school.lights,...dining.lights]:[...northGroundLights,...count.lights,...household.lights];
-  for(const [e,s] of pendants) add(e,s,3.10,1,.23);
-  for(const e of [...(upper?[.04]:[-8,-1.5]),5,11.6,18.2,24.8,31.35]) add(e,-35.11,3.1,1,.23);
+  for(const [e,s] of [...pendants,...extensionLights(upper)]) add(e,s,3.10,1,.23);
+  for(const e of [...(upper?[.04]:[-8,-1.5]),5,11.6,18.2,24.8,31.35]) add(e,-55.11,3.1,1,.23);
   if(upper) {
     for(let j=-6;j<=5;j++) add(.04,j*4.87,3.18,1,.31);
-    for(const e of [2.82,7.94,13.06,18.18,23.3,28.42,32.26]) add(e,35.11,3,1,.31);
-  } else for(const s of [-13,-19.3,-25.4,-31.1]) add(.04,s,3.1,1,.23);
+    for(const e of [2.82,7.94,13.06,18.18,23.3,28.42,32.26]) add(e,55.11,3,1,.31);
+  } else for(const s of [-13,-19.3,-25.4,-51.1]) add(.04,s,3.1,1,.23);
   // Central lustres and reading lamps, matching the room shaders.
   const lamps=upper?[[0,3.78,-17.9],[-5.43,3.78,-4.77],[5.43,3.78,-4.77]]:
     [[0,3.4,-17.97],[-5.43,3.4,-4.77],[5.43,3.4,-4.77],[-2.264,2.45,-22.87],[2.264,2.45,-22.87],
@@ -46,7 +47,7 @@ function sources(plan) {
      [-24.62,3.07,-7.48],[-15.64,5.48,-5.72],[-27.32,1.585,-7.76],[-16.09,1.315,-6.93],[-17.83,1.204,-3.84]];
   for(const [x,h,z] of lamps) add(-11-z,x,h,1,h<2?2.94:.25);
   if(upper) for(const [e,s] of [[-.8,-38.85],[-9.71,-34.56],[3.42,-40.53],[3.87,-36.72],[-4.15,-28.84]])
-    add(e,s,1.29,1,3.15);
+    add(e,s-20,1.29,1,3.15);
   floors.set(plan,list);
   return list;
 }

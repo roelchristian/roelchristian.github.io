@@ -25,6 +25,7 @@ import {bindInterface,setLanguage,t} from './i18n.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {villageRooms} from './villageRoomsPlan.js';
 import {telescope,bearing} from './telescope.js';
+import {extensionLabels} from './stateApartments.js';
 import {northViews} from './northViews.js';
 import {yardPlans,yardViews} from './yardPlan.js';
 import {doors as millDoors,mx as millX,mz as millZ,rise as millRise} from './millPlan.js';
@@ -670,8 +671,19 @@ function step(dt,still) {
 }
 
 // Survey metres east and south, then the direction of the view.
+// Use the same surveyed landing as the indoor directory for deep links.
+const addedViews=Object.fromEntries([false,true].flatMap(upper=>
+  extensionLabels(upper).map(([e,s,,title])=>[
+    title.toLowerCase().replaceAll('’','').replaceAll(' ','-'),
+    [e,s,e>0?Math.PI:0,-.12,upper]
+  ])));
 const palaceViews={
   'saloon-lake':[-10.94,0,Math.PI,-.06,true],
+  ...addedViews,
+  'picture-gallery':[-5.37,-29.5,-1.47,.025,true],
+  'muniment-gallery':[-5.37,-29.5,-1.47,-.05],
+  'music-room':[-3.38,38.64,-1.78,-.08,true],
+  'billiard-room':[-3.1,29.2,2.02,-.15],
   'main-passage':[.04,1.92,1.55,.064,true],
   'state-arms':armsView,
   'state-landing':[5.595,-12.25,-Math.PI/2,-.18,true],
@@ -682,30 +694,30 @@ const palaceViews={
   ...northViews,
   ...cellarViews,
   'attic':[4.69,-9.10,1.51,.17,atticRise],
-  'dormer':[-7.74,20.14,Math.PI,-.091,atticRise],
-  'attic-valets':[-5.16,-34.89,2.04,-.21,atticRise],
-  'attic-linen':[10.49,32.69,-.85,-.30,atticRise],
+  'dormer':[-7.74,21.14,Math.PI,-.091,atticRise],
+  'attic-valets':[-5.16,-54.89,2.04,-.21,atticRise],
+  'attic-linen':[10.49,52.69,-.85,-.30,atticRise],
   'attic-wardrobes':[6.32,-18.98,-2.43,-.24,atticRise],
-  'attic-boxroom':[18.23,-37.83,Math.PI,-.19,atticRise],
-  'south-service':[3.54,32.66,-1.8,-.24],
+  'attic-boxroom':[18.23,-57.83,Math.PI,-.19,atticRise],
+  'south-service':[3.54,52.66,-1.8,-.24],
   'south-wing':[2.67,15.24,-.54,-.14],
-  'count-study':[-7.07,30.54,-2.61,-.24],
-  'count-bedroom':[-8.14,35.3,-1.98,-.24],
-  'count-dressing':[-5.47,35.51,1.21,-.25],
-  'count-cabinet':[-5.15,31.8,-1.31,-.18],
-  'count-toilette':[-9.38,35.76,.57,-.25],
-  'countess-dressing':[-3.44,36.25,-.83,-.32,true],
-  'countess-boudoir':[-9.05,31.12,-1.96,-.28,true],
+  'count-study':[-7.07,50.54,-2.61,-.24],
+  'count-bedroom':[-8.14,55.3,-1.98,-.24],
+  'count-dressing':[-5.47,55.51,1.21,-.25],
+  'count-cabinet':[-5.15,51.8,-1.31,-.18],
+  'count-toilette':[-9.38,55.76,.57,-.25],
+  'countess-dressing':[-3.44,56.25,-.83,-.32,true],
+  'countess-boudoir':[-9.05,51.12,-1.96,-.28,true],
   'countess-clock':[-3.12,11.87,-.16,-.27,true],
-  'wladyslaw-glasses':[18.04,-38.39,1.49,-.48,true],
-  'wladyslaw-bedroom':[29.82,-37.93,-1.71,-.19,true],
-  'jozef-dispatch':[-5.02,-40.12,1.75,-.4,true],
+  'wladyslaw-glasses':[18.04,-58.39,1.49,-.48,true],
+  'wladyslaw-bedroom':[29.82,-57.93,-1.71,-.19,true],
+  'jozef-dispatch':[-5.02,-60.12,1.75,-.4,true],
   'great-dining-room':[7.98,10.94,2.07,-.095,true],
   'countess':[-6.27,10.88,.89,-.095,true],
   'morning-room':[-6.54,19.93,-.36,-.24,true],
   'countess-bedroom':[-6.35,26.74,-.88,-.09,true],
-  'former-room':[25.12,33.13,-1.19,-.11,true],
-  'schoolroom':[32.43,39.16,-2.97,-.12,true],
+  'former-room':[25.12,53.13,-1.19,-.11,true],
+  'schoolroom':[32.43,59.16,-2.97,-.12,true],
   'great-saloon':[-6.2,-8.44,1.62,.087,true],
   'entrance-hall':[9.75,0,Math.PI,.053],
   'cloakroom':[2.29,7.83,.09,-.08],
@@ -713,7 +725,7 @@ const palaceViews={
   'blue-room':[-6.3,10.69,1.019,-.14],
   'small-dining-room':[-6.11,18.72,1.226,-.13],
   'waiting-room':[7.71,21.92,1.93,-.12],
-  'table-linen':[12.4,33.31,-.91,-.08]
+  'table-linen':[12.4,53.31,-.91,-.08]
 };
 
 const diagnosticKey='sarnow-last-graphics-error';
@@ -881,7 +893,7 @@ async function openTour(recovery,webgl,progress,recover) {
   }
   if(entry==='kitchen'||entry==='annexe'||entry==='annex') {
     passDoor(serviceDoors.find(d=>d.service===(entry==='kitchen'?'kitchen':'annexe')));
-    if(entry==='kitchen') Object.assign(camera,{x:54.15,z:-36.2,yaw:2.61,pitch:-.14});
+    if(entry==='kitchen') Object.assign(camera,{x:74.15,z:-36.2,yaw:2.61,pitch:-.14});
   }
   if(entry==='carpathians') Object.assign(camera,bearing(4));
   if(Object.hasOwn(hillStops,entry)) {

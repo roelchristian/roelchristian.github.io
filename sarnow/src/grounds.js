@@ -38,7 +38,7 @@ function oval(x,z,rx,rz,width) {
 // Ease the turn into the court over the whole sweep. The upper fork,
 // now clear of the coal lane, leaves the gate piers and oval in place.
 const approachSweep=walk(6,[serviceTurn,...[[1351,596],[1330,685],[1286,760],
-  [1235,809],[1174,840],[1068,840],[980,840]].map(fromPlate)],true);
+  [1235,809],[1174,840],[1068,840],[999.52,840]].map(fromPlate)],true);
 export const stableApproach=stableLane(approachSweep.find(([x])=>x>=-69));
 oval(0,courtOval.z,courtOval.rx,courtOval.rz,courtOval.width);
 road(3.6,[[870,840],[858,840]]);
@@ -99,19 +99,19 @@ walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4
 // Lead deliveries off the side branch, behind the first belt of trees.
 const coalTurn=seeBranch.find(([,z])=>z>=-161);
 export const coalLane=walk(3.5,[coalTurn,[-126,-145],[-106,-138],[-99,-125],
-  ...[[1080,473],[983,465]].map(fromPlate),[-85,-41],[-76.25,-28],[-76.25,-12]],true);
+  ...[[1080,473],[983,465]].map(fromPlate),[-85,-41],[-81.25,-28],[-81.25,-12]],true);
 // Leave room for the cart to turn east of the boiler room. The barrow
 // lane narrows between the facing doors of the store and stokehouse.
-walk(2.24,[[-76.25,-12],[-76.25,3.5],[-76.25,12]]);
-walk(1.58,[[-79,3.5],[-76.25,3.5],[-74.5,3.5]]);
-walk(1.58,[[-83,3.5],[-86.1,3.5],[-86.1,12]]);
+walk(2.24,[[-81.25,-12],[-81.25,3.5],[-81.25,12]]);
+walk(1.58,[[-84,3.5],[-81.25,3.5],[-79.5,3.5]]);
+walk(1.58,[[-88,3.5],[-90.1,3.5],[-90.1,12],[-86.1,12]]);
 const gardenTurn=coalLane.find(([,z])=>z>=-127);
 // Shift the nursery lanes with the ranges. Keep the outer park junctions fixed.
 const nursery=point=>{
   const [x,z]=fromPlate(point);
   return [x-10.5,point[0]===719?12:z];
 };
-walk(2,[gardenTurn,[-78,-118],...[[1124,687],[950,682]].map(fromPlate),
+walk(2,[gardenTurn,[-78,-118],[-68,-95],[-68,-65],[-70,-43],[-79,-31],
   ...[[782,551],[719,535]].map(nursery)],true);
 walk(1.75,[...[[719,535],[714,508],[457,508]].map(nursery),...[[457,970],[712,970],[721,965],[721,946]].map(fromPlate)]);
 // One common line between the north stair and the gardener’s house.
@@ -124,10 +124,10 @@ function paved(width,line) {
   galleryPaving.push(paths.at(-1));
 }
 walk(1.8,[nursery([719,535]),gardenFlags[1]]);
-paved(2,[gardenFlags[1],[-76.25,12],[-74.8,12],gardenFlags[2],[-60,12],[-55.4,12],[-43.7,12],[-40.4,12]]);
+paved(2,[gardenFlags[1],[-81.25,12],[-74.8,12],gardenFlags[2],[-63.7,12],[-55.4,12],[-40.4,12]]);
 paved(1.68,gardenFlags.slice(0,2));
 paved(2.2,gardenFlags.slice(2));
-paved(1.6,[[-62.5,3.5],[-60,3.5],[-60,12]]);
+paved(1.6,[[-67.5,3.5],[-66.25,3.5],[-66.25,12]]);
 paved(2,[[-40.4,12],[-40.4,20.5]]);
 walk(1.8,[[-40.4,81.5],[-40.4,85.39]]);
 // Keep barrow runs straight through the doors. Change the gardener's
@@ -193,7 +193,7 @@ export const gardenLink=walk(2.05,[...[[369,579],[242,645],[153,668]].map(fromPl
 // eight-metre gravel square, then on to the lower walk and deer park.
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [-76.25,-12,12,11],[81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [65.4,-26.6,5.8,14],[65.4,-55,5.8,19],[76.125,-50.5,13,4.3],[-81.25,-12,12,11],[81,42,8,8],[78.6,-115.5,24.7,80],[101,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[77.2,50.5,77.2,53.5];
 export const rectoryHedges=[
@@ -208,29 +208,37 @@ walk(2.1,[[81,42],[90,42],[96.2,43.3],[102,45],[117.5,53.4],fromPlate([558,1298]
 const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,65]]);
 walk(2,[[36,85.4],[46,82.2],[54.5,79.5],[54.5,72],[54.5,65]],true);
 // The narrower lower walk forks away on the outside of the curve.
-walk(1.8,[rosePoint(4.25),[51.8,6.75],[57.5,7.4],[64,8.2],[71,10.1],[82,12.6],[88.5,17],
+walk(1.8,[rosePoint(6.4),[69.4,8.95],[71,10.1],[82,12.6],[88.5,17],
   [93.5,28],[96.2,43.3],[99.3,78],[101,123],fromPlate([231,1257])],true);
 // The chaplain crosses the bend to the sacristy. His eastern gate
 // leads past the kitchen wall to the wicket by the servants' annexe.
 const sacristyWalk=walk(1.5,[[75.2,26.5],[75.2,23.9],[73,19.1],[71,10.1],[81.25,7],[81.25,2.5]]);
-walk(1.5,[[81.25,-12.5],[81.25,-15.3],[70,-15.3],[70,-48.6]]);
+walk(1.5,[[81.25,-12.5],[81.25,-15.3],[90,-15.3],[90,-50.5]]);
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
 // The cart turns in the yard at 86 m on section B–B′ (XXIX–XXX).
 // Keep the centreline common to the ground, the plate and the walk test.
-const yardRoad=[[0,-72]];
+const yardRoad=[[0,-75]];
 for(let j=0;j<=8;j++) {
   const a=j*Math.PI/16;
-  yardRoad.push([74+14*Math.sin(a),-86+14*Math.cos(a)]);
+  yardRoad.push([77+11*Math.sin(a),-86+11*Math.cos(a)]);
 }
 yardRoad.push([88,-157]);
 walk(4.5,yardRoad);
 export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...farmBend.slice(1)];
-road(3.5,[[928,969],[939,969],[957,997],[1332,997]]);
-road(1.9,[[1017,937],[1092,937],[1092,956]],false);
-road(1.95,[[813,992],[813,1008],[935,1008],[961,995]],false);
-road(1.95,[[856,1008],[856,1023]],false);
-road(2,[[934,1008],[934,1100],[948,1100],[948,1138],[1017,1155]],false);
-road(2,[[970,1131],[970,1140],[1004,1155]],false);
+// Keep coaches on the east side of the railings. The service gate and
+// tradesmen’s walk lead past the pantry to the covered kitchen passage.
+walk(3.5,[[46,-75],[46,-139]]);
+walk(2,[[55.14,-61.5],[55.14,-66.6],[65.4,-66.6],[65.4,-13.79],[62.5,-13.79]]);
+walk(2,[[65.4,-75],[65.4,-66.6]]);
+walk(1.95,[[65.4,-26.7],[71.48,-26.7]]);
+walk(2,[[62.5,-36.55],[67,-37],[71.48,-37.45]]);
+walk(1.7,[[77.26,-18.48],[77.26,-17.6],[86.1,-17.6],[86.1,-33],[85.52,-33]]);
+walk(1.7,[[86.1,-33],[86.1,-50.5],[81.125,-50.5]]);
+walk(1.95,[[65.4,-50.5],[71.125,-50.5],[81.125,-50.5],[81.125,-47.52]]);
+walk(1.95,[[71.125,-50.5],[71.125,-53.48]]);
+walk(1.75,[[91.52,-59],[92.7,-59],[92.7,-50.5],[92.7,-44.5],[100.3,-44.5],[100.3,-52.9]]);
+walk(1.7,[[86.1,-50.5],[92.7,-50.5]]);
+walk(1.95,[[87,-75],[87,-66.7],[92.7,-66.7],[92.7,-59]]);
 road(4.6,[[1137,1155],[1137,1290]],false);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[-9,303],[-4,304],[.5,306],[4,310],[5,313],[5,315]],true);
@@ -266,10 +274,10 @@ for(const [line,w] of parkRoads) {
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
   ['gardener',-86.1,26,11,14,5.2,4],
-  ['stove',-68.5,2,12,15,4.4,4],
-  ['store',-81,3.5,4,5.6,3.3,2],
-  ['kitchen',58.5,-33,13,28,5.05,7],
-  ['annexe',70,-59,22,10,6.85,5],
+  ['stove',-73.5,2,12,15,4.4,4],
+  ['store',-86,3.5,4,5.6,3.3,2],
+  ['kitchen',78.5,-33,13,28,5.05,7],
+  ['annexe',80,-59,22,10,6.85,5],
   ['office',36.7,-93.3,7,19,4.55,5],
   ['shed',37.3,-123.8,5.4,20.5,3.6,4],
   ['stable',61,-94.2,14,22,4.25,3],
@@ -300,31 +308,35 @@ export const wicketLeaves=wickets.flatMap(({x,z,u,v,turn,hinge},i)=>
   [-1,1].map(side=>({x:x+side*u*hinge,z:z+side*v*hinge,dx:-side*u,dz:-side*v,
     swing:-side*turn,span:hinge,index:i})));
 for(const sign of [-1,1]) {
-  wall(sign*4.1,-65,sign*32,-65,1.55,'iron');
+  wall(sign*4.1,-70.2,sign*52,-70.2,1.55,'iron');
   if(sign<0) {
     const {x,z,gap}=northWicket;
-    wall(x,-65,x,z-gap/2,1.55,'iron');
-    wall(x,z+gap/2,x,-46,1.55,'iron');
-  } else wall(sign*32,-65,sign*32,-46,1.55,'iron');
+    wall(x,-70.2,x,z-gap/2,1.55,'iron');
+    wall(x,z+gap/2,x,-61,1.55,'iron');
+  } else wall(sign*52,-70.2,sign*52,-61,1.55,'iron');
 }
 wall(22,-81.5,22,-107.9,1.85);
 wall(22,-107.9,30,-107.9,1.85);
 wall(30,-107.9,30,-130,1.85);
 wall(30,-130,40,-133,1.85);
 for(const [a,b] of [[15,21],[31,38]]) wall(a,-80,b,-80,1.6,'iron');
-wall(52,-51,52,-69,1.9);wall(52,-51,58.2,-51,1.9);
-wall(63,-51,71.7,-51,1.9);wall(74.7,-51,88,-51,1.9);
-wall(52,-75,52,-156,1.9);
-wall(49,-16,49,-25,1.65);wall(49,-28.5,49,-35,1.65);
-wall(49,-16,64,-16,1.65);wall(65,-19,68,-19,1.65);
-wall(68,-19,68,-48,1.65);
-wall(52,-48,58.5,-48,1.65);wall(63,-48,68,-48,1.65);
+// The long kitchen wall screens deliveries. Two pedestrian openings
+// line up with the serving doors and leave the dry passage uninterrupted.
+wall(52,-79,52,-156,1.9);
+wall(69,-16,69,-25,1.65);wall(69,-28.5,69,-34.25,1.65);
+wall(69,-39.75,69,-47.7,1.65);wall(69,-16,88,-16,1.65);
+wall(88,-16,88,-48,1.65);
+wall(69,-48,79,-48,1.65);wall(83.2,-48,85,-48,1.65);
+wall(69,-65,85,-65,1.65);
+wall(94.55,-53.75,104,-53.75,1.65);wall(104,-53.75,104,-43,1.65);
+wall(104,-43,95,-43,1.65);
 wall(92,-81,92,-99,1.65);wall(92,-81,133,-81,1.65);
 wall(92,-108,92,-157,1.65);wall(92,-157,130,-157,1.65);
-wall(92,-55,92,-69,1.65);
+
 // The pantry and kitchen doors are a metre out of line. Extend the
 // roof to cover both jambs while retaining the original kitchen side.
-export const crossings=[[47,-37,10,4.2],[61,-50.5,2.15,7]];
+export const crossings=[[67,-37,10,4.2],[76.125,-50.5,12.4,2.4],
+  [81.125,-48.15,2.2,2.3],[71.125,-52.85,2.2,2.3]];
 export const roses=[];
 for(const x of [47.8,61.3]) for(const z of [26,37,48,59]) roses.push([x,z]);
 

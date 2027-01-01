@@ -2,17 +2,45 @@
 // are metres. The soil, walking clearance and plan share the same ovals.
 import {localMesh,randomStream,tri,quad,surface,tint,TAU} from './mesh.js';
 const {cos,sin,sqrt}=Math;
-export const borders=[-16,16].map(x=>({x,z:12.2,a:8.3,b:1.08}));
+const peonies=[-16,16].map(x=>({x,z:12.2,a:8.3,b:1.08}));
+// Paired ribbons of silver foliage, set forward to preserve the transverse
+// walk and the turn from the terrace towards the chapel.
+const scrollEnds=[-28,28].map(x=>({x,z:17.44,a:6.5,b:1.09}));
+export const borders=[...peonies,...scrollEnds];
 export const peonyView={label:'Countess’s peonies',x:15.1,z:13.57,yaw:.81,pitch:-.65};
 
 export function inBorder(x,z) {
-  return Math.abs(z-borders[0].z)<borders[0].b+.24 && borders.some(b=>
+  return z>10.8 && z<18.82 && borders.some(b=>
     ((x-b.x)/(b.a+.24))**2+((z-b.z)/(b.b+.24))**2<1);
 }
 
 export function buildBorders(terrain) {
+  // Keep the outer beds on grade. The low courses share the existing
+  // clipped box and leaf materials and require no extra plant instances.
+  for(const {x,z,a,b} of scrollEnds) {
+    const at=(t,r,h)=>{
+      const u=x+a*r*cos(t),v=z+b*r*sin(t);
+      return [u,terrain(u,v)+h,v];
+    };
+    const rows=[[1,-.045],[.99,.21,0x34472c],[.93,.285,0x5a7739],
+      [.86,.26,0x48652d],[.81,.14,0x304329],[.61,.192,0x9da987],
+      [.48,.17,0xb5bd99],[.37,.206,0x533c4c]];
+    for(let i=0;i<40;i++) {
+      const t=i*TAU/40,u=(i+1)*TAU/40;
+      surface(34);
+      for(let j=1;j<rows.length;j++) {
+        const [r,h,c]=rows[j],[q,k]=rows[j-1];
+        quad(at(t,q,k),at(u,q,k),at(u,r,h),at(t,r,h),tint(c,i%2?.98:1.02));
+      }
+      tri(at(t,.37,.206),at(u,.37,.206),at(0,0,.26),0x674855);
+    }
+    for(let i=-5;i<=5;i++) {
+      const u=x+i*.38,y=terrain(u,z)+.164;
+      crown((t,r,h)=>[u+r*cos(t),y+h,z+r*sin(t)],.26,.35,0x536d32,7);
+    }
+  }
   const rand=randomStream(1869);
-  for(const {x,z,a,b} of borders) {
+  for(const {x,z,a,b} of peonies) {
     const y=terrain(x,z);
     const at=(t,r,h)=>[x+a*r*cos(t),y+h,z+b*r*sin(t)];
     for(let i=0;i<96;i++) {
@@ -221,7 +249,7 @@ export function peonyRenderer(gl,upload,terrain,commands=gl) {
     return block;
   });
   const rand=randomStream(1895),plants=[],groups=[];
-  for(const {x,z,a,b} of borders) {
+  for(const {x,z,a,b} of peonies) {
     const y=terrain(x,z)+.113;
     for(let g=0;g<4;g++) {
       const first=plants.length;

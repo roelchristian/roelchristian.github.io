@@ -2,7 +2,7 @@ import {slopSink} from './waterPlan.js';
 import {sink} from './waterworks.js';
 // Plate XXXI. The stacks, the two refectory stoves, the long table and
 // its sixteen places are drawn on the plate. The contents are inferred.
-import {suite} from './southFittings.js';
+import {suite,wingPosition} from './southFittings.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {northKit} from './northKit.js';
 import {quad,tri,tint,randomStream,surface} from './mesh.js';
@@ -95,7 +95,7 @@ function stack(e,s,face,w,d,seed,rows=6) {
   const room=suite(false);
   let fine=false;
   room.detail(e,s,face,f=>faceCraft(f,w,d,seed,rows,fine));
-  archiveSites.push({x:s,y:palaceFloor+.15+rows*.195,z:-11-e,
+  archiveSites.push({x:wingPosition(s),y:palaceFloor+.15+rows*.195,z:-11-e,
     r:Math.hypot(w/2,d/2+.05,rows*.195)+.07,
     build(max){fine=max;room.build();}});
 }
@@ -234,7 +234,7 @@ function sortingTop({B,p,R},w,d) {
   B(.449,.032,1.498,.007,.376,.002,0xaa875e);
   B(.449,.253,1.473,.016,.069,.003,red);
 }
-export const archivePress={e:-3.90,s:-31.86,w:1.92,d:.89};
+export const archivePress={e:-3.90,s:-51.86,w:1.92,d:.89};
 {
   const {e,s,w,d}=archivePress;
   place(e,s,'S',w,d,sortingTop);

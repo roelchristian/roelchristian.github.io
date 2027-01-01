@@ -19,9 +19,9 @@ function shell() {
   use(14);
   slab(-12,-10,13,10,low,0xb09b81);
   for(const sign of [-1,1]) {
-    const n=sign<0?2:3, tread=.34, first=28-n*tread/2;
+    const n=sign<0?2:3, tread=.34, first=48-n*tread/2;
     slab(-9,10*sign,10,first*sign,low,0xa9987d);
-    slab(-12,(first+tread*n)*sign,14.19,42*sign,base,0xa79983);
+    slab(-12,(first+tread*n)*sign,14.19,62*sign,base,0xa79983);
     for(let i=0;i<n;i++) {
       const edge=(first+i*tread)*sign,h=(i+1)*.36/n;
       block(0,edge+tread*sign/2,low,1.94,tread,h,0xb4a48c);
@@ -131,21 +131,21 @@ function lantern(e,s) {
 
 export function buildCellars() {
   shell();
-  vault(-.905,-34.14,.905,34.14,false,true);
+  vault(-.905,-54.14,.905,54.14,false,true);
   for(const r of [-1,1]) {
-    for(const [s,u,w,d] of [[10.45,19.37,-7.85,8.85],[20.27,27.49,-7.85,8.85],[28.51,33.66,-10.85,13.04]]) {
+    for(const [s,u,w,d] of [[10.45,19.37,-7.85,8.85],[20.27,27.49,-7.85,8.85],[28.46,37.54,-7.85,8.85],[38.46,47.48,-7.85,8.85],[48.51,53.66,-10.85,13.04]]) {
       vault(w,r*s,-1.81,r*u);
       vault(1.81,r*s,d,r*u);
     }
     vault(-10.85,r*4.85,-1.81,r*9.55,true);
     vault(1.81,r*4.85,11.85,r*9.55);
-    vault(-10.85,r*36.39,-1.78,r*40.85);
-    vault(-.94,r*36.39,4.58,r*40.85);
-    vault(-10.85,r*34.56,13.04,r*35.97);
-    for(const e of [-6,1.6,11.75]) lantern(e,r*39);
-    for(const e of [-5.6,5.6,11.2]) lantern(e,r*35.2);
-    for(const e of r<0?[-5.5,4,9.6]:[-8.6,-4,4,9.6]) lantern(e,r*31);
-    for(const e of [-5.5,5.5]) for(const s of [14.5,23.5]) lantern(e,r*s);
+    vault(-10.85,r*56.39,-1.78,r*60.85);
+    vault(-.94,r*56.39,4.58,r*60.85);
+    vault(-10.85,r*54.56,13.04,r*55.97);
+    for(const e of [-6,1.6,11.75]) lantern(e,r*59);
+    for(const e of [-5.6,5.6,11.2]) lantern(e,r*55.2);
+    for(const e of r<0?[-5.5,4,9.6]:[-8.6,-4,4,9.6]) lantern(e,r*51);
+    for(const e of [-5.5,5.5]) for(const s of [14.5,23.5,33,43]) lantern(e,r*s);
     lantern(-5.5,r*7);
     lantern(4.2,r*7);
   }
@@ -295,7 +295,7 @@ function furnish(kind,e,s,w,d,y) {
     for(let i=0;i<3;i++) plank(-w/2,0,.62+i*.048,.011,i===2?.29:.21,.017,0x604230);
   } else if(kind==='wood') {
     for(const side of [-1,1]) plank(side*w/2,0,0,.126,d,1.76,oak);
-    const face=Math.sign(s)*(Math.abs(s)<39?1:-1);
+    const face=Math.sign(s)*(Math.abs(s)<59?1:-1);
     plank(0,0,.05,w,d-.2,1.32,0x51301e);
     use(0);
     for(let j=0;j<7;j++) for(let i=0;i<Math.floor(w/.28)-1;i++) {

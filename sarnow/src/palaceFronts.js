@@ -60,13 +60,17 @@ function pediment(f,court) {
   const {p,block}=f;
   // Upper silhouette of the curved attic on the court side. The lake
   // side keeps the straight raking cornice of the triangular pediment.
-  const points=court?[
+  const profile=court?[
     [0,16.86],[.48,16.83],[.96,16.74],[1.42,16.59],[1.88,16.38],
     [2.69,15.93],[3.49,15.56],[4.18,15.32],[4.74,15.21],[5.34,15.16],
     [5.42,14.68],[5.55,14.21],[5.74,13.81],[6,13.47],[6.32,13.25],
     [6.74,13.14],[7.37,13.11],[7.8,13.04],[8.23,12.87],[8.6,12.67],
     [9.05,12.56],[10,12.56]
   ]:[[0,15.94],[10,12.41]];
+  // The curved arms retain their scrolls, the outer shoulders carry
+  // the extra bays. Steepen the triangular pediment towards the lake.
+  const points=profile.map(([x,y])=>court?
+    [x+Math.max(0,x-7),y]:[x*1.3,12.41+(y-12.41)*1.28]);
   const trim=[[11.8,.14],[0,.14,plaster],[0,.29,shade],[.085,.32,ivory],
     [.14,.25,stone],[.29,.32,stone],[.35,.48,shade],[.49,.51,ivory],
     [.53,.53,slate]];
@@ -79,18 +83,18 @@ function pediment(f,court) {
       // Continue the flashing until hidden by the main roof slope.
       surface(11);
       quad(p(s*a,ya+.53,.53),p(s*b,yb+.53,.53),
-           p(s*b,yb+.53,-9.45),p(s*a,ya+.53,-9.45),slate);
+           p(s*b,yb+.53,-10.3),p(s*a,ya+.53,-10.3),slate);
       surface(16);
     }
-    const e=points.at(-1)[1],x=s*10;
+    const e=points.at(-1)[1],x=s*13;
     quad(p(x,11.8,.14),p(x,e,.14),p(x,e,-4),p(x,11.8,-4),plaster);
     for(let j=3;j<trim.length;j++) {
       const [a,d]=trim[j-1],[b,t,c]=trim[j];
       quad(p(x,e+a,d),p(x,e+b,t),p(x,e+b,-4),p(x,e+a,-4),c);
     }
     // A level stone pad seats the urn on the falling cornice.
-    block(s*9.52,12.79,-.04,.84,.36,.82,stone);
-    urn(f,s*9.52,13.15);
+    block(s*12.52,12.79,-.04,.84,.36,.82,stone);
+    urn(f,s*12.52,13.15);
   }
   urn(f,0,points[0][1]+.50,1.08);
   if(!court) {

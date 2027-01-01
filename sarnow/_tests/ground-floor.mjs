@@ -11,8 +11,8 @@ import {travel} from '../src/travel.js';
 
 // Flood the plan on a 10 cm grid. The cellar slide is accessible only
 // from the south yard. All other spaces must communicate with the hall.
-const stride=500, grid=new Uint8Array(stride*860);
-const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+43)*10);
+const stride=640, grid=new Uint8Array(stride*1260);
+const cell=(e,s)=>Math.round((e+13)*10)+stride*Math.round((s+63)*10);
 function explore(e,s,id) {
   const start=cell(e,s);
   assert.equal(grid[start],0);
@@ -21,7 +21,7 @@ function explore(e,s,id) {
   for(const k of queue) {
     for(const i of [k-1,k+1,k-stride,k+stride]) {
       if(grid[i]) continue;
-      const east=(i%stride)/10-13,south=Math.floor(i/stride)/10-43;
+      const east=(i%stride)/10-13,south=Math.floor(i/stride)/10-63;
       if(insidePalace(south,-11-east)) {
         grid[i]=id;
         queue.push(i);
@@ -30,15 +30,15 @@ function explore(e,s,id) {
   }
 }
 explore(7,0,1);
-explore(2.79,40,2);
-assert.equal(rooms.length,44);
+explore(2.79,60,2);
+assert.equal(rooms.length,59);
 for(const [e,s,key,name] of rooms) {
   assert.equal(grid[cell(e,s)],key==='29'?2:1,name);
   assert.equal(palaceRoom(s,-11-e),key+' · '+name);
 }
 for(const [e,s] of columns) assert(!insidePalace(s,-11-e));
-assert.equal(openings.length,77);
-assert.equal(windows.length,69);
+assert.equal(openings.length,104);
+assert.equal(windows.length,105);
 for(const [e,s,axis,width,depth] of openings) {
   for(const delta of [-1,0,1]) {
     const offset=delta*(depth/2+.3);
@@ -88,7 +88,7 @@ for(const [e,s] of [[-5.99,-11.24],[-5.74,-21.96],[5.595,-10.82]]) assert(inside
 // The library aisle and the route between the map table and drawers.
 const reader={inPalace:true,x:-9,z:-4.82,y:palaceFloor+1.69,palaceRise:0};
 for(const [e,s] of [[-6.18,-11.24],[-6.18,-19],[-5.93,-21.96],[-5.93,-22.54],
-  [-2.53,-22.54],[-2.53,-26.32],[-5.37,-26.32],[-5.37,-28.8]]) {
+  [-2.53,-22.54],[-2.53,-26.32],[-5.37,-26.32],[-5.37,-48.8]]) {
   const dx=s-reader.x,dz=-11-e-reader.z;
   reader.yaw=Math.atan2(dx,-dz);
   travel(reader,Math.hypot(dx,dz)/2.65,{f:1},{});
