@@ -103,7 +103,7 @@ function retainingWall(a,b,terrain,segments,rand) {
 function hurdle(a,b,start,terrain,rand) {
   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   const u=dx/length,v=dz/length,angle=Math.atan2(v,u);
-  const n=Math.ceil(length/2.85);
+  const n=Math.ceil(length/3.2);
   let last;
   for(let i=0;i<=n;i++) {
     const x=a[0]+dx*i/n,z=a[1]+dz*i/n,y=terrain(x,z);

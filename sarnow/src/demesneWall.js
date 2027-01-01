@@ -94,7 +94,7 @@ function run({a,b,kind,start,end},terrain,joints,ditchEnds) {
       }
     }
     surface(16);
-    const cuts=Math.max(1,Math.round((r-l)/1.15));
+    const cuts=Math.max(1,Math.round((r-l)/(iron?1.15:2.25)));
     for(let j=0;j<cuts;j++) {
       const L=l+(r-l)*j/cuts, R=l+(r-l)*(j+1)/cuts;
       const h=y+(Y-y)*j/cuts, H=y+(Y-y)*(j+1)/cuts;

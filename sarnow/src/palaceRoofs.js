@@ -74,17 +74,22 @@ function dormer({p,panel},u,foot=eave,slope=pitch,offset=.56) {
     pt(.96,-.35,.38/slope),pt(-.96,-.35,.38/slope),dark);
   strip(0,.14,0,1.31,1.45,C.recess);
   strip(0,1.523,.074,1.46,.064,C.plinth);
-  // Folded lead cheeks kick out at the foot to shed rain over the slates.
-  for(const s of [-1,1]) {
-    const a=s*.871,b=s*1.029;
-    quad(pt(a,.32),pt(a,.32,-.32/slope),pt(b,.13,-.13/slope),pt(b,.13,.062),zinc);
-    tri(pt(a,.32),pt(b,.13,.062),pt(a,.04,.104),dark);
-  }
   surface(15);
   strip(0,.205,.034,1.12,1.31,C.glass);
   surface(16);
-  for(const i of [-1,0,1]) strip(i*.565,.16,.079,.059,1.4,C.frame);
-  for(let j=0;j<=3;j++) strip(0,.18+j*.44,.083,1.17,.048,C.frame);
+  // Keep the glass and central mullion in the permanent silhouette.
+  strip(0,.16,.079,.059,1.4,C.frame);
+  register(pt(0,1,0),2.2,()=>{
+    surface(16);
+    // Folded lead cheeks kick out at the foot to shed rain over the slates.
+    for(const s of [-1,1]) {
+      const a=s*.871,b=s*1.029;
+      quad(pt(a,.32),pt(a,.32,-.32/slope),pt(b,.13,-.13/slope),pt(b,.13,.062),zinc);
+      tri(pt(a,.32),pt(b,.13,.062),pt(a,.04,.104),dark);
+    }
+    for(const i of [-1,1]) strip(i*.565,.16,.079,.059,1.4,C.frame);
+    for(let j=0;j<=3;j++) strip(0,.18+j*.44,.083,1.17,.048,C.frame);
+  });
 }
 
 function stack({p,block},ridge,wing=false) {

@@ -312,7 +312,6 @@ function estateLand(x,z) {
     bench(21.11,Math.max(Math.abs(x-breakfast[0])-3.5,Math.abs(z-breakfast[1])-2.5),6);
     bench(palaceFloor,Math.max(63-a,a-89,-3-z,z-5.8),6);
     if(h>palaceFloor-.06)bench(palaceFloor-.06,Math.max(90-x,x-112,-4-z,z-39),4);
-    if(x< -110 && z<30)h=glassWalkTerrain(x,z,h);
   }
   // Form the grassed earth shoulders after road grading. The central
   // sluice and the planked span retain their own channel section.
@@ -404,7 +403,8 @@ function estateLand(x,z) {
     const d=Math.min(arena,hall,link,Math.max(110-x,x-129,Math.abs(z+355)-4));
     h+=(22.96-h)*(1-fall(4,14,d));
   }
-  return formalGrade(x,z,foothillBed(x,z,h));
+  const finished=formalGrade(x,z,foothillBed(x,z,h));
+  return x< -110 && x> -159 && z> -2 && z<30 ? glassWalkTerrain(x,z,finished) : finished;
 }
 function roadSurface(x,z) {
   const y=uncrowned(x,z);
