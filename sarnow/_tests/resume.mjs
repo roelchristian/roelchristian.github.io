@@ -38,7 +38,7 @@ for(const b of boats) {
   assert.ok(boardingDock(island.boats[Number(b.inside)],dock.x,dock.z));
   Object.assign(b,createBoat(b.inside));
 }
-assert.equal(restore({x:0,z:51}),undefined);
+assert.equal(restore({x:0,z:60}),undefined);
 assert.equal(restore({x:NaN}),undefined);
 assert.equal(restore({x:12000}),undefined);
 assert.equal(restore({inPalace:true}),undefined);

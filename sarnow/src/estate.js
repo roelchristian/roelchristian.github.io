@@ -189,6 +189,18 @@ export function terrain(x,z) {
     if(ch&&ch.edge<6)return base;
   }
   const land=lawnGrade(x,z,medBed(x,z,pondBed(x,z,districtHeight(x,z,base)-bankDepth(x,z,demesne))));
+  // Keep the upper gravel dead level. Six shallow risers give way to
+  // a lawn falling 1 in 40, then blend back to the lake approach.
+  if(z>=20.5 && z<172 && Math.abs(x)<51 && (z>96 || Math.abs(x)<=49)) {
+    const side=Math.abs(x);
+    if(z<=102 && side<=49)return 20.3;
+    const depth=Math.max(0,z-102);
+    const flight=Math.min(.9,depth*.30)+Math.max(0,z-105)*.03;
+    const ramp=Math.min(flight,depth*.087);
+    const target=20.3-flight+(flight-ramp)*fall(11,32,side);
+    const blend=1-fall(0,1,Math.max((side-49)/2,(z-147)/25));
+    return land+(target-land)*blend;
+  }
   if(z>707 && z<733 && Math.abs(x+7)<13)
     return 3.5+(land-3.5)*fall(8.5,12,Math.max(Math.hypot(x+7,z-720),z-713));
   // Crown the standing ground lightly for drainage. Fade back to the
@@ -212,7 +224,7 @@ function parkHeight(x,z) {
   const yards=fall(-45,0,x)*(1-fall(285,352,x))*(1-fall(-360,-418,z))*(1-fall(-40,0,z));
   park+=(22-park)*yards;
   // The northern avenue reaches a pair of lodges on a level saddle.
-  const hill=1-fall(33,86,Math.hypot(x+130,z-111.3));
+  const hill=1-fall(33,86,Math.hypot(x-house.x,z-house.z));
   park+=(15.24-park)*hill;
   if(x < -90 && z>133) park-=fall(133,236,z)*fall(90,150,-x)*8;
   const mill=Math.max(Math.abs(x+466)-45,Math.abs(z-212)-78);
@@ -247,11 +259,6 @@ function parkHeight(x,z) {
     }
   }
   park=rise(x,z,park);
-  // Rise 42 cm from the gravel apron to the palm-house forecourt.
-  if(x< -30.5 && x> -52 && z>16 && z<88) {
-    const grade=20.3+.42*clamp((-x-30.5)/20,0,1);
-    park+=(grade-park)*fall(westFoot,20.5,z)*(1-fall(83,88,z));
-  }
   // Plate XXX. Keep the sill and the swing of both leaves on the
   // 341.5 m bench before the carriage drive begins to climb.
   if(Math.abs(x-gateX)<20 && Math.abs(z-gateZ)<26) {
@@ -259,7 +266,7 @@ function parkHeight(x,z) {
     park+=(-6.5-park)*(1-fall(8,20,r));
   }
   // Carry the entrance level across the sweep and blend back into the hill.
-  if(x> -205 && x< -67 && z>12 && z<122) {
+  if(x> -211 && x< -67 && z>90 && z<209) {
     const [u,v]=fromHill(x,z);
     const r=Math.hypot(Math.max(0,Math.abs(u)-7),v+29.6);
     park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-99.5,-108,x);
@@ -296,16 +303,15 @@ function parkHeight(x,z) {
     const lawn=(1-fall(9,43,Math.abs(x+39+.036*z)))*fall(85,129,z)*(1-fall(210,244,z));
     height+=lawn*Math.min(0,28.08-.078*z-height);
   }
-  // The middle arch of the Seehaus looks across the open lawn to
-  // the island. Ease the intervening hump into a continuous slope,
-  // feathering the sides into the groves. Keep the waterline intact.
-  if(x> -195 && x< -53 && z>126 && z<330) {
+  // Preserve the level house plinth and the lawn falling to the island.
+  // Grade after the shoreline pass so it cannot lower the loggia steps.
+  if(x> -221 && x< -59 && z>86 && z<338) {
     const [u,v]=fromHill(x,z);
-    const across=u+.222*v;
-    const width=1-fall(13,54,Math.abs(across+2.8*Math.sin(v*.045)));
-    const blend=width*fall(19,43,v)*(1-fall(163,194,v))*fall(-53,-74,x);
-    const grade=15.36-.093*(v-23)+.23*Math.sin(.071*v+.07*u);
-    height+=Math.min(0,grade-height)*blend;
+    const edge=Math.max(Math.abs(u)-33,Math.abs(v)-20);
+    const court=Math.hypot(Math.max(0,Math.abs(u)-8),v+29.6)-16;
+    height+=(house.floor-.81-height)*(1-fall(0,27,Math.min(edge,court)));
+    const blend=(1-fall(14,48,Math.abs(u)))*fall(20,32,v)*(1-fall(103,132,v));
+    height+=Math.min(0,house.floor-.81-.137*(v-20)-height)*blend;
   }
   const section=channelAt(x,z),edge=section?.edge??Infinity;
   if(edge<85) {
@@ -344,6 +350,8 @@ export function onIsland(x,z) {
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 export function ground(x,z) {
+  if(z>=102 && z<105 && Math.abs(x)<=10)
+    return 20.3-.15*Math.floor((z-102)*2);
   if(z>705 && z<717 && x> -99 && x< -87){
     const step=loggiaFloor(x,z);
     if(step!==null)return step;
@@ -512,7 +520,7 @@ export function canStand(x,z,mounted=false) {
   if(onSteps(x,z) && (mounted || z<churchZ+18.16 || (z<churchZ+18.55 && Math.abs(x-churchX)>1.02))) return false;
   if(!insideBoundary(x,z) || nearby(x,z,mounted?1.45:1.17) || hitsTrunk(x,z,mounted)) return false;
   // Follow the canted east end as well as the two side passages.
-  if(x>73 && x<87 && z> -13 && z<41)
+  if(x>52 && x<98 && z>98 && z<122)
     for(const shape of chapelBuildings) if(signedDistance(x,z,shape)<.38) return false;
   const access=hallAccess(x,z);
   if(access!==null) return access;
@@ -539,7 +547,7 @@ export function canStand(x,z,mounted=false) {
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
-  if(Math.hypot(x,z-51)<fountainRadius+.2 || Math.hypot(x,(z-courtOval.z)*1.31)<7.3) return false;
+  if(Math.hypot(x,z-60)<fountainRadius+.2 || Math.hypot(x,(z-courtOval.z)*1.31)<7.3) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
     if(Math.abs(u)<25.85 && Math.abs(v)<(Math.abs(u)>4.92?10.76:v>0?6.98:6.78)) {
@@ -560,7 +568,7 @@ export function canStand(x,z,mounted=false) {
     if(farm?farm.blocked(u,v,mounted):Math.abs(u*c+v*s)<w && Math.abs(v*c-u*s)<d) return false;
   }
   // The gates are fully open within 3.5 m. Keep clear of the folded leaves.
-  if(x>40 && x<69 && z>18 && z<66) for(const leaf of wicketLeaves) {
+  if(x>51 && x<71 && z>18 && z<66) for(const leaf of wicketLeaves) {
     const u=x-leaf.x,v=z-leaf.z;
     const along=(v*leaf.dx-u*leaf.dz)*leaf.swing;
     if(along>=0 && along<leaf.span+.17 && Math.abs(u*leaf.dx+v*leaf.dz)<.29) return false;
@@ -574,23 +582,23 @@ export function canStand(x,z,mounted=false) {
   for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
-import {gardenPlaces} from './gardenPlaces.js';
+import {gardenPlaces,gardenAdditions} from './gardenPlaces.js';
 export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
   const d=i===1?1.6:1.25;
   return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
     x:x+d*s,z:z-d*c,yaw,pitch:-.07,aliases:'Belweder woodland walk'};
 });
 export const views=[
-  {label:'Parterre',x:0,z:73,yaw:0,pitch:.065},
+  {label:'Parterre',x:0,z:89,yaw:0,pitch:.065},
   {label:'Court',x:0,z:-67,yaw:Math.PI,pitch:.188},
   {label:'Terrace',x:0,z:7.2,yaw:Math.PI+.14,pitch:-.105},
   {label:'Landing',x:-8.43,z:339.88,yaw:3.29,pitch:-.37},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
-  {label:'Lake house',x:-128,z:157,yaw:-.05,pitch:.089},
-  {label:'Orangery',x:-17.5,z:51,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:42.5,z:42,yaw:1.58,pitch:-.075},
+  {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
+  {label:'Orangery',x:-50,z:60,yaw:-Math.PI/2,pitch:.028},
+  {label:'Rose garden',x:61,z:23,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:73.43,z:-25.14,yaw:1.37,pitch:.214},
-  {label:'Chapel',x:92,z:51,yaw:-.56,pitch:.23},
+  {label:'Chapel',x:61,z:129,yaw:0,pitch:.27},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
   {label:'Summer-house',x:111,z:172,yaw:Math.PI,pitch:.08},
   {label:'Ice-house',x:151,z:109,yaw:1.66,pitch:.08},
@@ -626,7 +634,7 @@ export const views=[
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:102,z:-197.2,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
-    x:-95.1,z:21,yaw:-1.29,pitch:-.19}
+    x:-233.1,z:21,yaw:-1.29,pitch:-.19}
 ];
 
 surveyDistrict(terrain,[...districtBuildings,...medLots,...forestLots]);
@@ -679,4 +687,4 @@ export const roadViews=[
   return {x,z,label,yaw:Math.atan2(u-a,b-v),pitch:.06,
     slug:'road-'+route+'-'+south,aliases:'wayside road stop gościniec przy drodze Landstraße Wegpunkt'};
 });
-views.push(...roadViews,woodlandPier);
+views.push(...roadViews,woodlandPier,...gardenAdditions);

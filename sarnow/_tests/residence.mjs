@@ -20,7 +20,7 @@ test('Seasonal bays and chapel court keep the cross-walk and the carriage arriva
   console.log('Residence triangles',mesh.data.count/3,'near',near/3);
   for(const [x,z] of [...courtBays,...chapelBeds])assert.ok(!canStand(x,z),[x,z].join(','));
   for(let i=0;i<=32;i++){
-    for(const [x,z] of [[77+i/4,42],[81,40.65+i/6],[0,-25-i*.25],[-475+i*.5,-35.5]])
+    for(const [x,z] of [[57+i/4,123],[61,121.65+i/6],[0,-25-i*.25],[-475+i*.5,-35.5]])
       assert.ok(canStand(x,z),[x,z].join(','));
   }
 });

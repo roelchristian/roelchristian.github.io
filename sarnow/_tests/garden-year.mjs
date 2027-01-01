@@ -3,7 +3,7 @@ import {gardenMask,gardenSurface} from '../src/gardenYear.js';
 import {localMesh,tri} from '../src/mesh.js';
 import {flowerVisible} from '../src/rose-detail.js';
 import {citrusOutside} from '../src/glassPlan.js';
-import {buildWorkGardens,frameGlass} from '../src/workGardens.js';
+import {buildWorkGardens,buildFruitWall,frameGlass} from '../src/workGardens.js';
 import {canStand,trees} from '../src/estate.js';
 
 // Recover the actual signed vertex tag, including the byte conversion used
@@ -83,9 +83,11 @@ function inspect(build,ceiling,glass,...expected) {
   on(tagged,...expected);
 }
 inspect(buildWorkGardens,4200,false,'frameOpen','frameShut','frameWinter','harvestTray','tubMove','raking','summer','wet');
+inspect(buildFruitWall,850,false,'summer');
+assert(!canStand(-246,60) && !canStand(-238,8));
 const n=trees.length;
 inspect(frameGlass,28,true,'frameOpen','frameShut');
 assert.equal(trees.length,n);
-for(const [x,z] of [[-99.74,19.11],[-100.51,20.1],[-81.45,36.48],[-90.55,36.48]])assert(!canStand(x,z));
-for(const [x,z] of [[-96.5,21],[-99.8,21.2],[-86.1,36.48],[-95.7,27.5]])assert(canStand(x,z));
+for(const [x,z] of [[-237.74,19.11],[-238.51,20.1],[-219.45,36.48],[-228.55,36.48]])assert(!canStand(x,z));
+for(const [x,z] of [[-234.5,21],[-237.8,21.2],[-224.1,36.48],[-233.7,27.5]])assert(canStand(x,z));
 console.log('Garden year, bloom and foliage intervals, weather, glass, yard access and budgets passed.');

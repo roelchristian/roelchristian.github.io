@@ -3,7 +3,7 @@ import {medBridges} from './medWater.js';
 import {medNames} from './medPlan.js';
 import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
-import {seeBranch,cartRoad} from './grounds.js';
+import {guestHalt,guestSweep,seeBranch,cartRoad} from './grounds.js';
 import {erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
@@ -117,7 +117,20 @@ function longSpan(){
   }
   return [pondBase,pondTrip.end];
 }
+// The guest excursion shares the first section of the northern drive.
+// Keep the lake tour independent and measure the guest trip on demand.
+const guestBase=2**28;
+let guestTrip;
 export function lakeSpan(kind=true){
+  if(kind==='guest'){
+    if(!guestTrip){
+      const approach=drive.slice(junction(drive,seeBranch[0])+1).reverse();
+      const back=seeBranch.slice(0,junction(seeBranch,northDrive[0])).reverse();
+      const road=[...approach,...seeBranch,...guestSweep,...back,...approach.reverse()];
+      guestTrip=measureCoach(road,guestBase,[drive.at(-1),guestHalt],[seeBranch[0]]);
+    }
+    return [guestBase,guestTrip.end];
+  }
   if(kind==='pond') return longSpan();
   if(!excursion){
     const at=junction;
@@ -141,7 +154,7 @@ export function lakeSpan(kind=true){
   }
   return [lakeBase,excursion.end];
 }
-const tripAt=s=>s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
+const tripAt=s=>s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
 function centre(s,round) {
   if(s>lakeBase-128)return tripAt(s).sample(s);
   if(s>32000)return district.sample(s);
@@ -238,7 +251,7 @@ export function roadLoad(s,dir,ground) {
   const scenicLimit=approach<49**2 ? 1.62+Math.max(0,Math.sqrt(approach)-18)*.102 : Infinity;
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.
-  const bridge=lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
+  const bridge=(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
   const town=(x< -1350&&x> -1850&&z< -145&&z> -2130)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || s<65 || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
   const lane=s>32000&&s<lakeBase-128?district.trip(s)?.woodland:null;
@@ -434,7 +447,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   lake.onclick=()=>departTo(0,automatic,true,true);
   const pond=button('carriage-destination');
   pond.onclick=()=>departTo(0,automatic,true,'pond');
-  const lakeName=kind=>kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
+  const guest=button('carriage-destination');
+  guest.onclick=()=>departTo(0,automatic,true,'guest');
+  const lakeName=kind=>kind==='guest'?({pl:'Dom nad jeziorem',de:'Seehaus',en:'Lake house'}[language()]||'Lake house'):kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
   const places=boardingPoints.map((_,i)=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(i,automatic,true);
@@ -494,7 +509,8 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     last=key;
     const w=local(),p=copy();
     panel.className='context-action '+(c?'driving':'choosing');
-    pond.hidden=lake.hidden=!!c || stop!==0;
+    guest.textContent=lakeName('guest');
+    guest.hidden=pond.hidden=lake.hidden=!!c || stop!==0;
     lake.textContent=lakeName();
     pond.textContent=lakeName('pond');
     panel.setAttribute('aria-label',c?w.coach+' · '+(c.lake?lakeName(c.lake):w.to[c.index]):w.coach);
@@ -502,7 +518,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     close.title=w.close;
     close.setAttribute('aria-label',w.close);
     rejoin.hidden=!!c||!canResume();
-    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake?lakeName(parking.lake):w.stops[parking.index]);
+    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake):w.stops[parking.index]);
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
       ?[[0,11],[2,9],[8,10],[9,8],[7,14],
@@ -576,6 +592,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     board.hidden=true;
     camera.carriage={s,origin:s,index,auto,lake,pace,velocity:0,target,terminus:target,dir,heading:carriagePoint(s,dir).heading,
       phase:0,slope:0,rate:auto?rates[choice]:1,paused:false,cyclePace:()=>changePace(1)};
+    if(lake==='guest' && s<guestTrip.halts[1].s)camera.carriage.target=guestTrip.halts[1].s;
     camera.yaw=camera.carriage.heading;
     camera.pitch=-.22;
     camera.stride=camera.wake=camera.pace=0;
@@ -657,7 +674,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const prompt=!held&&!choosing()&&!camera.mapRoute&&(i>=0||resumeHere)&&!(i===0&&summon);
     if(board.hidden===prompt) board.hidden=!prompt;
     if(prompt) {
-      const text=resumeHere?copy()[6]+' · '+(parking.lake?lakeName(parking.lake):local().stops[parking.index]):copy()[2];
+      const text=resumeHere?copy()[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake):local().stops[parking.index]):copy()[2];
       if(board.textContent!==text) board.textContent=text;
     }
     if(locked()) {camera.waitingCoach=null;return;}
@@ -743,7 +760,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
       const destination=tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index;
-      const name=c.lake===true&&destination===2?
+      const name=c.lake==='guest'&&c.target===c.terminus?local().stops[0]:c.lake===true&&destination===2?
         ({en:'Palace prospect',pl:'Widok na pałac',de:'Schlossblick'}[language()]||'Palace prospect'):
         c.lake===true&&c.target!==c.terminus?({en:'Alder bridge',pl:'Most olszowy',de:'Erlenbrücke'}[language()]||'Erlenbrücke'):c.lake?lakeName(c.lake):local().stops[destination??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:

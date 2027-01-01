@@ -17,7 +17,7 @@ const drifts=[
   [-24,164,16,7,1.45,6,'beech'],[-83,182,20,9,.94,9,'lime'],
   [-68,209,10,7,-.23,4,'beech'],[-37,234,13,9,-.68,6,'hornbeam'],
   // Flanks of the Seehaus lawn. Leave the main arch open.
-  [-165,168,21,12,1.04,10,'beech'],[-153,198,15,7,.82,6,'maple'],
+  [-161,231,14,7,.27,5,'beech'],[-90,214,7,10,.82,4,'maple'],
   [-87,243,9,14,.37,5,'cherry'],[-162,260,22,11,-.8,9,'oak'],
   // Southern lawns. Two bays of open meadow below the chapel.
   [66,92,17,9,-.19,8,'oak'],[48,116,13,8,.54,6,'hornbeam'],
@@ -32,7 +32,7 @@ export function openProspect(x,z) {
   if(Math.abs(x+9*fall(174,307,z))<17) return true;
   if(Math.abs(x+39+.052*z)<12.5) return true;
   const [u,v]=fromHill(x,z);
-  if(v>10 && Math.abs(u+.223*(v-12.8))<19) return true;
+  if(v>10 && Math.abs(u)<19) return true;
   if(x>0 && z<200 && Math.abs(x-111*z/189)<14) return true;
   if(z>242 && z<312 && x>40 && x<120){
     // The southern seat looks obliquely through the edge of the oak
@@ -189,7 +189,7 @@ function meadowFlowers(clear) {
       sward(X,y,Z,.071);
       if(n%5===1)flowers(X,y,Z,.32+.18*rng(),r>.62?0:2);
       if(n%3===0)swath(X,Z,c,s,lot,clear);
-      if(!gathered&&n<8)gathered=cock(X,Z,lot,clear);
+      if(!gathered)gathered=cock(X,Z,lot,clear);
       const stem=tint(0x89904a,.82+.25*rng());
       const spike=tint(n%4?0xc2af6c:0x998052,.89+.14*rng());
       grassWind(71,y);

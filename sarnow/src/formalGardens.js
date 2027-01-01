@@ -40,7 +40,7 @@ function teaTable(x,z){
 
 // Deep green cones retired from the garden walk, clipped with a slight
 // shoulder at the base. The dense evergreen stays in place over winter.
-function cone(x,z,h,r) {
+export function cone(x,z,h,r) {
   const y=terrain(x,z),rnd=randomStream(Math.round(x*296+z*78));
   surface(36);
   ring(x,y-.19,z,r,.23,r,0x4d3d2c,12);

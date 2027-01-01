@@ -2,22 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {outings,journeyFor} from '../src/excursions.js';
 import {planRoute} from '../src/mapRoutes.js';
+import {lakeCircuit} from '../src/parkroads.js';
 import {canStand} from '../src/estate.js';
 import {buildResidence} from '../src/residence.js';
 import {buildLakeWalks} from '../src/lakeWalks.js';
 import {buildHouseGardens} from '../src/houseGardens.js';
 import {buildParkCollection} from '../src/parkCollection.js';
 
-test('Three arrivals and eight excursions use passable ground and connected stops',()=>{
+test('Three arrivals and ten excursions use passable ground and connected stops',()=>{
   buildResidence();buildLakeWalks();buildHouseGardens();buildParkCollection();
-  assert.equal(new Set(outings.map(o=>o[0])).size,11);
+  assert.equal(new Set(outings.map(o=>o[0])).size,13);
   for(const [id] of outings){
     const {start,trip}=journeyFor(id);
     assert.ok(canStand(start.x,start.z),id);
     if(!trip){assert.equal(id,'residence');continue;}
     if(trip.mode==='coach'){
       assert.equal(trip.to,0);
-      assert.equal(trip.lake,id==='pleasure-drive');
+      assert.equal(trip.lake,id==='guest-drive'?'guest':id==='pleasure-drive');
       assert.equal(trip.from,trip.lake?0:6);
       continue;
     }
@@ -36,7 +37,13 @@ test('Three arrivals and eight excursions use passable ground and connected stop
     }
     if(id==='promenade'){
       assert.deepEqual([a.x,a.z],[start.x,start.z]);
-      assert.ok(Math.abs(d-2075)<2);
+      const circuit=lakeCircuit.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
+      assert.ok(circuit>2075 && circuit<2076 && Math.abs(d-circuit)<.01);
+    }
+    if(id==='evening-gardens'){
+      assert.deepEqual([a.x,a.z],[start.x,start.z]);
+      assert.ok(trip.legs.some(v=>v.slug==='lime-lawn'));
+      assert.ok(d>700);
     }
   }
 });

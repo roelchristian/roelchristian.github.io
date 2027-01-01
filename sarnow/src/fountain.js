@@ -10,7 +10,7 @@ const cream=0xefdfc2, stone=0xd9c9ab, shade=0xae9d83, bronze=0x42655a;
 // the lake. Coordinates are measured from the bronze ground under its feet.
 function castStag(base) {
   const coat=0x425951, dark=0x253a35, edge=0x647565, gold=0xb18a50;
-  const world=([x,y,z])=>[x+.025,base+y,51+z];
+  const world=([x,y,z])=>[x+.025,base+y,60+z];
   const turn=.87;
   const head=([x,y,z])=>[.548+Math.cos(turn)*x-Math.sin(turn)*z,1.68+y,
     .035+Math.sin(turn)*x+Math.cos(turn)*z];
@@ -152,7 +152,7 @@ function castStag(base) {
 // Software rasteriser. Resolve rings only on visible water, folding the
 // plan into a sector per nozzle, or a sector per spillway close to the bowl.
 export function basinLight(x,z,t,upper=false) {
-  z-=51;
+  z-=60;
   const r=Math.sqrt(x*x+z*z),sheet=!upper && r<2.45;
   const step=sheet||upper?TAU/6:TAU/12,phase=sheet?TAU/8:upper?TAU/24:0;
   const a=Math.round((Math.atan2(z,x)-phase)/step)*step+phase;
@@ -167,7 +167,7 @@ export function basinLight(x,z,t,upper=false) {
 }
 
 export function buildFountain(gravel=20.351) {
-  const point=(r,h,a)=>[r*Math.cos(a),gravel+h,51+r*Math.sin(a)];
+  const point=(r,h,a)=>[r*Math.cos(a),gravel+h,60+r*Math.sin(a)];
   const rng=randomStream(1885);
 
   // Revolve the meridian, with a narrow mortar joint at each block end.
@@ -286,20 +286,20 @@ export function buildFountain(gravel=20.351) {
   // Oval bronze platform with a worn edge below the hooves.
   const edge=0x887956;
   surface(32);
-  ring(0,gravel+1.88,51,.54,.116,.50,bronze,40,.72);
-  ring(0,gravel+1.99,51,.50,.125,.69,0x304e46,40,.72);
-  ring(0,gravel+2.106,51,.705,.035,.738,edge,40,.7);
-  ring(0,gravel+2.14,51,.76,.056,.74,0x345349,48,.68);
+  ring(0,gravel+1.88,60,.54,.116,.50,bronze,40,.72);
+  ring(0,gravel+1.99,60,.50,.125,.69,0x304e46,40,.72);
+  ring(0,gravel+2.106,60,.705,.035,.738,edge,40,.7);
+  ring(0,gravel+2.14,60,.76,.056,.74,0x345349,48,.68);
   // Low shoulders of cast rock support the hind hooves at the edge of the oval.
   for(const s of [-1,1]) {
-    ring(-.55+s*.093,gravel+2.139,51+s*.145,.151,.065,.093,0x44584e,11,.68);
-    ring(.39,gravel+2.152,51+s*.136,.131,.049,.097,0x4c5d50,12,.63);
+    ring(-.55+s*.093,gravel+2.139,60+s*.145,.151,.065,.093,0x44584e,11,.68);
+    ring(.39,gravel+2.152,60+s*.136,.131,.049,.097,0x4c5d50,12,.63);
   }
   castStag(gravel+2.196);
 
   surface(20);
-  ring(0,gravel+water-.03,51,3.91,.03,3.91,0x507776,96);
-  ring(0,gravel+lip-.057,51,1.11,.027,1.11,0x648e87,48);
+  ring(0,gravel+water-.03,60,3.91,.03,3.91,0x507776,96);
+  ring(0,gravel+lip-.057,60,1.11,.027,1.11,0x648e87,48);
 
   // Each small drop carries a phase in the spare vertex byte. Keep the three
   // vertices together through the full ballistic arc in both renderers.

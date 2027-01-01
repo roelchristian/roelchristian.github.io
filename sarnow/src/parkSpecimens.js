@@ -14,14 +14,14 @@ const birch={bark:0xd5cdb7,leaf:0x839443,spread:.21,girth:.013,arms:8};
 const planting=[
   // The broadest crowns shade the two seats, set back from the gravel.
   [oak,-280.9,108.8,18],[oak,-212.7,-94.8,20],
-  [beech,-254,-7,20],[beech,-249.2,-3.8,13],
+  [beech,-272,-7,20],[beech,-272.2,-3.8,13],
   [birch,-301,54,15],[birch,-302.3,57.5,18],[birch,-308.8,58.3,13],[birch,-303.5,64.2,16],
   // Gate slope, mill lane and the long rise outside the double files.
   [oak,-422,7,18],[birch,-403,65,14],[birch,-410,68,16],[birch,-406,73,11],
   [birch,-420,-97,17],[birch,-425,-95,13],[birch,-417,-103,16],
   [beech,-365,-187,23],[beech,-375,-193,16],
   // The high sweep and the turn down to the Seehaus.
-  [oak,-276,-143,19],[copper,-229,-188,21],[beech,-192,-28,15],[copper,-169,29,17],
+  [oak,-276,-143,19],[copper,-229,-188,21],[beech,-192,-28,15],[copper,-181,29,17],
   [birch,-242,-158,16],[birch,-237,-156,11],[birch,-244,-151,18],
   [birch,-119,-5,16],[birch,-123,-2,13],[birch,-130,-1,15]
 ];
@@ -123,9 +123,9 @@ function growSpecimen(kind,x,z,h) {
 // The beech pair on the lower walk and the copper beech at the turn
 // already belong to the old planting. Keep their original centres.
 export const veteranTrees=[
-  ['lime',-319,-135],['oak',58,144],['copper',-169,29],
-  ['willow',-288,417],['beech',-254,-7],['pollard',-480,240],
-  ['pear',-166,139],['split',173,628]
+  ['lime',-319,-135],['oak',69,157],['copper',-181,29],
+  ['willow',-288,417],['beech',-272,-7],['pollard',-480,240],
+  ['pear',-178,148],['split',173,628]
 ].map(([kind,x,z])=>({kind,x,z}));
 
 // Timber crutches support the same bowed limb at summer and leaf fall.
@@ -199,6 +199,13 @@ function veterans(){
 
 export function buildParkSpecimens() {
   veterans();
+  // On the former house platform, four old limes around the perimeter
+  // of an open oval. Keep a gap on the side of the tea table.
+  for(const [x,z,h] of [[-140,102,16],[-120,103,14],[-142,116,17],[-120,118,15]]) {
+    estateTree(x,terrain(x,z),z,h,h*.026,'lime',true);
+    trees.push([x,z,.82]);
+  }
+  specimen(copper,-139,127,16);
   for(const tree of planting) specimen(...tree);
   // XLI garden margins. A copper beech marks the turn into the
   // carriage sweep. The paired groups on the lawn frame the island.
@@ -210,7 +217,7 @@ export function buildParkSpecimens() {
   ]) specimen(kind,...toHill(u,v),h);
   // Two unequal groups on the outer shoulders of the lawn.
   for(const [x,z,h] of [[-369,-54,21],[-376,-60,14],[-365,-63,17],
-      [-241,27,18],[-247,34,12],[-253,-192,20]]) {
+      [-263,27,18],[-267,34,12],[-253,-192,20]]) {
     estateTree(x,terrain(x,z),z,h,h*.019,'spruce',true);
     trees.push([x,z,h*.019+.37]);
   }

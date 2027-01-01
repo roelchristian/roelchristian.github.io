@@ -1,3 +1,5 @@
+import {chapelPoint,chapelRect,chapelWriter} from './chapelPlan.js';
+import {filterTriangles} from './mesh.js';
 // Plate XLVI. Survey coordinates [south, west], height from the west sill.
 // The nave, sacristy and porch share one floor plan and two outside doors.
 import {box,ring,tri,quad,surface,tint,TAU} from './mesh.js';
@@ -10,16 +12,16 @@ const p=(x,y,z)=>[x,22+y,z];
 const b=(x,y,z,w,h,d,c,a=0)=>box(...p(x,y,z),w,h,d,c,a);
 const turn=(x,y,z,r,h,s,c,n=12)=>ring(...p(x,y,z),r,h,s,c,n);
 const rows=Array.from({length:6},(_,i)=>35.15-i*.94);
-export const chapelWalls=[
+const chapelWallsLocal=[
   [77,27,77.55,27.64],[77,28.74,77.55,38],[84.45,27,85,38],
   [79,24,83,24.55],[77.55,37.45,80.13,38],[81.87,37.45,84.45,38],
   [79.3,38,79.83,40],[82.17,38,82.7,40],[79.83,39.45,80.16,40],[81.84,39.45,82.17,40],
   [73.5,27,74.72,27.55],[75.78,27,77,27.55],[73.5,27.55,74.05,32],[74.05,31.45,77,32]
 ];
-export const chapelCants=signs.map(k=>[[81+k*4,27],[81+k*2,24],[81+k*1.70,24.55],[81+k*3.45,27.175]]);
+const chapelCantsLocal=signs.map(k=>[[81+k*4,27],[81+k*2,24],[81+k*1.70,24.55],[81+k*3.45,27.175]]);
 const pews=signs.flatMap(k=>rows.map(z=>[81+1.85*k,z]));
 const rail=signs.map(k=>81+2.02*k);
-export const chapelFurniture=[
+const chapelFurnitureLocal=[
   ...pews.map(([x,z])=>[x-1.09,z-.53,x+1.09,z+.25]),
   ...rail.map(x=>[x-1.39,28.88,x+1.39,29.08]),
   [79.62,25.03,82.38,26.10],[77.68,35.64,79.37,37.37],[83.27,36.5,83.98,37.21],
@@ -28,12 +30,13 @@ export const chapelFurniture=[
 ];
 
 export function canWalkChapel(x,z) {
+  x+=20; z-=81;
   const d=Math.abs(x-81), r=.19;
   if(!((d<=3.45-r && z<=37.45 && z>=24.55+r && d*1.5+24.55-1.7*1.5+r*1.81<=z) ||
     (d<=1.17-r && z>=37.45 && z<=39.45-r) ||
     (x>=74.05+r && x<77.55 && z>=27.55+r && z<=31.45-r) ||
     (x>=77.35 && z>=27.64+r && z<=28.74-r && x<78))) return false;
-  for(const set of [chapelWalls,chapelFurniture]) for(const [a,b,c,d] of set) {
+  for(const set of [chapelWallsLocal,chapelFurnitureLocal]) for(const [a,b,c,d] of set) {
     if(x>a-r && x<c+r && z>b-r && z<d+r &&
       Math.hypot(Math.max(a-x,0,x-c),Math.max(b-z,0,z-d))<r) return false;
   }
@@ -43,6 +46,7 @@ export function canWalkChapel(x,z) {
 // Rise over the low sanctuary threshold and onto the two altar steps.
 const ramp=t=>Math.max(0,Math.min(1,t));
 export function chapelRise(x,z) {
+  x+=20; z-=81;
   const edge=Math.abs(x-81);
   return .14*ramp((29.39-z)/.46)*ramp((x-77.2)/.48)+
     .14*ramp(Math.min(26.99-z,1.91-edge)/.19)+.14*ramp(Math.min(26.69-z,1.76-edge)/.19);
@@ -107,7 +111,7 @@ function shell() {
   b(81,-.12,38.55,2.74,.119,2.18,0xc3b79e);
   b(75.65,-.12,29.5,3.98,.12,4.62,0xe1ccac);
   // Fill the three-sided apse to the spring of the barrel.
-  for(const [a,c,d,e] of chapelCants) {
+  for(const [a,c,d,e] of chapelCantsLocal) {
     for(const h of [.14,5.45]) quad(p(81,h,24.55),p(d[0],h,d[1]),p(e[0],h,e[1]),p(81,h,27.175),h>.2?lime:ivory);
     surface(0);
     for(const [u,v] of [[a,c],[d,e],[a,e],[c,d]]) quad(p(u[0],0,u[1]),p(v[0],0,v[1]),p(v[0],5.47,v[1]),p(u[0],5.47,u[1]),lime);
@@ -135,7 +139,7 @@ function shell() {
     }
   }
   surface(0);
-  for(const [i,[x,z,X,Z]] of chapelWalls.entries()) {
+  for(const [i,[x,z,X,Z]] of chapelWallsLocal.entries()) {
     const h=i<6?5.45:3;
     b((x+X)/2,0,(z+Z)/2,X-x,h,Z-z,lime);
     for(const [y,H,d,c] of [[0,.24,.04,ash],[.24,.035,.06,ivory],[h-.25,.085,.1,ash],[h-.165,.165,.16,ivory]])
@@ -327,11 +331,12 @@ function loft() {
 // the organ. Leave a radial opening in the handrail on both landings.
 export const loftHeight=2.96;
 export function onLoft(x,z) {
+  x+=20; z-=81;
   return x>=79.54 && x<=84.19 && z>=35.81 && z<=37.21 &&
     (x>82.69 || z<36.32);
 }
 export function enterLoftStair(camera,dx,dz) {
-  if(camera.x<79.53 || dx>=-.55*Math.hypot(dx,dz) || camera.x+dx>79.64 || Math.abs(camera.z+dz-36.51)>.36) return false;
+  if(camera.x<59.53 || dx>=-.55*Math.hypot(dx,dz) || camera.x+dx>59.64 || Math.abs(camera.z+dz-117.51)>.36) return false;
   const {x,y,z,yaw,pitch}=camera;
   camera.stair={chapel:true,down:!!camera.loft,from:{x,y,z,yaw,pitch},time:0};
   return true;
@@ -342,9 +347,9 @@ export function walkLoftStair(camera,dt,eye,skip=false) {
   const t=skip?1:Math.min(1,trip.time/4.8);
   const u=Math.max(0,Math.min(1,(t-.126)/.748));
   const a=TAU*(trip.down?1-u:u);
-  const target={x:78.52+.527*Math.cos(a),z:36.51+.527*Math.sin(a),
+  const target={x:58.52+.527*Math.cos(a),z:117.51+.527*Math.sin(a),
     y:22+eye+loftHeight*(trip.down?1-u:u),yaw:a+(trip.down?0:Math.PI),pitch:trip.down?-.49:.12};
-  const end={x:trip.down?79.98:79.95,z:trip.down?36.51:36.27,y:target.y,
+  const end={x:trip.down?59.98:59.95,z:trip.down?117.51:117.27,y:target.y,
     yaw:trip.down?Math.PI/2:.13,pitch:trip.down?-.04:-.29};
   const blend=(from,to,k)=>{
     const f=k*k*(3-2*k);
@@ -388,7 +393,7 @@ function sacristy() {
   surface(0);
 }
 
-export function buildFamilyChapel() {
+function surveyMesh() {
   shell();
   vault();
   seating();
@@ -398,3 +403,11 @@ export function buildFamilyChapel() {
   buildChapelMemorials();
   surface(0);
 }
+
+export const chapelWalls=chapelWallsLocal.map(chapelRect);
+
+export const chapelFurniture=chapelFurnitureLocal.map(chapelRect);
+
+export const chapelCants=chapelCantsLocal.map(points=>points.map(chapelPoint));
+
+export function buildFamilyChapel() { filterTriangles(chapelWriter,surveyMesh); }

@@ -38,25 +38,25 @@ function enter(c,door,entering=true) {
     assert(Math.abs(copy.x-b.x)<b.height/2 && Math.abs(copy.z-b.z)<b.width/2);
   }
 }
-const c={label:'Chapel',boats:[],x:81,z:42};
+const c={label:'Chapel',boats:[],x:61,z:123};
 enter(c,chapelDoors[0]);
-walk(c,81,28.2);
+walk(c,61,109.2);
 assert.equal(churchDoor(c),null);
-walk(c,82.2,28.2);
+walk(c,62.2,109.2);
 enter(c,hatch);
 assert.equal(c.y,cryptFloor+eyeHeight(false));
 assert.equal(c.parish,crypt);
 assert.equal(mapFloors(c).current,0);
-walk(c,80.7,28.2);
+walk(c,60.7,109.2);
 assert.equal(churchDoor(c),null);
-assert(!inNave(81,25.6,crypt));
-assert(!inNave(83,28.2,crypt));
-walk(c,82.05,28.2);
+assert(!inNave(61,106.6,crypt));
+assert(!inNave(63,109.2,crypt));
+walk(c,62.05,109.2);
 enter(c,hatch,false);
 assert.equal(c.parish,family);
 assert.equal(mapFloors(c).current,1);
-walk(c,81,28.2);
-walk(c,81,38.5);
+walk(c,61,109.2);
+walk(c,61,119.5);
 enter(c,chapelDoors[0],false);
 assert(canStand(c.x,c.z));
 

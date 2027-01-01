@@ -1102,7 +1102,7 @@ vec3 cellarLight(vec2 p,float height,vec3 N,vec3 base,float material) {
   else if(south<14.72) lamp=xy.x<16.98?vec2(12.,-10.):vec2(18.9,-7.34);
   else lamp=vec2(15.15,-17.3);
   vec2 delta=lamp-xy;
-  vec3 L=vec3(.95233*delta.y-.30506*delta.x,2.16-height,-.30506*delta.y-.95233*delta.x);
+  vec3 L=vec3(${Math.cos(house.angle)}*delta.y-${-Math.sin(house.angle)}*delta.x,2.16-height,-${-Math.sin(house.angle)}*delta.y-${Math.cos(house.angle)}*delta.x);
   float d2=max(.02,dot(L,L));
   float direct=.53+.47*max(0.,dot(N,L)*inversesqrt(d2));
   float pool=1.54*direct/(1.+.31*d2);
@@ -1151,7 +1151,7 @@ void main(){
   float foliage=sprayInk.x;
   if(interior.w==3.) {
     vec3 q=pos-interior.xyz;
-    vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
+    vec2 p=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},-${-Math.sin(house.angle)},${Math.cos(house.angle)})*q.xz;
     if(q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;
   }
   vec3 view=eye-pos;
@@ -1179,7 +1179,7 @@ void main(){
     path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
     float walk=(1.-smoothstep(2.2,2.6,abs(pos.x+9.*smoothstep(174.,307.,pos.z))+.18*grit))
-               *step(85.,pos.z)*step(pos.z,314.);
+               *step(104.,pos.z)*step(pos.z,314.);
     path=max(path,walk);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     float wear=wearAt(pos.xz+vec2(grit,-grit)*.093);
@@ -1256,7 +1256,7 @@ void main(){
   if(pools>0.) lit=mix(lit,poolLight(pos,view,shadow),pools*.76);
   if(interior.w>0.) {
     vec3 q=pos-interior.xyz;
-    vec2 localRoom=mat2(.95233,.30506,-.30506,.95233)*q.xz;
+    vec2 localRoom=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},-${-Math.sin(house.angle)},${Math.cos(house.angle)})*q.xz;
     bool house=interior.w==3. || interior.w==4.;
     if(interior.w==4. && q.y<-.02) lit=cellarLight(localRoom,q.y+2.95,N,base,t);
     else if(!house || (abs(localRoom.x)<25.55 && abs(localRoom.y)<10.55 && q.y<7.2)) {
@@ -1350,7 +1350,7 @@ void main(){
       // Continuous gravel route from the parterre, bending to the pier.
       float offset=9.*smoothstep(174.,307.,pos.z);
       float path=abs(pos.x+offset)-2.4-.21*blade;
-      float walk=(1.-smoothstep(-.18,.27,path))*step(85.,pos.z)*step(pos.z,314.);
+      float walk=(1.-smoothstep(-.18,.27,path))*step(104.,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
       vec2 valley=pos.xz/4800.+.5;
@@ -1734,7 +1734,7 @@ void main(){
   }else if(type==20. && (frostShutdown || ordinal<106. || ordinal>304.)){
     base=mix(vec3(.36,.42,.419),vec3(.79,.859,.87),snow)+.07*tex;
   }else if(type==20.){ // Parterre basin and tazza
-    vec2 p=pos.xz-vec2(0.,51.);
+    vec2 p=pos.xz-vec2(0.,60.);
     float r=length(p);
     // Fold the pool into sectors centred on each jet's point of impact.
     // The lower pool continues underneath the overhanging tazza.
@@ -1770,13 +1770,13 @@ void main(){
     base+=vec3(.36,.32,.28)*(1.-smoothstep(.07,.23,w+.1*grainB));
     direct*=.72;
   }else if(type==21.){ // Moving glints follow the falling water
-    float travel=length(pos.xz-vec2(0.,51.))-.34*pos.y;
+    float travel=length(pos.xz-vec2(0.,60.))-.34*pos.y;
     float sparkle=pow(max(0.,dot(reflect(-normalize(view),N),sun)),35.);
     base+=.47*sparkle*strength+.084*(1.-abs(dot(N,normalize(view))));
     float fleck=noise(vec2(travel*29.-clock*31.,pos.x*8.));
     float glint=smoothstep(.7,.93,fleck);
     base+=.24*(fleck-.45)+.26*glint;
-    if(length(pos.xz-vec2(0.,51.))<2.12) {
+    if(length(pos.xz-vec2(0.,60.))<2.12) {
       float streak=noise(pos.xz*32.+clock*vec2(1.,.35));
       base+=.26*(streak-.53);
     }
@@ -2047,7 +2047,7 @@ void main(){
         : (v<.23 || (v>.94 && v<1.13) || v>2.62);
     }
     vec2 wood=rail?vec2(v,u):vec2(u,v);
-    if(abs(pos.x-54.5)<.6 && pos.z>23. && pos.z<56.) wood=vec2(abs(N.y)>.7?pos.x:pos.y,pos.z);
+    if(abs(pos.x-61.)<.6 && pos.z>23. && pos.z<56.) wood=vec2(abs(N.y)>.7?pos.x:pos.y,pos.z);
     if(length(pos.xz-vec2(770.,-287.))<5.) {
       vec2 offset=pos.xz-vec2(770.,-287.);
       float angle=dot(offset,vec2(-.349,-.937))<0.?-2.167:-1.737;
@@ -2351,7 +2351,7 @@ void main(){
     return;
   } else if(interior.w>=3.) {
     vec3 q=pos-interior.xyz;
-    vec2 p=mat2(.95233,.30506,-.30506,.95233)*q.xz;
+    vec2 p=mat2(${Math.cos(house.angle)},${-Math.sin(house.angle)},-${-Math.sin(house.angle)},${Math.cos(house.angle)})*q.xz;
     // Exclude terrain and plinth inside the north cellar, leaving the
     // independently drawn stair and cellar mesh intact.
     if(interior.w<3.5 && q.y<-.02 && p.x< -5.25 && p.x> -25.5 && p.y<-.2 && p.y> -10.4) discard;

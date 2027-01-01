@@ -16,8 +16,8 @@ let planting=0;
 for(let i=0;i<garden.count;i++) {
   const [u,v]=fromHill(garden.xyz[i*5],garden.xyz[i*5+2]);
   const y=garden.xyz[i*5+1];
-  if(v>21 && v<190 && Math.abs(u+.223*(v-12.8))<2.25) {
-    const sight=(house.floor-.12+1.69)*(1-(v-12.8)/192.2);
+  if(v>21 && v<190 && Math.abs(u)<2.25) {
+    const sight=(house.floor-.12+1.69)*(1-(v-12.8)/164.2);
     assert(y<sight,'Island view obstructed at '+[u,v]);
   }
   if(Math.abs(u)<6 && Math.abs(v+29.6)<4) {
@@ -51,11 +51,13 @@ for(const door of seeDoors) {
   assert.equal(seeDoor(pos,false),door);
 }
 // A ray from the middle arch down to the water in front of the island.
+const [islandX,islandZ]=fromHill(-98,430.5);
+assert(Math.abs(islandX)<1e-6 && islandZ>257 && islandZ<259);
 const eye=ground(...toHill(0,12.8))+1.69;
-assert(shore(...toHill(-43,205))<0);
+assert(shore(...toHill(0,177))<0);
 for(let i=0;i<194;i++) {
   const t=i/194;
-  assert(terrain(...toHill(-43*t,12.8+192.2*t))<eye*(1-t));
+  assert(terrain(...toHill(0,12.8+164.2*t))<eye*(1-t));
 }
 assert.equal(ground(...toHill(0,12.8)),house.floor-.12);
 console.log('Seehaus glazing, island sightline, carriage drive, five entrances and terrace clearances passed.');

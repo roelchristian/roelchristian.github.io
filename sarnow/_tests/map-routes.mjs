@@ -52,16 +52,16 @@ console.log('Doorways, stair turns, separate entrances, carriage drive and both 
 // service-side exit. A mounted route must still go round the glass.
 const orangery=views.find(v=>v.label==='Orangery');
 const palmHouse=views.find(v=>v.slug==='palm-house');
-const yardWalk={x:-74.8,z:51};
+const yardWalk={x:-98.3,z:60};
 for(const [a,b] of [[orangery,palmHouse],[yardWalk,palmHouse],[orangery,yardWalk],[yardWalk,orangery]]) {
   const path=planRoute(a,b);
-  assert.deepEqual(path.points,[[a.x,51],[b.x,51]]);
+  assert.deepEqual(path.points,[[a.x,60],[b.x,60]]);
   check(path.points,(x,z)=>canStand(x,z));
 }
 const roundGlass=planRoute({...orangery,mounted:true},yardWalk);
 check(roundGlass.points,(x,z)=>canStand(x,z,true));
-for(const z of [33.2,68.8]) {
-  const path=planRoute({x:-40.4,z},{x:-55.4,z});
+for(const z of [42.2,77.8]) {
+  const path=planRoute({x:-63,z},{x:-78.9,z});
   check(path.points,(x,z)=>canStand(x,z));
 }
 
@@ -85,7 +85,7 @@ for(const [a,b] of [[courtView,palmHouse],[palmHouse,courtView]]) {
 for(const [a,b] of [[gallery,stove],[stove,gallery]]) {
   const {points}=planRoute(a,b);
   check(points,canStand);
-  assert(passes(points,-65,12) && passes(points,-65,19));
+  assert(passes(points,-88.5,28) && passes(points,-88.5,24));
 }
 
 // Ensure the routing grid includes the full depth of each return wing.

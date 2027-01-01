@@ -6,16 +6,16 @@ import {collectExteriors} from '../src/exteriorDetail.js';
 import {fittings,gardenBlocked} from '../src/glassPlan.js';
 
 // Keep the through route clear on the surveyed centre lines.
-for(const [x,z,w] of [[-86,3.5,4],[-73.5,3.5,12]]) {
+for(const [x,z,w] of [[-224,3.5,4],[-211.5,3.5,12]]) {
   for(let i=-10;i<=10;i++) assert(!gardenBlocked(x+i*w/20,z,false));
 }
 // Both facing openings are on the barrow line and the cart can
 // reach the gently draining gravel court without passing the gardener's house.
-for(let i=0;i<=185;i++) assert(canStand(-86+i*.1,3.5));
-for(let i=0;i<=155;i++) assert(canStand(-81.25,-12+i*.1));
-for(const x of [-87.25,-81.25,-75.25]) for(const z of [-17.5,-12,-6.5]) {
+for(let i=0;i<=185;i++) assert(canStand(-224+i*.1,3.5));
+for(let i=0;i<=155;i++) assert(canStand(-219.25,-12+i*.1));
+for(const x of [-225.25,-219.25,-213.25]) for(const z of [-17.5,-12,-6.5]) {
   assert(canStand(x,z,true));
-  assert(Math.abs(terrain(x,z)-terrain(-81.25,-12))<=.04*Math.hypot(x+81.25,z+12));
+  assert(Math.abs(terrain(x,z)-terrain(-219.25,-12))<=.04*Math.hypot(x+219.25,z+12));
 }
 const fuel=fittings.filter(b=>b.kind==='coal'||b.kind==='boiler');
 assert.equal(fuel.length,5);

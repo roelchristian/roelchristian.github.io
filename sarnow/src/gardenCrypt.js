@@ -1,3 +1,5 @@
+import {chapelPoint,chapelRect,chapelWriter} from './chapelPlan.js';
+import {filterTriangles} from './mesh.js';
 import {inscription as capitals} from './lettering.js';
 // Older family vault beneath the sanctuary. The stone is lifted from
 // the chapel side. The stair and its well belong to the lower mesh.
@@ -6,18 +8,19 @@ import {bronze,candle,gold} from './fittings.js';
 import {carveShield} from './sarnRelief.js';
 
 export const cryptFloor=18.7;
-export const cryptWalls=[
+const cryptWallsLocal=[
   [78.25,24.85,78.6,30.35],[83.4,24.85,83.75,30.35],
   [78.6,24.85,83.4,25.2],[78.6,30,83.4,30.35]
 ];
-export const cryptFurniture=[
+const cryptFurnitureLocal=[
   [78.6,25.36,78.93,29.84], [83.07,25.36,83.4,27.52], // ledger stones
   [80,25.2,82,25.82], [82.49,27.68,83.4,28.72] // candle shelf and stair
 ];
 export function canWalkCrypt(x,z) {
+  x+=20; z-=81;
   const r=.22;
   return x>=78.6+r && x<=83.4-r && z>=25.2+r && z<=30-r &&
-    !cryptFurniture.some(([a,b,c,d])=>x>a-r && x<c+r && z>b-r && z<d+r);
+    !cryptFurnitureLocal.some(([a,b,c,d])=>x>a-r && x<c+r && z>b-r && z<d+r);
 }
 
 const slate=0x414444, iron=0x342f2b, stone=0xb29775, bone=0xe7d4b1;
@@ -77,7 +80,7 @@ function shell() {
     b(x,-.009,z,.591,.009,.591,tint(0xa28d76,value));
   }
   surface(37);
-  for(const [x,z,X,Z] of cryptWalls)
+  for(const [x,z,X,Z] of cryptWallsLocal)
     b((x+X)/2,0,(z+Z)/2,X-x,X-x>Z-z?2.99:2.04,Z-z,0x91684e);
   // Shallow segmental barrel, pierced on the south by the stair well.
   const crown=x=>2.94-.16*(x-81)**2;
@@ -173,7 +176,7 @@ function stair() {
   for(const k of signs) b(83.1,1.601,27.49+.098*k,.022,.23,.023,iron);
 }
 
-export function buildCrypt() {
+function surveyMesh() {
   shell();
   loculi(-1,26.46,['II','I']);
   loculi(-1,28.64,['IV','III']);
@@ -182,3 +185,9 @@ export function buildCrypt() {
   stair();
   surface(0);
 }
+
+export const cryptWalls=cryptWallsLocal.map(chapelRect);
+
+export const cryptFurniture=cryptFurnitureLocal.map(chapelRect);
+
+export function buildCrypt() { filterTriangles(chapelWriter,surveyMesh); }

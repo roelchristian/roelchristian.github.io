@@ -27,13 +27,13 @@ for(const [a,b,x,z] of orchardRails)
 farmBuildings.push([25.55,-273,3.1,5.5],[25.55,-283,3.1,5.5],[105,-191,1.8,1.8]);
 
 export const farmWalls=[
-  [147,-65,147,-102,1.9],[147,-108,147,-142,1.9],
-  [147,-65,173,-65,1.9],[178,-65,205,-65,1.9],
+  [166,-65,166,-84,1.9],[166,-84,147,-84,1.9],[147,-84,147,-102,1.9],[147,-108,147,-142,1.9],
+  [166,-65,173,-65,1.9],[178,-65,205,-65,1.9],
   [147,-142,173,-142,1.9],[178,-142,205,-142,1.9],
   [205,-65,205,-142,1.9]
 ];
 export const farmBeds=[];
-for(const x of [162.5,190]) for(const z of [-75,-93,-116.5,-133]) farmBeds.push([x,z,23,15]);
+for(const x of [162.5,190]) for(const z of [-75,-93,-116.5,-133]) farmBeds.push(x===162.5&&z===-75?[170.5,z,7,15]:[x,z,23,15]);
 // Keep a path from each cottage door to the lane between the plots.
 for(const z of cottages) {
   for(const offset of [-5,5]) farmBeds.push([252,z+offset,9,4]);

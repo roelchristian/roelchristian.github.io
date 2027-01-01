@@ -86,6 +86,7 @@ export function buildGlass() {
     quad(dome(y,i,j),dome(y,i+1,j),dome(y,i+1,j+1),dome(y,i,j+1),tint(0x93b5bc,.94+.1*rand()));
   for(const s of houses) {
     if(!['wing','vine','peach'].includes(s.key)) continue;
+    const y=terrain(s.x,s.z);
     const wing=s.key==='wing',eave=wing?5.92:1.48,rise=wing?2.04:1.44;
     for(const side of [-1,1]) {
       const roof=(u,t)=>[s.x+side*(s.w/2+(wing?.25:.1)-(wing?5.87:3.6)*t),y+eave+t*rise,s.z+u];
@@ -543,7 +544,7 @@ export function buildOrangery() {
   palmHouse(y);
   gardenLanding(y);
   surface(0);
-  for(const s of houses) if(s.key==='vine'||s.key==='peach') forcingHouse(s,y);
+  for(const s of houses) if(s.key==='vine'||s.key==='peach') forcingHouse(s,terrain(s.x,s.z));
   buildGardenRooms(terrain);
   gardenCloseWork(terrain);
 }

@@ -55,33 +55,26 @@ function fade(a,b,x) {
   const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return t*t*(3-2*t);
 }
-// The nursery paths meet at the edge of the hollow above the Seehaus.
-// Spread the descent along both approaches, leaving the glasshouse
-// thresholds and the carriage sweep level. The park path turns west.
+// The two ranges occupy parallel benches above the lower park.
 export function nurseryGrade(x,z,h) {
-  if(x<=-118 || x>=-77 || z<=40 || z>=94) return h;
-  const lane=-332/3.56-10.5, elbow=304/3.56;
-  const along=elbow+.49*Math.max(0,lane-x);
-  const walk=15.24+4.84*fade(-114.5,-84,x);
-  const rear=20.44+(walk-20.44)*fade(45,elbow,z);
-  h+=(rear-h)*(1-fade(1,4.2,Math.abs(x-lane)))*fade(40,48,z)*(1-fade(elbow,elbow+3,z));
-  h+=(walk-h)*(1-fade(.97,3.38,Math.abs(z-along)))*fade(-118,-114.5,x)*(1-fade(-85,-81,x));
-  // Ease the short spur running between the two rows of forcing houses.
-  if(z<elbow && x> -91 && x< -84) {
-    const spur=20.72+(walk-20.72)*fade(78,elbow,z);
-    h+=(spur-h)*(1-fade(1,3.4,Math.abs(x+87.6)));
+  if(x< -188 && x> -264 && z> -31 && z<102) {
+    const yard=11.19, glass=10.88+.62*fade(-228.5,-223,x);
+    const level=yard+(glass-yard)*fade(33.5,41.5,z);
+    const d=Math.max(-248-x,x+203,-16-z,z-86);
+    h+=(level-h)*(1-fade(0,15,d));
   }
-  // Carry the northern peach-house sill out to a narrow barrow walk.
-  // Let it fall along the wall to the aisle, keeping the lower park
-  // path on its surveyed line and the glasshouse foundations level.
-  if(z>80 && z<elbow && x> -99 && x< -86) {
-    const shelf=20.72-.65*fade(-94,-87.6,x)*fade(79,83.2,z);
-    const weight=fade(80,81.75,z)*fade(-99,-96,x)*(1-fade(-87.6,-86,x))*(1-fade(83.9,elbow,z));
-    h+=Math.max(0,shelf-h)*weight;
+  if(x< -44 && x> -120 && z>12 && z<113) {
+    const grade=20.3+.42*Math.min(1,Math.max(0,(-x-49)/25));
+    const d=Math.max((-99-x)*.25,x+49,25-z,z-96);
+    h+=(grade-h)*(1-fade(0,5,d));
   }
-  if(z>81.75 && z<elbow && x> -84 && x< -77) {
-    const shelf=20.72+(h-20.72)*Math.max(0,(z-82.82)/(elbow-82.82));
-    h+=(shelf-h)*(1-fade(1,3,Math.abs(x+80.8)));
+  // Barrows cross the Seehaus drive on grade. Ease the two terrace
+  // edges into a continuous incline instead of dropping off each bench.
+  if(x>=-204 && x<=-95 && z>0 && z<36) {
+    const centre=x< -173 ? 12+(x+204)*6/31 :
+      x< -140 ? 18-(x+173)*4/33 : x< -120 ? 14+(x+140)*.13 : 16.6+(x+120)*7.4/21.7;
+    const grade=x< -173 ? 11.19+(x+204)*3.58/31 : 14.77+Math.min(x+173,74.7)*5.95/74.7;
+    h+=(grade-h)*(1-fade(2.1,9,Math.abs(z-centre)))*fade(-95,-98.3,x);
   }
   return h;
 }
@@ -139,39 +132,24 @@ export function rise(x,z,old) {
   // Retaining terraces at the palace, covered passages and kitchens.
   if(x>-123 && x<126 && z>-80 && z<120) {
     h=bench(h,22,x,z,39,120,-66,1,6);                // service wing
-    h=bench(h,22,x,z,74,89,-14,4,12);               // rectory
-    h=bench(h,21.8,x,z,74,86,23,54,11);             // chapel and lime
     const bank=11+15*fade(18,63,z);
     h=bench(h,20.72,x,z,-99.5,-42,17.5,82,bank);     // glasshouses
-    h=bench(h,20.72,x,z,40,68,18,66,7);             // rose garden
+    h=bench(h,20.72,x,z,52.5,69.5,18,66,4);             // rose garden
     h=bench(h,22,x,z,-65,65,-70,0,7);               // open entrance court
     const platform=22-1.28*fade(0,13,z);
     h=bench(h,platform,x,z,-64,64,-62,11,5);
     h=bench(h,20.72,x,z,-44,44,13,87.5,5);
-    // Keep the fuel yard on the nursery level. Feather the northern
-    // edge down to the surveyed spot by the privy, outside the store.
-    h=bench(h,20.72,x,z,-89.5,-65.8,-18,16,1.35);
-    // Carry the north door of the coal store level to the barrow turn.
-    h=bench(h,20.72,x,z,-91.1,-86,2.5,12,9.1);
     // Retain the landing under the extended stair and grade the gravel to the parterre.
     if(z>13.5) {
       const garden=z>=20.5?20.3:20.72-.42*Math.max(0,z-westFoot)/(20.5-westFoot);
-      h=bench(h,garden,x,z,-36.5,36.5,13.5,88,4.5);
+      h=bench(h,garden,x,z,-49,49,13.5,104,4.5);
     }
   }
 
   h=bench(h,iceLevel,x,z,161,183,100,122,18);
   h=old+(h-old)*weight;
-  const hill=Math.hypot(x+130,z-111.3);
-  if(hill<62) {
-    // Keep the glasshouse foundations clear of the hollow by the lake
-    // house. The shortest bank between these terraces is about 11 m.
-    const upper=Math.hypot(Math.max(0,-99.5-x),Math.max(0,z-82));
-    const lower=Math.max(0,hill-31);
-    const grade=15.24+5.48*lower/(upper+lower);
-    const park=15.24+(h-15.24)*fade(31,56,hill);
-    h=grade+(park-grade)*fade(25,31,upper+lower);
-  }
+  // The old house platform now carries the lime lawn.
+  h=bench(h,16.6,x,z,-149,-111,96,126,15);
   // The west gallery now reaches the transverse walk. Keep the last
   // bays and their three steps level all the way to the gravel edge.
   if(x> -80 && x< -49 && z>81 && z<91)
@@ -196,6 +174,9 @@ export function rise(x,z,old) {
     if(x>37 && x<70 && z>0 && z<13)
       h+=(palaceFloor-h)*fade(37,41,side)*fade(70,62,side)*fade(13,6.7,z);
   }
+  // Retain the surveyed saddle at the turn off the stable lane.
+  if(x>80 && x<96 && z> -81 && z< -69)
+    h+=(23.08-h)*fade(8,1,Math.abs(x-88))*fade(6,1,Math.abs(z+75));
   // Keep the working-stable thresholds level along the full yard, with
   // the change in elevation taken up beyond the annexe’s south door.
   if(x>112 && x<154 && z> -77 && z< -53)

@@ -269,19 +269,19 @@ let network;
 function buildRoads() {
   const nodes=[],cells=new Map();
   const avenue=Array.from({length:48},(_,i)=>{
-    const z=85+i*4.9;
+    const z=105+i*4.45;
     return [-9*fall(174,307,z),z];
   });
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[[[0,7.2],[0,44]],3],[[[0,59],[0,73],...avenue,[-9,342]],1.6]];
-  garden.push([palmPassage,2],[galleryAisle,1.8],[[20.5,33.2,51,68.8,81.5].map(z=>[-40.4,z]),2]);
+  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...avenue,[-9,342]],1.6]];
+  garden.push([palmPassage,2],[galleryAisle,1.8]);
   for(const sign of [-1,1]) {
-    const x=sign*5.4,z=palm.z+sign*17.8;
+    const x=sign*6.4;
     // One straight axis through the centre of the matching broderies.
-    const arm=sign<0?[[x,51],...esplanadeWalk.map(([u,v])=>[u,v]),palmLanding]:[[x,51],[37,50]];
-    garden.push([[[-40.4,z],[-55.4,z]],1.8]);
-    garden.push([[[0,44],[x,47],[x,51],[x,55],[0,59]],2],[arm,2]);
+    const arm=sign<0?[[x,60],...esplanadeWalk.map(([u,v])=>[u,v]),palmLanding]:[[x,60],[48,60]];
+
+    garden.push([[[0,52],[x,56],[x,60],[x,64],[0,68]],2],[arm,2]);
   }
   // A rider can leave the bridleway for a garden destination. Through
   // traffic favours the carriage drive, even beside a broad promenade.

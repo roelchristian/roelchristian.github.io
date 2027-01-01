@@ -17,8 +17,10 @@ export const outings=[
   ['devotions',['Chapel and grotto','Kaplica i grota','Kapelle und Grotte'],['Chapel','Rose garden','Marian grotto']],
   ['promenade',['Round the Great Lake','Wokół Wielkiego Jeziora','Um den Großen See'],['Great Lake','First weir','Great Lake']],
   ['pleasure-drive',['Afternoon pleasure drive','Popołudniowa przejażdżka','Nachmittagsausfahrt'],['Court','Great Lake','Court']],
+  ['guest-drive',['By carriage to the lake house','Powozem do domu nad jeziorem','Mit der Kutsche zum Seehaus'],['Court','Lake house','Court']],
   ['deer-walk',['Deer and woodland','Zwierzyniec i las','Wildpark und Wald'],['Summer-house','Deer walk','Deer park']],
   ['western-sunset',['The western bank at sunset','Zachód słońca nad jeziorem','Abend am Westufer'],['Lake house','First weir','Palace prospect']],
+  ['evening-gardens',['Evening promenade','Spacer wieczorny','Abendpromenade'],['Terrace','Rose garden','Chapel','Lower lawns','Landing','Marian grotto','Lake house','Lime lawn','Palm house','Parterre','Terrace']],
   ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable yard','Family orchard','Orchard fork','Granary','Home farm']]
 ];
 
@@ -41,9 +43,9 @@ export function promenade(){
 export function journeyFor(id){
   const row=outings.find(o=>o[0]===id);
   if(!row)return;
-  if(id==='arrival'||id==='pleasure-drive'){
+  if(id==='arrival'||id==='pleasure-drive'||id==='guest-drive'){
     const from=id==='arrival'?6:0;
-    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:from===0,mode:'coach',target:stops[0],auto:true}};
+    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
   }
   const [start,...legs]=id==='promenade'?promenade():places(row[2]);
   return {start,trip:legs.length?{target:legs[0],legs,auto:true,mode:'foot'}:null};

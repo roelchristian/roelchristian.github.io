@@ -11,7 +11,7 @@ import {foldedLeaf,sward} from './botany.js';
 import {register} from './exteriorDetail.js';
 
 export const courtBays=[[-5.56,-25.21],[5.56,-25.21]];
-export const chapelBeds=[[78,44.78],[84,44.78]];
+export const chapelBeds=[[58,125.78],[64,125.78]];
 const oak=0x62402c,iron=0x313932,gilt=0xb39054,flags=0xcfbfa4;
 
 // The two porters' doors already carry lanterns. The western lodge
@@ -126,13 +126,13 @@ function standard(x,z){
 }
 
 function chapel(){
-  const y=terrain(81,42);
+  const y=terrain(61,123);
   // Four courses fan from the existing lower step into the gravel.
   surface(16);
   for(let j=0;j<4;j++){
     const n=j%2?5:4,w=3.3/n;
     for(let i=0;i<n;i++){
-      const u=79.35+w*i,v=40.603+.673*j;
+      const u=59.35+w*i,v=121.603+.673*j;
       const p=(x,z)=>[u+x,y+.028-.004*j-z*.005,v+z];
       quad(p(.005,0),p(w-.005,0),p(w-.005,.664),p(.005,.664),tint(flags,.953+.046*Math.cos(i+j*4)));
     }

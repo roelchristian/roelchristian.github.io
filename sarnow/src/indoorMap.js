@@ -7,7 +7,7 @@ import {villageRooms,upper as upstairs,stair as apothecaryStair} from './village
 import {openingAt,court,apronDepth,courtGoing,courtFoot,stepFoot} from './palaceThresholds.js';
 import {libraryLevel,deck,galleryEdge,libraryWell,spiral as librarySpiral} from './libraryGallery.js';
 import {orangeTubs,esplanadeSeats,esplanadeYews,esplanadeUrns} from './garden-detail.js';
-import {glassRoom,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside,houses as gardenHouses} from './glassPlan.js';
+import {glassRoom,gardenMap,doors as glassDoors,perron,landingDepth,tubsOutside} from './glassPlan.js';
 import {millBounds,levels as millLevels,rise as millRise,levelOf} from './millPlan.js';
 import {innBounds} from './innPlan.js';
 import {yardPlans} from './yardPlan.js';
@@ -383,8 +383,8 @@ function chapelMap(ctx,c,loft) {
   chapelCants.forEach(shape);
   ctx.fillStyle=c.stone;
   if(loft) {
-    rect([79.54,36.54,82.46,37.45]);
-    rect([77.55,35.45,84.45,35.61]);
+    rect([59.54,117.54,62.46,118.45]);
+    rect([57.55,116.45,64.45,116.61]);
   } else chapelFurniture.forEach(rect);
   ctx.fillStyle=c.route;
   ctx.beginPath();ctx.arc(-4.51,-2.48,.83,0,Math.PI*2);ctx.fill();
@@ -397,7 +397,7 @@ function chapelMap(ctx,c,loft) {
   }
   if(loft) return;
   ctx.fillStyle=c.route;
-  rect([82.73,27.74,83.87,28.66]);
+  rect([62.73,108.74,63.87,109.66]);
   for(const {x,z,sign} of chapelDoors) {
     const r=sign>0?.82:.53;
     ctx.fillRect(family.z-z-(sign<0?.55:0),x-family.x-r,.55,2*r);
@@ -526,7 +526,7 @@ export function indoorTitle(camera,survey) {
   if(camera.parish===family) {
     if(camera.stair) return 'Organ stair';
     if(camera.loft) return 'Organ loft';
-    if(camera.x<77.3) return 'Sacristy';
+    if(camera.x<57.3) return 'Sacristy';
   }
   if(camera.stair?.tower) return 'Belfry stair';
   if(camera.belfry) return 'Latin church · Belfry';
@@ -581,10 +581,6 @@ function shed(ctx,c,camera,inset) {
 
 // Include the formal garden up to the transverse walk facing the glass.
 // In the north-up plan, width spans the east-west axis (world z).
-const gardenRear=Math.min(...gardenHouses.map(site=>site.x-site.w/2));
-const gardenFront=-40.4;
-const gardenEast=Math.min(...gardenHouses.map(site=>site.z-site.d/2));
-const gardenWest=Math.max(...gardenHouses.map(site=>site.z+site.d/2));
 export function indoorBounds(camera,survey) {
   const title=indoorTitle(camera,survey);
   if(!title) return null;
@@ -593,8 +589,7 @@ export function indoorBounds(camera,survey) {
     return {title,x:CASTLE.x,z:CASTLE.z,width:size,height:size};
   }
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
-    x:(gardenRear+gardenFront)/2,z:(gardenEast+gardenWest)/2,
-    width:gardenWest-gardenEast+4,height:gardenFront-gardenRear+4};
+    ...(camera.x< -160 ? {x:-225,z:38,width:99,height:48} : {x:-80,z:60,width:72,height:41})};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};
@@ -611,7 +606,7 @@ export function indoorBounds(camera,survey) {
   }
   if(camera.parish===crypt) return {title,x:crypt.x,z:crypt.z,width:5.5,height:5.5};
   if(camera.parish===funeral || camera.parish===vault) return {title,x:funeral.x,z:funeral.z,width:9,height:6};
-  if(camera.parish===family) return {title,x:79.25,z:32,width:16,height:11.5};
+  if(camera.parish===family) return {title,x:59.25,z:113,width:16,height:11.5};
   if(camera.belfry || camera.stair?.tower) return {title,x:latin.x,z:latin.z+14.2,width:6.6,height:7.6};
   if(camera.inChurch) {
     const {x,z,door}=camera.parish;

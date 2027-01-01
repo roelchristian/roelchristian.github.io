@@ -360,13 +360,13 @@ function margins(point,start,end,side) {
 function gardenPaving() {
   const rng=randomStream(188542);
   const along=(s,t)=>[s,42-t],across=(s,t)=>[roseAxis+t,s];
-  const porch=(s,t)=>[81+t,s];
+
   surface(16);
   function course(point,a,b,lo,hi,colour,lift) {
     const p=(s,t)=>{
       const [x,z]=point(s,t);
       // The enclosed beds and the chapel square are level terraces.
-      const h=x>=77?21.8:x>=41 && x<=68 && z>=19 && z<=65?ground:terrain(x,z);
+      const h=x>=52.5 && x<=69.5 && z>=19 && z<=65?ground:terrain(x,z);
       return [x,h+lift,z];
     };
     quad(p(a,lo),p(b,lo),p(b,hi),p(a,hi),colour);
@@ -390,55 +390,31 @@ function gardenPaving() {
     }
   }
   flags(rosePoint,-.81,approachLength,.99,52,3);
-  flags(along,36.5,41,.99,8,3);
-  flags(along,68,77,.99,16,3);
+  flags(along,49,52.5,.99,8,3);
+  flags(along,69.5,76,.99,16,3);
   // Carry the two routes from the house into the chapel walk. Leave
   // the return towards the lake in buff gravel between the two sills.
   const half=1, width=.91;
   flags(across,19,42-half,width,30,2);
   flags(across,42+half,44.55,width,2,2);
   flags(across,63.45,65,width,2,2);
-  flags(along,41,roseAxis-half,width,17,2);
-  flags(along,roseAxis+half,68,width,17,2);
+  flags(along,52.5,roseAxis-half,width,17,2);
+  flags(along,roseAxis+half,69.5,width,17,2);
   flags(along,roseAxis-half,roseAxis+half,half,3,3);
   for(const side of [-1,1]) {
     // Flush dark string courses stop short of the wicket mouldings.
     const edge=(s,t)=>[roseAxis+side*.953+t,s];
     course(edge,19.15,41,-.043,.043,0xa89b86,.041);
     const rim=(s,t)=>[s,42+side*.953-t];
-    course(rim,41.15,roseAxis-1,-.043,.043,0xa89b86,.041);
-    course(rim,roseAxis+1,67.85,-.043,.043,0xa89b86,.041);
+    course(rim,52.65,roseAxis-1,-.043,.043,0xa89b86,.041);
+    course(rim,roseAxis+1,69.35,-.043,.043,0xa89b86,.041);
     const sideX=roseAxis+side*.818;
     for(const sign of [-1,1]) {
       const sideZ=42+sign*.818;
       course(along,sideX-.17,sideX+.17,42-sideZ-.17,42-sideZ+.17,0xa18e71,.046);
     }
   }
-  // A flagged turning place in front of the door, flanked by small
-  // hand-set stones. Leave the outer corners of the square in gravel.
-  surface(35);
-  box(81,terrain(81,42)+.008,43.01,7.87,.019,5.84,0xd6c4a5);
-  for(const sign of [-1,1])
-    box(81+sign*2.88,terrain(81,42)+.008,39.06,2.11,.019,2.04,0xd6c4a5);
-  surface(16);
-  flags(along,77,80.01,.99,5,3);
-  flags(along,81.99,85,.99,5,3);
-  flags(porch,40,42.99,.99,5,3);
-  // A second bank of flags on the open side gives room to wait clear
-  // of the path. A stone border along the lime side meets the two
-  // returns at a square butt joint, leaving the lower path unimpeded.
-  const bay=(s,t)=>[s,43.96-t];
-  flags(bay,79.15,82.85,.65,6,2);
-  const border=(s,t)=>[s,45.74-t];
-  flags(border,77.14,84.86,.16,11,1,true);
-  for(const x of [77.3,84.7]) flags((s,t)=>[x+t,s],43.31,45.58,.16,4,1,true);
-  for(const sign of [-1,1]) {
-    const strip=(s,t)=>[81+sign*1.32+t,s];
-    flags(strip,40.08,41.01,.33,5,3,true);
-    const edge=(s,t)=>[s,42+sign*1.15-t];
-    flags(edge,77.08,sign<0?79.35:84.92,.16,sign<0?9:32,2,true);
-    if(sign<0) flags(edge,82.65,84.92,.16,9,2,true);
-  }
+  flags((s,t)=>[61+t,s],121.6,124,.99,4,3);
 }
 
 function walks() {
@@ -447,7 +423,7 @@ function walks() {
   const half=roseWidth/2;
   surface(16);
   // Flush sill over the join between terrace flags and rolled gravel.
-  for(let i=-1;i<=1;i++) box(42,terrain(42,4.8)-.052,4.8+i*.738,.38,.06,.732,0xd8c9ae);
+  for(let i=-1;i<=1;i++) box(62,terrain(62,4.8)-.052,4.8+i*.738,.38,.06,.732,0xd8c9ae);
   for(const [origin,...arc] of roseCorners) {
     const top=([x,z])=>[x,ground+.03,z];
     for(let j=1;j<arc.length;j++) {
@@ -459,14 +435,14 @@ function walks() {
     }
   }
   surface(35);
-  box(roseAxis,ground+.014,42,27,.016,roseWidth,0xdcc6a1);
+  box(roseAxis,ground+.014,42,17,.016,roseWidth,0xdcc6a1);
   for(const side of [-1,1]) {
     const edge=42+side*half;
     const end=side<0?19:65;
     surface(35);
     box(roseAxis,ground+.003,(edge+end)/2,roseWidth,.027,Math.abs(edge-end),0xdcc6a1);
     surface(16);
-    for(const [a,b] of [[41.28,roseAxis-half-cornerRadius],[roseAxis+half+cornerRadius,67.72]])
+    for(const [a,b] of [[52.78,roseAxis-half-cornerRadius],[roseAxis+half+cornerRadius,69.22]])
       box((a+b)/2,ground+.007,edge,b-a,.033,.087,0xb69470);
     const seat=roseSeats[side===-1?0:1];
     for(const sign of [-1,1]) {
@@ -476,8 +452,8 @@ function walks() {
       for(const [l,r] of runs)
         box(roseAxis+sign*half,ground-.014,(l+r)/2,.087,.054,r-l,0xb69470);
     }
-    margins((x,d)=>[x,42+d],36.5,40.72,side);
-    margins((x,d)=>[x,42+d],68.28,77,side);
+    margins((x,d)=>[x,42+d],49,52.22,side);
+    margins((x,d)=>[x,42+d],69.78,76,side);
     if(side===-1) margins(rosePoint,-1,approachLength-.28,side);
     else {
       margins(rosePoint,-1,4.6,side);
@@ -491,7 +467,7 @@ function walks() {
 // below the springing clear for the route to the chapel.
 function arch(rng) {
   const p=(x,t,r=1.53)=>[x,ground+2.07+r*sin(t),42+r*cos(t)];
-  const xs=[66.4,67.44];
+  const xs=[67.9,68.94];
   surface(0);
   for(const x of xs) {
     for(const s of [-1,1]) {
@@ -508,7 +484,7 @@ function arch(rng) {
   for(let j=0;j<=12;j++) rod(p(xs[0],TAU*j/24),p(xs[1],TAU*j/24),.019,iron);
   for(const s of [-1,1]) {
     surface(0);
-    for(let j=0;j<6;j++) box(66.92,ground+.32+j*.285,42+s*1.53,1.05,.022,.025,iron);
+    for(let j=0;j<6;j++) box(68.42,ground+.32+j*.285,42+s*1.53,1.05,.022,.025,iron);
     for(const [k,x] of xs.entries()) {
       let prev=[x+(k?.22:-.22),ground,42+s*1.53];
       for(let j=1;j<=20;j++) {
@@ -636,17 +612,17 @@ export function rosePlantings(make) {
     add(x,z,rand()*TAU,id+4,(rng,far)=>shrub(0,0,true,centres[id],rng,far),1.36);
   }
   for(const side of [-1,1]) for(const [i,z] of [21.75,32.75,38.25,45.75,51.25,62.25].entries())
-    add(side>0?41:68,z,side>0?0:Math.PI,8+i%2,
+    add(side>0?52.5:69.5,z,side>0?0:Math.PI,8+i%2,
       (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
-  for(const [x,z,a,col] of [[64.4,65,-1,2],[68,45.4,0,3],[68,27,0,2],[68,59,0,3],
-    [41,27,0,3],[41,47,2,2],[41,57,2,3],[50.9,19,1,2],[58.4,19,1,3],
-    [44.5,19,-1,3],[59,65,-1,2],[48,65,1,2]])
+  for(const [x,z,a,col] of [[66.2,65,-1,2],[69.5,45.4,0,3],[69.5,27,0,2],[69.5,59,0,3],
+    [52.5,27,0,3],[52.5,47,2,2],[52.5,57,2,3],[57.2,19,1,2],[65,19,1,3],
+    [54.6,19,-1,3],[55,65,-1,2],[57.6,65,1,2]])
     add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
 
   // Vary the changeover per plant. A rider keeps the fine petal folds
   // nearby, and only the silhouette of the far side of the enclosure.
   return (x,z,test,draw,coarse=false)=>{
-    if(Math.abs(x-54.5)>185 || Math.abs(z-42)>195) return;
+    if(Math.abs(x-61)>185 || Math.abs(z-42)>195) return;
     for(const plant of plants) {
       const d=Math.hypot(x-plant.x,z-plant.z);
       if(d>165 || !test(plant)) continue;

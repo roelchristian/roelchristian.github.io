@@ -13,7 +13,7 @@ export function buildGalleryWalks(terrain) {
       const b=z+(across?u:d);
       // Mitred splays fill the shoulders between the box and the seats.
       // Stagger the courses through the turn.
-      const flare=front?Math.max(0,1-Math.abs(Math.abs(b-51)-10.62)/1.07):0;
+      const flare=front?Math.max(0,1-Math.abs(Math.abs(b-60)-10.62)/1.07):0;
       const a=front?palmWalkX(b)+u*(1+1.25*flare):x+(across?d:u);
       return [a,terrain(a,b)+(front?.064:.055)+h,b];
     };
@@ -39,22 +39,12 @@ export function buildGalleryWalks(terrain) {
     }
     for(const d of [0,length]) quad(pt(d,-half),pt(d,half),pt(d,half,-.095),pt(d,-half,-.095),edge);
   }
-  // Stouter, warmer flags beyond the winter gallery towards the
-  // gardener. Three broad pieces mark the axis of the gallery doors.
-  flags(-86.94,12,20.84,2,true,true);
-  flags(-66.1,12,2.2,2,true);
-  flags(-63.9,12,24.5,2,true);
-  flags(-86.1,13,5.66,1.68,false,true);
-  flags(-65,13,4.96,2.2,false);
-  for(const [a,b] of [[13,39.33],[39.33,41.43],[41.43,60.57],[60.57,62.67],[62.67,85.39]])
+  flags(-99.3,24,37.3,2,true);
+  flags(-88.5,25,1.96,2.2,false);
+  flags(-88.5,93.04,2.96,2.2,false);
+  flags(-63.35,12,11,2,false);
+  for(const [a,b] of [[25,48.33],[48.33,50.43],[50.43,69.57],[69.57,71.67],[71.67,96]])
     flags(0,a,b-a,palmWalkWidth,false,false,true);
-  // Landing outside the private stair and a broad exit to the parterre.
-  flags(-43.7,13,.94,3,false);
-  flags(-40.4,13,7.5,2,false);
-  flags(-65,84.04,2.2,2.2,false);
-  // A barrow leaving the boiler room can turn on the square corner.
-  flags(-62.5,3.5,3.3,1.6,true,true);
-  flags(-60,4.3,6.7,1.6,false,true);
   // Stone landings carry the line of the garden staircase a little
   // beyond the nosings. Keep the lawn and the main garden axis open.
   function paving(project,a,b,c,d,n,m,colour,lift) {

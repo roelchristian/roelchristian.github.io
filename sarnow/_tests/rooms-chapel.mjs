@@ -50,15 +50,15 @@ for(const door of chapelDoors) {
   assert.equal(churchDoor(inside),door);
 }
 const walker=enter(chapelDoors[0]);
-for(const [x,z] of [[81,28.19],[75.25,28.19],[75.25,30.2]]) {
+for(const [x,z] of [[61,109.19],[55.25,109.19],[55.25,111.2]]) {
   const a=x-walker.x,b=z-walker.z;
   walker.yaw=Math.atan2(a,-b);
   travel(walker,Math.hypot(a,b)/2.65,{f:1},{});
   assert(Math.hypot(x-walker.x,z-walker.z)<.001);
 }
 assert.equal(indoorTitle(walker),'Sacristy');
-assert(!canWalkChapel(81,25.5));
-assert(!canWalkChapel(79.15,35.15));
+assert(!canWalkChapel(61,106.5));
+assert(!canWalkChapel(59.15,116.15));
 
 for(const reduced of [true,false]) {
   const c=enter(chapelDoors[0]);

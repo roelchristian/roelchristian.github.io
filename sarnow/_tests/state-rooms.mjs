@@ -96,7 +96,7 @@ for(const build of [buildGreatSaloon,buildUpperHall,buildCentralRooms,buildMainP
 // For repeated plate keys use the partition between the two named spaces.
 const divide={'5':(e,s)=>e>5.57,'29':(e,s)=>s>0,'31':(e,s)=>s>55,'32':(e,s)=>s>0};
 const numbered=firstRooms.filter(([, ,key])=>Number(key));
-assert.equal(numbered.length,54); // former study 16 is now part of bedroom 17
+assert.equal(numbered.length,55); // Room 16 is again separate from bedroom 17.
 for(const [e,s,key,name] of numbered) {
   const part=divide[key];
   assert(firstFurniture.some(([a,b,c,d])=>{

@@ -2,6 +2,7 @@
 // across the gravel, one towards the mill and one up the palace slope.
 import {box,quad,tri,cross,unit,TAU,surface,tint} from './mesh.js';
 
+import {seeSite,seePoint} from './parkroads.js';
 export const parkSeats=[
   {x:-285.2,z:109.8,angle:Math.atan2(2,1),rustic:true},
   {x:-207.85,z:-93,angle:Math.atan2(-5,1),rustic:false}
@@ -10,7 +11,7 @@ export const parkSeats=[
 // Backs are on the outside of the walks. The two wing seats face west,
 // the rest look across the path towards a break in the lakeside trees.
 const circuitSeats=[
-  [-99.948,109.234,-.102],[-156.761,130.688,-.31],
+  [...seePoint(29.25,7.2),seeSite.angle+.208],[...seePoint(-31.4,10.3),seeSite.angle],
   [-31.35,107.51,.23],[-57.42,208.27,-.35],[53.44,199.25,1.25],
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],

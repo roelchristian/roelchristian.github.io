@@ -13,10 +13,10 @@ function trip(x=0,z=38,yaw=0) {
 }
 
 for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
-  // Use open ground beyond the parterre for diagonal speed checks.
-  const {camera,move}=trip(0,94);
+  // Use the width of the axial gravel for diagonal speed checks.
+  const {camera,move}=trip(-3,94);
   move({f:1,r:1,...input});
-  near(Math.hypot(camera.x,camera.z-94),speed);
+  near(Math.hypot(camera.x+3,camera.z-94),speed);
 }
 {
   // Exercise the same pace state on the left pad and the keyboard.
@@ -34,9 +34,9 @@ for(const [input,speed] of [[{},2.65],[{touch:true},4.4],[{quick:true},8.5]]) {
     assert.equal(state.galloping,false);
     assert.equal(nodes['#move span'].textContent,['Stroll','Walk','Brisk','Jog','Run'][index]);
     for(const touch of [false,true]) {
-      const {camera,move}=trip(0,94);
+      const {camera,move}=trip(-3,94);
       move({f:1,r:1,touch,...state});
-      near(Math.hypot(camera.x,camera.z-94),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
+      near(Math.hypot(camera.x+3,camera.z-94),[1.35,touch?4.4:2.65,5.1,6.6,8.5][index]);
     }
   }
   check(1);
@@ -155,15 +155,15 @@ console.log('Foot and riding speeds, mounting, reduced motion, survey, gate and 
 for(const mounted of [false,true]) for(const direction of [-1,1]) {
   const radius=5.55, speed=mounted?5.5:2.65, steps=360;
   const da=2*Math.PI/steps;
-  const {camera,motion,move}=trip(radius,51);
+  const {camera,motion,move}=trip(radius,60);
   motion.speed=speed;
   for(let i=0;i<steps;i++) {
     camera.yaw=(direction>0?Math.PI:0)+direction*(i+.5)*da;
     move({mounted,f:1},1,2*radius*Math.sin(da/2)/speed);
-    near(Math.hypot(camera.x,camera.z-51),radius);
+    near(Math.hypot(camera.x,camera.z-60),radius);
   }
   near(camera.x,radius);
-  near(camera.z,51);
+  near(camera.z,60);
 }
 console.log('Fountain circuit passed on foot and on horseback in both directions.');
 

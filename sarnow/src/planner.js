@@ -118,7 +118,7 @@ export function planner(card,camera,close) {
     begin.disabled=localTrip;
     const mins=Math.max(1,Math.ceil(leg.minutes));
     const estimate=metres(leg.metres)+' · ≈ '+mins+' min';
-    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',leg.lake?[t('Court'),t(leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
+    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',leg.lake?[t('Court'),t(leg.lake==='guest'?'Lake house':leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
       leg.onward>4?t('On foot')+' '+metres(leg.onward):'']:[];
     summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
       [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');

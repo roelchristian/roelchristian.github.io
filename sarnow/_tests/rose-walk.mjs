@@ -25,7 +25,7 @@ assert.ok(triangles<111000,'Rose walk and plantings exceed the garden budget');
 let near=0,far=0,plants=0;
 renderPlants(51,37,()=>true,(count,matrix)=>{
   near+=count;
-  assert.ok(matrix[12]>40 && matrix[12]<69 && matrix[14]>=19 && matrix[14]<=65);
+  assert.ok(matrix[12]>52 && matrix[12]<70 && matrix[14]>=19 && matrix[14]<=65);
   plants++;
 });
 renderPlants(51,37,()=>true,count=>far+=count,true);
@@ -52,9 +52,9 @@ for(const sign of [-1,0,1]) {
 }
 for(const arc of roseCorners) for(const [x,z] of arc)
   assert.ok(canStand(x,z) && canStand(x,z,true));
-for(let i=0;i<890;i++) {
-  const x=36.5+i*.05,d=ground(x+.05,42)-ground(x,42);
-  assert.ok(d>=-1e-8 && d<=.00701,'Grade between parterre and chapel at '+x);
+for(let i=0;i<410;i++) {
+  const x=49+i*.05,d=ground(x+.05,42)-ground(x,42);
+  assert.ok(d>=-1e-8 && d<=.00701,'Grade between parterre and southern wicket at '+x);
 }
 // From the end of the curve a straight walk must clear the seats and
 // both wickets with the horse's full look-ahead, in either direction.

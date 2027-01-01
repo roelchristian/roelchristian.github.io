@@ -9,16 +9,16 @@ for(const {x,z,side,outline,scrolls} of gardenBeds) {
   assert(!canStand(x,z));
   assert.equal(outline.length,9);
   assert(scrolls.length);
-  const opposite=gardenBeds.find(b=>b.side===-side && b.x===x && Math.abs(b.z+z-102)<1e-7);
+  const opposite=gardenBeds.find(b=>b.side===-side && b.x===x && Math.abs(b.z+z-120)<1e-7);
   assert(opposite);
   for(const [j,loop] of [outline,...scrolls].entries()) {
     assert.deepEqual(loop[0],loop.at(-1));
     const mirror=[opposite.outline,...opposite.scrolls][j];
     for(const [i,[u,v]] of loop.entries()) {
       assert(gardenBedBlocked(u,v));
-      assert(u>=-49.401 && u<=-31.399);
-      assert(Math.abs(v-51)>=5.099 && Math.abs(v-51)<=30.501);
-      assert(Math.abs(mirror[i][1]+v-102)<1e-7 && u===mirror[i][0]);
+      assert(u>=-73.501 && u<=-52.499);
+      assert(Math.abs(v-60)>=5.099 && Math.abs(v-60)<=30.501);
+      assert(Math.abs(mirror[i][1]+v-120)<1e-7 && u===mirror[i][0]);
     }
   }
 }
@@ -27,8 +27,8 @@ for(const [x,z,w] of esplanadeWalk) {
 }
 // Both 2.1 m gravel walks admit a shoulder-width margin at either hedge.
 for(const side of [-1,1]) for(const offset of [-.79,0,.79]) {
-  for(let j=0;j<=254;j++) assert(canStand(-40.4+offset,51+side*(5.1+j/10)));
-  for(let j=0;j<=180;j++) assert(canStand(-31.4-j/10,51+side*17.8+offset));
+  for(let j=0;j<=254;j++) assert(canStand(-63+offset,60+side*(5.1+j/10)));
+  for(let j=0;j<=210;j++) assert(canStand(-52.5-j/10,60+side*17.8+offset));
 }
 const {data}=localMesh(()=>buildGardenBeds(terrain));
 assert(data.count>0 && data.count/3<17000);

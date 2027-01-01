@@ -20,7 +20,7 @@ import {buildDistrictYards} from './districtYards.js';
 import {buildDistrictWorks} from './districtWorks.js';
 import {buildDistrictVillages} from './districtVillages.js';
 import {districtClearance} from './districtLand.js';
-import {buildWorkGardens} from './workGardens.js';
+import {buildWorkGardens,buildFruitWall} from './workGardens.js';
 import {buildLodgeGardens} from './lodgeGardens.js';
 import {buildResidence} from './residence.js';
 import {buildHouseGardens} from './houseGardens.js';
@@ -29,7 +29,7 @@ import {buildLakeWalks} from './lakeWalks.js';
 import {clearVista} from './parkroads.js';
 import {buildParkMargins} from './parkMargins.js';
 import {buildShoreGardens} from './shoreGardens.js';
-import {buildFormalGardens} from './formalGardens.js';
+import {buildFormalGardens,cone as gardenYew} from './formalGardens.js';
 import {buildPrivateGarden} from './privateGarden.js';
 import {buildLoggia} from './erlenLoggia.js';
 import {buildErlenGrove} from './erlenGrove.js';
@@ -183,7 +183,7 @@ function* meadow() {
   const lo=coords[0],hi=coords.at(-1),forestRng=randomStream(1779);
   for(let i=1;i<=44;i++) coords.push(lo-24*i,hi+24*i);
   // Meet the edges of the raised apron exactly.
-  coords.push(-36.5,westFoot,20.5,36.5,87.5);
+  coords.push(-49,westFoot,20.5,49,102,105,146);
   coords.sort((a,b)=>a-b);
   // Use a finer grid around the narrow drainage channels. Where the
   // sample counts change, interpolate on the shared coarse cell edge.
@@ -216,11 +216,11 @@ function* meadow() {
       if((u> -55 && u< -32 && v>17 && v<85) ||
          (u> -107 && u< -94 && v>12 && v<88) ||
          (u> -99 && u< -74 && v>76 && v<88)) return true;
-      if(Math.abs(u-84)<7 && Math.abs(v-81)<8)return true;
+      if(Math.abs(u-85)<10 && Math.abs(v-46)<14)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
       if((u>37 && u<74 && v>1 && v<22) ||
-         (v>36 && v<48 && (u>35 && u<45 || u>64 && u<81))) return 3;
+         (v>36 && v<48 && (u>46 && u<54 || u>65 && u<81))) return 3;
       if((v>930 && u> -630 && u< -240 || v>140 && v<322 &&
           (u> -431 && u< -272 || u> -98 && u<80)) && nearBed(u,v,r)) return 4;
       if(v>158 && v<321 && Math.abs(u+6)<r+6) return 4;
@@ -398,7 +398,7 @@ function tree(x,z,h,detail=false,colour,kind) {
     if((z===105 || z===165 || z===269 || z===304) && Math.abs(x)<21)
       perch('lake'+z,x,x,fork,z,h,r,-Math.sign(x),0);
     if(x===-485) perch('gate',z+37.4,x,fork,z,h,r,0,-Math.sign(z+37.4));
-    if((x===74.7 && z===52) || (x===71 && z===69))
+    if((x===53.5 && z===121) || (x===71 && z===69))
       perch('chapel',z-60,x,fork,z,h,r,0,-Math.sign(z-60));
     if(x===-814.7 || (x===-815 && z===-60))
       perch('churchyard',z+70,x,fork,z,h,r,0,-Math.sign(z+70));
@@ -418,7 +418,7 @@ function tree(x,z,h,detail=false,colour,kind) {
       }
     }
     // Woodruff in the shade of the old lime behind the chapel seat.
-    if(x===74.7 && z===52) {
+    if(x===53.5 && z===121) {
       surface(3);
       for(let i=0;i<128;i++) {
         const a=i*2.4, r=.43+foliage()*.96;
@@ -463,6 +463,8 @@ function woodland() {
       if(i*i+j*j<=r*r) occupied.add(key(x+i,z+j));
   }
   function plant(x,z,h,detail,color) {
+    if((x< -93 && x> -182 && z>88 && z<221) ||
+       (z>205 && z<345 && Math.abs(x+139-(z-176)*41/254.5)<18)) return;
     if(outCentres.some(([a,b])=>Math.abs(x-a)<60 && Math.abs(z-b)<80) ||
        edgeLots.some(([a,b,w,d])=>Math.abs(x-a)<13 && Math.abs(z-b)<13 && Math.hypot(x-a,z-b)<Math.hypot(w,d)/2+3) ||
        occupied.has(key(x,z)) || bank(x,z)<4 || shore(x,z)<5 ||
@@ -546,7 +548,7 @@ function woodland() {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
       if(occupied.has(key(u,v))) continue;
-      if(u> -86 && u< -67 && v> -21 && v< -5) continue; // coal-cart turning space
+      if(u> -251 && u< -203 && v> -20 && v<87) continue; // nursery
       if(u> -146 && u< -110 && v>121 && v<169) continue;
       if(trees.some(([r,t])=>Math.hypot(u-r,v-t)<4.6)) continue;
       plant(u,v,10+rng()*8,true);
@@ -594,7 +596,7 @@ function woodland() {
 
 // Plate XLV. The lime shades a seat facing the chapel forecourt.
 function chapelGrounds() {
-  tree(74.7,52,16,true,0x70863e,'lime');
+  tree(53.5,121,16,true,0x70863e,'lime');
   const [seat,start,,end]=limeSeat, level=terrain(seat,(start+end)/2);
   surface(16);
   for(const z of [start+.49,end-.49]) {
@@ -603,17 +605,11 @@ function chapelGrounds() {
     box(seat,level+.155,z,.39,.164,.23,0xb69f82);
     box(seat,level+.319,z,.545,.067,.29,limestone);
   }
-  box(seat,level+.386,52,.636,.074,end-start-.07,0xc3ae92);
-  box(seat,level+.46,52,.677,.059,end-start,limestone);
-  // Flush kerb around the eight-metre square, interrupted by the rose walk.
-  const y=terrain(81,42);
-  for(const k of [-1,1]) for(let i=0;i<4;i++) {
-    box(81+k*(i+.5),y-.055,46,.985,.091,.133,limestone);
-    for(const side of [-1,1])
-      box(81+side*4,y-.055,42+k*(1.05+.736*(i+.5)),.13,.091,.722,limestone);
-  }
+  box(seat,level+.386,124,.636,.074,end-start-.07,0xc3ae92);
+  box(seat,level+.46,124,.677,.059,end-start,limestone);
+  // The porch now opens on a balustraded terrace by the lake lawn.
   surface(0);
-  for(const [x,z] of [[67,70],[70,73],[71,69],[74,72],[85,63],[102,21],
+  for(const [x,z] of [[74,70],[74,76],[71,74],[74,86],[87,63],[102,21],
       [101,16],[108,18],[106,23],[68.8,1],[70,-21],[70,-30],[71,-44],[73,-59]])
     tree(x,z,10+rng()*4,true);
   for(const [x,z] of [[80,60],[84,65],[91,62],[94,55],[71,0],[71,-5],
@@ -638,15 +634,14 @@ function chapelGrounds() {
 }
 
 function garden() {
-  const y=terrain(0,51), finish=.051;
+  const y=terrain(0,60), finish=.051;
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
   // The gravel apron takes up the last 42 cm below the west flight.
-  box(3,y-.24,54,67,.24+finish,67,gravel);
-  box(-33.5,y-.24,85.25,6,.24+finish,4.5,gravel);
+  box(0,y-.24,61.25,98,.24+finish,81.5,gravel);
   for(let z=12.5;z<20.5;z+=.5) {
     const edge=(x,v)=>[x,terrain(0,Math.max(westFoot,v))+finish,v];
-    quad(edge(-36.5,z),edge(36.5,z),edge(36.5,z+.5),edge(-36.5,z+.5),gravel);
+    quad(edge(-49,z),edge(49,z),edge(49,z+.5),edge(-49,z+.5),gravel);
   }
   surface(0);
   buildPalaceLandscape();
@@ -660,16 +655,43 @@ function garden() {
     quad(edge(x,z),edge(X,z),edge(X,Z),edge(x,Z),gravel);
     for(const b of [z,Z]) quad(edge(x,b),edge(X,b),edge(X,b,-.09),edge(x,b,-.09),gravel);
   };
-  walk(-30.5,-50.5,20.5,83);
-  walk(-50.5,-56.5,20.5,83);
-  // Match the fall by the terrace steps along the narrow eastern verge.
-  for(let i=0;i<26;i++) {
-    const a=-30.5-i,b=a-1;
-    const edge=(x,z)=>[x,terrain(x,z)+finish,z];
-    for(const z of [19,19.5,20]) quad(edge(a,z),edge(b,z),edge(b,z+.5),edge(a,z+.5),gravel);
+  for(let x=-49;x> -80;x--)walk(x,x-1,27,93);
+  // The middle flight remains clear of planting. Side walks slope down
+  // beside it, so that the lower garden also has a step-free approach.
+  surface(16);
+  for(let i=0;i<6;i++) {
+    const top=y+finish-.15*i;
+    box(0,top-.22,102.25+i*.5,20,.22,.515,limestone);
+    box(0,top-.055,102.505+i*.5,20.06,.052,.05,0xe5dac2);
   }
-  const h=terrain(-56.5,51)+finish;
-  quad([-56.5,h,19],[-56.5,h,83],[-56.5,h-.09,83],[-56.5,h-.09,19],gravel);
+  for(const side of [-1,1]) {
+    for(let i=0;i<6;i++)
+      box(side*10.28,y-.15*i-.21,102.25+i*.5,.54,.48,.5,limestone);
+    for(const z of [102,105]) {
+      const h=terrain(side*10.3,z);
+      box(side*10.3,h,z,.84,.79,.84,limestone);
+      box(side*10.3,h+.79,z,1,.12,1,0xe9dabe);
+      trees.push([side*10.3,z,.67,'fixture']);
+    }
+    // Two restrained lines of clipped yew frame the open western view.
+    for(const x of [14,35])for(const z of [112,139]) {
+      gardenYew(side*x,z,1.8,.68);
+    }
+    for(const z of [116,134]) {
+      const x=side*38,h=terrain(x,z);
+      surface(16);
+      for(const d of [-.86,.86])box(x,h-.07,z+d,.49,.51,.28,limestone);
+      box(x,h+.44,z,.61,.11,2.65,limestone);
+      for(const d of [-.83,0,.83])trees.push([x,z+d,.47,'fixture']);
+    }
+  }
+  surface(5);
+  walk(-43,43,143,146);
+  walk(-4,4,108,143);
+  for(const side of [-1,1]) {
+    for(let x=0;x<43;x++)walk(side<0?-x-1:x,side<0?-x:x+1,105,108);
+    for(const z of [108,114,120])walk(side<0?-43:39,side<0?-39:43,z,z===120?143:z+6);
+  }
   surface(0);
   buildParterre(y,trees,terrain,finish);
   buildGardenBeds(terrain);
@@ -731,7 +753,7 @@ export function* parkSteps() {
   addInnYard(); addDomesticLife(); buildPrivies(terrain);
   yield 66;
   buildFormalGardens(); buildPrivateGarden();
-  buildLodgeGardens(); buildWorkGardens();
+  buildLodgeGardens(); buildWorkGardens(); buildFruitWall();
   buildResidence(renderedGround);
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
   crossingGardens();

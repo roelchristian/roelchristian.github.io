@@ -49,16 +49,16 @@ assert.ok(canStand(peonyView.x,peonyView.z));
 for(const term of ['peonies','Duchesse de Nemours','piwonie'])
   assert.deepEqual(matches(term),[views.indexOf(peonyView)]);
 check(buildFountain,[16,18,20,21,32,67]);
-for(const [x,z] of [[51.16,36.95],[-1.56,55.69]]) assert.ok(canStand(x,z));
+for(const [x,z] of [[60.6,36.95],[-1.56,64.69]]) assert.ok(canStand(x,z));
 // Each point of impact must remain brighter than the quiet part of the basin.
 // Includes both the short jets on the tazza and the wider sheets below.
 for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
   for(let i=0;i<n;i++) {
     const a=offset+i*TAU/n;
-    const light=(d,t)=>basinLight(d*Math.cos(a),51+d*Math.sin(a),t,r<1.2);
+    const light=(d,t)=>basinLight(d*Math.cos(a),60+d*Math.sin(a),t,r<1.2);
     assert.ok(light(r,0)>light(2.48,0));
     assert.notEqual(light(r,.3),light(r,.8));
-    if(r<1.2) assert.ok(light(r,0)>basinLight(r*Math.cos(a),51+r*Math.sin(a),0));
+    if(r<1.2) assert.ok(light(r,0)>basinLight(r*Math.cos(a),60+r*Math.sin(a),0));
   }
 }
 {
@@ -76,7 +76,7 @@ for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
   assert.ok(phases.size>80,phases.size);
   assert.ok(top>4.72 && top<4.75,top);
 }
-check(function parterre(){buildParterre(terrain(0,51),[],terrain)},[16,18,32,34,67,92]);
+check(function parterre(){buildParterre(terrain(0,60),[],terrain)},[16,18,32,34,67,92]);
 // Test the finished shields in situ, including the seasonally hidden tubs.
 function relief(data,plane,material,marble) {
   const {xyz,bytes,count}=data;
@@ -96,7 +96,7 @@ function relief(data,plane,material,marble) {
 }
 const parterre=localMesh(()=>buildParterre(0,[],()=>0)).data;
 for(const [x,z] of urnCentres) {
-  const a=Math.atan2(x,51-z),c=Math.cos(a),s=Math.sin(a);
+  const a=Math.atan2(x,60-z),c=Math.cos(a),s=Math.sin(a);
   relief(parterre,(X,Y,Z)=>{
     const d=(Z-z)*c-(X-x)*s;
     if(Y>.45 && Y<.975 && Math.abs((X-x)*c+(Z-z)*s)<.24 && d<.56) return d-.471;
@@ -132,13 +132,13 @@ for(const [i,{x,z,u,v}] of wickets.entries()) {
 for(const {x,z,dx,dz,swing,span} of wicketLeaves) {
   const u=x-dz*swing*span*.77,v=z+dx*swing*span*.77;
   assert.ok(!canStand(u,v),'Open leaf must be solid');
-  assert.ok(u>41 && u<68 && v>19 && v<65,'Gate should open inwards');
+  assert.ok(u>52.5 && u<69.5 && v>19 && v<65,'Gate should open inwards');
 }
 
 for(const [x,z] of roses) assert.ok(!canStand(x,z));
 for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
-  assert.ok(canStand(54.5,z) && canStand(54.5,z,true));
+  assert.ok(canStand(61,z) && canStand(61,z,true));
 }
 for(const s of [-1,1]) for(const z of [-35.5,-43.5,-51.5,-59.5]) assert.ok(!canStand(s*39,z));
 for(const side of [-1,1]) for(const [x,z] of [[26.8,-33.2],[26.8,-58.5]]) {
@@ -154,11 +154,11 @@ for(let i=0;i<360;i++) {
 // Ride and walk through both wickets, including the 1.28 m look-ahead
 // used by the horse. Test the exact heading at the Rose garden viewpoint.
 for(const mounted of [false,true]) {
-  const camera={x:42.5,y:ground(42.5,42)+eyeHeight(mounted),z:42,yaw:1.58};
+  const camera={x:50,y:ground(50,42)+eyeHeight(mounted),z:42,yaw:1.58};
   const motion={};
-  for(let i=0;i<600 && camera.x<81;i++)
+  for(let i=0;i<600 && camera.x<75;i++)
     travel(camera,1/30,{f:1,still:true,mounted},motion);
-  assert.ok(camera.x>=81 && Math.abs(camera.z-42)<.4,'Failed to reach the chapel square');
+  assert.ok(camera.x>=75 && Math.abs(camera.z-42)<.4,'Failed to reach the breakfast garden');
   assert.ok(Number.isFinite(camera.y));
 }
 console.log('Court, rose walk and chapel passed on foot and horseback.');

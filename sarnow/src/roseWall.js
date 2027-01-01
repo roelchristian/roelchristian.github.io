@@ -155,7 +155,7 @@ export function buildRoseWall(frame,finial) {
     if(kind!=='rose') continue;
     const angle=Math.atan2(d-b,c-a),n=a===c?4:2,width=Math.hypot(c-a,d-b)/n;
     const point=t=>[a+(c-a)*t/n,b+(d-b)*t/n];
-    const inside=a===c?(a===41?-1:1):(b===19?1:-1);
+    const inside=a===c?(a===52.5?-1:1):(b===19?1:-1);
     for(let i=0;i<n;i++) {
       const [x,z]=point(i+.5);
       const trained=a===c && z!==27.25 && z!==56.75;
@@ -165,7 +165,7 @@ export function buildRoseWall(frame,finial) {
       const [x,z]=point(i),key=x+','+z;
       if(piers.has(key)) continue;
       piers.add(key);
-      pier(x,z,(i===0||i===n) && !(Math.abs(x-54.5)===13.5 && Math.abs(z-42)===23),finial);
+      pier(x,z,(i===0||i===n) && !(Math.abs(x-61)===8.5 && Math.abs(z-42)===23),finial);
     }
   }
   wicketLeaves.forEach(leaf);

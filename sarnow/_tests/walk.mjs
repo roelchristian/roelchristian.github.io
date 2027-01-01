@@ -29,14 +29,14 @@ assert.equal(ground(-9,335),.94);
 assert.ok(!canStand(0,-10));       // centre range
 assert.ok(!canStand(54,-40));      // extended wing
 assert.ok(!canStand(12,9.8));      // balustrade
-assert.ok(!canStand(0,51));        // fountain
+assert.ok(!canStand(0,60));        // fountain
 assert.ok(!canStand(-9,355));      // beyond pier
 assert.ok(!canStand(-5,336));      // off pier
 
 // Leave the terrace, skirt the fountain, then follow the bend to the lake.
 let previous=palaceFloor;
 for(let z=7;z<=341;z+=.125) {
-  const x=Math.sqrt(Math.max(0,36-(z-51)**2))-9*fall(174,307,z);
+  const x=Math.sqrt(Math.max(0,36-(z-60)**2))-9*fall(174,307,z);
   assert.ok(canStand(x,z),'Blocked at '+x+', '+z);
   const height=ground(x,z);
   assert.ok(Math.abs(previous-height)<.36,'Step at '+z);
@@ -114,21 +114,20 @@ assert.ok(canStand(-15,341) && !canStand(-17,341));
 assert.ok(canStand(111,189) && !canStand(172,111));
 assert.ok(canStand(-442.73,232.58) && !canStand(-450,230.33));
 assert.ok(!canStand(-390,285) && !canStand(-108,704));
-assert.ok(!canStand(fountainRadius,51) && canStand(fountainRadius+.4,51));
+assert.ok(!canStand(fountainRadius,60) && canStand(fountainRadius+.4,60));
 // Walk both edges and the centre of the new paving, including the four
 // diagonal gaps where the original rectangular beds met the stonework.
 for(let i=0;i<360;i++) {
   const a=i*Math.PI/180;
   for(const r of [fountainRadius+.32,5.5,apronRadius,7.15]) {
-    const x=r*Math.cos(a),z=51+r*Math.sin(a);
+    const x=r*Math.cos(a),z=60+r*Math.sin(a);
     assert.ok(canStand(x,z),'Fountain walk at '+i+' degrees, radius '+r);
-    assert.equal(ground(x,z),ground(0,51));
+    assert.equal(ground(x,z),ground(0,60));
   }
 }
 for(const side of [-1,1]) {
-  for(let x=5;x<43.9;x+=.1) {
-    if(side>0 && x>=39) break;
-    assert.ok(canStand(side*x,49.5),'Garden cross-walk at '+side*x);
+  for(let x=5;x<48.9;x+=.1) {
+    assert.ok(canStand(side*x,60),'Garden cross-walk at '+side*x);
   }
   for(const z of [34,68]) assert.ok(!canStand(side*16,z));
 }
@@ -159,11 +158,11 @@ console.log('Village lots, churchyards, street, bridges, inn passage, mill path 
 // Plates XLV–XLVII. The old return is open. Keep the new east end
 // polygonal so that the walk can pass close to the sanctuary.
 assert.ok(canStand(25,-31));
-for(const [x,z] of [[81,39],[81,33],[81,24.25],[75.2,29],[81.25,-5],[77.2,52],[76,4]])
+for(const [x,z] of [[61,120],[61,114],[61,105.25],[55.2,110],[91,107],[56,124],[86,97]])
   assert.ok(!canStand(x,z),'Missing chapel grounds obstacle at '+x+', '+z);
-for(const [x,z] of [[77,25],[81,40.6],[75.2,26.5],[81.25,4],[81.25,-13.3],[96,43]])
+for(const [x,z] of [[57,106],[61,121.6],[55.2,107.5],[91,97],[91,117],[61,88]])
   assert.ok(canStand(x,z),'Blocked chapel approach at '+x+', '+z);
-for(let x=36.5;x<=96;x+=.125) assert.ok(canStand(x,42),'Blocked rose walk at '+x);
+for(let x=49;x<=75;x+=.125) assert.ok(canStand(x,42),'Blocked rose walk at '+x);
 assert.equal(views[9].label,'Chapel');
 console.log('Carriage court, rose walk, chapel, sacristy and rectory passed.');
 
@@ -173,15 +172,15 @@ import {cartRoad} from '../src/grounds.js';
 import {stableLots} from '../src/stableDetails.js';
 for(const [x,z,h] of [[0,7,370.96],[25,58,368.3],[-89,6,368.72],[-111,-112,366],
     [-115,-254,364],[-60,-157,367.1],[0,-75,370.65],[88,-75,371.08],[87,-165,369.5],
-    [58,-224,369.2],[88,-276,371.2],[88,55,369.8],[150,-172,370.2],
+    [58,-224,369.2],[88,-276,371.2],[88,55,369.11],[150,-172,370.2],
     [208,-44,372.3],[178,-312,372.9]]) {
   assert.ok(Math.abs(348+ground(x,z)-h)<.051,'Level at '+x+', '+z);
 }
 for(const [x,z] of stableLots) assert.ok(!canStand(x,z));
 for(const x of [-36,0,36]) {
   assert.equal(ground(x,westFoot),20.72);
-  // The north end picks up the 2.1% grade towards the palm house.
-  assert.equal(ground(x,20.5),x===-36?20.4155:20.3);
+  // The north end now extends to the outside of the enlarged beds.
+  assert.equal(ground(x,20.5),20.3);
 }
 // The last stretch of the avenue climbs steadily into the level court.
 for(let z=-138;z< -63;z+=.25) {

@@ -995,12 +995,12 @@ async function openTour(recovery,webgl,progress,recover) {
     updateDoor();
   }
   if(entry==='rose-walk') {
-    const x=39.5,z=4.8;
+    const x=63.5,z=4.8;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:1.98,pitch:-.21});
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
   if(entry==='garden-yard') {
-    const x=-76.25,z=-16.5;
+    const x=-214.25,z=-16.5;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI-.035,pitch:.117});
   }
   if(entry==='west-front') {
@@ -1008,12 +1008,12 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
   }
   if(entry==='old-roses' || entry==='stag') {
-    const [x,z,yaw,pitch]=entry==='old-roses'?[51.16,36.95,-1.59,-.303]:[-1.56,55.69,.324,.175];
+    const [x,z,yaw,pitch]=entry==='old-roses'?[60.6,36.95,-1.59,-.303]:[-1.56,64.69,.324,.175];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='fountain') {
-    const x=-1.75,z=61.5;
-    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-51),pitch:.065});
+    const x=-1.75,z=70.5;
+    Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.atan2(-x,z-60),pitch:.065});
   }
   if(entry==='seehalle' || entry==='pavilion') {
     const x=camera.x,z=306;

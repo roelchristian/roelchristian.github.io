@@ -80,11 +80,15 @@ parkRoads.push([pleasureCircuit,3.8]);
 // Common station with the return sweep, 49.1 m out from the Seehaus.
 // The southern passage shares the stable lane as far as the coach range,
 // then rounds the eastern edge of the deer walk, clear of the pavilion.
-const c=Math.cos(-.31),s=Math.sin(-.31);
-const seeHead=[-130-12.75*c+49.1*s,111.3-12.75*s-49.1*c];
+// The sitting hall looks directly towards the island belvedere.
+// Both the returning coach and the house doors use this one datum.
+export const seeSite={x:-139,z:176,angle:-Math.atan2(41,254.5),floor:16.05};
+const c=Math.cos(seeSite.angle),s=Math.sin(seeSite.angle);
+export const seePoint=(u,v)=>[seeSite.x+u*c-v*s,seeSite.z+u*s+v*c];
+const seeHead=seePoint(-12.75,-49.1);
 const yardHead=[77+11*Math.sin(Math.PI/4),-86+11*Math.cos(Math.PI/4)];
 export const northDrive=path(3.8,[
-  ...[seeHead,[-175,78],[-190,99],[-226,140],[-232,173],
+  ...[seeHead,[-174,131],[-197,139],[-219,157],[-224,178],
     [-214,203],[-201,244],[-185,268]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
@@ -145,7 +149,7 @@ for(const centre of [[563,200],[153,441],[364,1012]]) {
 }
 
 // From the existing Plate XVIII paths to the landing, grotto and lake house.
-const turn=[705,473], grove=[766.7,408], bend=[683,312];
+const turn=[705,473], grove=plot([-185,192]), bend=[683,312];
 // Leave the formal walk below the Seehaus junction. Gain distance on
 // the southern shoulder before turning back to the fork on the circuit.
 export const southWalk=path(2.1,[[761.6,565],[756,589],[743,614],
@@ -170,7 +174,7 @@ path(1.85,[[890.28,706.52],[830.9,744.3]],false);
 // Lower park and mill walks. The three short crossings follow the mill leat.
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
 export const millJunction=site(lane);
-export const lowerWalk=path(2.4,[grove,[756,374],[756,336],
+export const lowerWalk=path(2.4,[grove,plot([-191,185]),plot([-202,177]),
   [774,294],bank,[881,239],[927,249],[997,308],[1040,335],[1084,341],[1120,328],drive]);
 // Keep the bridge axes. Let the walks contour across the bank on
 // the mill side before turning up to meet the road.
@@ -181,7 +185,7 @@ export const millWalk=path(2,[[632,92],...crossing(669,121,.54,-.84),
 // Set the mill carts back from the crossing of the two pleasure walks.
 // The last 24 m towards the grotto are reserved for a little gravel path.
 export const millLink=path(1.8,[turn,[710,447]],false);
-export const millRoad=path(4.4,[[710,447],[715,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
+export const millRoad=path(4.4,[[710,447],[705,417],[708,374],bend,[672,266],[676,219],lane,[724,155],
   [788,127],[819,99],[867,107],[912,91],[943,68],[992,65]]);
 // Climb obliquely along the wooded shoulder beyond the mill. The first
 // station is common to the timber road on II.
@@ -247,6 +251,9 @@ export function clearVista(x,z) {
     for(const line of brookWalks)for(const [a,b] of line)
       if(Math.abs(x-a)<4 && Math.abs(z-b)<4)return true;
   }
+  // Reserve both house fronts, the lime lawn and the island prospect.
+  if(x< -93 && x> -182 && z>88 && z<221) return true;
+  if(z>205 && z<345 && Math.abs(x+139-(z-176)*41/254.5)<18) return true;
   if(z<95 || z>762) return false;
   if(z>652 && Math.abs(x+6+4*Math.sin(z*.09))<39+4*Math.cos(z*.11))return true;
   if(Math.abs(x+7*z/720)<(z>600?8:6))return true;

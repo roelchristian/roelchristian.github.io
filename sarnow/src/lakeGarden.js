@@ -142,11 +142,27 @@ export function lakeGarden(terrain,trees) {
     climbingRose(s,terrain,rnd);
     shoreRushes(s,terrain,rnd);
   }
+  // The oval on the old house terrace has its own small tea setting.
+  const tableY=terrain(-134,106);
+  surface(18);
+  ring(-134,tableY,106,.28,.72,.055,0x374640,8);
+  ring(-134,tableY+.72,106,.59,.051,.6,0xd6c9ae,12);
+  trees.push([-134,106,.65,'fixture']);
+  for(const sign of [-1,1]){
+    const x=-134+sign*1.25,y=terrain(x,106);
+    for(const dx of [-.19,.19]) for(const dz of [-.19,.19])
+      box(x+dx,y+.21,106+dz,.042,.49,.042,0x435247);
+    box(x,y+.45,106,.5,.05,.51,0x996842);
+    for(const dz of [-.2,.2]) box(x+sign*.22,y+.66,106+dz,.03,.44,.04,0x435247);
+    box(x+sign*.22,y+.82,106,.043,.115,.51,0x996842);
+    trees.push([x,106,.32,'fixture']);
+  }
+  surface(0);
   grassEdge();
   shrubbery(terrain,trees);
   wingGardens(terrain,trees);
   for(const s of [-1,1]) lamp(...toHill(s*10.45,15.065),house.floor+.894,trees);
-  for(const [x,z] of [[-38.55,14],[-38.55,83.85],[-69,106],[-102,113]])
+  for(const [x,z] of [[-48,15],[-48,103],[-79,106],[-102,113]])
     lamp(x,z,terrain(x,z),trees);
 }
 
@@ -409,8 +425,8 @@ function shrubbery(terrain,trees) {
     [-24,28,5.1,'hawthorn'],[22,38,6.7,'cherry'],[31,31,8,'maple'],
     [-40,61,12,'hornbeam'],[-44,65,15,'beech'],[-37,60,5.1,'hazel'],
     [15,68,9,'hornbeam'],[18,71,12,'lime'],[13,65,4.7,'hawthorn'],
-    [-55,106,11,'alder'],[-51,108,7.3,'alder'],[5,113,8.4,'maple'],
-    [-65,155,9,'willow'],[-67,157,8,'alder'],[-15,163,8.7,'willow']
+    [-55,106,11,'alder'],[-51,108,7.3,'alder'],[26,113,8.4,'maple'],
+    [-51,134,9,'willow'],[-54,136,8,'alder'],[-31,126,8.7,'willow']
   ]) {
     const [x,z]=toHill(u,v),y=terrain(x,z);
     estateTree(x,y,z,h,h*.019,kind,v<50);
@@ -432,14 +448,14 @@ function shrubbery(terrain,trees) {
 
 function shoreRushes(s,terrain,rnd) {
   // Small broken patches either side of the view to the island.
-  for(let i=0;i<8;i++) {
-    const u=-42+s*(16+i*1.42+rnd());
-    let lo=165,hi=239;
+  for(let i=0;i<6;i++) {
+    const u=s*(16+i*1.42+rnd());
+    let lo=105,hi=200;
     for(let k=0;k<10;k++) {
       const v=(lo+hi)/2;
       if(terrain(...toHill(u,v))>.18) lo=v; else hi=v;
     }
-    for(let j=0;j<12;j++) {
+    for(let j=0;j<8;j++) {
       const [x,z]=toHill(u+rnd()*1.7,lo+rnd()*2.5-1),y=terrain(x,z);
       if(y<-.27 || y>.64) continue;
       reedWind(3,y);

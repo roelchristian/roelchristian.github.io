@@ -30,17 +30,17 @@ const [forkX,forkZ]=millRoad.at(-1);
 assert(Math.abs(terrain(forkX,forkZ)-terrain(forkX,forkZ-.001))<.001,'Continuous grade at the mill road fork');
 assert(gradient(limeDrive.filter(([x])=>x>=-467 && x< -360))<.085);
 for(const [line] of roads) for(const [x,z] of line) {
-  if(x> -65 || x< -190 || z<115 || z>168)continue;
+  if(x> -90 || x< -190 || z<180 || z>236)continue;
   const [u,v]=fromHill(x,z);
   assert(!(v>21 && v<45 && Math.abs(u)<19),'Preserve the lawn beyond the loggia');
 }
 for(let z=90;z<308;z++) {
   assert(openProspect(0,z));
   assert(openProspect(-39-.052*z,z));
-  if(z>135)assert(openProspect(-126+.087*(z-125),z));
+  if(z>187)assert(openProspect(-139+41*(z-176)/254.5,z));
 }
 buildPark();
-for(const z of [19.67,24.63])assert(!canStand(-101.315,z),"Solid potting bay wall");
+for(const z of [19.67,24.63])assert(!canStand(-239.315,z),"Solid potting bay wall");
 assert(allParkSeats.length>=12);
 for(const {x,z,c,s} of allParkSeats){
   assert(!canStand(x,z));

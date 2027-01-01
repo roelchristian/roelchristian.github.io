@@ -3,7 +3,7 @@
 import {surface,quad,tri,tint,TAU,randomStream} from './mesh.js';
 import {boxSprig,flowers} from './botany.js';
 
-const crossing=-40.4,centre=17.8,walk=1.05,reach=9,span=12.7,mitre=1.5;
+const crossing=-63,centre=17.8,walk=1.05,reach=10.5,span=12.7,mitre=1.5;
 // Parallel inset lines shorten the mitres at the same rate on each side.
 function polygon(inset=0) {
   const l=walk+inset,r=reach-inset,t=span-inset,d=mitre-(2-Math.SQRT2)*inset;
@@ -15,6 +15,7 @@ function polygon(inset=0) {
 const stations=[[2.18,2.83],[3.99,2.64],[5.91,3.36],[6.96,5.07],[7.03,7.47],
   [6.3,9.67],[4.61,10.54],[3.02,9.91],[2.72,8.48],[3.2,7.38],[4.33,7.33],
   [4.82,8.09],[4.34,8.74],[3.86,8.56]];
+for(const p of stations)p[0]*=reach/9;
 const spine=[];
 for(let i=0;i<stations.length-1;i++) {
   const a=stations[Math.max(0,i-1)],b=stations[i],c=stations[i+1],d=stations[Math.min(i+2,stations.length-1)];
@@ -34,7 +35,7 @@ const sections=spine.map(([u,v],i)=>{
 const volute=[...sections.map(r=>r[0]),...sections.map(r=>r[1]).reverse(),sections[0][0]];
 export const gardenBeds=[];
 for(const side of [-1,1]) for(const dx of [-1,1]) for(const dz of [-1,1]) {
-  const project=([u,v])=>[crossing+dx*u,51+side*(centre+dz*v)];
+  const project=([u,v])=>[crossing+dx*u,60+side*(centre+dz*v)];
   const a=(reach-walk)/2,b=(span-walk)/2;
   const [x,z]=project([walk+a,walk+b]);
   gardenBeds.push({x,z,a,b,side,outer:dz>0,project,outline:polygon().map(project),scrolls:[volute.map(project)]});
@@ -42,7 +43,7 @@ for(const side of [-1,1]) for(const dx of [-1,1]) for(const dz of [-1,1]) {
 
 export function gardenBedBlocked(x,z) {
   // A shoulder clears the hedge by 24 cm, including on the mitres.
-  const u=Math.abs(x-crossing),v=Math.abs(Math.abs(z-51)-centre);
+  const u=Math.abs(x-crossing),v=Math.abs(Math.abs(z-60)-centre);
   const a=Math.min(u-walk,reach-u),b=Math.min(v-walk,span-v);
   return a>-.24 && b>-.24 && a+b>mitre-.24*Math.SQRT2;
 }
@@ -135,7 +136,7 @@ export function buildGardenBeds(terrain) {
     }
     for(let j=0;j<26;j++) {
       const t=2.4*j,r=Math.sqrt(j/26);
-      const p=project([4.21+r*1.54*Math.cos(t),5.12+r*1.23*Math.sin(t)]);
+      const p=project([4.92+r*1.76*Math.cos(t),5.12+r*1.23*Math.sin(t)]);
       cushion(...onGrade(p,.095),.437+.06*rand(),j<9?heart:edge,rand,leaf);
       if(j%5===0) flowers(...onGrade(p,.11),.65,1);
     }

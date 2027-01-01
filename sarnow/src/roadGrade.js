@@ -136,6 +136,18 @@ function grade(line,radius,limit,survey,margin,yard,timber=false) {
       p.weight=1;
     }
   }
+  // The new guest sweep meets the northern spur on a level landing.
+  // Spread its descent over the first bend to avoid a steep lip where
+  // the former feathered approach joined the narrow carriage track.
+  if(line===northDrive) {
+    const foot=stations.find(p=>p.s>=48);
+    const head=stations[0].h, end=foot.h+foot.weight*(foot.y-foot.h);
+    for(const p of stations) {
+      if(p.s>=foot.s)break;
+      p.y=head+(end-head)*p.s/foot.s;
+      p.weight=1;
+    }
+  }
   // A common level at the crossing above the mill. Cut the old
   // mill road back on both sides to the descending carriage grade.
   if(line===millRoad) for(const p of stations) {
@@ -207,7 +219,7 @@ function gradeWalk(line,first,last,survey,shoulder=null) {
     stations.push({x,z,s:length});
   }
   const a=stations[first],b=stations[last];
-  const at=p=>bed(cells.get(key(p.x,p.z)),p.x,p.z,survey(p.x,p.z));
+  const at=p=>shoulder===0 ? gradedRoad(p.x,p.z,survey(p.x,p.z)) : bed(cells.get(key(p.x,p.z)),p.x,p.z,survey(p.x,p.z));
   const lo=at(a),hi=at(b);
   for(const p of stations) {
     const t=(p.s-a.s)/(b.s-a.s);

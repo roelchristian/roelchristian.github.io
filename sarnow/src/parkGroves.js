@@ -28,7 +28,7 @@ export const groveGroups=[
   // Low coppice near the mill. Keep the wheel, saw yard and leat clear.
   [-398,290,32,19,.94,16,'wet'],[-372,319,27,13,-.94,13,'wet'],
   [-383,173,43,16,-1.1,22,'oak'],[-347,121,35,15,.6,14,'wood'],
-  [-270,72,28,14,-.33,14,'oak'],[-214,23,39,16,1.38,20,'oak'],
+  [-270,72,28,14,-.33,14,'oak'],[-263,15,32,9,1.48,15,'oak'],
   [-295,-64,35,17,.26,18,'wood'],[-387,-168,36,15,.43,17,'wood'],
   // Evergreen backing to the gate lodges and the domestic yards.
   [-449,-62,19,10,-.26,10,'screen'],[-452,-9,23,13,.31,13,'screen'],
@@ -65,6 +65,7 @@ export function reserve() {
   for(const [a,b,c,d] of [...walls,...landFences])put(a,b,c,d,2.4);
   for(const [x,z] of trees)put(x,z,x,z,3.7);
   function clear(x,z){
+    if(x> -253 && x< -199 && z> -22 && z<91)return false; // protect the forcing yard
     if(clearVista(x,z))return false;
     const near=buckets.get(id(cell(x),cell(z)));
     if(near)for(const seg of near){

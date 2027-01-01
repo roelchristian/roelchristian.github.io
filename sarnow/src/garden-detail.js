@@ -8,11 +8,11 @@ import {buildBorders} from './peonies.js';
 import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 
 const outline=[[3,8],[7.5,3.5],[27.5,3.5],[29,5],[29,29],[27.5,30.5],[4.5,30.5],[3,29],[3,8]];
-const world=(sx,sz,[u,v])=>[sx*u,51+sz*v];
+const world=(sx,sz,[u,v])=>[sx*u*45/29,60+sz*v*40/30.5];
 export const parterreOutline=(sx,sz)=>outline.map(p=>world(sx,sz,p));
 
 export function inParterreBed(x,z) {
-  const u=Math.abs(x),v=Math.abs(z-51);
+  const u=Math.abs(x)*29/45,v=Math.abs(z-60)*30.5/40;
   if(u<2.75 || u>29.25 || v<3.25 || v>30.75) return false;
   // A visitor's shoulder clears even the diagonally cut corners.
   return u+v>=10.64 && u+v<=58.36 && u-v<=24.36 && v-u<=26.36;
@@ -81,8 +81,8 @@ function edging(sx,sz,y,rng) {
   const rows=[];
   surface(38);
   for(let k=1;k<outer.length;k++) {
-    const a=outer[k-1],b=outer[k],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.94);
-    tri(at(a,y+.105),at(b,y+.105),[16*sx,y+.105,51+17*sz],0x7c904f);
+    const a=outer[k-1],b=outer[k],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.12);
+    tri(at(a,y+.105),at(b,y+.105),[24.83*sx,y+.105,60+22.3*sz],0x7c904f);
     for(let i=0;i<n;i++) rows.push([lerp(a,b,i/n),lerp(inside[k-1],inside[k],i/n)]);
   }
   for(let i=0;i<rows.length;i++) for(const d of [.42,.79]) {
@@ -162,7 +162,7 @@ function bed(rows,y,col,rng) {
   sweep(rows,[[0,.129],[1,.129,0x654a35]],y,rng);
   surface(3);
   for(const [a,b] of rows) {
-    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/.69);
+    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.12);
     for(let i=0;i<n;i++) {
       const [x,z]=lerp(a,b,(i+.3+.4*rng())/n);
       flowering(x,y+.34+rng()*.11,z,.4+rng()*.1,col,rng,y+.08);
@@ -172,14 +172,14 @@ function bed(rows,y,col,rng) {
 
 // A flower vase on each of the four mitres. The long face and the
 // armorial panel look in towards the stag across the circular walk.
-export const urnCentres=[-1,1].flatMap(sx=>[-1,1].map(sz=>[6.68*sx,51+6.82*sz]));
+export const urnCentres=[-1,1].flatMap(sx=>[-1,1].map(sz=>[9.83*sx,60+9.4*sz]));
 function gardenVase(x,y,z,rng,landing=false) {
   // The smaller limestone dies on the perron carry the same marble
   // bowls as the fountain. Their shields face directly down the allée.
   const scale=landing?.72:1;
   if(landing) y-=1.23*(1-scale);
   const cream=0xeee7d5,shade=0xc6bdab,patina=0x44564d;
-  const angle=landing?-Math.PI/2:Math.atan2(x,51-z),c=Math.cos(angle),s=Math.sin(angle);
+  const angle=landing?-Math.PI/2:Math.atan2(x,60-z),c=Math.cos(angle),s=Math.sin(angle);
   const p=(u,h,d)=>[x+u*c-d*s,y+h,z+u*s+d*c];
   function slab(h,width,height,colour,mat=67) {
     surface(landing?16:mat);
@@ -294,7 +294,7 @@ function embroidery(sx,sz,y) {
     for(let i=13;i<31;i++) {
       const [a,b]=rows[i], [c,d]=rows[i+1];
       const u=lerp(a,b,-.24),v=lerp(c,d,-.24);
-      const count=Math.ceil(Math.hypot(u[0]-v[0],u[1]-v[1])/.285);
+      const count=Math.ceil(Math.hypot(u[0]-v[0],u[1]-v[1])/.399);
       for(let j=0;j<count;j++) {
         const [x,z]=lerp(u,v,(j+.5)/count);
         ribbon(x,z,y,rng()<.28?0xdad9c8:0xf1edda,rng);
@@ -347,13 +347,13 @@ function quarter(sx,sz,y,trees,rng) {
   for(let i=0;i<880;i++) {
     const u=4.1+23.8*turf(),v=4.6+24.8*turf();
     if(u+v<12.7 || u+v>56.2 || u-v>22.2 || v-u>24.2) continue;
-    sward(sx*u,y+.105,51+sz*v,.039+.031*turf());
+    sward(sx*u*45/29,y+.105,60+sz*v*40/30.5,.039+.031*turf());
   }
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
     for(let i=1;i<rows.length;i++) {
       const [a,b]=rows[i-1],[c,d]=rows[i];
-      const n=Math.ceil(Math.hypot(a[0]-c[0],a[1]-c[1])/.29);
+      const n=Math.ceil(Math.hypot(a[0]-c[0],a[1]-c[1])/.413);
       for(let k=0;k<n;k++) {
         const [x,z]=lerp(lerp(a,c,k/n),lerp(b,d,k/n),k%2?.19:.81);
         boxSprig(x,y+.564,z,1.22+.42*Math.sin(17*x+z));
@@ -368,7 +368,7 @@ function quarter(sx,sz,y,trees,rng) {
     bed(reflect(sx,sz,side,inner),y,0xeee7d2,rng);
   }
   // One low rose boss at the head of each pair of volutes.
-  const cx=16*sx,cz=51+sz*6.75;
+  const cx=24.83*sx,cz=60+sz*8.85;
   surface(36);
   ring(cx,y+.1,cz,1.05,.035,1.05,0x594b36,24);
   for(let i=0;i<8;i++) {
@@ -433,24 +433,24 @@ export function citrus(x,y,z,face,rng,winter=false,size=1) {
 
 // A single sightline joins the fountain, the central doors and the dome.
 // The four pairs stand in the gravel clear of the two crossing walks.
-export const esplanadeWalk=[-26.5,-30.2,-40.4,-50.3].map(x=>[x,51,3.15]);
-const mirror=(x,d)=>[[x,51-d],[x,51+d]];
+export const esplanadeWalk=[-46.5,-51.5,-63,-75.1].map(x=>[x,60,3.15]);
+const mirror=(x,d)=>[[x,60-d],[x,60+d]];
 export const orangeTubs=[
-  ...[-31.85,-37.55,-43.25,-48.95].flatMap(x=>mirror(x,3.95)),
-  ...mirror(-52.5,13.6),...mirror(-52.5,29.1),
-  ...Array.from({length:12},(_,i)=>[33.36,16.55+i*5.97])
+  ...[-53.6,-59.6,-65.6,-71.6].flatMap(x=>mirror(x,3.95)),
+  ...mirror(-76,13.6),...mirror(-76,29.1),
+  ...Array.from({length:12},(_,i)=>[46.08,22+i*6.9])
 ];
-export const esplanadeUrns=mirror(-54.35,4.05);
-export const esplanadeSeats=mirror(-54.95,8.15);
-export const esplanadeYews=[7.4,8.9].flatMap(d=>mirror(-56.05,d));
+export const esplanadeUrns=mirror(-77.85,4.05);
+export const esplanadeSeats=mirror(-78.45,8.15);
+export const esplanadeYews=[7.4,8.9].flatMap(d=>mirror(-79.55,d));
 const ranges=[[12.45,16.5],[19.1,30.5]];
 export const frontageBeds=[-1,1].flatMap(s=>ranges.map(([a,b])=>
-  [[-53.7,a+.42],[-53.28,a],[-51.72,a],[-51.3,a+.42],[-51.3,b-.42],
-   [-51.72,b],[-53.28,b],[-53.7,b-.42],[-53.7,a+.42]].map(([x,z])=>[x,51+s*z])));
+  [[-77.2,a+.42],[-76.78,a],[-75.22,a],[-74.8,a+.42],[-74.8,b-.42],
+   [-75.22,b],[-76.78,b],[-77.2,b-.42],[-77.2,a+.42]].map(([x,z])=>[x,60+s*z])));
 export function esplanadeBlocked(x,z) {
-  if(x< -57.2 || x> -50 || z<20 || z>82) return false;
-  const d=Math.abs(z-51);
-  if(Math.abs(x+52.5)<1.44 && ranges.some(([a,b])=>d>a-.24 && d<b+.24)) return true;
+  if(x< -80.7 || x> -73.5 || z<29 || z>91) return false;
+  const d=Math.abs(z-60);
+  if(Math.abs(x+76)<1.44 && ranges.some(([a,b])=>d>a-.24 && d<b+.24)) return true;
   return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<.57 && Math.abs(z-b)<1.4)
     || esplanadeYews.some(([a,b])=>(x-a)**2+(z-b)**2<1.08)
     || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<.69);
@@ -459,7 +459,7 @@ export function esplanadeBlocked(x,z) {
 // Low borders set between the paired crossing walks. Leave a bare socket
 // for each wintered citrus tub. A single dwarf box edging encloses each bed.
 function galleryBorder(outline,y,rng) {
-  const x=-52.5,z=(outline[1][1]+outline[5][1])/2;
+  const x=-76,z=(outline[1][1]+outline[5][1])/2;
   const half=Math.abs(outline[1][1]-z),rows=[];
   surface(36);
   for(let i=1;i<outline.length;i++) {
@@ -477,13 +477,13 @@ function galleryBorder(outline,y,rng) {
   for(let i=0;i<2;i++) for(let t=.55;t<2*half-.39;t+=.42) {
     const v=z-half+t+i*.1;
     if(orangeTubs.slice(8,12).some(([,b])=>Math.abs(v-b)<.8)) continue;
-    const col=i===0?0xf0ebd9:(Math.abs(v-51)<18?0xc7b4c8:0xeacbba);
+    const col=i===0?0xf0ebd9:(Math.abs(v-60)<18?0xc7b4c8:0xeacbba);
     ribbon(x+(i-.5)*.76,v,y-.074,col,rng);
   }
 }
 
 function esplanade(terrain,lift) {
-  const y=terrain(-53,51)+lift;
+  const y=terrain(-76.5,60)+lift;
   const rng=randomStream(49173);
   for(const outline of frontageBeds) galleryBorder(outline,y,rng);
   // Broad stone seats, with their backs to the sheltered gallery wall.

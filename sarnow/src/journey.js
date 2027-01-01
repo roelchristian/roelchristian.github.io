@@ -186,7 +186,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
       Math.max(0,trip.minutes*60-trip.approach/travelSpeed(camera,mode())):0);
     const d=remaining>=1000?(remaining/1000).toLocaleString(document.documentElement.lang,{maximumFractionDigits:2})+' km':Math.ceil(remaining)+' m';
     const info=resting?t('Return to carriage'):[r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
-    const title=trip?.lake?[t(trip.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(dest.label);
+    const title=trip?.lake?[t(trip.lake==='guest'?'Lake house':trip.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(dest.label);
     write(place.firstElementChild,sequence ? (sequence.index+1)+'/'+sequence.legs.length+' · '+title : title);
     write(place.lastElementChild,info);
     place.title=byId('route-status').textContent||title;

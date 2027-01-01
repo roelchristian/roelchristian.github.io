@@ -10,8 +10,8 @@ import {fern} from './parkFlora.js';
 import {parterreScroll,orangeTubs} from './garden-detail.js';
 import {gardenSurface} from './gardenYear.js';
 const {cos,sin}=Math;
-export const breakfast=[84,81,8.6,11.5],carpet=[-37,92,6.5,2.5];
-export const breakfastLane=[[92.6,81],[96,81],[99.4,81]];
+export const breakfast=[85,46,8.6,11.5],carpet=[-32,155,6.5,2.5];
+export const breakfastLane=[[93.6,46],[97,46],[100.4,46]];
 
 // Follow the actual triangulated sward even where it diverges from
 // survey height at the lip of the terrace. Use one mesh per season.
@@ -97,7 +97,7 @@ function floweringStool(x,z,y,h,col,rng){
   });
   // Lilac panicles and the lighter heads of mock orange.
   surface(249);
-  for(let j=0;j<12;j++){
+  for(let j=0;j<10;j++){
     const a=j*2.4+x,r=(.12+.43*rng())*h;
     const X=x+r*cos(a),Z=z+r*sin(a),Y=y+h*(1.12+.13*rng())-.62*r;
     for(const t of (j%3===0?[a]:[a,a+1.57])){
@@ -155,12 +155,12 @@ function breakfastGarden(g,rng){
   surface(0);
   // Retain the old trees at the east end, leave both the gravel approach
   // and the westward view between the flowering shrubs open.
-  for(const [u,v,h] of [[94,76,2.1],[92.2,73,1.55],[91,71,2.1],[87,68.4,1.5],
-     [82,67.4,1.8],[77,70,1.32],[74.5,75,2],[73,77,1.82],[73.6,84,1.8],
-     [76.3,90,1.5],[78,92,1.26],[93.8,85,1.88],[92.5,87.2,2.23],[91,90,1.45]])
+  for(const [u,v,h] of [[95,41,2.1],[93.2,38,1.55],[92,36,2.1],[88,33.4,1.5],
+     [82,32.4,1.8],[78,35,1.32],[74,37,2],[73,39,1.82],[74,49,1.8],
+     [77.3,55,1.5],[79,57,1.26],[94.8,50,1.88],[93.5,52.2,2.23],[92,55,1.45]])
     floweringStool(u,v,g(u,v),h,u<81?0xf5edd9:0xb099d3,rng);
-  estateTree(75,g(75,87),87,8.5,.29,'apple');
-  trees.push([75,87,.65]);
+  estateTree(75,g(75,52),52,8.5,.29,'apple');
+  trees.push([75,52]);
 }
 
 function carpetBed(g,rng){
@@ -170,10 +170,10 @@ function carpetBed(g,rng){
   // Silver santolina borders, alternating burgundy and yellow foliage,
   // and a central echeveria rosette. Bare tilth after the plants are lifted.
   gardenSurface(3,'summer');
-  oval(g,carpet,42,[[.976,.06],[.936,.17,0x557341],[.86,.21,0xbac6a7],[.8,.195,0x5f7532],
+  oval(g,carpet,32,[[.976,.06],[.936,.17,0x557341],[.86,.21,0xbac6a7],[.8,.195,0x5f7532],
     [t=>.601+.139*cos(6*t),.235,0x8a3438],[t=>.51+.139*cos(6*t),.24,0xe3c767],
     [.34,.248,0x72303a],[.24,.276,0xa2ad62],[.17,.255,0x4c6042],[0,.318,0x879f81]]);
-  for(let i=0;i<122;i++){
+  for(let i=0;i<98;i++){
     const t=i*2.4,r=.55+.14*cos(6*t)+.05*rng(),u=x+a*r*cos(t),v=z+b*r*sin(t),y=g(u,v)+.21;
     if(i%4===0)continue;
     tri([u-.073,y,v],[u+.079,y,v+.052],[u+.033,y+.083,v-.031],0xab9441,0xd4b550,0xf3d777);
@@ -184,7 +184,7 @@ function carpetBed(g,rng){
 // Lay the two mineral ribbons from the existing scroll sections without
 // displacing the clipped box, rose bosses or white ribbon planting.
 function embroidery(){
-  const y=terrain(0,51)+.142;
+  const y=terrain(0,60)+.142;
   surface(16);
   for(const sx of [-1,1])for(const sz of [-1,1])for(const side of [-1,1]){
     const path=parterreScroll(sx,sz,side);
@@ -217,7 +217,7 @@ function embroidery(){
 
 function lawnGroups(g,rng){
   const x=-78,z=130,y=g(x,z);
-  estateTree(x,y,z,19,.67,'beech',true);
+  estateTree(x,y,z,19,.67,'beech');
   trees.push([x,z,1.04]);
   treeWind('beech',y,19,()=>{
     surface(39);
@@ -240,19 +240,19 @@ function lawnGroups(g,rng){
   }
   // The close-cut central axis opens straight to the lake. Interrupt
   // the very short sward only at its margins with a few small daisies.
-  for(const s of [-1,1])for(let i=0;i<135;i++){
+  for(const s of [-1,1])for(let i=0;i<90;i++){
     const u=s*(3.2+rng()*3.1),v=102+rng()*64,Y=g(u,v);
     sward(u,Y,v,.037+.026*rng());
     if(i%17===0)flowers(u,Y,v,.27,0);
   }
-  for(const [u,v,c] of [[63,110,0xe7c0cd],[65,112,0xf5edd9],[67,113,0xb197ca],
-    [91,117,0xf5edd9],[90,119,0xe1bd5c],[89,121,0xe1bd5c],[85,122,0xf5edd9]])
+  for(const [u,v,c] of [[69,130,0xe7c0cd],[68,134,0xf5edd9],
+    [95,118,0xf5edd9],[94,119,0xe1bd5c],[93,121,0xe1bd5c]])
     floweringStool(u,v,g(u,v),1.5+rng(),c,rng);
   playingGreen(g);
   // A temporary family croquet setting with painted hoops and ash mallet.
   gardenSurface(24,'reading');
   const ivory=0xe6dabc;
-  for(const [u,v] of [[66,127],[66,139],[88,127],[88,139],[71.5,133],[82.5,133]]){
+  for(const [u,v] of [[75,137],[75,149],[97,137],[97,149],[80.5,143],[91.5,143]]){
     const Y=g(u,v);
     for(const d of [-.073,.073]){
       const z=v+d;
@@ -262,20 +262,20 @@ function lawnGroups(g,rng){
     quad([u,Y+.31,v-.083],[u,Y+.31,v+.083],[u,Y+.33,v+.083],[u,Y+.33,v-.083],ivory);
     quad([u-.01,Y+.32,v-.083],[u-.01,Y+.32,v+.083],[u+.01,Y+.32,v+.083],[u+.01,Y+.32,v-.083],ivory);
   }
-  for(const [X,Z,c] of [[67,127.5,0x913c32],[73,130,0x21466c],[82,132.7,0xe3c478],[85,137,0x25221f]]){
+  for(const [X,Z,c] of [[76,137.5,0x913c32],[82,140,0x21466c],[91,142.7,0xe3c478],[94,147,0x25221f]]){
     const Y=g(X,Z);
     ring(X,Y,Z,.014,.053,.053,c,8,1,false);
     ring(X,Y+.053,Z,.053,.051,.012,c,8);
   }
-  for(let i=0;i<4;i++)ring(77,g(77,133)+.126*i,133,.026,.126,.026,[0x244876,0xaf3832,0x26201b,0xdbc06a][i],5,1,i===3);
-  const low=g(67.5,126.57),high=g(67.5,127.42);
-  const corner=(side,end,h)=>[67.5+side*.014,(end?high:low)+.018+h,end?127.42:126.57];
+  for(let i=0;i<4;i++)ring(86,g(86,143)+.126*i,143,.026,.126,.026,[0x244876,0xaf3832,0x26201b,0xdbc06a][i],5,1,i===3);
+  const low=g(76.5,136.57),high=g(76.5,137.42);
+  const corner=(side,end,h)=>[76.5+side*.014,(end?high:low)+.018+h,end?137.42:136.57];
   for(const side of [-1,1])quad(corner(side,0,0),corner(side,1,0),corner(side,1,.028),corner(side,0,.028));
   quad(corner(-1,0,.028),corner(1,0,.028),corner(1,1,.028),corner(-1,1,.028));
-  box(67.5,high,127.42,.235,.072,.079,0x85562e);
-  register([67.5,high,127.42],.5,()=>{
+  box(76.5,high,137.42,.235,.072,.079,0x85562e);
+  register([76.5,high,137.42],.5,()=>{
     gardenSurface(24,'reading');
-    for(const s of [-1,1])box(67.5+.094*s,high-.001,127.42,.012,.075,.081,0x403a32);
+    for(const s of [-1,1])box(76.5+.094*s,high-.001,137.42,.012,.075,.081,0x403a32);
     surface(0);
   });
 }
@@ -313,8 +313,8 @@ export function buildHouseGardens(ground=terrain){
   embroidery();
   // A deposit on the damp inside face of the coping and a few leaves
   // trapped along the quieter side of the basin after the autumn gales.
-  const rim=terrain(0,51)+.051;
-  const polar=(a,r,h)=>[r*cos(a),rim+h,51+r*sin(a)];
+  const rim=terrain(0,60)+.051;
+  const polar=(a,r,h)=>[r*cos(a),rim+h,60+r*sin(a)];
   surface(16);
   for(let i=0;i<26;i++){
     const a=i*2.4,d=.02+.065*(.5+.5*cos(i));
