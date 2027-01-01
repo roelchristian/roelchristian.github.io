@@ -116,9 +116,11 @@ function cut(col,rows,n=12) {
     const b=loop(rows[j]);
     for(let i=0;i<n;i++) {
       const k=(i+1)%n;
-      quad(a[i],b[i],b[k],a[k],col);
-      if(j===1 && i>0 && i<n-1) tri(a[0],a[i],a[k],col);
-      if(j===rows.length-1 && i>0 && i<n-1) tri(b[0],b[k],b[i],col);
+      // At an oval's poles each sector is a single triangle.
+      if(rows[j][1]) tri(a[i],b[i],b[k],col);
+      if(rows[j-1][1]) tri(a[i],b[k],a[k],col);
+      if(j===1 && rows[0][1] && i>0 && i<n-1) tri(a[0],a[i],a[k],col);
+      if(j===rows.length-1 && rows[j][1] && i>0 && i<n-1) tri(b[0],b[k],b[i],col);
     }
     a=b;
   }
@@ -171,7 +173,9 @@ function tailored(col,rows,n,shape) {
       tri(A.p,B.p,C.p,A.c,B.c,C.c);
       tri(A.p,C.p,D.p,A.c,C.c,D.c);
     }
-    if(y===rows[0][0] || y===rows.at(-1)[0]) for(let i=1;i<n-1;i++){
+    // The paired rings at knees and elbows are welded by the skinning
+    // pass. Interior caps would give the join a flat, dark rim.
+    if((y===rows[0][0] && y!==-.437 && y!==-.3) || (y===rows.at(-1)[0] && y!==0)) for(let i=1;i<n-1;i++){
       const q=[line[0].p,line[i].p,line[i+1].p];
       if(last) q.reverse();
       tri(...q,col);
@@ -310,7 +314,14 @@ function coat(detail) {
     stud(0x897965,s*.062,1.04,.118,.004);
     quad(P(.074,1.015,-.112),P(.157,1.04,-.055),P(.16,1.01,-.056),P(.074,.988,-.115),fold);
   }
-  sweep(fold,[0,1.465,.104],[0,1.345,.154],[0,1.062,.111],.004,.003,rear);
+  // Follow the hollow between the shoulder blades down to the waist.
+  sweep(fold,[0,1.466,.102],[0,1.404,.146],[0,1.326,.13],.0025,.002,rear);
+  sweep(fold,[0,1.33,.13],[0,1.182,.119],[0,1.032,.121],.0025,.002,rear);
+  if(detail) for(const sign of [-1,1]){
+    const p=(x,y,z)=>[sign*x,y,z];
+    sweep(0x283946,p(.01,1.458,.108),p(.092,1.45,.108),p(.183,1.416,.076),.004,.002,rear,8);
+    sweep(0x485e6c,p(.014,1.451,.111),p(.104,1.441,.109),p(.18,1.414,.078),.006,.002,rear,8);
+  }
   for(let i=0;i<4;i++) stud(0x2d2522,-.003,1.04+i*.057,-.129-.005*i,.0075);
   sweep(0x1a2633,[.058,1.15,-.131],[.085,1.159,-.117],[.125,1.173,-.084],.005,.002,front);
   // Curved collar fall over the centre seam.
@@ -345,8 +356,15 @@ function greatcoat(detail) {
     [1.14,.171,.132],[1.24,.19,.144],[1.33,.218,.151],[1.395,.236,.144],
     [1.432,.228,.125],[1.46,.192,.11],[1.498,.113,.089]],n,bodyCut);
   cut(0x742e32,[[1.45,.096,.106,-.022],[1.508,.094,.101,-.023],[1.54,.081,.091,-.018]],n);
-  cut(0x392d28,[[1.433,.155,.14],[1.45,.174,.146],[1.477,.16,.14],
-    [1.523,.123,.118],[1.533,.11,.106]],n);
+  // The rolled collar stands higher behind the neck. Break up the
+  // pile around its edge and shade the hollow under the roll.
+  tailored(0x49382e,[[1.433,.155,.14],[1.45,.174,.146],[1.477,.16,.14],
+    [1.514,.135,.126],[1.533,.11,.106],[1.534,.091,.091]],detail?72:28,
+    (y,a,x,b)=>{
+      const pile=Math.sin(23*a+19*y)+.5*Math.sin(31*a-34*y);
+      const lift=Math.max(0,b)*bell(y-1.534,.05);
+      return [.003*pile,.94+.1*pile-.19*bell(y-1.44,.016),.031*lift+.002*pile];
+    });
   sweep(0x191c20,[0,1.44,.13],[0,1.32,.179],[0,1.075,.135],.004,.003,rear);
   for(const s of [-1,1]){
     const P=(x,y,z)=>[s*x,y,z];
@@ -378,7 +396,8 @@ function skirt(sign,detail,winter) {
     for(let i=0;i<=panels;i++) {
       const a=Math.PI*i/panels;
       const pleat=(.006*Math.cos(8*a+.3)+.004*Math.sin(13*a+1.9*t))*t
-        +.013*bell(a-.39-.07*t,.095)-.007*bell(a-.25-.07*t,.073);
+        +.013*bell(a-.39-.07*t,.095)-.007*bell(a-.25-.07*t,.073)
+        +(.005+.006*t)*bell(a-.56,.49)*Math.sin(19*a-2.1*t+.35*sign*t);
       const x=sign*(((winter?.184+t*.063:.176+t*.032)+pleat)*Math.sin(a)+.004*t*t);
       const y=1.029-t*((winter?.481:.212)+(winter?.041:.116)*Math.cos(a)+.004*Math.sin(6*a+.4)-.008*bell(a,.12));
       const z=((winter?.142+.085*t:.135+.037*t)+pleat)*Math.cos(a)+.027*t*t-.044*t*t*Math.max(0,-Math.cos(a));
@@ -392,7 +411,14 @@ function skirt(sign,detail,winter) {
     }
     // Fold the cloth under along the moving vent and hem.
     const inside=([x,y,z])=>[x*.972,y+.003,z*.954];
-    if(prev) quad(prev[0],row[0],inside(row[0]),inside(prev[0]),edge);
+    if(prev) {
+      quad(prev[0],row[0],inside(row[0]),inside(prev[0]),edge);
+      // A lapped vent has cloth behind the slit as the tails part.
+      if(sign<0){
+        const under=([x,y,z])=>[x+.024,y+.003,z-.016];
+        quad(inside(prev[0]),inside(row[0]),under(row[0]),under(prev[0]),fold);
+      }
+    }
     if(t===1) for(let i=1;i<=panels;i++) {
       const a=row[i-1],b=row[i];
       quad(a,b,inside(b),inside(a),edge);
@@ -631,13 +657,24 @@ function coiffure(detail) {
       [s*(.085-.023*t*t),1.65+.036*Math.sin(t*4.3)+.008*Math.sin(j*4+s)+.029*t*t,z+.021-.02*t*t],
       .016,.006,[s,0,t-.5],8);
   }
-  if(detail) for(let j=-4;j<=4;j++){
+  // Fan out over the crown from the part, with a shorter return on
+  // the right. The upper controls clear the scalp even at the whorl.
+  for(let j=-4;j<=4;j++){
     const t=j/4;
-    wave(j%2?0xc3965e:0xd2a566,[.021+.026*t,1.812-.012*t*t,.006],
-      [.026+.047*t,1.843-.036*t*t,.062],
-      [-.012+.083*t,1.757-.019*t*t,.134-.049*t*t],
-      [.046*t-.004,1.719+.02*Math.sin(j*2.7),.113-.034*t*t],
-      .012+.003*Math.sin(j*4),.005,[t,.68,1],11);
+    wave(j%2?0xc3965e:0xd2a566,[.018+.014*t,1.829-.006*t*t,-.013],
+      [.004+.079*t,1.851-.032*t*t,.061],
+      [-.026+.087*t,1.772-.029*t*t,.151-.057*t*t],
+      [.071*t-.013,1.702+.018*Math.sin(j*2.7),.122-.039*t*t],
+      .014+.003*Math.sin(j*4),.006,[t,.68,1],11);
+  }
+  // A few finer strands break across the broader combed sections.
+  if(detail) for(const i of [-3,-2,-1,1,2,3]){
+    const t=i/3,q=t*t;
+    wave(i%2?0xdab075:0xb88a51,[.019+.011*t,1.829-.006*q,-.004],
+      [-.017+.074*t,1.855-.034*q,.069],
+      [-.03+.089*t,1.764-.031*q,.157-.059*q],
+      [.064*t-.014,1.695+.013*Math.cos(4*i),.119-.036*q],
+      .0038,.0024,[t,.61,1],8);
   }
   // The crown turns into a loose S above the occiput. Staggered ends
   // overlap a shorter, darker layer that turns under towards the collar.
@@ -656,7 +693,7 @@ function coiffure(detail) {
     const t=i/6,x=.068*t,q=t*t,bend=.011*Math.sin(i*2.3);
     wave(i%3?0xb4854c:0xc39457,[x+.009,1.704,.109-.042*q],
       [x-.013,1.668,.139-.049*q],[x+bend,1.627+.026*q,.104-.032*q],
-      [x*.81+bend,1.605+.041*q+.007*Math.cos(2.5*i),.069-.018*q],
+      [x*.81+bend,1.596+.047*q+.005*Math.cos(2.5*i),.066-.018*q],
       .011+.003*Math.sin(i*2),.005,[t,-.18,1]);
   }
 }
@@ -966,7 +1003,8 @@ export function jozefModel(upload,draw) {
       }
       put(11,ex+.265*Math.cos(elbow)*Math.sin(foreBank),
         ey-.265*Math.cos(elbow)*Math.cos(foreBank),ez-.265*Math.sin(elbow),
-        elbow-.09+.024*rest*Math.sin(time*1.18+side)+.10*motion*side*Math.sin(phase-.43),side*(.22+.19*motion*beat),0,foreBank);
+        elbow-.09+.024*rest*Math.sin(time*1.18+side)+.10*motion*side*Math.sin(phase-.43),side*(.22+.19*motion*beat+.12*run*motion),0,
+        foreBank+side*(.04*rest+.085*motion*Math.sin(swingPhase-.6)));
     }
   };
 }
