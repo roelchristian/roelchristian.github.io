@@ -12,7 +12,7 @@ run('iron',[-452.5,-74.5],[-452.5,-82],[-467,-92]);
 run('iron',[-452.5,3.5],[-452.5,11],[-467,18]);
 // The two old wall lengths at the bend are now one outer return.
 run('stone',[-467,-92],[-476,-126],[-499,-176],[-516,-231],
-  ...northernLimit.slice(16,20),east[4],east[5]);
+  ...northernLimit.slice(18,20),east[4],east[5]);
 run('stone',[-472,39],[-447,44],[-440,68],[-441,98]);
 // The ditch beyond the meadow faces outwards, towards the cart road.
 // Its western lip is flush with the grass as on the southern pasture.

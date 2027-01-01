@@ -41,7 +41,7 @@ console.log('Viewpoints, search, map extents and label spacing passed.');
 for(const q of ['XXIX','Plate 29','cart road']) assert.deepEqual(matches(q),areas.xxix.ids);
 assert.deepEqual(matches('stables'),[29,views.findIndex(v=>v.slug==='stable-avenue')]);
 assert.deepEqual(matches('granary'),[30]);
-assert.deepEqual(matches('orchard'),[31,views.findIndex(v=>v.slug==='family-orchard'),views.findIndex(v=>v.slug==='lisznia-orchards'),views.findIndex(v=>v.label==='Fruit drying shed'), ...['upper-sarnow','farm-cottages','orchard-home'].map(slug=>views.findIndex(v=>v.slug===slug))]);
+assert.deepEqual(matches('orchard'),[31,views.findIndex(v=>v.slug==='family-orchard'),views.findIndex(v=>v.slug==='lisznia-orchards'),views.findIndex(v=>v.label==='Fruit drying shed'), ...['upper-sarnow','farm-cottages','orchard-home','orchard-shrine'].map(slug=>views.findIndex(v=>v.slug===slug))]);
 assert.deepEqual(matches('Bootshaus'),[33]);
 assert.deepEqual(matches('Seehaus'),[5,views.findIndex(v=>v.slug==='seehaus-landing'),views.findIndex(v=>v.slug==='seehaus-walk'),views.findIndex(v=>v.slug==='seehaus-garden')]);
 assert.deepEqual(matches('altana nad jeziorem'),[32]);

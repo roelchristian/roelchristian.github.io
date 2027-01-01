@@ -1,3 +1,4 @@
+import {outRoads,bereznicaTracks} from './outfarmPlan.js';
 import {timberApproach} from './parkroads.js';
 import {hillDistance} from './hillPlan.js';
 import {lakeFootBanks} from './lakeFoot.js';
@@ -81,7 +82,7 @@ function meadow(x,z,h){
 // Limit the uphill and downhill envelopes independently. The midpoint
 // balances excavation and fill. Hold shared junctions at their surveyed
 // levels and round the changes of gradient with a short binomial filter.
-function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
+function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017,farm=false){
   const points=[];
   let run=0;
   for(let i=1;i<line.length;i++){
@@ -100,7 +101,7 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
     // Fit the mill lane through the same saddle as the north drive.
     if(line===millRoad)p.y=Math.min(p.y,9.75+.077*Math.abs(13-p.s));
     p.lo=p.hi=p.y;
-    p.weight=ease(Math.min(p.s-a.s,b.s-p.s)/fade);
+    p.weight=fade===0?1:ease(Math.min(p.s-a.s,b.s-p.s)/fade);
     // Carry the descending high path unchanged through the grass fork.
     if(line===woodReturn)p.weight*=ease((b.s-p.s-4)/46);
   }
@@ -219,7 +220,7 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017){
         const id=x*256+z;
         if(!grid.has(id))grid.set(id,[]);
         const layers=grid.get(id);
-        if(layers.at(-1)?.line!==line)layers.push({line,radius,bank,crown,segments:[]});
+        if(layers.at(-1)?.line!==line)layers.push({line,radius,bank,crown,farm,segments:[]});
         layers.at(-1).segments.push(seg);
       }
   }
@@ -304,16 +305,23 @@ export function setParkGrades(base){
   }
   // Ease the mown paths after the broad turf shoulders of the drives.
   for(const [line,width] of northernTrails)form(line,width,5,.075,at,0,Infinity,5,.006);
+  // Join the farm road above the inlet. The sheepfold and hay tracks
+  // take their starting levels from the finished parent road.
+  form(outRoads[2][0].slice(0,8),4,9,.086,at,0,Infinity,0,.006,true);
+  for(const i of [2,3,5]){
+    const [line,width]=bereznicaTracks[i];
+    form(line,width,8,.079,at,0,Infinity,0,.005,true);
+  }
 }
 
 export function parkGrade(x,z,h){
-  if(x< -695 || x>635 || z< -453 || z>1340)return h;
+  if(x< -695 || x>700 || (x>635 && (z<460||z>550)) || z< -453 || z>1340)return h;
   h=limeRise(x,z,meadow(x,z,h));
   const layers=grid.get(cell(x,z));
   if(!layers)return h;
   const liftY=lift(x,z);
   let shoulder=1;
-  for(const {line,radius,bank,segments,crown} of layers){
+  for(const {line,radius,bank,segments,crown,farm} of layers){
     let nearest=(radius+bank)**2,weight=0,y=0;
     for(const {p,q,u,v,k} of segments){
       const a=x-p.x,b=z-p.z,t=Math.max(0,Math.min(1,(a*u+b*v)*k));
@@ -335,6 +343,13 @@ export function parkGrade(x,z,h){
     if(line===seeBranch||line===northEastDrive)
       shoulder=Math.min(shoulder,.63+.37*ease((d-radius)/8));
     if(shoulder<1&&pathLines.has(line))weight*=shoulder;
+    // Across the fork, grade the cart track and both spurs on a shared
+    // plane so changing the nearest centreline cannot introduce a step.
+    if(farm && x>530 && x<660 && z>455 && z<530){
+      const ramp=6.44+.078*(x-554)+.061*(524-z);
+      const blend=ease((660-x+24*ease((498-z)/11))/37)*ease((530-z)/6)*ease((x-530)/10)*ease((z-455)/15);
+      y+=(ramp-y)*blend;
+    }
     const cross=crown*Math.min(d,radius);
     // The two lawns already ease into the oblique carriage crossing.
     // Keep the full road camber, without stretching its near-level

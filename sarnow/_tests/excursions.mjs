@@ -11,8 +11,9 @@ import {buildParkCollection} from '../src/parkCollection.js';
 
 test('All arrivals and excursions use passable ground and connected stops',()=>{
   buildResidence();buildLakeWalks();buildHouseGardens();buildParkCollection();
-  assert.equal(outings.length,30);
-  assert.equal(new Set(outings.map(o=>o[0])).size,outings.length);
+  const ids=new Set(outings.map(o=>o[0]));
+  for(const id of 'lower-turn mill-meadow orchard-walk hay-walk glade-walk forester-walk arrival residence walk morning-walk glasshouses devotions promenade inlet-walk lake-return pleasure-drive east-drive north-drive grand-drive western-heights wood-return old-fruit-trees guest-drive deer-walk western-sunset evening-gardens south-lawn outer-beeches upper-pasture upper-village establishments'.split(' '))assert(ids.has(id),id);
+  assert.equal(ids.size,outings.length);
   for(const [id] of outings){
     const {start,trip}=journeyFor(id);
     assert.ok(canStand(start.x,start.z),id);

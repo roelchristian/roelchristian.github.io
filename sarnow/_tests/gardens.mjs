@@ -1,10 +1,12 @@
+import {lift} from "../src/gradeField.js";
+import {stagZ,stagScale} from "../src/terracePlan.js";
 import {courtOval} from '../src/palaceThresholds.js';
 import assert from 'node:assert/strict';
 import {clump,peonyView,borders,buildBorders} from '../src/peonies.js';
 import {matches} from '../src/map.js';
 import {views,terrain} from '../src/estate.js';
 import {basinLight,buildFountain} from '../src/fountain.js';
-import {buildParterre,citrus,inParterreBed,urnCentres} from '../src/garden-detail.js';
+import {buildParterre,citrus,esplanadeBlocked,esplanadeUrns} from '../src/garden-detail.js';
 import {buildChapel} from '../src/chapel-detail.js';
 import {buildRoseGarden} from '../src/rose-detail.js';
 import {buildPalaceLandscape} from '../src/palace-landscape.js';
@@ -56,10 +58,10 @@ for(const [x,z] of [[48,36.95],[-1.56,64.69]]) assert.ok(canStand(x,z));
 for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
   for(let i=0;i<n;i++) {
     const a=offset+i*TAU/n;
-    const light=(d,t)=>basinLight(d*Math.cos(a),60+d*Math.sin(a),t,r<1.2);
+    const light=(d,t)=>basinLight(stagScale*d*Math.cos(a),stagZ+stagScale*d*Math.sin(a),t,r<1.2);
     assert.ok(light(r,0)>light(2.48,0));
     assert.notEqual(light(r,.3),light(r,.8));
-    if(r<1.2) assert.ok(light(r,0)>basinLight(r*Math.cos(a),60+r*Math.sin(a),0));
+    if(r<1.2) assert.ok(light(r,0)>basinLight(stagScale*r*Math.cos(a),stagZ+stagScale*r*Math.sin(a),0));
   }
 }
 {
@@ -68,17 +70,16 @@ for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
   let top=0;
   for(let j=0;j<count;j+=3) {
     const k=20*j;
-    if(bytes[k+19]===18) for(let v=j;v<j+3;v++) top=Math.max(top,xyz[v*5+1]-20.351);
+    if(bytes[k+19]===18) for(let v=j;v<j+3;v++) top=Math.max(top,(xyz[v*5+1]+lift(xyz[v*5],xyz[v*5+2])-26.41)/stagScale);
     if(bytes[k+19]!==21 || !bytes[k+15]) continue;
     assert.equal(bytes[k+15],bytes[k+35]);
     assert.equal(bytes[k+15],bytes[k+55]);
     phases.add(bytes[k+15]);
   }
   assert.ok(phases.size>80,phases.size);
-  const upperTazzaLift=.87;
-  assert.ok(top>4.72+upperTazzaLift && top<4.75+upperTazzaLift,top);
+  assert.ok(top>5.59 && top<5.62,top);
 }
-check(function parterre(){buildParterre(terrain(0,60),[],terrain)},[16,18,32,34,67,92]);
+check(function parterre(){buildParterre(terrain(0,60),[],terrain)},[16,18,32,34,92]);
 // Test the finished shields in situ, including the seasonally hidden tubs.
 function relief(data,plane,material,marble) {
   const {xyz,bytes,count}=data;
@@ -94,26 +95,26 @@ function relief(data,plane,material,marble) {
     assert.ok(marble?r>=g && g>=b && r-b<42:g>=r && g>=b && g-r<20);
   }
   assert.ok(vertices>500);
-  assert.ok(Math.abs(depth-(marble?.026:.0143))<.0001);
+  assert.ok(Math.abs(depth-(marble?.026*.72:.0143))<.0001);
 }
 const parterre=localMesh(()=>buildParterre(0,[],()=>0)).data;
-for(const [x,z] of urnCentres) {
-  const a=Math.atan2(x,60-z),c=Math.cos(a),s=Math.sin(a);
+// The remaining carved vases are the smaller pair on the perron.
+assert.equal(esplanadeUrns.length,2);
+for(const [x,z] of esplanadeUrns) {
   relief(parterre,(X,Y,Z)=>{
-    const d=(Z-z)*c-(X-x)*s;
-    if(Y>.45 && Y<.975 && Math.abs((X-x)*c+(Z-z)*s)<.24 && d<.56) return d-.471;
-  },67,true);
+    const h=(Y-.051-.36)/.72+.09,d=X-x;
+    if(h>.45 && h<.975 && Math.abs(Z-z)<.24*.72 && d<.56*.72)return d-.471*.72;
+  },16,true);
+  for(let i=0;i<24;i++){
+    const a=i*TAU/24;
+    assert.ok(esplanadeBlocked(x+.91*.72*Math.cos(a),z+.91*.72*Math.sin(a)));
+  }
 }
 for(const winter of [false,true]) for(const face of [-1,1]) {
   const tub=localMesh(()=>citrus(0,0,0,face,randomStream(15),winter)).data;
   relief(tub,(x,y,z)=>{
     if(y>.24 && y<.59 && Math.abs(z)<.13) return x*face-(.37+(y-.075)*.07/.825);
   },winter?101:102,false);
-}
-assert.equal(urnCentres.length,4);
-for(const [x,z] of urnCentres) for(let i=0;i<24;i++) {
-  const a=i*TAU/24;
-  assert.ok(inParterreBed(x+.91*Math.cos(a),z+.91*Math.sin(a)),'Urn projects over the walk');
 }
 check(buildChapel,[11,16,17,18,30,31,32]);
 check(buildRoseGarden,[16,17,33,34,35,36,93]);

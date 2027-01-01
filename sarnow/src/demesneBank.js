@@ -1,6 +1,6 @@
 // The park lies to the left of each run. Only the pasture side is
 // excavated. The coping stays almost flush with the uncut turf.
-import {box,quad,randomStream,surface,tint} from './mesh.js';
+import {quad,randomStream,surface,tint} from './mesh.js';
 
 const width=4.5, depth=1.36;
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -102,7 +102,7 @@ function retainingWall(a,b,terrain,segments,rand) {
 
 function hurdle(a,b,start,terrain,rand) {
   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
-  const u=dx/length,v=dz/length,angle=Math.atan2(v,u);
+  const u=dx/length,v=dz/length;
   const n=Math.ceil(length/3.2);
   let last;
   for(let i=0;i<=n;i++) {
@@ -110,13 +110,21 @@ function hurdle(a,b,start,terrain,rand) {
     const post=(d,h)=>[x-v*d,y+h,z+u*d];
     if(i||start) {
       const thick=.122+.024*rand();
-      box(x,y-.28,z,thick,1.38+.09*rand(),thick,tint(0x75614a,.81+.25*rand()),angle);
+      // Leave the buried end open. Square oak posts retain their head grain.
+      const top=1.10+.09*rand(),col=tint(0x75614a,.81+.25*rand()),r=thick/2;
+      const corners=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([a,b])=>[x+u*a-v*b,y+top,z+v*a+u*b]);
+      quad(...corners,col);
+      for(const [j,p] of corners.entries()){
+        const q=corners[(j+1)%4];
+        quad([p[0],y-.28,p[2]],[q[0],y-.28,q[2]],q,p,col);
+      }
     }
     if(i) for(const h of [.39,.91]) {
       // Split oak rails between the posts follow the local grade.
       const col=tint(0x897458,.85+.24*rand());
       for(const d of [-.034,.034]) quad(last(d,h),post(d,h),post(d,h+.106),last(d,h+.106),col);
-      for(const k of [h,h+.106]) quad(last(-.034,k),post(-.034,k),post(.034,k),last(.034,k),tint(col,k===h?.7:1.12));
+      const k=h+.106;
+      quad(last(-.034,k),post(-.034,k),post(.034,k),last(.034,k),tint(col,1.12));
     }
     last=post;
   }
