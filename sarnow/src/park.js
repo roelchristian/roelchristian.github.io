@@ -30,6 +30,11 @@ import {buildParkMargins} from './parkMargins.js';
 import {buildShoreGardens} from './shoreGardens.js';
 import {buildFormalGardens} from './formalGardens.js';
 import {buildPrivateGarden} from './privateGarden.js';
+import {buildLoggia} from './erlenLoggia.js';
+import {buildErlenGrove} from './erlenGrove.js';
+import {buildFootBridge,buildBrookGarden} from './erlenBrook.js';
+import {footBridge} from './erlenBrookPlan.js';
+import {box as erlenBox} from './mesh.js';
 import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
@@ -718,7 +723,13 @@ export function* parkSteps() {
   buildFormalGardens(); buildPrivateGarden();
   buildLodgeGardens(); buildWorkGardens();
   buildHouseGardens(renderedGround); buildLakeWalks(renderedGround);
-  crossingGardens(); buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
+  crossingGardens();
+  buildLoggia();
+  const [ex,ez]=footBridge;
+  buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
+  buildBrookGarden();
+  buildErlenGrove();
+  buildGroves(); buildPleasureGround(); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
   yield 67;
 }

@@ -1,6 +1,8 @@
 import {districtRivers,districtBridges} from './districtPlan.js';
 import {highBridge} from './villagePlan.js';
 import {shore,lake,island} from './estate.js';
+import {footBridge} from './erlenBrookPlan.js';
+import {erlenWidth} from './erlenBridge.js';
 import {channels,bridges} from './waterways.js';
 import {millRace} from './mill.js';
 import {regionStream,halfChannel} from './regionPlan.js';
@@ -208,7 +210,7 @@ export function drawWater(ctx,centre,palette,frozen,w,h) {
 }
 
 // Two rails along a light deck keep the road continuous over the water.
-const crossings=[...bridges,[-442.73,232.58,0,1,4.4],
+const crossings=[...bridges,footBridge,[-442.73,232.58,0,1,4.4],
   ...districtBridges.filter(b=>!b.rail).map(({x,z,dx,dz,width,length})=>[x,z,dx,dz,width,0,length/2])];
 export function drawBridges(ctx,centre,palette,w,h) {
   const {scale}=centre;
@@ -232,6 +234,13 @@ export function drawBridges(ctx,centre,palette,w,h) {
     const extended=crossing===highBridge && scale>=.65;
     const flare=extended?5.36*scale:Math.min(2.6,length*.21);
     for(const sign of [-1,1]) {
+      if(crossing===bridges[1] && scale>1) {
+        ctx.moveTo(-length,sign*r);
+        for(const s of [-2.15,-.95,.95,2.15])ctx.lineTo(s*scale,sign*erlenWidth(s)*scale);
+        ctx.lineTo(length,sign*r);
+        ctx.fill();
+        continue;
+      }
       if(extended) {
         const lip=sign*(r+.56*scale);
         ctx.moveTo(-length-flare,lip);

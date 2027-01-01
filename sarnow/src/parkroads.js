@@ -92,6 +92,20 @@ northDrive[0]=seeHead;
 southDrive[0]=yardHead;
 export const pleasureRoads=new Set([pleasureCircuit,northDrive,southDrive]);
 
+// Stop clear of the through drive, with room for a second equipage.
+import {brookWalks} from './erlenBrookPlan.js';
+const inlet=indexAt([153,441]);
+const station=i=>pleasureCircuit[inlet-a+i];
+export const erlenHalt=[-82.5,734];
+export const erlenSweep=[station(4),[-95.8,728.78],[-92.6,730.29],[-89.6,732.08],[-86.2,733.55],
+  erlenHalt,[-79.3,733.57],[-76,732.14],[-73,729.7],[-70.6,726.5],[-68.3,722.45],station(13)];
+export const loggiaWalk=[erlenHalt,[-83,731.5],[-85,729.8],station(7),[-88,724.2],[-91.5,721],[-93,718],[-93,716.85]];
+pleasureRoads.add(erlenSweep);
+parkRoads.push([erlenSweep,5.2],[loggiaWalk,1.85],
+  [[station(6),[-93,723],[-93,718]],1.62],
+  [[[-93,718],[-97,722],[-99,721.5],[-101.8,721],[-102,719]],1.44],
+  ...brookWalks.map(line=>[line,1.35]));
+
 // Short grass-side passing places on the open reaches. The overlap is
 // confined to the same surface. No new centreline enters route finding.
 export const passingBays=new Set();
@@ -213,6 +227,11 @@ export const woodlandPromenades=[
 // A seated eye on the west bank looks down the existing lawn opening.
 // Protect the centre and keep the two old files of limes on its edges.
 export function clearVista(x,z) {
+  if(z>645 && z<930 && x> -265 && x< -40) {
+    if(z<742 && x> -104 && x< -64) return true;
+    for(const line of brookWalks)for(const [a,b] of line)
+      if(Math.abs(x-a)<4 && Math.abs(z-b)<4)return true;
+  }
   if(z<95 || z>645) return false;
   return Math.abs(x+7*z/641)<(z>600?8:6);
 }

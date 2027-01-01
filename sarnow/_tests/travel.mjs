@@ -222,8 +222,10 @@ console.log('Gallop, acceleration, reduced motion, pace changes and collision at
 // Each natural channel, including the lower reach below the lake datum.
 // Cross with no bridge and keep the walker on the original bank.
 import {bridges} from '../src/waterways.js';
+// The old ford lies in the lily pool. Test deep-water refusal here and the natural ford upstream.
+assert.ok(wadeDepth(-110,704)>wadeLimit && !canStand(-110,704,true));
 for(const [x,z,yaw] of [[-646,-143,Math.PI/2],[-528,159,Math.PI/2],
-  [-355,336,Math.PI],[-118,704,Math.PI/2],[380,516,Math.PI]]) {
+  [-355,336,Math.PI],[-132,756,Math.PI/2],[380,516,Math.PI]]) {
   const walker=trip(x,z,yaw), rider=trip(x,z,yaw);
   walker.move({f:1,quick:true},45);
   const {camera,move,motion}=rider;
@@ -262,7 +264,8 @@ for(const [yaw,f,r] of [[0,-1,0],[Math.PI/2,0,1]]) {
 }
 for(const [i,[x,z,u,v,w]] of bridges.entries()) {
   assert.equal(wadeDepth(x,z),null);
-  assert.ok(canStand(x,z,true) && !canStand(x-v*w/2,z+u*w/2,true));
+  const rail=i===1?3.575:w/2;
+  assert.ok(canStand(x,z,true) && !canStand(x-v*rail,z+u*rail,true));
   if(i===0 || i===3) assert.ok(!canStand(x-v*3.15,z+u*3.15,true));
 }
 assert.ok(!canStand(-450,230.33,true));
