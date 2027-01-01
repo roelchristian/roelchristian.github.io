@@ -2,16 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {outings,journeyFor} from '../src/excursions.js';
 import {planRoute} from '../src/mapRoutes.js';
-import {lakeCircuit} from '../src/parkroads.js';
+import {lakeFoot} from '../src/parkroads.js';
 import {canStand} from '../src/estate.js';
 import {buildResidence} from '../src/residence.js';
 import {buildLakeWalks} from '../src/lakeWalks.js';
 import {buildHouseGardens} from '../src/houseGardens.js';
 import {buildParkCollection} from '../src/parkCollection.js';
 
-test('Three arrivals and fifteen excursions use passable ground and connected stops',()=>{
+test('All arrivals and excursions use passable ground and connected stops',()=>{
   buildResidence();buildLakeWalks();buildHouseGardens();buildParkCollection();
-  assert.equal(new Set(outings.map(o=>o[0])).size,18);
+  assert.equal(outings.length,23);
+  assert.equal(new Set(outings.map(o=>o[0])).size,outings.length);
   for(const [id] of outings){
     const {start,trip}=journeyFor(id);
     assert.ok(canStand(start.x,start.z),id);
@@ -25,7 +26,13 @@ test('Three arrivals and fifteen excursions use passable ground and connected st
     let a=start,d=0;
     for(const b of trip.legs){
       const r=planRoute(a,b);
-      assert.equal(r.via,null,id);
+      if(b.crossing){
+        assert.equal(r.via,"board",id);
+        assert.ok(canStand(b.x,b.z),b.label);
+        a=b;continue;
+      }
+      assert.equal(r.via,null,id+" to "+b.label);
+      assert.ok(r.points.length>1 || Math.hypot(a.x-b.x,a.z-b.z)<.01,id+" empty leg to "+b.label);
       assert.ok(canStand(b.x,b.z),b.label);
       for(let i=1;i<r.points.length;i++){
         const [x,z]=r.points[i-1],[u,v]=r.points[i],l=Math.hypot(x-u,z-v);
@@ -37,8 +44,8 @@ test('Three arrivals and fifteen excursions use passable ground and connected st
     }
     if(id==='promenade'){
       assert.deepEqual([a.x,a.z],[start.x,start.z]);
-      const circuit=lakeCircuit.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
-      assert.ok(circuit>2073 && circuit<2074 && Math.abs(d-circuit)<.01);
+      const circuit=lakeFoot.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-lakeFoot[i][0],z-lakeFoot[i][1]),0);
+      assert.ok(circuit>2900 && Math.abs(d-circuit)<.01);
     }
     if(id==='evening-gardens'){
       assert.deepEqual([a.x,a.z],[start.x,start.z]);

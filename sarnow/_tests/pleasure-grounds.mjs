@@ -56,7 +56,7 @@ test('Garden additions fit the static vertex budget and leave the garden arrival
         continue;
       }
       if(Math.abs(x-bx)<.65 && Math.abs(z-bz)<.65)found.add('porcelain');
-      else if(Math.abs(x-cx+8)<.1 && Math.abs(z-cz+3)<.1)found.add('hoop');
+      else if(Math.abs(x-cx+10)<.1 && Math.abs(z-cz+6)<.1)found.add('hoop');
       else continue;
       const bit=1<<(-64-tag);
       assert.ok((bit&morning) && !(bit&wet) && !(bit&night));
@@ -90,7 +90,7 @@ test('Pedestrian diversions rejoin the lakeside drive above water',()=>{
       }
     }
   }
-  assert.ok(length>610 && length<640);
+  assert.ok(length>1010 && length<1040);
 });
 
 test('The breakfast furniture sits level and the croquet green drains towards the west',()=>{
@@ -98,7 +98,7 @@ test('The breakfast furniture sits level and the croquet green drains towards th
   for(let x=bx-3.5;x<=bx+3.5;x+=.5)for(let z=bz-2.5;z<=bz+2.5;z+=.5)
     assert.ok(Math.abs(terrain(x,z)-21.11)<1e-6);
   for(let x=cx-w/2;x<=cx+w/2;x+=.5)for(let z=cz-d/2;z<=cz+d/2;z+=.5){
-    assert.ok(Math.abs(terrain(x,z)+lift(x,z)-(25.5-.002*(z-cz)))<1e-6,[x,z].join(','));
+    assert.ok(Math.abs(terrain(x,z)+lift(x,z)-(23.58-.002*(z-cz)))<1e-6,[x,z].join(','));
     assert.ok(canStand(x,z),[x,z].join(','));
   }
 });

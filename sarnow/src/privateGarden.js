@@ -8,7 +8,7 @@ import {quad,box,ring,surface,randomStream,tint,TAU,tri} from './mesh.js';
 
 export const chapelGrove=[
   // A staggered screen from the palace to the reading walk.
-  [120,10,9,'apple'],[131,3,14,'lime'],[125,-8,12,'hornbeam'],[127,-2,15,'lime'],
+  [120,10,9,'apple'],[131,3,14,'lime'],[122,-8,12,'hornbeam'],[127,-2,15,'lime'],
   [118,16,11,'hornbeam'],[124,16,12,'lime'],[133,34,10,'hornbeam'],
   [139,45,14,'lime'],[144,46,9,'hornbeam'],
 ];

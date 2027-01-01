@@ -283,8 +283,8 @@ function pop(heap) {
 
 // Used for the last few metres to a gate, landing or doorstep. Bound the
 // number of visits so a submerged or isolated destination cannot stall a frame.
-function local(a,b,free,unit=.65,limit=950) {
-  const spacing=Math.min(.35,unit*.35);
+function local(a,b,free,unit=.65,limit=950,precision=.35) {
+  const spacing=Math.min(precision,unit*.35);
   if(visible(a,b,free,spacing)) return [a,b];
   const heap=[],seen=new Set(),nodes=new Map();
   const start={x:0,z:0,p:a,g:0};
@@ -454,6 +454,25 @@ export function ridingLine(path,free) {
   line.push(path.at(-1));
   return line;
 }
+// A junction in the road survey can fall on a stair cheek or a gatepost.
+// Keep the survey on either side and route the short obstructed span on foot.
+function clearFootway(path,free){
+  const out=[path[0]];
+  for(let i=1;i<path.length;i++){
+    const a=out.at(-1),b=path[i];
+    // Only the inner gardens and service courts share these narrow crossings.
+    if(Math.min(a[0],b[0])>270||Math.max(a[0],b[0])<0||
+       Math.min(a[1],b[1])>260||Math.max(a[1],b[1])< -350){
+      out.push(b);continue;
+    }
+    if(i<path.length-1&&!free(...b))continue;
+    if(visible(a,b,free,.28)){out.push(b);continue;}
+    const bypass=local(a,b,free,.85,1800,.12);
+    if(!bypass.length)return [];
+    out.push(...bypass.slice(1));
+  }
+  return out;
+}
 function byRoad(a,b,ride) {
   const free=(x,z)=>canStand(x,z,ride);
   // Preserve a straight bearing over the full length of the northern arm,
@@ -530,7 +549,7 @@ function byRoad(a,b,ride) {
             result.splice(start?1:-2,1);
         }
       }
-      return ride?ridingLine(result,free):result;
+      return ride?ridingLine(result,free):clearFootway(result,free);
     }
     for(const [other,d] of node.edges) {
       if(ride && other.footOnly) continue;
