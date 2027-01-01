@@ -54,6 +54,8 @@ import {footBridge} from './erlenBrookPlan.js';
 import {box as erlenBox} from './mesh.js';
 import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
+import {buildNorthShelter} from './northShelter.js';
+import {buildNorthCanopy,northTurf} from './northCanopy.js';
 import {buildNorthPlanting,northTrees} from './northPlanting.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
@@ -183,7 +185,7 @@ function meadowTint(rows,i,j,grain) {
   const colour=hayColour(x,z,Math.round(r)<<16 | Math.round(g)<<8 | Math.round(b));
   // A shared corner takes the same dye on both sides of the lower
   // walk, even where the neighbouring cell is subdivided for drainage.
-  return x< -107 && x> -459 && z> -313 && z<200 ? lowerTurf(x,z,colour) : deerColour(x,z,colour);
+  return northTurf(x,z,x< -107 && x> -459 && z> -313 && z<200 ? lowerTurf(x,z,colour) : deerColour(x,z,colour));
 }
 function blendTurf(a,b,t) {
   const k=1-t;
@@ -830,9 +832,11 @@ export function* parkSteps() {
   buildFootBridge((s,t,y,l,d,h,col)=>erlenBox(ex+s,y,ez+t,l,h,d,col),(s,t,y)=>[ex+s,y,ez+t]);
   buildBrookGarden();
   buildErlenGrove();
-  buildGroves(buildNorthPlanting);
+  const plantingIndex=buildGroves(buildNorthPlanting);
   buildPleasureGround(renderedGround); buildShoreGardens(); buildParkMargins();
   buildParkCollection();
-
+  buildNorthShelter(terrain);
+  yield 66.8;
+  buildNorthCanopy(plantingIndex);
   yield 67;
 }

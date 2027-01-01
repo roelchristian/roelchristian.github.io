@@ -1,9 +1,10 @@
+import {timberApproach} from './parkroads.js';
 import {hillDistance} from './hillPlan.js';
 import {lakeFootBanks} from './lakeFoot.js';
 import {brookWalks,footBridge} from './erlenBrookPlan.js';
 import {inletPaths} from './inletWalk.js';
 import {rideTurf} from './lakeRide.js';
-import {hallSweep,contourRound,gardenRounds} from './parkroads.js';
+import {hallSweep,contourRound,gardenRounds,northernTrails} from './parkroads.js';
 // Finished sections are in metres above the lake. The terrace lift is
 // already in the renderer and carriage camera, so take it out exactly once.
 import {seeSite} from './seeWalk.js';
@@ -18,6 +19,7 @@ import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,al
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const cell=(x,z)=>Math.floor(x/16)*256+Math.floor(z/16);
 const grid=new Map();
+const pathLines=new Set(northernTrails.map(([line])=>line));
 // Broad, irregular lobes fade to zero with a horizontal tangent. Keep
 // the fen, old fruit trees, farm entrances and the two long views clear.
 function swell(x,z,a,b,rx,rz){
@@ -41,6 +43,13 @@ function limeRise(x,z,h){
   return h+(y-lift(x,z)-h)*ease((bank-side)/(bank-width))*ease((258-d)/46);
 }
 function meadow(x,z,h){
+  // A shallow swale below the lodge pasture, a dry oak knoll and two
+  // uneven shoulders round the glade. Leave the formal rise untouched.
+  if(x< -290){
+    if(z<0)h+=.53*swell(x,z,-366,-298,62,63)-.36*swell(x,z,-419,-164,55,58);
+    else if(z>495)h+=.62*swell(x,z,-557,746,59,74)-.28*swell(x,z,-559,611,51,55);
+    else h-=.23*swell(x,z,-365,128,49,52);
+  }
   if(z< -253 && z> -431){
     return h+.68*swell(x,z,-206,-309,68,49)
       +.47*swell(x,z,36,-336,51,45)
@@ -230,6 +239,11 @@ export function setParkGrades(base){
   form(eastDrive,4.8,14,.073,at,0,Infinity,16);
   form(northEastDrive,4.2,13,.074,at,0,Infinity,12);
   form(northWoodDrive,4,20,.061,at,0,Infinity,5);
+  // Hold each crossing at the finished height of the woodland drive.
+  const timberNodes=[[-364,602],[-488,500],[-476,312]].map(([x,z])=>
+    timberApproach.findIndex(([u,v])=>Math.hypot(x-u,z-v)<.01));
+  for(let i=1;i<timberNodes.length;i++)
+    form(timberApproach.slice(timberNodes[i-1],timberNodes[i]+1),5.4,11,.069,at,0,Infinity,3);
   form(returnSweep,4.7,9,.07,at);
   form(inlandArc,3.8,17,.067,at,0,414,12);
   form(southDrive,3.8,15,.067,at);
@@ -288,14 +302,17 @@ export function setParkGrades(base){
     const average=Math.abs(at(...line[0])-at(...line.at(-1)))/length;
     form(line,1.9,i===12||line===contourRound?13:6,Math.max(.053,average+.004),at,0,Infinity,3,.006);
   }
+  // Ease the mown paths after the broad turf shoulders of the drives.
+  for(const [line,width] of northernTrails)form(line,width,5,.075,at,0,Infinity,5,.006);
 }
 
 export function parkGrade(x,z,h){
-  if(x< -629 || x>635 || z< -433 || z>1340)return h;
+  if(x< -695 || x>635 || z< -453 || z>1340)return h;
   h=limeRise(x,z,meadow(x,z,h));
   const layers=grid.get(cell(x,z));
   if(!layers)return h;
   const liftY=lift(x,z);
+  let shoulder=1;
   for(const {line,radius,bank,segments,crown} of layers){
     let nearest=(radius+bank)**2,weight=0,y=0;
     for(const {p,q,u,v,k} of segments){
@@ -314,6 +331,10 @@ export function parkGrade(x,z,h){
     if(line===southWalk)weight*=ease((Math.abs(z-southCrossing[1])-1.8)/1.7)*ease((x-3)/7);
     if(!weight)continue;
     const d=Math.sqrt(nearest);
+    // Blend in the existing carriage camber under each crossing.
+    if(line===seeBranch||line===northEastDrive)
+      shoulder=Math.min(shoulder,.63+.37*ease((d-radius)/8));
+    if(shoulder<1&&pathLines.has(line))weight*=shoulder;
     const cross=crown*Math.min(d,radius);
     // The two lawns already ease into the oblique carriage crossing.
     // Keep the full road camber, without stretching its near-level

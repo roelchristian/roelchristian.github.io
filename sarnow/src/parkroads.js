@@ -424,3 +424,10 @@ export const hallSweep=path(3.9,[[-91,225],[-91,241],[-78,256],[-63,270],[-62,27
 pleasureRoads.add(hallSweep);
 export const hallHalt=closest(hallSweep,-62,278);
 promenade(1.95,hallHalt,closest(grottoWalk,-55,278),closest(lakePromenade,-58,290));
+
+import {makeNorthTrails} from './northTrails.js';
+export const {northernTrails,northRounds}=makeNorthTrails({lowerWalk,leatWalk,millRoad});
+for(const [line,width] of northernTrails){
+  parkRoads.push([line,width]);
+  throughWalks.add(line);
+}

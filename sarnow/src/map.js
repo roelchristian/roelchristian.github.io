@@ -66,6 +66,8 @@ import {croquet,breakfastLoop} from './playLawn.js';
 import {courtBays} from './residence.js';
 import {breakfast,breakfastLane} from './houseGardens.js';
 import {groveGroups} from './parkGroves.js';
+import {northShelter,northFittings} from './northShelter.js';
+import {northBelts} from './northCanopy.js';
 import {northReady,northTrees} from './northPlanting.js';
 import {brookGaps} from './parkPlanting.js';
 import {inside} from './groundcover.js';
@@ -185,7 +187,7 @@ export const areas={
   xxix:{x:-8,z:-350,width:950,height:820,ids:[11,...courtPins,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:0,z:-40,width:810,height:790,ids:[11,...courtPins,gardenPin('household-court'),gardenPin('summer-house'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane','porter-lodge','waiting-lodge','island-obelisk'].map(gardenPin),...roundViews.map(v=>views.indexOf(v)),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','inlet-footbridges','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-95,z:410,width:2140,height:1540,ids:[...['foresters-shelter','north-meadow','north-wood','mill-lane','porter-lodge','waiting-lodge','island-obelisk'].map(gardenPin),...roundViews.map(v=>views.indexOf(v)),...outerVisits.map(v=>views.indexOf(v)),29,...courtPins,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','inlet-footbridges','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-660,z:-92,width:3370,height:2110,ids:[...[...settlementViews,...workerViews,...holdingViews,...growthViews].map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 // Keep the open front of a byre visible on the map. Its walls and
@@ -196,9 +198,9 @@ const villageDistricts=[...settlementViews,...workerViews];
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
 // A few views look across a lawn or street. Their names belong beside
 // the buildings, while the blue arrow stays at the observer's feet.
-const parkWoods=groveGroups.concat(woodLots.map(l=>({angle:0,...l})));
+const parkWoods=groveGroups.concat(northBelts.map(([x,z,rx,rz,angle])=>({x,z,rx,rz,angle})),woodLots.map(l=>({angle:0,...l})));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
-const sites={'Covered riding school':[141,-354],'Open manège':[93,-355],'North paddock':[30,-355],'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],'Column of Heracles':[0,491],Boathouse:[-35,313.8],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
+const sites={'Forester’s shelter':[northShelter.x,northShelter.z],'Covered riding school':[141,-354],'Open manège':[93,-355],'North paddock':[30,-355],'Stag fountain':[0,stagZ],'North fountain garden':[-197,49.5],'South fountain garden':[197,49.5],'Dniester fountain':[courtFountains[0],courtOval.z],'Stryj fountain':[courtFountains[1],courtOval.z],'Breakfast garden':breakfast.slice(0,2),'Garden pump':[-237.74,-54.89],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],'Column of Heracles':[0,491],Boathouse:[-35,313.8],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
   [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[95,29],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[120,23],'Rose garden':[roseCentre,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
@@ -1766,6 +1768,15 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(elevation) {
     (full?sheetRelief:paintRelief)(ctx,w,h,centre,dark);
     drawContours(ctx,centre,scale,w,h,full);
+  }
+  if(scale>.18 && here(northShelter.x,northShelter.z,9)){
+    const {x,z,w,d}=northShelter;
+    rect(x-w/2,z-d/2,w,d,roof,ink);
+    if(scale>1.2)line([[x-w/2,z],[x+w/2,z]],ink,.7);
+  }
+  if(scale>1.4)for(const {x,z,width,c,s,kind} of northFittings){
+    if(kind==='ladder'||!here(x,z,4))continue;
+    line([[x-c*width/2,z-s*width/2],[x+c*width/2,z+s*width/2]],ink,Math.max(1.2,scale*.55));
   }
   const halfX=hillSheet.length/2,halfZ=hillSheet.width/2;
   const hillInFrame=scale>.15 && Math.abs(centre.x-hillSheet.x-halfX)<halfX+h/(2*scale) &&

@@ -367,6 +367,8 @@ export const placeText={
   'Lower mill':['Dolny młyn','Untere Mühle'],
   'Deer walk':['Jelenia aleja','Hirschallee'],
   'Home farm':['Folwark','Meierhof'],
+  'Forester’s shelter':['Leśna altana','Waldlaube'],
+  'Northern park circuit':['Przejażdżka po parku północnym','Nordparkrundfahrt'],
   'North wood':['Las północny','Nordholz'],
   'North meadow':['Łąka północna','Nordwiese'],
   'Mill lane':['Droga młyńska','Mühlweg'],

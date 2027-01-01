@@ -11,7 +11,7 @@ import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,seeBranch,cartRoad,farmRoute} from './grounds.js';
-import {millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,lakeCoach,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
+import {timberApproach,millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,lakeCoach,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -200,9 +200,33 @@ function toFrontage(line,label){
   if(end<0)throw Error('Missing frontage for '+label);
   return [...line.slice(0,end),[x,z]];
 }
-const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt','mill-halt','farm-court-halt',...parishRides];
+const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt','mill-halt','farm-court-halt',...parishRides,'meadow-halt'];
 const grandBase=lakeBase+65536;
-let grandTrip;
+let grandTrip,northTrip;
+const northBase=grandBase+65536;
+// Leave the dam on the wood drive. Return by the timber road, avoiding
+// the mill yard and the sharp reverse turn at the lakeside footpath.
+function northernSpan(kind){
+  if(!northTrip){
+    const at=junction,branch=drive[at(drive,seeBranch[0])];
+    const ring=pleasureCircuit.slice(0,-1),head=northDrive.at(-1);
+    const dam=ring[at(ring,[-476,312])],wood=ring[at(ring,northWoodDrive[0])];
+    const crossing=northWoodDrive[at(northWoodDrive,[-364,602])];
+    const stem=[...seeBranch.slice(0,at(seeBranch,northDrive[0])),...northDrive.slice(0,-1),
+      ...ring.slice(at(ring,head)),...ring.slice(0,at(ring,dam)+1)];
+    const road=[...drive.slice(at(drive,branch)+1).reverse(),...stem,
+      ...ring.slice(at(ring,dam)+1,at(ring,wood)),...northWoodDrive.slice(0,at(northWoodDrive,crossing)),
+      ...timberApproach.slice(at(timberApproach,crossing),at(timberApproach,dam)),...stem.reverse(),
+      ...drive.slice(at(drive,eastDrive[0])+1,at(drive,branch)).reverse(),...meadowReturn()];
+    // The nursery approach joins the ring before its wrap point.
+    const turns=[branch,northDrive[0],head,wood,dam,crossing,eastDrive[0],eastDrive.at(-1),
+      northEastDrive[0],northEastDrive.at(-1)];
+    northernBranch(road,northEastDrive);
+    northTrip=measureCoach(road,northBase,[drive.at(-1),northWoodHalt,northEastHalt,eastHalt],turns);
+  }
+  const stop=kind==='wood-halt'?1:0;
+  return [northBase,stop?northTrip.halts.find(h=>h.index===stop).s:northTrip.end];
+}
 // Take the longer drives only on the grand circuit. The short outings
 // and the approach to the counting room keep their surveyed lengths.
 function northernBranch(road,branch){
@@ -219,7 +243,13 @@ function easternSpan(kind){
   let trip=localTrips[id];
   if(!trip){
     let road,forks,halts=[];
-    if(id===0){
+    if(kind==='meadow-halt'){
+      // A direct call at the meadow does not require a tour of the wood.
+      const start=eastDrive[0],fork=northEastDrive[0];
+      road=[...drive.slice(junction(drive,start)+1).reverse(),
+        ...eastDrive.slice(0,junction(eastDrive,fork)),...northEastDrive.slice(0,junction(northEastDrive,northEastHalt)+1)];
+      forks=[start,fork];
+    }else if(id===0){
       const [start]=eastDrive;
       road=[...drive.slice(junction(drive,start)+1).reverse(),...meadowReturn()];
       forks=[start,eastDrive.at(-1)];
@@ -291,6 +321,7 @@ function easternSpan(kind){
   return [base,kind==='east-halt'?trip.halts[1].s:trip.end];
 }
 export function lakeSpan(kind=true){
+  if(kind==='north'||kind==='wood-halt')return northernSpan(kind);
   if(kind==='east-halt'||branches.includes(kind))return easternSpan(kind);
   const guest=kind==='guest'||kind==='north-garden'||kind==='glasshouse-halt';
   if(!guest && gardenTransfers[kind])return gardenSpan(kind);
@@ -339,7 +370,7 @@ export function lakeSpan(kind=true){
   }
   return grand?[grandBase,grandTrip.end]:[lakeBase,excursion.end];
 }
-const tripAt=s=>s>eastBase-128?localTrips[Math.floor((s-eastBase+128)/spacing)]:s>gardenBase-128?gardenTrip:s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>grandBase-128?grandTrip:s>lakeBase-128?excursion:district.trip(s);
+const tripAt=s=>s>eastBase-128?localTrips[Math.floor((s-eastBase+128)/spacing)]:s>gardenBase-128?gardenTrip:s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>northBase-128?northTrip:s>grandBase-128?grandTrip:s>lakeBase-128?excursion:district.trip(s);
 function centre(s,round) {
   if(s>lakeBase-128)return tripAt(s).sample(s);
   if(s>32000)return district.sample(s);
@@ -453,7 +484,7 @@ export function roadLoad(s,dir,ground) {
   // as walkers. Slow the lead pair before the first axle meets a deck.
   const brookDeck=x> -460 && x<3250 && z> -2350 && z<1460 &&
     hillBridges.some(([a,b])=>(x-a)**2+(z-b)**2<19**2);
-  const parishRide=s>=eastBase+branches.indexOf('upper-halt')*spacing-16;
+  const parishRide=s>=eastBase+branches.indexOf('upper-halt')*spacing-16 && s<eastBase+branches.indexOf('meadow-halt')*spacing-16;
   const bridge=(parishRide&&(Math.hypot(x+638,z+156)<20 || Math.hypot(x+611,z+222)<20))||brookDeck||(s>=guestBase && Math.hypot(x-guestHalt[0],z-guestHalt[1])<38)||lakeDeck||(x< -1650&&z<0&&medBridges.some(([a,b])=>(x-a)**2+(z-b)**2<18**2))||!!crossingAt(x,z)||(Math.abs(x-55)<40&&Math.abs(z+3800)<19) || (s>parkRamp-32 && s<parkRamp+15);
   const town=parishRide || (z< -350 && z> -1710 && x> -550 && x<85 && s<32000) || (x< -1350&&x> -1850&&z< -145&&z> -2130)||nahujStreet(x,z)||villageNear(x,z,145)||Math.abs(z+10550)<115 || z< -12800 || (Math.abs(x-1810)<180 && Math.abs(z+6320)<115) ||
     (x< -510 && z> -350) || (Math.abs(x)<41&&z>=-109&&z<0) || (s>=lakeBase-16 && Math.abs(x)<60 && z<0) || Math.abs(z+9600)<85;
@@ -658,12 +689,12 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const parkButtons=['lake-halt','east','grand','stable-halt','household-halt','farm-court-halt','farm-halt','office-halt','workers-halt','mill-halt',...parishRides].map(kind=>{
+  const parkButtons=['lake-halt','east','north','grand','stable-halt','household-halt','farm-court-halt','farm-halt','office-halt','workers-halt','mill-halt',...parishRides].map(kind=>{
     const b=button('carriage-destination');
     b.onclick=()=>departTo(0,automatic,true,kind);
     return {b,kind};
   });
-  const lakeName=(kind,dir=1)=>dir<0&&gardenTransfers[kind]?local().stops[0]:kind==='grand'?({en:'Lake and eastern park',pl:'Jezioro i park wschodni',de:'See und Ostpark'}[language()]||'Lake and eastern park'):kind==='east'?({en:'Eastern park circuit',pl:'Przejażdżka po parku wschodnim',de:'Ostparkrundfahrt'}[language()]||'Eastern park circuit'):gardenTransfers[kind]?
+  const lakeName=(kind,dir=1)=>dir<0&&gardenTransfers[kind]?local().stops[0]:kind==='north'?({pl:'Przejażdżka po parku północnym',de:'Nordparkrundfahrt'}[language()]||'Northern park circuit'):kind==='grand'?({en:'Lake and eastern park',pl:'Jezioro i park wschodni',de:'See und Ostpark'}[language()]||'Lake and eastern park'):kind==='east'?({en:'Eastern park circuit',pl:'Przejażdżka po parku wschodnim',de:'Ostparkrundfahrt'}[language()]||'Eastern park circuit'):gardenTransfers[kind]?
     placeText[gardenTransfers[kind]][language()==='pl'?0:language()==='de'?1:-1]??gardenTransfers[kind]:
     kind==='guest'?({pl:'Dom nad jeziorem',de:'Seehaus',en:'Lake house'}[language()]||'Lake house'):kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
   const places=boardingPoints.map((_,i)=>{
@@ -718,7 +749,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   const copy=()=>prompts[language()]??prompts.en;
   function labels(){
     const c=camera.carriage;
-    const halt=(c?.lake===true || c?.lake==='grand') && tripAt(c.s)?.halts.find(h=>h.index && h.s>c.s);
+    const halt=(c?.lake===true || c?.lake==='grand' || c?.lake==='north') && tripAt(c.s)?.halts.find(h=>h.index && h.s>c.s);
     const canHalt=halt && c.s<halt.s-5 && c.target>halt.s;
     const key=[canHalt?halt.index:0,language(),stop,choice,pace,!!c,c?.lake,parking?.lake,c?.index,c?.paused,automatic,expanded,parking?.index,canResume()].join('/');
     if(last===key) return;
@@ -783,13 +814,14 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     speed.textContent=rates[choice]+'×';
     speed.setAttribute('aria-label',w.speed+' '+rates[choice]+'×');
     leave.textContent=w.alight;
-    next.textContent=canHalt&&halt.index===4?
+    const stopIndex=canHalt&&c.lake==='north'?[0,4,5,3][halt.index]:halt?.index;
+    next.textContent=canHalt&&stopIndex===4?
       ({en:'Stop at North wood',pl:'Postój przy lesie północnym',de:'Halt am Nordholz'}[language()]||'North wood'):
-      canHalt&&halt.index===5?
+      canHalt&&stopIndex===5?
       ({en:'Stop at North meadow',pl:'Postój przy łące północnej',de:'Halt an der Nordwiese'}[language()]||'North meadow'):
-      canHalt&&halt.index===3?
+      canHalt&&stopIndex===3?
       ({en:'Stop at the counting room',pl:'Postój przy starej kancelarii',de:'Halt am alten Rentamt'}[language()]||'Counting room'):
-      canHalt&&halt.index===2?
+      canHalt&&stopIndex===2?
       ({en:'Stop at Palace prospect',pl:'Postój przy widoku na pałac',de:'Halt am Schlossblick'}[language()]||'Palace prospect'):
       canHalt?({en:'Stop at Alder bridge',pl:'Postój przy moście olszowym',de:'Halt an der Erlenbrücke'}[language()]||'Erlenbrücke'):p[5];
     drawnAt=0;
@@ -865,7 +897,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     if(![from,index].every(i=>Number.isInteger(i)&&i>=0&&i<boardingPoints.length) ||
        ![x,z,s,terminus].every(Number.isFinite) || typeof auto!=='boolean' ||
        ![-1,1].includes(dir) || typeof parked!=='boolean' ||
-       (lake && (index!==0 || from!==0 || ![true,'guest','grand','east','pond',...Object.keys(gardenTransfers)].includes(lake))))return false;
+       (lake && (index!==0 || from!==0 || ![true,'guest','grand','east','north','pond',...Object.keys(gardenTransfers)].includes(lake))))return false;
     const [a,b]=lake?lakeSpan(lake):coachSpan(from,index);
     if(s<Math.min(a,b) || s>Math.max(a,b) || (terminus-s)*dir<=0 ||
        (terminus!==b && !(lake && dir<0 && terminus===a)))return false;
@@ -1035,7 +1067,9 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       for(let i=first;i<profile.length;i++)seconds+=1/roadSpeed(profile[i],c.pace,weather);
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
       const destination=tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index;
-      const name=c.lake==='guest'&&c.target===c.terminus?local().stops[0]:
+      const northStop=c.lake==='north'&&['','North wood','North meadow','Eastern park'][destination];
+      const name=northStop?(placeText[northStop]?.[language()==='pl'?0:language()==='de'?1:-1]??northStop):
+        c.lake==='guest'&&c.target===c.terminus?local().stops[0]:
         c.lake==='grand'&&destination===4?({en:'North wood',pl:'Las północny',de:'Nordholz'}[language()]||'North wood'):
         c.lake==='grand'&&destination===5?({en:'North meadow',pl:'Łąka północna',de:'Nordwiese'}[language()]||'North meadow'):
         c.lake==='grand'&&destination===3?({en:'Counting room',pl:'Stara kancelaria',de:'Altes Rentamt'}[language()]||'Counting room'):

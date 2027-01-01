@@ -2,7 +2,7 @@
 // ground, the cartography and the route finder, including the shared descent.
 import {seePoint,seePaths} from './seeWalk.js';
 import {eastWalk,eastDrive,stableBypass,stableTurn,arrivalBend} from './eastPark.js';
-function line(start,...curves){
+export function line(start,...curves){
   const points=[start];
   for(const [a,b,c] of curves){
     const p=points.at(-1),d=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]);

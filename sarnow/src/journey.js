@@ -287,7 +287,7 @@ export function setupJourney(camera,coach,pads,modes,ride) {
     const fold=r?.auto && !r.paused && !r.pending && tools.hidden && now>=foldAfter && !dock.querySelector('.route-modes').contains(document.activeElement);
     dock.classList.toggle('folded',!!fold);
     const info=resting?t('Return to carriage'):cue||[r.paused?t('Paused'):r.target.carriageStop?t(r.target.label):'',d,'≈ '+Math.max(1,Math.ceil(seconds/60))+' min'].filter(Boolean).join(' · ');
-    const title=trip?.lake&&!gardenTransfers[trip.lake]?[t(trip.lake==='grand'?'Lake and eastern park':trip.lake==='east'?'Eastern park':trip.lake==='guest'?'Lake house':trip.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(dest.label);
+    const title=trip?.lake&&!gardenTransfers[trip.lake]?[t(trip.lake==='north'?'Northern park circuit':trip.lake==='grand'?'Lake and eastern park':trip.lake==='east'?'Eastern park':trip.lake==='guest'?'Lake house':trip.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(dest.label);
     write(place.firstElementChild,sequence ? (sequence.index+1)+'/'+sequence.legs.length+' · '+title : title);
     write(place.lastElementChild,info);
     place.title=t('Open map')+' · '+title;

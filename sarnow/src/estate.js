@@ -654,8 +654,13 @@ export function onIsland(x,z) {
   return z>393 && z<502 && x<5 && x> -148 &&
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
+import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';
 import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z) {
+  if(x< -578 && z>675 && z<681){
+    const deck=northDeck(x,z,terrain);
+    if(deck!==null)return deck;
+  }
   if(gardenRoof(x,z))return terrain(x,z)+.065;
   const inletY=inletDeck(x,z);
   if(typeof inletY==='number')return inletY;
@@ -816,6 +821,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
+  if(x< -114 && northShelterBlocked(x,z,mounted))return false;
   const inletAccess=inletDeck(x,z,mounted);
   if(inletAccess!==null)return inletAccess!==false;
   if(x>2 && x<155 && z< -275 && z> -429){
@@ -1114,4 +1120,4 @@ views.push({label:'Column of Heracles',slug:'island-obelisk',x:-16,z:491.1,yaw:1
 views.push(inletView);
 views.push(...roundViews);
 
-views.push(...holdingViews);
+views.push(...holdingViews,northShelterView);

@@ -1,6 +1,7 @@
 // Routes share the carriage survey at bridges and road crossings. Elsewhere
 // a grass ride stays out of the coach graph, including across the manège.
-import {eastDrive,eastHalt,northEastDrive,northWoodDrive,eastService} from './eastPark.js';
+import {northBridle} from './northTrails.js';
+import {eastDrive,eastHalt,northEastHalt,northEastDrive,northWoodDrive,eastService} from './eastPark.js';
 import {lakeRide,lakeCircuit,millRoad,limeDrive,southDrive,rearGate,millWalk,parkRoads,southLane} from './parkroads.js';
 import {pastureWalk,bridleCrossing} from './parkWalks.js';
 
@@ -32,7 +33,7 @@ const school=join(forecourt,
 // Cross the mill leat by its cart bridge, then take the entire wood ride.
 const millLink=parkRoads.find(([line,width])=>width>3&&distance(line[0],millWalk.at(-1))<.01)?.[0]??[millWalk.at(-1),[-423.63636,121.81818]];
 const north=join([[120,-355],bridleCrossing,[-17,-355],[-34,-361],eastHalt],
-  section(eastDrive,eastHalt,northEastDrive.at(-1)),[...northEastDrive].reverse(),
+  [...northBridle].reverse(),section(northEastDrive,northEastHalt,northEastDrive[0]),
   section(eastDrive,northEastDrive[0],eastDrive[0]),[...limeDrive].reverse().filter(([x])=>x<=-280),
   [[-515,-46]],section(millRoad,millRoad.at(-1),millLink.at(-1)),[...millLink].reverse(),
   [[-451,296],[-465,303]],section(lakeCircuit,[-476,312],northWoodDrive[0]),northWoodDrive,

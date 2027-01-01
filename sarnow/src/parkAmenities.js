@@ -53,11 +53,12 @@ export function parkAmenityBlocked(x,z,mounted=false){
   }
   return false;
 }
+import {underNorthShelter} from './northShelter.js';
 export function parkSheltered({x,z,aerial}){
   if(!aerial && ((x>129 && x<153 && z> -377 && z< -331) ||
      (x>138 && x<144 && z>=-331 && z< -318)))return true;
   if(aerial)return false;
-  if(sheltered(x,z))return true;
+  if(underNorthShelter(x,z)||sheltered(x,z))return true;
   for(const f of [hut,oakHut,retreat]){
     const a=x-f.x,b=z-f.z;
     if(Math.abs(a*f.c+b*f.s)<1.57 && Math.abs(b*f.c-a*f.s)<1.04)return true;

@@ -4,7 +4,7 @@ import {ridingPaths} from './ridingRoutes.js';
 import {views} from './estate.js';
 import {highWalk,woodReturn,descent,fruitWalk,meadowWalk} from './parkWalks.js';
 import {eastWalk} from './eastPark.js';
-import {lakeFoot,lakeCircuit,woodlandPromenades} from './parkroads.js';
+import {lakeFoot,lakeCircuit,woodlandPromenades,northRounds} from './parkroads.js';
 import {stops,previewOuting} from './planner.js';
 import * as cartography from './map.js';
 import {t} from './i18n.js';
@@ -13,7 +13,16 @@ import {sunPath} from './seasons.js';
 const places=labels=>labels.map(name=>views.find(v=>v.label===name));
 const copy=(en,pl,de)=>({pl,de})[document.documentElement.lang]||en;
 const emit=detail=>document.dispatchEvent(new CustomEvent('beginjourney',{detail}));
+const northernWalks=[
+  ['lower-turn',['The nursery meadow','Łąka przy szkółce','Wiese an der Baumschule'],['Court','Lower park','Court']],
+  ['mill-meadow',['The mill meadows','Łąki przy młynie','Mühlwiesen'],['First weir','Mill lane','First weir']],
+  ['orchard-walk',['Orchard circuit','Wokół sadu','Obstgartenrunde'],['Eastern park','Fruit walk','Eastern park']],
+  ['hay-walk',['The hayfield and old oaks','Sianożęć i stare dęby','Heuwiese und alte Eichen'],['North meadow','North meadow']],
+  ['glade-walk',['The forester’s clearing','Polana leśniczego','Försterlichtung'],['North wood','Forester’s shelter','North wood']],
+  ['forester-walk',['Deep into the northern beech wood','W głąb północnej buczyny','Durch den nördlichen Buchenwald'],['North wood','Forester’s shelter','North wood']]
+];
 export const outings=[
+  ...northernWalks,
   ['arrival',['Arrival by carriage','Przyjazd powozem','Ankunft im Wagen'],['Inn','Main park gate','Court']],
   ['residence',['At the residence','W pałacu','Am Schloss'],['Terrace']],
   ['walk',['A walk in the park','Spacer po parku','Spaziergang im Park'],['Lime lawn','Marian grotto','Landing']],
@@ -25,6 +34,7 @@ export const outings=[
   ['lake-return',['Row to the Seehaus and walk back','Łodzią do domu nad jeziorem i pieszo z powrotem','Zum Seehaus rudern und zu Fuß zurück'],['Landing','Lake house landing','Palace prospect','Willow cove','Upper mill site','Landing']],
   ['pleasure-drive',['Afternoon pleasure drive','Popołudniowa przejażdżka','Nachmittagsausfahrt'],['Court','Great Lake','Court']],
   ['east-drive',['Eastern park circuit','Przejażdżka po parku wschodnim','Ostparkrundfahrt'],['Court','Eastern park','Court']],
+  ['north-drive',['Northern park circuit','Przejażdżka po parku północnym','Nordparkrundfahrt'],['Court','North wood','North meadow','Eastern park','Court']],
   ['grand-drive',['Lake and eastern park','Jezioro i park wschodni','See und Ostpark'],['Court','Great Lake','Eastern park','Court']],
   ['western-heights',['The western heights','Zachodnie wzgórza','Westliche Höhen'],['High walk','Woodland prospect','Willow cove']],
   ['wood-return',['Short woodland walk','Krótki spacer leśny','Kurzer Waldspaziergang'],['Great Lake','Willow cove']],
@@ -91,10 +101,9 @@ const rides=[
 ];
 // Use short reaches, so resuming the return never picks an outward chord
 // on the shared approach. Keep the original place names for the travel bar.
-function horseRide(index){
-  const points=ridingPaths[index],labels=rides[index][2];
+function guidedCircuit(points,labels,mounted){
   const [[x,z],[u,v]]=points;
-  const start={x,z,yaw:Math.atan2(u-x,z-v),pitch:-.075,label:labels[0],mounted:true};
+  const start={x,z,yaw:Math.atan2(u-x,z-v),pitch:mounted?-.075:.06,label:labels[0],mounted};
   const legs=[];
   let previous=0;
   for(const label of labels.slice(1)){
@@ -108,12 +117,12 @@ function horseRide(index){
       }
     }
     while(previous<end){
-      const next=Math.min(end,previous+56),[x,z]=points[next];
-      legs.push({x,z,label,mounted:true,promenade:points.slice(previous,next+1)});
+      const next=Math.min(end,previous+(mounted?56:32)),[x,z]=points[next];
+      legs.push({x,z,label,mounted,promenade:points.slice(previous,next+1)});
       previous=next;
     }
   }
-  return {start,trip:{target:legs[0],legs,auto:true,mode:'horse'}};
+  return {start,trip:{target:legs[0],legs,auto:true,mode:mounted?'horse':'foot'}};
 }
 const expeditions=[
   ['belweder-walk',['The ascent of Belweder','Wejście na Belweder','Aufstieg zum Belweder'],['Court','Belweder']],
@@ -123,7 +132,7 @@ const expeditions=[
 
 export function journeyFor(id){
   const ride=rides.findIndex(row=>row[0]===id);
-  if(ride>=0)return horseRide(ride);
+  if(ride>=0)return guidedCircuit(ridingPaths[ride],rides[ride][2],true);
   const longer=expeditions.find(row=>row[0]===id);
   if(longer){
     const [origin,name]=longer[2];
@@ -137,10 +146,11 @@ export function journeyFor(id){
   }
   const row=outings.find(o=>o[0]===id);
   if(!row)return;
+  if(Object.hasOwn(northRounds,id))return guidedCircuit(northRounds[id],row[2],false);
   if(['western-heights','wood-return','old-fruit-trees'].includes(id))return pleasureWalk(id,row[2]);
-  if(id==='grand-drive'||id==='arrival'||id==='pleasure-drive'||id==='guest-drive'||id==='east-drive'){
+  if(id==='north-drive'||id==='grand-drive'||id==='arrival'||id==='pleasure-drive'||id==='guest-drive'||id==='east-drive'){
     const from=id==='arrival'?6:0;
-    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
+    return {start:{...stops[from],yaw:0,pitch:0},trip:{from,to:0,lake:id==='north-drive'?'north':id==='grand-drive'?'grand':id==='east-drive'?'east':id==='guest-drive'?'guest':from===0,mode:'coach',target:stops[0],auto:true}};
   }
   if(id==='inlet-walk'){
     const bank=inletPaths[0][0];
@@ -169,8 +179,9 @@ const groups=[
   [['Near you','W pobliżu','In der Nähe']],
   [['Palace and gardens','Pałac i ogrody','Schloss und Gärten'],['residence','morning-walk','south-lawn','glasshouses','devotions','evening-gardens']],
   [['Lake and park','Jezioro i park','See und Park'],['walk','promenade','lake-return','inlet-walk','western-heights','wood-return','outer-beeches','upper-pasture','deer-walk','western-sunset']],
+  [['Northern parks','Park północny','Nordpark'],northernWalks.map(([id])=>id)],
   [['On horseback','Konno','Zu Pferd'],rides.map(([id])=>id)],
-  [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','grand-drive','guest-drive']],
+  [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','north-drive','grand-drive','guest-drive']],
   [['Estate life','Życie w majątku','Gutsleben'],['establishments','old-fruit-trees']],
   [['Longer journeys','Dalsze wyprawy','Weitere Ausflüge'],expeditions.map(([id])=>id)]
 ];

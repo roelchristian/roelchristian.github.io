@@ -22,6 +22,7 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:48,z
 // The garden transfers are on the outer drives. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
+  'wood-halt':'North wood','meadow-halt':'North meadow',
   'hall-halt':'Seehalle',
   'upper-halt':'Upper Sarnów','lower-halt':'Lower Sarnów','millers-halt':'Mill hamlet',
   'grooms-halt':'Grooms’ cottages','cottages-halt':'Farm cottages',
@@ -34,6 +35,8 @@ export const gardenTransfers={
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
   switch(target.slug) {
+    case 'foresters-shelter': case 'north-wood': return 'wood-halt';
+    case 'north-meadow': return 'meadow-halt';
     case 'games-pavilion': case 'tennis-lawn': case 'croquet': return 'south-garden';
     case 'south-prospect': return 'south-terrace';
     case 'family-loggia': return 'lawn-halt';
