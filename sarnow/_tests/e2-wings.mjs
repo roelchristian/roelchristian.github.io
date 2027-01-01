@@ -223,7 +223,7 @@ test('Solid pavilion floors hide the other storey but leave stair views open',as
   const {palaceFloor}=await import('../src/palaceThresholds.js');
   for(const side of [-1,1])for(const upper of [false,true]){
     const eye=palaceFloor+1.65+(upper?storey:0),target=eye+(upper?-storey:storey);
-    for(const [x,z,expected] of [[101,13,false],[109.05,-10,true]]){
+    for(const [x,z,expected] of [[101,13,false],[109.05,-10,true],[94.705,28,side>0],[94.705,37,false]]){
       const s=side*x,see=palaceVisibility({x:s,z,y:eye},()=>true);
       assert.equal(see({l:s-.08,r:s+.08,n:z-.08,f:z+.08,b:target-.08,t:target+.08}),expected);
     }

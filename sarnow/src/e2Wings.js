@@ -1,7 +1,7 @@
 import {pavilionCeiling} from './saloonCeilings.js';
 import {buildHouseChapel} from './houseChapel.js';
 import {cover} from './upholstery.js';
-import {e2Plan,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback,salonLeft,salonRight,salonWest} from './e2Plan.js';
+import {e2Plan,chapelVoid,flight,galleryBays,returnEnd,returnEast,suiteDepth,upperEast,upperWest,setback,salonLeft,salonRight,salonWest} from './e2Plan.js';
 import {palaceFloor as Y,outerGalleryStart,galleryStart,galleryLength,galleryEnd,pavilionAxis,pavilionEnd,pavilionEast,pavilionWest,serviceAxis,pavilionWidth,galleryWest,galleryEast,gardenAxis} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
 import {northDetail} from './northSuite.js';
@@ -933,7 +933,11 @@ export function buildE2Interior() {
   }
   for(const sign of sides) {
     const {foot,head,inner,outer}=flight;
-    for(const [e,s,u,v] of [[pavilionWest,galleryEnd,pavilionEast,inner],[head,outer,foot,pavilionEnd],
+    const [l,t,r,b]=chapelVoid;
+    const main=sign<0?[[pavilionWest,galleryEnd,pavilionEast,inner]]:[
+      [pavilionWest,galleryEnd,l,inner],[r,galleryEnd,pavilionEast,inner],
+      [l,galleryEnd,r,t],[l,b,r,inner]];
+    for(const [e,s,u,v] of [...main,[head,outer,foot,pavilionEnd],
       [pavilionWest,inner,head,pavilionEnd],[foot,inner,pavilionEast,pavilionEnd]]) {
       const rect=[e,sign<0?-v:s,u,sign<0?-s:v];
       surface(0,3);slab(rect,4.95,.37,porcelain);

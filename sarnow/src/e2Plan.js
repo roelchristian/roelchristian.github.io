@@ -16,6 +16,8 @@ const {foot,head,inner,outer}=flight;
 
 // House chapel, south pavilion. The joiner measures west (b) from the
 // cross passage. Convert to the east-positive plan only at its boundary.
+// Open to the nave below. The last 3.45 m of the west end carry the tribune.
+export const chapelVoid=[-46,90.55,-30.14,98.86];
 export const chapelFittings={
   pewX:[92.59,96.82],pewB:[37.13,38.65,40.17,41.69,43.21,46.94],
   desks:[92.21,93.25,96.16,97.2],rails:[[91.35,93.94],[95.47,98.06]]
@@ -160,7 +162,7 @@ function schedule(upper) {
   }
   for(const list of [windows,items,furniture,lights])for(let i=list.length-1;i>=0;i--)
     if(Math.abs(list[i][1])<outerGalleryStart)list.splice(i,1);
-  return {zones,walls,labels,steps,floors,furniture,items,windows,lintels,lights};
+  return {voids:upper?[chapelVoid]:[],zones,walls,labels,steps,floors,furniture,items,windows,lintels,lights};
 }
 const plans=[schedule(false),schedule(true)];
 export const e2Plan=upper=>plans[upper?1:0];
@@ -180,7 +182,7 @@ export function e2Stair(x,z) {
 // Keep this derived index out of the serialised palace layout.
 const buckets=plans.map(plan=>{
   const cells=new Map();
-  for(const r of [...plan.walls,...plan.furniture]){
+  for(const r of [...plan.voids,...plan.walls,...plan.furniture]){
     for(let i=Math.floor((r[0]-.23)/4);i<=Math.floor((r[2]+.23)/4);i++)
       for(let j=Math.floor((r[1]-.23)/4);j<=Math.floor((r[3]+.23)/4);j++){
         const k=i*64+j;
@@ -212,7 +214,8 @@ export function e2Room(x,z,upper=false) {
   // The survey ends at the inner face of the lake wall. Continue the
   // adjoining room name through its reveal to the outside door plane.
   const s=Math.abs(x),e=Math.max(pavilionWest+.55,-11-z);
-  const {labels,zones}=e2Plan(upper);
+  const {labels,zones,voids}=e2Plan(upper);
+  if(voids.some(([l,t,r,b])=>e>=l && e<=r && x>=t && x<=b))return null;
   for(const {bounds:[l,t,r,b],label} of zones)
     if(e>=l && e<=r && x>=t && x<=b)return label;
   return labels[(x<0?0:5)+(s<galleryEnd?0:1)];

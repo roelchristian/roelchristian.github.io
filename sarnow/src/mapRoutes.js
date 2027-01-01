@@ -110,7 +110,7 @@ function floorSheet(level) {
   // Rasterise the furnished wings once per sheet. Limit the per-cell
   // checks to the floor edges, new openings and the two terrace outlines.
   const upper=level===1, wings=upper || level===0 ? e2Plan(upper):null;
-  if(wings) for(const group of [wings.walls,wings.furniture,wings.steps])
+  if(wings) for(const group of [wings.walls,wings.furniture,wings.steps,wings.voids])
     for(const rect of group) block(...rect);
   for(let i=0;i<H;i++) {
     const z=i*step-offset,e=-11-z;

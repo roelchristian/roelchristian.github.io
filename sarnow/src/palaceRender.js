@@ -1,5 +1,5 @@
 import {localMesh} from './mesh.js';
-import {e2Plan,flight} from './e2Plan.js';
+import {e2Plan,flight,chapelVoid} from './e2Plan.js';
 import {furnishWing} from './e2Wings.js';
 import {roomCraft} from './roomCraft.js';
 import {arcadeEnd,upperLoggia} from './loggiaPlan.js';
@@ -118,6 +118,8 @@ function behindFloor({x,y,z},box,floor,wells) {
   if(floor===palaceFloor+storey && (l>=90 || r<=-90)){
     const inner=Math.min(Math.abs(l),Math.abs(r)),outer=Math.max(Math.abs(l),Math.abs(r));
     if(outer>112 || n< -17 || f>39)return false;
+    const [west,north,east,south]=chapelVoid;
+    if(l<south && r>north && f> -11-east && n< -11-west)return false;
     return outer<flight.inner || inner>flight.outer || f< -11-flight.foot || n> -11-flight.head;
   }
   if(l< -62 || r>62 || n< -60 || f>1) return false;

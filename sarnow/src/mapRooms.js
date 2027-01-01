@@ -22,7 +22,8 @@ const terms={
   'Porcelain anteroom':'china anteroom',
   'Porcelain cabinet':'china Meissen Vienna',
   'Chaplain’s sitting room':'chaplain’s rooms',
-  'Oratory':'private chapel old store above the chapel',
+  'Oratory':'private chapel above the sacristy',
+  'Chapel tribune':'family gallery chapel loft empora loża Hauskapelle',
   'North lake bedroom':'guest apartment suite Gästezimmer apartament gościnny',
   'South lake bedroom':'guest apartment suite Gästezimmer apartament gościnny',
   'Lake drawing room':'guest apartment suite salon apartament gościnny Gästeappartement',
@@ -63,7 +64,7 @@ const terms={
 };
 const words=s=>[s,...(placeText[s]??[])].join(' ');
 const headings={
-  'Concert salon':Math.PI/2,'Oratory':0,'Music library':Math.PI/2,
+  'Concert salon':Math.PI/2,'Oratory':0,'Chapel tribune':0,'Music library':Math.PI/2,
   'Small music salon':1.48,'Lake tea salon':-1.42,
   'Little room':.51,
   'Upper lake drawing room':Math.PI,
@@ -88,7 +89,7 @@ for(const [index,entries] of [cellarPlan.rooms,ground,[...levels[1].labels,...e2
       'south wing pavilion skrzydło południowe pawilon południowy Südflügel Südpavillon';
     const aliases=[words(label),words(floor),wing,index===3?'mansard attic poddasze mansarda Dachgeschoss Mansarde':'',terms[label],number,'room '+number,'pokój '+number,'Zimmer '+number].join(' ');
     palaceDestinations.push({x,z:-11-e,label,aliases,number,section,floor,level:index-1,inPalace:true,palaceRise,
-      yaw:headings[label]??(index===3?(e<0?Math.PI:0):(e>0?Math.PI:0)),pitch:label==='Library gallery'?-.08:-.15});
+      yaw:headings[label]??(index===3?(e<0?Math.PI:0):(e>0?Math.PI:0)),pitch:label==='Chapel tribune'?-.35:label==='Library gallery'?-.08:-.15});
   }
 }
 

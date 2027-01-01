@@ -91,6 +91,19 @@ export function indoorWings(ctx,c,upper,scale,focus) {
     for(const [e,x,u,v] of rects)ctx.fillRect(e,x,u-e,v-x);
   }
   fill(c.halo,plan.floors);
+  for(const [l,t,r,b] of plan.voids){
+    ctx.save();
+    ctx.globalAlpha=.38;
+    ctx.fillStyle=c.glass;
+    ctx.fillRect(l,t,r-l,b-t);
+    ctx.strokeStyle=c.wall;
+    ctx.lineWidth=.9/scale;
+    ctx.beginPath();
+    ctx.moveTo(l,t);ctx.lineTo(r,b);
+    ctx.moveTo(l,b);ctx.lineTo(r,t);
+    ctx.stroke();
+    ctx.restore();
+  }
   // Use the same signed bounds as the directory and the location readout.
   // Colour every part of a passage, without flooding through open doors.
   if(focus) {

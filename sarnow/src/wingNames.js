@@ -28,6 +28,7 @@ export const wingNames={
   'Household lobby':['Sień służbowa','Dienstvorraum'],
   'Garden closet':['Ustęp od ogrodu','Gartenabort'],
   'Porcelain anteroom':['Przedpokój gabinetu porcelany','Vorraum zum Porzellankabinett'],
+  'Chapel tribune':['Loża kapliczna','Kapellenempore'],
   'Oratory':['Oratorjum','Oratorium'],
   'Oriental cabinet':['Gabinet wschodni','Orientalisches Kabinett'],
   'Embroidery room':['Pokój do haftu','Stickzimmer'],

@@ -36,7 +36,10 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
     if(upper || w!==10)cross(w,90.55,!upper && w===20?97.66:95.46);
     cross(w,97.94,w?105.36:107.61,[101,2.4]);
   }
-  along(95.6,0,upper?29.86:19.86,[5],[15],...(upper?[[25]]:[]));
+  if(upper){
+    for(const w of [6.4,16.4])cross(w,90.55,95.46);
+    along(95.6,0,29.86,[4.8],[8.2,1.4],[14],[18.2,1.4],[25]);
+  }else along(95.6,0,19.86,[5],[15]);
   along(97.8,0,upper?27.14:29.86,[3.3],[16.5],...(upper?[]:[[28.5,1.5]]));
   cross(27,97.94,105.36,[101,2.4]);
   along(105.5,8,29.86,[12.5],[24.5],[28.5,1.4]);
@@ -53,15 +56,18 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
   name(86,upper?'Porcelain cabinet':'Summer drawing room',15,101,10,97.8,20,105.5);
   name(upper?'S101':87,upper?'Lake drawing room':'Lake tea salon',23.7,101,20,97.8,27,105.5);
   name('S102','Household passage',15,96.7,0,95.6,upper?30:20,97.8);
-  name('S103',upper?'Private writing room':'Flower pantry',5,93.8,0,90.55,upper?10:20,95.6);
-  if(upper)name('S104','Embroidery room',15,94.3,10,90.55,20,95.6);
-  if(upper)name('S105','Oriental cabinet',25,94.6,20,90.55,30,95.6);
+  name('S103',upper?'Private writing room':'Flower pantry',5,93.8,0,90.55,upper?6.4:20,95.6);
+  if(upper)name('S104','Embroidery room',8.2,94.3,6.4,90.55,10,95.6);
+  if(upper)name('S105','Oriental cabinet',18.2,94.6,16.4,90.55,20,95.6);
   name('S106',upper?'Apartment closet':'Garden closet',upper?28:22,109,upper?26:20,107.75,upper?30:24,111.45);
   name('S107',upper?'Bathing room':'Cloakroom',upper?23:27,109,upper?20:24,107.75,upper?26:30,111.45);
   name('S108','Service landing',14,106.6,8,105.5,30,107.75);
   name('S109',upper?'Lake passage':'Chapel vestibule',28.5,101,27,97.8,30,105.5);
   name('88a','Loggia passage',39,101,30,99,49.45,103);
-  for(const w of [5,15,24]){lamp(w,101);lamp(w,93.1);}
+  for(const w of [5,15,24])lamp(w,101);
+  for(const w of upper?[3,8.2,13.2,18.2,25]:[5,15,24])lamp(w,93.1);
+  // Both lighting surveys see the same pair of suspended nave lustres.
+  lights.push([-36,94.705],[-43,94.705]);
   for(const w of [32,45])lamp(w,101);
   lamp(-2.79,101);
   for(const s of [95,104.3])put(-4.93,s,'W',1.35,.59,'bench',sage);
@@ -80,8 +86,7 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
   for(const w of [9.8,19.8,26.8])put(w,103.8,'E',1.44,.08,'picture');
   put(29.42,104.1,'E',1.21,.69,upper?'console':'Sstoup',ink);
   side(1,93.08,'W',upper?'books':'china');
-  if(upper)side(9.35,93,'E',upper?'press':'chest');
-  side(19.35,93,'E',upper?'chest':'press');
+  if(!upper)side(19.35,93,'E','press');
   put(upper?29.22:23.12,110,'E',.74,1.1,'waterCloset');
   put(upper?26.65:20.65,110,'W',1,.64,'wash');
   if(!upper){
@@ -101,7 +106,6 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
     fit(91.55,20.22,94.65,21.02);
     fit(94.7,20.29,97.5,20.95);
     fit(90.88,29.25,91.42,29.79);
-    lights.push([-36,94.705],[-43,94.705]);
     put(3.37,93,'S',2.38,.96,'Sservice');
     side(7.39,94.99,'N','press');
     put(14.5,91.54,'S',3.1,1.08,'Sflorist');
@@ -135,24 +139,37 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
     side(48.74,109.8,'E','wash');
     put(46,110.87,'N',1.12,.76,'Skneeler');
   } else {
-    along(99,30.14,49.45,[34],[44]);
+    along(99,30.14,49.45,[47.7,1.6]);
     along(103,30.14,49.45,[33.6],[41.5]);
-    cross(38,90.55,98.86);
     cross(38,103.14,111.45);
-    name('S112','Boudoir',34,96.3,30,90.55,38,99);
-    name(91,'Oratory',43.9,95,38,90.55,49.45,99);
+    name('S112','Boudoir',14,94.4,10,90.55,16.4,95.6);
+    name(91,'Oratory',25,93,20,90.55,30,95.6);
+    name('S116','Chapel tribune',47.7,94.705,46,90.55,49.45,99);
+    fit(90.55,46,98.86,46.16);
+    for(const s of [92.55,96.86])put(46.98,s,'W',1.25,.92,'Skneeler');
+    carpet(47.84,94.705,2.94,7.34,0x742932);
     name(87,'South lake bedroom',43.25,107.35,38,103,49.45,111.45);
     name('S113','Companion’s bedroom',34.4,107.3,30,103,38,111.45);
     name('S114','Lady’s maid’s room',11,109,8.9,107.75,14,111.45);
     name('S115','Linen and luggage room',17,109.6,14,107.75,20,111.45);
-    put(5,91.72,'S',2.74,1.22,'study');
-    chair(5,92.86,'N');
-    put(14.12,92.64,'S',1.85,.77,'Sloom');
-    chair(14.12,93.65,'N',rose);
-    side(10.67,93,'W','press');
-    for(const w of [20.72,29.28])side(w,93,w<25?'W':'E','Slacquer');
-    put(23.44,92.58,'S',2.94,1.2,'case');
-    put(26.98,92.74,'S',.93,.93,'Sscreen');
+    put(3.5,91.72,'S',2.74,1.22,'study');
+    chair(3.5,92.86,'N');
+    put(8.2,91.7,'S',1.85,.77,'Sloom');
+    chair(8.2,92.71,'N',rose);
+    side(9.35,93.4,'E','press');
+    carpet(13.2,93,5.7,4.1,rose);
+    sofa(13,91.35,'S',rose);
+    put(13,92.67,'S',1.52,.84,'tea');
+    chair(12,93.89,'N',rose);
+    side(10.7,92.85,'W','chest');
+    put(10.19,92.85,'W',1.26,.08,'mirror');
+    stove(15.65,91.7,'E');
+    for(const w of [17.03,19.36])side(w,93,w<18?'W':'E','Slacquer');
+    put(18.2,91.23,'S',1.36,.75,'case');
+    put(21,93.05,'W',3.32,1.21,'Saltar');
+    for(const s of [91.95,94.12])put(23.65,s,'W',1.25,.92,'Skneeler');
+    side(29.31,93,'E','books');
+    carpet(24.9,93,6.3,3.89,ink);
     for(const w of [10.69,19.31])side(w,99.07,w<15?'W':'E','china');
     put(14.12,99.14,'S',3.08,1.04,'Svitrine');
     put(15.46,104.74,'N',3.08,1.04,'Svitrine',sage);
@@ -167,16 +184,7 @@ export function southSuite({upper,wall,door,add,room,lights,fit,desks,rails,pewX
     side(19.28,109.58,'E','Schest');
     put(21.29,109.6,'W',2.22,1.03,'Sbath');
     side(25.28,109.7,'E','wash');
-    for(const w of [34,44])for(const s of [95,107])lamp(w,s);
-    carpet(34,94.7,6.25,6.61,rose);
-    group(34,93.42,rose);
-    side(30.7,96,'W','chest');
-    put(30.19,96,'W',1.26,.08,'mirror');
-    side(37.31,96.43,'E','press');
-    stove(37.24,91.7,'E');
-    put(38.91,94.77,'W',3.32,1.21,'Saltar');
-    for(const s of [93.17,96.41])put(42.7,s,'W',1.25,.77,'Skneeler');
-    side(48.76,94.78,'E','books');
+    for(const w of [34,44])lamp(w,107);
     carpet(43.74,107.3,9.47,6.85,ink);
     bedroom(39.52,107.36,rose,true);
     put(45.24,110.55,'N',2.41,1.08,'study');

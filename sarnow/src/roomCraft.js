@@ -304,7 +304,7 @@ export function roomCraft(gl,upload,draw) {
   const sites=craftSites(),resident=new Map(),active=[];
   sites.push(...familyHardware(),...displayHardware());
   // One small, lazy detail buffer shared by chapel and sacristy.
-  sites.push({x:94.705,y:palaceFloor+2.45,z:23.8,r:15.8,reach:5,
+  sites.push({x:94.705,y:palaceFloor+5.49,z:23.8,r:16.4,reach:5,
     build:max=>buildHouseChapel(true,max)});
 
   return (camera,visible)=>{

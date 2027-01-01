@@ -1,3 +1,4 @@
+import {storey} from '../src/palaceStairs.js';
 import assert from 'node:assert/strict';
 import {palaceDestinations} from '../src/mapRooms.js';
 import {e2Height,e2Room} from '../src/e2Plan.js';
@@ -46,7 +47,46 @@ for(const [fine,max] of [[false,false],[true,false],[true,true]]){
   assert.ok(count>0 && count<3*6200);
   for(let i=0;i<count*5;i+=5){
     assert.ok(xyz[i]>=90.54 && xyz[i]<=103.22);
-    assert.ok(xyz[i+1]>=palaceFloor-.01 && xyz[i+1]<=palaceFloor+4.96);
+    assert.ok(xyz[i+1]>=palaceFloor-.01 && xyz[i+1]<=palaceFloor+storey+5.6);
     assert.ok(xyz[i+2]>=9.1 && xyz[i+2]<=38.5);
   }
 }
+
+const tribune=dest('Chapel tribune'),oratory=dest('Oratory');
+for(const z of [20,24,28,32,34.95]){
+  assert.equal(e2Height(94.705,z,true),null);
+  assert.equal(e2Room(94.705,z,true),null);
+}
+assert.equal(e2Height(94.705,35.1,true),null);
+assert.equal(e2Height(94.705,35.5,true),storey);
+walk([[101,36.7],[94.705,36.7],[94.705,35.5]],storey,storey);
+assert.equal(e2Room(oratory.x,oratory.z)[3],'Sacristy');
+for(const room of [oratory,dest('Boudoir'),dest('Embroidery room'),dest('Oriental cabinet')]){
+  const path=planRoute(room,tribune).points;
+  assert.ok(path.length>1,room.label);
+  walk(path,storey,storey);
+}
+
+// Probe the actual floor mesh independently of the routing mask.
+const {buildE2Interior}=await import('../src/e2Wings.js');
+const {data:{xyz,count}}=localMesh(buildE2Interior);
+assert.ok(count/3<=57000);
+function horizontalFaces(x,z){
+  const heights=[];
+  for(let i=0;i<count*5;i+=15){
+    const y=xyz[i+1];
+    if(y!==xyz[i+6] || y!==xyz[i+11])continue;
+    const signs=[0,5,10].map(j=>{
+      const a=i+j,b=i+(j+5)%15;
+      return (xyz[b]-xyz[a])*(z-xyz[a+2])-(xyz[b+2]-xyz[a+2])*(x-xyz[a]);
+    });
+    if(signs.every(k=>k>=0)||signs.every(k=>k<=0))heights.push(y-palaceFloor);
+  }
+  return heights;
+}
+for(const z of [21.4,26.7,30.3,34.6]){
+  const ys=horizontalFaces(93.6,z);
+  assert.ok(!ys.some(h=>h>4.8 && h<5.5),'slab in nave at '+z);
+  assert.ok(ys.some(h=>h>10.9 && h<11));
+}
+assert.ok(horizontalFaces(93.6,37).some(h=>Math.abs(h-storey)<.001));

@@ -1,3 +1,5 @@
+import {storey} from './palaceStairs.js';
+import {chapelVoid} from './e2Plan.js';
 // The south pavilion chapel. Use the same local westings as the joinery.
 // Keep the windows, side doors and the full width of the loggia walk clear.
 import {box,quad,tri,ring,surface,TAU} from './mesh.js';
@@ -71,23 +73,54 @@ function walls(){
     block(98.719,2.31,b,.023,.059,.43,deep);
   }
 }
+const soffit=storey+5.6-.012;
+function tribune(fine){
+  const [west,north,east,south]=chapelVoid;
+  const edge=-west,span=south-north,length=east-west;
+  if(!fine){
+    // Close the exposed bedding joint between the two orders of plaster.
+    use(0);
+    block(axis,4.95,-east,span,.43,.14,cream);
+    block(south,4.95,edge-length/2,.14,.43,length,cream);
+    for(const x of [north+.09,south-.09]){
+      block(x,5.04,edge-length/2,.14,.14,length,rose);
+      block(x,5.18,edge-length/2,.18,.09,length,cream);
+    }
+    use(61);
+    block(axis,4.91,edge,span,.47,.15,oak);
+    block(axis,storey,edge+.08,span,.18,.16,deep);
+    block(axis,storey+.96,edge+.08,span,.105,.21,oak);
+    for(let i=-20;i<=20;i++){
+      const post=i%5===0,w=post?.13:.048;
+      ring(...p(axis+i*.202,storey+.18,edge+.08),w*.5,.78,w*.5,post?deep:oak,4,1,false);
+    }
+  }else{
+    use(69);
+    for(const y of [4.98,5.3,storey+.93])block(axis,y,edge+.01,span,.035,.19,gilt);
+    for(let i=-4;i<=4;i++){
+      const x=axis+i*1.01;
+      block(x,storey+.82,edge+.08,.164,.08,.164,gilt);
+      block(x,5.08,edge-.081,.108,.108,.023,gilt);
+    }
+  }
+}
 function ceiling(fine,max){
   const b=39.5;
   if(!fine){
     use(0);
     for(const k of [-1,1]){
-      block(axis+k*4.054,4.81,39.795,.202,.126,19.31,cream);
-      block(axis,4.81,39.795+k*9.549,7.9,.126,.212,cream);
+      block(axis+k*4.054,soffit-0.140,39.795,.202,.126,19.31,cream);
+      block(axis,soffit-0.140,39.795+k*9.549,7.9,.126,.212,cream);
     }
     // Oval painted field, with the dove in a glory above the central aisle.
-    for(const [r,y,c] of [[1.65,4.932,rose],[1.54,4.927,cream],[1.48,4.922,sky]]){
+    for(const [r,y,c] of [[1.65,soffit-0.018,rose],[1.54,soffit-0.023,cream],[1.48,soffit-0.028,sky]]){
       for(let i=0;i<32;i++){
         const at=j=>p(axis+r*Math.cos(j*TAU/32),y,b+1.22*r*Math.sin(j*TAU/32));
         tri(p(axis,y,b),at(i),at(i+1),c);
       }
     }
     for(const k of [-1,1]){
-      const q=(u,v)=>p(axis+k*u,4.906,b+v);
+      const q=(u,v)=>p(axis+k*u,soffit-0.044,b+v);
       tri(q(0,-.61),q(.19,.19),q(0,.43),cream);
       tri(q(0,.18),q(.26,.66),q(0,.6),cream);
       quad(q(.06,-.2),q(.9,-.52),q(.54,.1),q(.09,.19),cream);
@@ -96,25 +129,25 @@ function ceiling(fine,max){
     use(69);
     const n=max?48:32;
     for(let i=0;i<n;i++){
-      const at=(j,r)=>p(axis+r*Math.cos(j*TAU/n),4.915,b+1.22*r*Math.sin(j*TAU/n));
+      const at=(j,r)=>p(axis+r*Math.cos(j*TAU/n),soffit-0.035,b+1.22*r*Math.sin(j*TAU/n));
       tri(at(i-.28,.38),at(i,i%2?1.18:1.42),at(i+.28,.38),gilt);
     }
     for(const k of [-1,1]){
-      field(axis+k*3.62,4.937,39.795,.048,18.3,gilt);
-      field(axis,4.937,39.795+k*9.15,7.29,.048,gilt);
+      field(axis+k*3.62,soffit-0.013,39.795,.048,18.3,gilt);
+      field(axis,soffit-0.013,39.795+k*9.15,7.29,.048,gilt);
     }
   }
 }
 // Brass stem, curved arms and candle sockets. Extra pendants are confined
 // to the roomCraft pass, as are the fine turnings on the rails and altar.
 function lustre(b,fine){
-  const y=3.46;
+  const y=7.4;
   use(69);
   if(!fine){
-    ring(...p(axis,y,b),.026,4.95-y,.026,oak,6,1,false);
+    ring(...p(axis,y,b),.026,soffit-y,.026,oak,6,1,false);
     ring(...p(axis,y-.25,b),.042,.18,.177,gilt,8);
     ring(...p(axis,y-.07,b),.177,.25,.051,gilt,8);
-    ring(...p(axis,4.78,b),.052,.15,.23,gilt,8);
+    ring(...p(axis,soffit-.17,b),.052,.15,.23,gilt,8);
   }
   for(let i=0;i<8;i++){
     const a=i*TAU/8,q=(r,h)=>p(axis+r*Math.cos(a),y+h,b+r*Math.sin(a));
@@ -138,6 +171,7 @@ function lustre(b,fine){
 }
 export function buildHouseChapel(fine=false,max=false){
   if(!fine){pavement();walls();}
+  tribune(fine);
   ceiling(fine,max);
   for(const b of [36,43])lustre(b,fine);
   buildHouseAltar(fine);
