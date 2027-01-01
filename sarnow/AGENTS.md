@@ -9,3 +9,11 @@ Keep the navigable estate, all floor plans and collisions consistent across tier
 5. Add every source module to the release map. Change the shared stylesheet release key for source, plan or material changes. Rebuild matching packs as described in tools/ROOM-PACKS.md. Never reuse a changed layout under a previous release. Keep unversioned worker imports in mind.
 6. From the repository root, run node --test --test-concurrency=2 sarnow/_tests/*.mjs. Add focused regression tests for new limits, cache behaviour, visibility or controls. Check console errors and actual images in WebGL 2 after shader changes.
 7. Compare the same camera, weather, field of view and resolution. Measure the Advanced benchmark before and after significant changes. Record device, browser, p50, p95, p99, draw calls, triangles, memory estimates and any context loss. Test a sustained run on the intended hardware before claiming an iPhone performance improvement. Separate simulated workloads from physical results.
+
+## Missing estate in WebGL (5104c30)
+
+The sky, distant hills and walker can remain visible when the entire estate fails to draw. A working interface, a non-blank canvas and passing geometry tests cannot establish that the scenery rendered.
+
+- Keep court visibility in separate mesh batches with `visibleFromPalace` shared by WebGL and Software 3D. Avoid adding a palace-specific discard to the shared landscape shader. Preserve the estate-only draw check, the light shader retry in the same context and recovery without a reload loop. The focused tests are `sarnow/_tests/graphics.mjs` and `sarnow/_tests/court-walk.mjs`.
+- Before publishing changes to shaders, geometry batching, visibility or renderer recovery, inspect the final merged build in a browser. Start at `?view=court&time=12:00&weather=clear&graphics=full` with Detailed selected. Confirm the active renderer in Settings → Advanced. Verify that the ground and palace are visible on first load, after entering and leaving the palace, and after refreshing. Repeat in Software 3D.
+- Treat a blank estate, a shader error or an unexpected fallback as a failed check. Record the browser and actual renderer tested. If Safari or the affected device was unavailable, say so. After deployment, repeat the court check on the live release before reporting the issue resolved.
