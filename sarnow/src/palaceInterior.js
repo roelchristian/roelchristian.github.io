@@ -712,6 +712,8 @@ void shadePalace(vec3 pos, vec3 view) {
   vec3 daylightBeam=beam*sunBand.w;
   float reflected=light.b*max(0.,dot(skyDir,sun))*(.065+.12*face);
   lit+=base*daylightBeam*occlusion*(reflected+1.12*rayLight);
+  // The surveyed library supplies its own lamps, including both end bays.
+  bool longLibrary=upper && pos.x< -20.8 && pos.x> -48. && pos.z> -11.5 && pos.z<0.;
   ${libraryLighting}
   if(!upper && abs(pos.x)<17.) {
     // Three entrance pendants, two over the garden hall.
@@ -756,9 +758,9 @@ void shadePalace(vec3 pos, vec3 view) {
     lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(toLamp,toLamp));
   } else if(!familyRooms && !lakeTea && !byCourt) { ${southLighting} }
   // The wing lamps switch at the storey line, halfway up the sconces.
-  if(!landing) { ${northLighting} }
+  if(!landing && !longLibrary) { ${northLighting} }
   // Regular spacing lets the two rows of pendants share one lookup.
-  if(!byCourt && !familyRooms && abs(pos.x)>=28. && (abs(pos.x)<48. || pos.z< -45.)) {
+  if(!longLibrary && !byCourt && !familyRooms && abs(pos.x)>=28. && (abs(pos.x)<48. || pos.z< -45.)) {
     float e=-11.-pos.z,s=abs(pos.x);
     vec2 nearest=s<48.?vec2(e< -1.25?-5.37:e>1.33?5.95:0.,clamp(30.+5.*round((s-30.)/5.),30.,45.)):
       vec2(e<41.2?37.6:45.1,s<54.04?51.:s>56.18?59.:55.11);
