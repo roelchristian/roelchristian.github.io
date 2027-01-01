@@ -380,3 +380,47 @@ body.economy-glass :is(nav,#settings,#travel-menu,#journey,#j-tools,.map-tools,#
   -webkit-backdrop-filter:none; backdrop-filter:none; background-color:var(--surface);
 }
 body.economy-glass dialog::backdrop { -webkit-backdrop-filter:none; backdrop-filter:none }
+
+/* Compact estate toolbar. Keep a full 44px hit area around each glyph. */
+@media (max-width:750px), (max-height:530px) and (max-width:1050px) {
+  body .actions { padding:1px; border-radius:24px }
+  .actions > button, .actions #travel-picker #travel-toggle, #header-more summary {
+    width:44px; height:44px; padding:0; justify-content:center; border-radius:50%;
+  }
+  .actions #travel-toggle span,.actions #travel-toggle::after { display:none }
+  .actions #travel-toggle svg,.actions #settings-toggle svg,.actions #quick-weather svg,
+  #header-more summary svg { width:20px; height:20px }
+  .actions #quick-lapse svg { width:18px; height:18px }
+  #header-more { border-radius:50% }
+  #header-more summary { display:grid; place-items:center; cursor:pointer; list-style:none }
+  #header-more summary::-webkit-details-marker { display:none }
+  #header-more summary span { display:none }
+  html:lang(en) #header-more [lang=en],html:lang(pl) #header-more [lang=pl],html:lang(de) #header-more [lang=de] {
+    display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  #header-more summary svg { stroke:currentColor }
+  #header-more[open] summary { background:var(--selected); color:var(--blue) }
+  .actions:has(#header-more[open]) { z-index:3 }
+  #header-more > div {
+    position:absolute; top:calc(100% + 7px); right:0; padding:4px;
+    background:var(--surface); border:1px solid var(--rim); border-radius:18px;
+    box-shadow:0 6px 22px #04172530; max-width:calc(100vw - 2 * var(--edge));
+    max-height:calc(100dvh - var(--top) - var(--bottom) - 58px); overflow:auto;
+  }
+  #header-more button {
+    display:flex; align-items:center; justify-content:flex-start; gap:12px; width:100%;
+    padding:0 14px; height:44px; border-radius:14px; font-weight:600;
+  }
+  #header-more button::after { content:attr(aria-label); font-size:14px; white-space:nowrap }
+  #header-more button svg { width:18px; height:18px; flex:none }
+  #header-more #help { padding-left:18px; gap:15px }
+  body header { min-height:48px; gap:6px }
+  header h1 { font-size:19px; line-height:1.12 }
+  body header img { display:block; width:24px }
+  header #journey-readings { top:47px; gap:9px }
+}
+@media (max-width:365px) {
+  body header img { display:none }
+  header h1 { font-size:17px }
+  body header .date { font-size:10px; letter-spacing:0; font-variant-numeric:tabular-nums }
+}

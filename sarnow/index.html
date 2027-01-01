@@ -37,7 +37,7 @@
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
   <link rel="stylesheet" href="./style.css?v=garden-rounds-1885-01&amp;ui=arrival2-explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./settings.css?v=garden-rounds-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
-  <link rel="stylesheet" href="./mobile.css?v=garden-rounds-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
+  <link rel="stylesheet" href="./mobile.css?compact=1&amp;v=garden-rounds-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./journey.css?v=garden-rounds-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./planner.css?v=garden-rounds-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
   <link rel="stylesheet" href="./coach.css?v=garden-rounds-1885-01&amp;ui=explore-1885-03-lake-walk-1-north-park-1-seehaus-v2-park-walks-1-belweder534c-map7-nahujowice-7-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1-guidance1-mapfind1-farm1">
@@ -142,6 +142,45 @@
       <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
     </button>
   </div>
+  <script>
+    // Reuse the original buttons and their bindings, including translated labels.
+    (() => {
+      const bar=document.querySelector('.actions');
+      const settings=bar.querySelector('#settings-toggle');
+      const more=document.createElement('details');
+      more.id='header-more';
+      more.innerHTML='<summary><span lang="en">More controls</span><span lang="pl">Więcej opcji</span><span lang="de">Weitere Optionen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.5" stroke-linecap="round"/></svg></summary><div></div>';
+      const trigger=more.querySelector('summary'), list=more.querySelector('div');
+      const compact=matchMedia('(max-width:750px), (max-height:530px) and (max-width:1050px)');
+      function layout() {
+        more.open=false;
+        if(compact.matches) {
+          bar.append(more);
+          list.append(...bar.querySelectorAll('#journal-toggle,#help,#fullscreen'));
+        } else if(more.isConnected) {
+          settings.before(list.firstElementChild);
+          bar.append(...list.children);
+          more.remove();
+        }
+      }
+      layout();
+      compact.addEventListener('change',layout);
+      document.addEventListener('pointerdown',e=>{
+        if(more.open && !more.contains(e.target)) more.open=false;
+      },true);
+      document.addEventListener('focusin',e=>{
+        if(more.open && !more.contains(e.target)) more.open=false;
+      });
+      list.addEventListener('click',()=>{more.open=false;trigger.focus()},true);
+      document.addEventListener('keydown',e=>{
+        if(more.open && e.key==='Escape') {
+          e.stopPropagation();
+          more.open=false;
+          trigger.focus();
+        }
+      },true);
+    })();
+  </script>
   <div class="orientation">
     <p id="ride-help" role="status" aria-atomic="true">
       <span id="gait"></span>
