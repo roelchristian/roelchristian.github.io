@@ -3,7 +3,7 @@ import {frame} from './buildings.js';
 import {box,quad,ring,surface,TAU,tint,randomStream} from './mesh.js';
 import {register} from './exteriorDetail.js';
 import {bush,sward,flowers} from './botany.js';
-import {edges,shed,racks} from './northwestPlan.js';
+import {edges,shed,racks,shrine,pump,apiary,muck,wayside} from './northwestPlan.js';
 
 const oak=0x694832, ash=0xb58b5c, iron=0x403d38, bark=0x594333;
 
@@ -157,7 +157,73 @@ function meadow(rand) {
   }
 }
 export function build() {
+  upperDetails();
   cartShed();
   seasoning();
   meadow(randomStream(8316));
+}
+
+function upperDetails(){
+  const lime=0xe2d5b9,stone=0x988d79;
+  const local=([x,z],a=0)=>frame(x,terrain(x,z),z,a);
+  {
+    const {block}=local(wayside,.44);
+    block(0,-.28,0,.86,1.04,.86,stone);
+    block(0,.76,0,.52,.48,.52,lime);
+    block(0,1.23,0,.15,2.75,.15,oak);
+    block(0,3.17,0,1.65,.15,.14,oak);
+    block(0,2.1,.086,.39,.32,.04,0xb99963);
+  }
+  {
+    const {block,roof,p}=local(shrine,-.8);
+    surface(51);
+    block(0,-.44,0,2.4,.73,2.1,stone);
+    block(0,.29,0,1.77,2.74,1.45,lime);
+    block(0,2.94,0,2.03,.2,1.78,0xc9b99e);
+    roof(0,3.22,0,2.37,2.14,1.25,.36,.26,0x52756a);
+    block(0,4.43,0,.066,.84,.066,iron);
+    block(0,4.95,0,.48,.065,.066,iron);
+    block(0,1.04,.73,1,1.58,.06,0x514338);
+    block(0,.94,.83,1.42,.12,.47,stone);
+    surface(0);
+    ring(...p(0,1.12,.87),.32,.93,.12,0x6587a0,8);
+    ring(...p(0,2.04,.87),.13,.24,.105,0xcba377,7);
+    ring(...p(0,2.24,.87),.16,.12,.044,lime,7);
+    register(p(0,1.7,.85),2,()=>{
+      for(const s of [-1,1]){
+        block(.47*s,1.08,.96,.065,.25,.065,0xe5cd91);
+        block(.34*s,1.02,.98,.023,1.65,.025,iron);
+      }
+    });
+  }
+  {
+    const {block,roof,p}=local(pump);
+    ring(...p(0,-.34,0),1,1.14,.97,stone,12);
+    ring(...p(0,.81,0),.85,.03,.85,0x36342c,12);
+    for(const s of [-1,1])block(s*.89,0,0,.14,2.31,.17,oak);
+    block(0,1.53,0,2.34,.16,.17,ash);
+    block(1.12,1.22,0,.07,.42,.08,iron);
+    block(.24,.84,0,.032,.72,.032,oak);
+    roof(0,2.44,0,2.67,2.31,.84,2.29,.08,0x6e5544);
+  }
+  for(const site of apiary){
+    const {block,p}=local(site);
+    block(0,-.22,0,.7,.56,.65,oak);
+    ring(...p(0,.34,0),.47,.68,.27,0xb99147,8);
+    ring(...p(0,1.02,0),.27,.14,.04,0x996c38,8);
+    block(0,.38,.45,.14,.07,.045,0x332313);
+  }
+  const {block}=local(muck);
+  for(const s of [-1,1]){
+    block(s*3.4,-.62,0,.19,1.3,5,stone);
+    block(0,-.62,s*2.4,6.8,1.3,.2,stone);
+  }
+  for(let j=-2;j<=2;j++)block(j*1.29,-.38,0,1.31,1.25+.27*Math.cos(j),4.51,0x5d4930);
+  // Stone-lined collecting channel, detached from the manure pit.
+  for(let i=-49;i<49;i+=2){
+    const y=terrain(-838,716+i);
+    box(-838,y-.18,717+i,1.15,.22,2.02,0x706853);
+    for(const s of [-1,1])box(-838+s*.68,y-.07,717+i,.24,.21,2.02,stone);
+  }
+  surface(0);
 }

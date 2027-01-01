@@ -177,7 +177,7 @@ export const originalRails=outFences.slice();
 const firstHedge=outFences.length;
 for(const line of [...hillHedges,...bereznicaEdges]) for(let i=1;i<line.length;i++) outFences.push([...line[i-1],...line[i]]);
 export const slopeRails=outFences.slice(firstHedge);
-for(const {lot,kind} of [...hillSheds,...bereznicaSheds]) {
+for(const {lot,kind} of [...hillSheds,...bereznicaSheds,...northwest.barns]) {
   const [x,z,w,d,a]=lot,side=a?-1:1,U=w/2,V=d/2;
   // Leave the central bay free from the road to the rear sill.
   farmAccess.set(lot,{
@@ -186,6 +186,8 @@ for(const {lot,kind} of [...hillSheds,...bereznicaSheds]) {
       if(Math.abs(u)>U+.36 || Math.abs(v)>V+.36) return false;
       if(mounted || Math.abs(u)>U-.55 || v< -V+.55) return true;
       if(Math.abs(Math.abs(u)-w/6)<.5 && v>V-.58) return true;
+      if(kind==="stable")return v<1.35;
+      if(kind==="dry")return u<-.32 && v<1.18;
       if(Math.abs(u)<w/6-.48) return false;
       if(kind==='fold') return v< -V+1.65;
       if(kind==='saw') return u<0?v<2.3:v<2.85;

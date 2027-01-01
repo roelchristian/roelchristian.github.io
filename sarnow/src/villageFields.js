@@ -74,6 +74,18 @@ function kitchenGarden([x,z,w,d,a],i){
 
 export function buildVillageFields(){
   const path=pathIndex();
+  // Plant the shoulders above the damp hollow, with a break for the
+  // press lane. The gaps across the lower pasture open towards the house.
+  for(const [x,z,n,m] of [[-1312,1142,5,3],[-1415,1211,6,4],[-1265,1262,5,3],
+    [-1060,947,4,2],[-856,875,4,3],[-1527,1407,3,3]]){
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+      const seed=x+17*i+7*j,X=x-7*i+2*j+Math.sin(seed),Z=z+2*i+7*j+Math.cos(seed);
+      if(treeWithin(X,Z,4.9)||!canStand(X,Z,true)||path(X,Z))continue;
+      if([[-2,0],[2,0],[0,-2],[0,2]].some(([a,b])=>path(X+a,Z+b)||!canStand(X+a,Z+b)))continue;
+      if(fieldGardens.some(({lot:[a,b]})=>(X-a)**2+(Z-b)**2<44))continue;
+      standard(X,Z,(i+2*j)%3===1,seed);
+    }
+  }
   for(const [i,{lot,use}] of fieldGardens.entries()){
     kitchenGarden(lot,i);
     if(i%2 && !use)continue;

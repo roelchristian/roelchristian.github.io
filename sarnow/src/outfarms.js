@@ -1,3 +1,4 @@
+import {barns,stacks} from './northwestPlan.js';
 import {fieldHay,fieldGate} from './bereznicaPlan.js';
 import {bush,flowers,sward} from './botany.js';
 import {hearth} from './hearths.js';
@@ -268,6 +269,8 @@ export function buildOutfarms(tree) {
   for(const load of loads) equipment(load);
   for(const shed of hillSheds) dependency(shed);
   hillRicks.forEach(hayBarrack);
+  for(const shed of barns) dependency(shed);
+  stacks.forEach(hayBarrack);
   fieldMargins();
   bereznicaCountry();
   for(const [x,z,u,v] of originalRails) {
@@ -320,7 +323,28 @@ function dependency({lot:[x,z,w,d,a],kind}) {
   roof(0,H,0,w+1.39,d+1.4,R,ridge,.14,fold?0x8f7348:grain?0x79503a:0x665241,false,fold?53:42);
   surface(52);
   block(0,H+R-.05,0,ridge+.32,.17,.28,oak);
-  if(kind==='saw') sawBay({p,block});
+  if(kind==='stable'){
+    for(const u of [-6,-3,0,3,6]){
+      block(u,.04,-1.14,.12,1.36,3.97,oak);
+      block(u,0,.83,.2,1.83,.2,deal);
+    }
+    for(const u of [-4.5,-1.5,1.5,4.5]){
+      block(u,.68,-2.66,2.72,.36,.68,deal);
+      block(u,1.06,-2.66,2.57,.14,.55,0xbfa454);
+      block(u,.1,-1.12,2.54,.09,2.04,0xb99d5d);
+    }
+  } else if(kind==='dry'){
+    surface(51);
+    block(-2.53,-.46,-.62,2.51,1.43,2.55,stone);
+    block(-2.53,.23,.67,.72,.48,.12,iron);
+    block(-3.3,.97,-1.5,.72,H+R,.75,brick);
+    surface(52);
+    for(let j=0;j<5;j++){
+      block(-2.21,1.12+.28*j,-.48,2.65,.08,1.94,deal);
+      block(-2.21,1.21+.28*j,-.48,2.54,.06,1.83,j%2?0x7c4c48:0xab773e);
+    }
+    for(const u of [-3.63,-.8])block(u,.93,.55,.14,1.65,.14,oak);
+  } else if(kind==='saw') sawBay({p,block});
   else if(kind==='press') orchardBay({p,block});
   else if(fold) {
     // Continuous hay manger against the dry rear wall.

@@ -10,6 +10,13 @@ import {bosquetNames} from './bosquetsPlan.js';
 import {terraceNames} from './terracePlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
+  'Farmhand’s cottage':['Chata parobka','Landarbeiterhaus'],
+  'Upper Sarnów':['Sarnów Górny','Ober-Sarnau'],
+  'Stackyard':['Gumno','Feimenhof'],
+  'West cottages':['Zachodnie domy folwarczne','Westliche Landarbeiterhäuser'],
+  'Upper village well':['Studnia w Sarnowie Górnym','Brunnen in Ober-Sarnau'],
+  'Orchard shrine':['Kapliczka w sadzie','Bildstock im Obstgarten'],
+  'Forest crofts':['Zagrody pod lasem','Höfe am Waldrand'],
   ...homeNames,...tradeNames,
   ...Object.fromEntries([...homes,...trades].map(([, ,label,pl,de])=>[label,[pl,de]])),
   'Inlet footbridges':['Kładki u ujścia','Mündungsstege'],

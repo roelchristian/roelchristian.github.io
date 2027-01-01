@@ -209,6 +209,28 @@ for(const [register,fit] of [[homes,fitHome],[trades,fitTrade]]){
   }
 }
 
+// A hired household at the western bend. Append its two-room plan
+// after the older addresses so that the existing doors keep their keys.
+const labourer=211;
+const cottage=growthHomes[labourer].lot;
+premises('west-cottage','Farmhand’s cottage',cottage,2.48+randomStream(88539+labourer*91)()*.36,
+  'chata parobka Landarbeiterhaus',0,[0,1.58,.12,-.12],{
+    index:labourer,fit(index,{wall,item,room,lamps},plan){
+      wall(true,-2.55,-2.84,2.84,[[.45,1.32]]);
+      room('Food store',-5.1,-2.55,-3.1,3.1);
+      room('Family room',-2.55,5.1,-3.1,3.1);
+      item('bread-oven',plan.w*.164,0,1.45,1.52,0,2);
+      item('sacks',-3.83,-1.64,1.12,1.46);
+      item('keg',-4.06,1.72,.88,.88);
+      item('bed',3.83,-1.47,1.26,2.15,-1);
+      item('chest',3.66,2.2,1.77,.7,0,2);
+      item('table',-.88,-2.02,1.69,.83);
+      item('bench',-.88,-1.16,1.8,.38);
+      item('logs',-1.74,2.3,1.02,.53);
+      lamps.push([-.88,-2.02]);
+    }
+  });
+
 export const levelAt=c=>villageRooms.get(c.service).levels[+upper(c)];
 export function roomName(c) {
   const p=villageRooms.get(c.service),[u,v]=p.local(c.x,c.z);

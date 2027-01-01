@@ -46,6 +46,7 @@ export const outings=[
   ['south-lawn',['The south lawn and orchard','Trawnik południowy i sad','Südrasen und Obstgarten'],['Kitchen court','Household court','South lawn','Family orchard','Wash-house','Home farm court']],
   ['outer-beeches',['Beyond the beech wood','Za buczyną','Jenseits des Buchenwalds'],['High walk','Beech glade','Oak shelter','Woodland prospect']],
   ['upper-pasture',['Across the southern pasture','Przez południowe pastwisko','Über die Südweide'],['Green theatre','Upper hay walk','Deer wicket','Deer walk']],
+  ['upper-village',['From the farm to the forest','Z folwarku pod las','Vom Gutshof zum Waldrand'],['North-west farm','West cottages','Stackyard','Upper village well','Orchard shrine','Upper Sarnów','Forest crofts']],
   ['establishments',['The working estate','Gospodarstwo dworskie','Der Wirtschaftshof'],['Stable avenue','Stable yard','Covered riding school','Paddock','Estate administration','Granary','Home farm','Farm labourers’ houses']]
 ];
 
@@ -182,7 +183,7 @@ const groups=[
   [['Northern parks','Park północny','Nordpark'],northernWalks.map(([id])=>id)],
   [['On horseback','Konno','Zu Pferd'],rides.map(([id])=>id)],
   [['Carriage drives','Przejażdżki powozem','Kutschfahrten'],['arrival','pleasure-drive','east-drive','north-drive','grand-drive','guest-drive']],
-  [['Estate life','Życie w majątku','Gutsleben'],['establishments','old-fruit-trees']],
+  [['Estate life','Życie w majątku','Gutsleben'],['establishments','upper-village','old-fruit-trees']],
   [['Longer journeys','Dalsze wyprawy','Weitere Ausflüge'],expeditions.map(([id])=>id)]
 ];
 const catalogue=[...outings,...rides,...expeditions];

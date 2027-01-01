@@ -1120,4 +1120,13 @@ views.push({label:'Column of Heracles',slug:'island-obelisk',x:-16,z:491.1,yaw:1
 views.push(inletView);
 views.push(...roundViews);
 
-views.push(...holdingViews,northShelterView);
+views.push(...holdingViews.slice(0,-1),northShelterView,holdingViews.at(-1));
+
+// Upper district stops are appended after the older saved destinations.
+views.push(
+  {label:'Stackyard',slug:'stackyard',x:-854,z:689,yaw:-1.57,pitch:.04,aliases:'stogi sterty Feimenhof'},
+  {label:'West cottages',slug:'west-cottages',x:-820,z:823.05,yaw:Math.PI,pitch:.045,aliases:'domy służby folwarcznej Landarbeiterhäuser'},
+  {label:'Upper village well',slug:'upper-well',x:-1120,z:990,yaw:1.57,pitch:.04,aliases:'studnia Sarnów Górny Dorfbrunnen'},
+  {label:'Orchard shrine',slug:'orchard-shrine',x:-1330,z:1219.75,yaw:-.55,pitch:.09,aliases:'kapliczka sad Bildstock'},
+  {label:'Forest crofts',slug:'forest-crofts',x:-1651,z:1451,yaw:-1.1,pitch:.02,aliases:'zagrody leśne Waldhöfe'}
+);

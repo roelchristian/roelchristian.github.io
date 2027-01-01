@@ -1,4 +1,4 @@
-import {growthHomes} from './villageGrowthPlan.js';
+import {growthHomes,upperStart,labourStart} from './villageGrowthPlan.js';
 
 // Household register, passage side, offsets along/across the house,
 // eaves and depth. Rear gardens and access to the neighbouring plots
@@ -52,6 +52,10 @@ const sites=[
   [70,1,7.95,-14,8.2,4.8,'hay']
 ];
 
+for(const [n,side,kind] of [[0,1,"grain"],[1,-1,"wood"],[2,1,"hay"],[3,-1,"byre"],[5,1,"cart"],[6,-1,"wood"],[7,1,"hay"],[8,1,"fruit"],[9,-1,"fruit"],[11,1,"cart"],[13,1,"wood"]]){
+  sites.push([upperStart+n,side,side*8.8,-19,kind==="grain"?11:8,4.7,kind]);
+}
+for(const n of [0,4,6])sites.push([labourStart+n,1,6.7,-21,5,3.2,"wood"]);
 export const yardLots=[],yardRoofs=[],yardRoads=[],dependencies=[];
 for(const [id,side,U,V,w,d,kind] of sites){
   const {lot:[x,z,W,D,a]}=growthHomes[id],c=Math.cos(a),s=Math.sin(a);

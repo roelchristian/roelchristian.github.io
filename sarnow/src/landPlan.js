@@ -87,6 +87,16 @@ export const fields=[...valleyFields,
   [[-173,-1195],[-113,-1124],[-154,-982],[-220,-864],[-265,-899],[-217,-1061]]
 ];
 slopes.push(.35,-.28,-.44,.24,-.49);
+// Keep the old parcel's seed and extent for the rotation. Cut the
+// demesne out of the village strips only after computing those strips.
+const demesne=[
+  [[-940,592],[-844,457],[-767,420],[-741,516],[-829,536],[-886,525]],
+  [[-965,598],[-941,571],[-888,547],[-835,558],[-863,624],[-906,649]],
+  [[-1010,732],[-977,644],[-917,703],[-936,732],[-978,759]],
+  [[-972,791],[-919,749],[-873,775],[-890,907],[-964,924],[-1006,847]]
+];
+fields.push(...demesne);
+slopes.push(.32,-.36,.48,-.24);
 
 export const hayParcels=[
   '-2150,1050 -1480,629 -966,529 -715,561 -1176,779 -1490,1040 -2120,1552',
@@ -95,7 +105,11 @@ export const hayParcels=[
   '-195,-487 -42,-544 94,-603 151,-527 140,-415 -1,-469',
   '129,186 358,229 284,374 142,301 -3,367'
 ].map(plot);
-export const meadows=[...hayParcels,...ridgeFields];
+export const meadows=[...hayParcels,...ridgeFields,
+  [[-844,548],[-745,524],[-711,552],[-690,636],[-736,619],[-773,589]],
+  [[-939,759],[-897,698],[-864,751],[-885,765],[-924,746]],
+  [[-1080,842],[-1045,758],[-1029,794],[-1012,844],[-1052,863]]
+];
 
 // Use the unsplit line through the two gate openings for the crop
 // exclusion. The drives and the meadows share this sward in both views.
@@ -197,7 +211,9 @@ export function cropStrips(rng=randomStream(189501)) {
       }
       a+=w;
     }
-    plots.push({points,x,z,angle,z0,depth,strips,tenure});
+    const boundary=i===11 ? [[-976,1630],[-1048,901],[-1039,794],[-1008,857],
+      [-966,933],[-884,916],[-815,949],[-785,1118],[-801,1327]] : points;
+    plots.push({points:boundary,x,z,angle,z0,depth,strips,tenure});
   }
   return plots;
 }

@@ -1,4 +1,4 @@
-import {growthHomes} from './villageGrowthPlan.js';
+import {growthHomes,labourStart} from './villageGrowthPlan.js';
 import {upperClearing} from './landPlan.js';
 
 // Paths from the ridge through the open fields to the orchard and
@@ -30,6 +30,7 @@ export function fieldClearing(x,z){
 const growers=[6,42,45,48,51,54,57,63,66,69,72,78,84,87,90,93,96,
   111,117,120,129,132,135,138,139,141,147,150,153,156,157,159,162,165,168,
   177,180,183,186,189,192,195,201,204,207];
+for(let i=labourStart;i<growthHomes.length;i++)growers.push(i);
 export const fieldGardens=growers.map(index=>{
   const {lot:[x,z,w,d,a],use}=growthHomes[index],offset=d/2+8;
   return {lot:[x+offset*Math.sin(a),z-offset*Math.cos(a),Math.min(w,7),8,a],use};

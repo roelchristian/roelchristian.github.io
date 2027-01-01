@@ -1,3 +1,4 @@
+import {yardLevel} from './northwestPlan.js';
 import {hillHeight} from './hillPlan.js';
 import {bridges,channelAt} from './waterways.js';
 import {heights} from './valleyGrid.js';
@@ -96,6 +97,10 @@ export function valleyHeight(x,z,inner) {
   const ridge=hillHeight(x,z,h);
   h=arm ? ridge+(h-ridge)*arm*fade((x-419)/58)*fade((665-x)/111) : ridge;
   for(const [a,b,y] of benches) {
+    if(a===-789){
+      if(Math.abs(x-a)<172 && Math.abs(z-b)<291)return yardLevel(x,z,y,h);
+      continue;
+    }
     // Round the field edge below the south-eastern spur, keeping the
     // whole 112 by 154 m working yard on the survey datum.
     if(a===1260 && b===-459) {
