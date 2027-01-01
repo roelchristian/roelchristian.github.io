@@ -351,6 +351,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     };
     load('collections',[[101,3,1027,506,1018,.5],[131,1,2,2046,1019,.375],
       [104,516,1028,760,760,.625],[105,1284,1412,760,376,.625],[108,1284,1028,760,376,.5]]);
+    load('folios',[188,189,190,191].map((id,i)=>[id,(i%2)*512,Math.floor(i/2)*672,512,672,.75]));
     load('ancestors',[185,186,187].map((id,i)=>[id,i*384+2,2,380,476,.625]));
     load('berghaus',[[103,0,0,2048,1024,.5]]);
     load('surveys',[[68,5,4,1014,989,.75],[102,1029,4,1014,926,.625]]);
@@ -714,7 +715,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
             // Alternate the light on adjacent numbered spines in matching sets.
             const wear=(Math.min(r,255-r)&1)?.83:1;
             r=(col>>16)*wear;g=((col>>8)&255)*wear;b=(col&255)*wear;
-          } else if(roomView && ((kind>=185 && kind<=187) || kind===68 || kind===131 || kind>=101 && kind<=108 && kind!==107)) {
+          } else if(roomView && ((kind>=185 && kind<=191) || kind===68 || kind===131 || kind>=101 && kind<=108 && kind!==107)) {
             r=213;g=191;b=151;
           } else if(roomView && kind===66) {r=238;g=242;b=244;}
           else if(!roomView && !service && (kind===60 || kind>=63 && kind<=65)) {

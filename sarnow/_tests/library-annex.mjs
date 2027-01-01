@@ -57,3 +57,19 @@ test('Gallery aisle is continuous between both end doors',()=>{
   for(let s=-46;s<=-22.8;s+=.05)for(const e of [-1.36,-1,-.64])
     assert.ok(floorClear(s,-11-e,levels[2]),String([e,s]));
 });
+
+test('Both folios have facing pages and a clear aisle past the extended catalogue drawer',()=>{
+  const plan=levels[1];
+  for(let s=-19.28;s< -18.4;s+=.05)for(let e=-5.25;e<-.52;e+=.05)
+    assert.ok(floorClear(s,-11-e,plan),String([s,e]));
+  const {data}=localMesh(furnish(plan.rooms.filter(q=>q[5]==='Little room'),1).build);
+  const leaves=[0,0,0,0];
+  for(let i=0;i<data.count;i++){
+    const kind=data.bytes[20*i+19];
+    if(kind<188 || kind>191)continue;
+    const h=data.xyz[i*5+1]-palaceFloor-storey;
+    assert.ok(h>1.08 && h<1.54);
+    leaves[kind-188]++;
+  }
+  assert.deepEqual(leaves,[60,60,60,60]);
+});

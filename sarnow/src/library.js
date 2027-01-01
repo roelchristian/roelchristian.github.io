@@ -1139,6 +1139,12 @@ export const libraryGLSL=`
     float tooth=noise((pos.xz+pos.y*vec2(.59,.81))*330.);
     base*=.94+.14*tooth;
     base+=vec3(.121,.087,.063)*pow(1.-abs(dot(N,normalize(view))),3.);
+  } else if(type>=188. && type<=191.) {
+    float leaf=type-188.;
+    vec2 tile=vec2(mod(leaf,2.),floor(leaf*.5));
+    vec2 uv=(tile+.006+pictureUV*.988)*.5;
+    base=texture(folios,uv,-.5).rgb;
+    base*=.76+.24*smoothstep(0.,.13,abs(mod(leaf,2.)+pictureUV.x-1.));
   } else if(type>=185. && type<=187.) {
     vec2 uv=(vec2(384.*(type-185.),0.)+vec2(2.)+pictureUV*vec2(380.,476.))/vec2(1152.,480.);
     base=texture(ancestors,uv,-.35).rgb+tex*.017;

@@ -296,7 +296,7 @@ uniform sampler2D iceLace;
 uniform vec2 glassWind;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform int craftLevel;
-uniform sampler2D grain,wash,surveys,collections,berghaus,ancestors;
+uniform sampler2D grain,wash,surveys,collections,berghaus,ancestors,folios;
 in vec2 pictureUV;
 in float room;
 ${windowGlow}

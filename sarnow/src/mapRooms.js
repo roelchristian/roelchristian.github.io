@@ -21,6 +21,7 @@ const terms={
   'Countess’s bath and closet':'Countess WC toilet lavatory water closet toaleta Abort',
   'Map room':'map-room globe maps globus kartensaal mapy',
   'Library':'books shelves biblioteka',
+  'Little room':'catalogue card index Bible dictionary rolls katalog Biblia słownik Katalog Bibel Wörterbuch',
   'Family archive':'archives records archiwum archiv',
   'Józef’s private saloon':'Józef suite apartment salon sitting room apartament Józefa Wohngemächer Józefs',
   'Józef’s bedroom':'Józef lake view',
@@ -40,6 +41,7 @@ const terms={
 };
 const words=s=>[s,...(placeText[s]??[])].join(' ');
 const headings={
+  'Little room':.51,
   'Upper lake drawing room':Math.PI,
   'Picture gallery':-1.46,'Muniment gallery':-1.43,'Music room':-2.25,'Billiard room':Math.PI,
   'Porcelain cabinet':2.82,'Breakfast room':0,'Family dining room':0,'Reading room':0,'Tapestry room':0,

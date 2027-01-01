@@ -11,7 +11,8 @@ import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
 import {longFurniture,buildLongRoom,libraryPress} from './library.js';
 import {buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
-import {quad,filterTriangles} from './mesh.js';
+import {scroll} from './libraryCraft.js';
+import {quad,tri,filterTriangles} from './mesh.js';
 import {storey} from './palaceStairs.js';
 import {atticRise} from './backStairPlan.js';
 
@@ -53,7 +54,91 @@ function privateSuite({place,detail,lamp}) {
 }
 // Furniture on the principal floor. Keep the cross-passage from the
 // Little room to the central table and both ends of the stacks clear.
-function readingRooms({place,detail,rug,lamp},name) {
+// Oak reading desks. The stop, gilt edges, leaves and ribbons all use
+// the slope of the hinged board. Local z increases towards the reader.
+function folioStand(f,w,d,bible) {
+  const {p,B,R,use}=f;
+  const oak=0x69422b, dark=0x432a20, gilt=0xbf9752;
+  const hide=bible?0x6b2924:0x25493c;
+  use(61);
+  B(0,0,0,w-.08,d-.04,.082,dark);
+  B(0,0,.082,w-.12,d-.08,.042,oak);
+  for(const i of [-1,1]){
+    const x=i*.39;
+    for(const [y,r,h,t] of [[.124,.098,.085,.075],[.209,.075,.1,.104],[.309,.104,.124,.053],[.433,.053,.35,.045],[.783,.045,.098,.093],[.881,.093,.069,.093]])
+      R(x,0,y,r,h,t,oak,8);
+    use(69);
+    for(const y of [.21,.88])R(x,0,y,.098,.014,.098,gilt,8);
+    use(61);
+    B(x,0,.95,.174,.68,.05,dark);
+    // Solid triangular cheeks meet the underside along its entire slope.
+    for(const side of [-1,1]){
+      const u=x+side*.064;
+      tri(p(u,-.32,1),p(u,-.32,1.32),p(u,.32,1),oak);
+    }
+    quad(p(x-.064,-.32,1),p(x+.064,-.32,1),p(x+.064,-.32,1.32),p(x-.064,-.32,1.32),dark);
+  }
+  B(0,0,.26,.75,.058,.075,dark);
+  const q=(x,z,h)=>p(x,.894*z+.447*h,1.16-.447*z+.894*h);
+  function slab(x,z,y,a,b,t,c) {
+    const v=Array.from({length:8},(_,i)=>q(x+(i&1?.5:-.5)*a,z+(i&2?.5:-.5)*b,y+(i&4?t:0)));
+    for(const [i,j,k,l] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]])quad(v[i],v[j],v[k],v[l],c);
+  }
+  slab(0,0,0,w,.79,.045,oak);
+  slab(0,.337,.045,w,.039,.119,dark);
+  use(69);
+  slab(0,.337,.164,w,.04,.008,gilt);
+  use(107);
+  slab(0,0,.045,1.014,.633,.027,hide);
+  for(const side of [-1,1]){
+    const thick=(bible?.078:.093)+side*(bible?.009:.021);
+    const edge=bible?0xd8b368:0xe3cca6;
+    // The two page blocks meet in the sewn gutter. Follow each curved
+    // leaf down to the boards so the edges never mask the printed type.
+    const leaf=(u,z,t=1)=>q(side*.49*u,z,.072+t*(thick+.024*Math.sin(Math.PI*u)- (thick-.043)*Math.pow(1-u,10)));
+    use(0);
+    quad(leaf(1,-.303,0),leaf(1,.303,0),leaf(1,.303),leaf(1,-.303),edge);
+    for(let j=0;j<10;j++){
+      const x=j/10,y=(j+1)/10;
+      use(0);
+      for(const z of [-.303,.303])quad(leaf(x,z,0),leaf(y,z,0),leaf(y,z),leaf(x,z),edge);
+      for(const t of [.28,.57,.83])quad(leaf(x,.3035,t),leaf(y,.3035,t),leaf(y,.3035,t+.018),leaf(x,.3035,t+.018),0xa27a45);
+      use((bible?188:190)+(side>0?1:0));
+      const uv=(u,v)=>(Math.round(255*(side>0?u:1-u))<<16)|(v<<8);
+      const a=leaf(x,-.303),b=leaf(y,-.303),c=leaf(y,.303),d=leaf(x,.303);
+      if(side>0){
+        tri(a,b,c,uv(x,0),uv(y,0),uv(y,255));
+        tri(a,c,d,uv(x,0),uv(y,255),uv(x,255));
+      }else{
+        tri(a,c,b,uv(x,0),uv(y,255),uv(y,0));
+        tri(a,d,c,uv(x,0),uv(x,255),uv(y,255));
+      }
+    }
+    use(69);
+    for(const k of [-1,1])slab(side*.499,k*.279,.072,.015,.057,.006,gilt);
+  }
+  use(122);
+  slab(.081,.317,.175,.019,.083,.003,0x972f26);
+  quad(q(.071,.358,.178),q(.09,.358,.178),q(.09,.416,.052),q(.071,.416,.052),0x972f26);
+  use(61);
+}
+
+function loosePapers(f) {
+  const {B,use}=f;
+  use(107);
+  B(0,0,.8,1.18,.641,.015,0x42594a);
+  use(0);
+  for(let i=0;i<7;i++)B(.012*(i%3),.035-i*.007,.815+i*.004,1.098-.009*i,.53,.004,i%2?0xe2c99d:0xf0dfb8);
+  J.penwork(f,-.413,.138,.844,.512,.116,7);
+  const surface={p:(x,z,h)=>f.p(x,z,h-.011)};
+  scroll(surface,-.173,-.026,.054,.034,0x812b32);
+  scroll(surface,-.024,.031,.048,-.031,0x385144);
+  use(69);
+  f.R(.436,.181,.843,.058,.016,.054,0xa37e48);
+  f.R(.436,.181,.859,.037,.032,.016,0xb89356);
+}
+
+function readingRooms({place,detail,rug,lamp,furniture},name) {
   const green=0x36584c, wine=0x763e39, blue=0x465d70;
   function window(e,s,colour) {
     detail(e,s,'E',f=>J.curtains(f,1.52,0,colour));
@@ -75,8 +160,12 @@ function readingRooms({place,detail,rug,lamp},name) {
       readingChair(-8.34,-17.79,'N',blue);
       readingChair(-8.34,-20.01,'S',blue);
       place(-6.89,-17.37,'N',1.32,.56,bookcase,0x754830);
-      place(-2.11,-20.44,'S',3.62,.54,bookcase,0x754830);
-      place(-2.11,-17.61,'N',2.12,.84,'sofa',blue);
+      indexCabinet({furniture,detail},-3.16,-20.425,'S',1.94,.54);
+      place(-1.16,-20.285,'S',1.54,.77,J.table);
+      detail(-1.16,-20.285,'S',loosePapers);
+      place(-3.36,-17.66,'N',1.22,.88,folioStand,true);
+      place(-1.59,-17.66,'N',1.22,.88,folioStand,false);
+      rug(-2.45,-18.96,3.46,1.22,green);
       return true;
     case 'Old study':
       for(const s of [-57.25,-53.75])window(-12.91,s,wine);
