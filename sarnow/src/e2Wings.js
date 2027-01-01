@@ -8,7 +8,8 @@ import {southDetail} from './southSuite.js';
 import {suite,pieces,waterCloset} from './southFittings.js';
 import {palette as C} from './palacePalette.js';
 import {box,quad,tri,ring,hip,surface,tint} from './mesh.js';
-import {register} from './exteriorDetail.js';
+import {bayCraft,limewash} from './palaceBays.js';
+import {register,palaceWindow,cornice} from './exteriorDetail.js';
 
 const gilt=0xc7a35c,oak=0x7d5132,ebony=0x382721,porcelain=0xf9eedc,blue=0x385b80;
 const levels=[false,true], sides=[-1,1];
@@ -90,12 +91,17 @@ function sash([e,s,face,w],upper,mode,panes) {
     surface(15,3);
     panel(0,1.05,w,top-1.05,-.18,C.glass);
     surface(16);
+    // Keep the wing muntins in the deep reveal behind the outer stonework.
+    const pediment=upper&&!gallery;
+    palaceWindow(p,0,1.05,1.05,w,top,upper?0:rise,4,false,pediment,upper,w,-.23);
     const end=r+.23;
     panel(0,.87,w+.46,.18,.26,C.stone);
     for(const y of [.87,1.05])quad(p(-end,y,-.11),p(end,y,-.11),p(end,y,.26),p(-end,y,.26),C.stone);
     for(const side of sides){
       // A jamb is bedded in the wall. Only the face and returns show.
       panel(side*(r+.08),1.05,.16,top-1.05,.131,C.ivory);
+      panel(side*(r+.17),1.05,.08,top-1.05,.202,C.stone);
+      panel(side*(r+.225),1.05,.045,top-1.05,.229,C.ivory);
     }
     if(!upper) {
       // A glazed fan above the operable rectangular light. Keep the
@@ -106,16 +112,15 @@ function sash([e,s,face,w],upper,mode,panes) {
         surface(15,3);
         tri(p(0,top,-.18),edge(a,0,-.18),edge(b,0,-.18),C.glass);
         surface(16);
-        quad(edge(a,0,.15),edge(b,0,.15),edge(b,.16,.15),edge(a,.16,.15),i%2?C.ivory:C.stone);
+        quad(edge(a,0,.15),edge(b,0,.15),edge(b,.245,.202),edge(a,.245,.202),i%2?C.ivory:C.stone);
         if(i%2)tri(p(0,top,.096),edge(a-.029,0,.096),edge(a+.029,0,.096),C.frame);
       }
       panel(0,top-.033,w,.066,.147,C.frame);
-      panel(0,top+rise-.06,.21,.31,.216,C.ivory);
+      panel(0,top+rise-.06,.28,.48,.35,C.ivory);
     } else {
       panel(0,top,w+.46,.15,.198,C.ivory);
       panel(0,top+.15,w+.58,.085,.287,C.stone);
-      // A low pediment marks just the centre of each five-light front.
-      if(!across && Math.abs(s)===pavilionAxis) {
+      if(pediment) {
         const left=p(-r-.29,top+.235,.19),right=p(r+.29,top+.235,.19);
         tri(left,right,p(0,top+.59,.19),C.ground);
         for(const a of sides){
@@ -127,10 +132,9 @@ function sash([e,s,face,w],upper,mode,panes) {
     register(p(0,2.6,0),3,()=>{
       surface(16);
       for(const u of [-end,end])quad(p(u,.87,0),p(u,1.05,0),p(u,1.05,.26),p(u,.87,.26),C.stone);
-      for(const side of sides)for(const u of [side*r,side*(r+.16)])
-        quad(p(u,1.05,0),p(u,top,0),p(u,top,.131),p(u,1.05,.131),C.stone);
+      for(const side of sides)for(const u of [side*r,side*(r+.247)])
+        quad(p(u,1.05,0),p(u,top,0),p(u,top,.229),p(u,1.05,.229),C.stone);
       B(0,.835,.112,w+.55,.057,.39,C.ivory);
-      for(const a of sides)B(a*r*.81,.624,.082,.124,.217,.25,C.stone);
       panel(0,.26,w-.15,.34,.015,C.plinth);
       panel(0,.295,w-.22,.27,.025,upper?C.plaster:C.ground);
       for(const a of sides)B(a*(r+.033),1.05,.14,.043,top-1.05,.04,C.plinth);
@@ -194,11 +198,27 @@ const galleryDepth=galleryEast-galleryWest,salonZ=-11-salonWest;
 const salonDepth=galleryWest-salonWest,salonWidth=salonRight-salonLeft;
 const endZ=-11-pavilionEast,lakeZ=-11-pavilionWest;
 const bridgeDepth=returnEast-upperEast,bridgeZ=-11-upperEast-bridgeDepth/2;
+// Reduce the hall order to the pavilion eaves. Both jambs of the
+// garden portal and the connecting walk remain on their survey lines.
+function pavilionOrder(x,z,dx,dz,axes,length){
+  const scale=(storey+5.6)/11.06;
+  const p=(u,y,t)=>[x+dz*u+dx*t,Y+y*scale,z-dx*u+dz*t];
+  const block=(u,y,t,w,h,d,col)=>box(...p(u,y,t),dx?d:w,h*scale,dx?w:d,col);
+  const panel=(u,y,t,w,h,col)=>quad(p(u-w/2,y,t),p(u+w/2,y,t),
+    p(u+w/2,y+h,t),p(u-w/2,y+h,t),col);
+  const {pilaster}=bayCraft({p,block,panel},false,true);
+  surface(16);
+  for(const u of axes)pilaster(u);
+  const eaves=(u,h,t)=>p(u,(h-.285)/scale,t*.78);
+  cornice(eaves,length,Math.round(length/.475));
+}
 function facade(x,sign) {
   const centre=sign*(galleryStart+galleryEnd)/2;
   surface(16);
   for(const end of sides) {
     const z=midZ+end*depth/2;
+    pavilionOrder(x,z,0,end,[-6.6,-2.2,2.2,6.6],width);
+    pavilionOrder(x+end*width/2,midZ,end,0,[-1,9,19,23,27,31,35].map(z=>end*(midZ-z)),depth);
     for(const [h,d,t,c] of [[.02,.21,.15,C.plinth],[.23,.085,.17,C.stone],[5.4,.1,.22,C.stone]]){
       const gap=sign>0 && end<0 && h<1;
       const spans=gap?[[galleryEnd,serviceAxis-1.1],[serviceAxis+1.1,pavilionEnd]]:
@@ -369,9 +389,9 @@ export function buildE2Exterior() {
     for(const [[l,t,r,b],y,h,vertical] of sections[+upper].exterior) {
       const a=Y+(upper?storey:0)+y,c=a+h,col=upper?C.plaster:C.ground;
       for(const z of [-11-l,-11-r])if(vertical || (!y && h>1.05))
-        quad([t,a,z],[b,a,z],[b,c,z],[t,c,z],col);
+        limewash((u,v)=>[u,v+Y,z],t,b,a-Y,c-a,col,b-t);
       for(const x of [t,b])if(!vertical || (!y && h>1.05))
-        quad([x,a,-11-l],[x,a,-11-r],[x,c,-11-r],[x,c,-11-l],col);
+        limewash((u,v)=>[x,v+Y,-11-u],l,r,a-Y,c-a,col,r-l);
       if(h===1.05 || (y && upper)){
         const v=y?a:c;
         quad([t,v,-11-l],[b,v,-11-l],[b,v,-11-r],[t,v,-11-r],col);

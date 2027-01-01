@@ -1,7 +1,8 @@
+import {bayCraft,limewash} from './palaceBays.js';
 import {principalFloors} from './residenceOpenings.js';
 import {sash} from './palaceSash.js';
 import {watchLamp} from './palaceOrnament.js';
-import {lantern,palaceLight} from './illumination.js';
+import {lantern} from './illumination.js';
 import {register} from './exteriorDetail.js';
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
@@ -11,46 +12,38 @@ import {palaceFloor as Y} from './palaceThresholds.js';
 import {lakeWalk,courtLayer,courtStairPath} from './courtPlan.js';
 const deck=Y+lakeWalk.height+.055;
 const shade=0xb9aa94;
-function colonnade(f,span,n,opening=-1){
-  const {block,panel,p}=f,bay=span/n;
-  // Shallow glazing under stone lintels. The entrance and the stair bay
-  // share the same upper register as their neighbouring lights.
-  function light(u,y,h,w,arch=false){
-    surface(16);
-    panel(u,y-.12,.025,w+.39,h+.26,C.ivory);
-    panel(u,y-.045,.045,w+.13,h+.11,C.recess);
-    const [x,,z]=p(u,y,0);
-    surface(15,palaceLight(x,z,y>5.38));
-    panel(u,y,.064,w,h,C.glass);
-    surface(16);
-    panel(u,y,.082,.07,h,C.frame);
-    for(const i of [1,2,3])panel(u,y+h*i/4,.08,w,.05,C.frame);
-    block(u,y-.16,.13,w+.52,.14,.28,C.stone);
-    if(arch)for(let j=0;j<8;j++){
-      const a=(t,r)=>p(u+(w/2+r)*Math.cos(t*Math.PI/8),y+h+(.49+r)*Math.sin(t*Math.PI/8),.09);
-      quad(a(j,0),a(j,.18),a(j+1,.18),a(j+1,0),C.ivory);
-      tri(p(u,y+h,.09),a(j,0),a(j+1,0),C.glass);
-    }
-  }
-  surface(12);
-  panel(0,4,0,span,7.8,C.plaster);
-  for(let j=0;j<n;j++){
-    const u=(j+.5)*bay-span/2;
-    if(j!==opening){
-      surface(12);
-      panel(u,.01,0,bay,3.99,C.ground);
-      light(u,.99,3.24,1.42,true);
-    }
-    light(u,6.38,3.69,1.48);
-    if(j)block(u-bay/2,.06,.08,.33,10.9,.22,C.ivory);
-  }
+
+// The side sills are too low for the high basement of the main front.
+function courtBase({block},a,b){
+  if(b<=a)return;
+  surface(13);
+  block((a+b)/2,.055,.055,b-a,.49,.12,C.plinth);
   surface(16);
-  for(const [h,d,w] of [[5.28,.16,.18],[5.51,.1,.23],[11,.14,.24],[11.43,.32,.39]])block(0,h,w/2,span,d,w,C.ivory);
+  block((a+b)/2,.055,.09,b-a,.115,.18,C.stone);
+  block((a+b)/2,.545,.103,b-a,.075,.206,C.ivory);
+}
+function colonnade(f,span,n,opening=-1){
+  const {p}=f,bay=span/n,{window,pilaster}=bayCraft(f,false,true);
+  for(let j=0;j<n;j++){
+    const u=(j+.5)*bay-span/2,a=u-bay/2,b=u+bay/2;
+    surface(12);
+    limewash(p,a,b,5.38,6.42,C.plaster,span);
+    limewash(p,a,b,j===opening?4:.01,j===opening?1.38:5.37,C.ground,span);
+    if(j!==opening){
+      courtBase(f,a,b);
+      window(u,.99,1.42,false,true,false,false,4.72,{w:1.42,rise:.49});
+    }
+    surface(16);
+    window(u,6.38,1.48,true,false,false,true,10.07,{w:1.48,rise:0});
+    if(j && j!==opening && j-1!==opening)pilaster(a);
+  }
 }
 // Dress the actual passage openings. The opaque glass is the distant
 // substitute removed by openPalace once the interior sashes are drawn.
 function passageFront(f,x,gate){
-  const {panel,block,p}=f, dir=gate?1:-1, e=gate?20:4;
+  const {block,p}=f, dir=gate?1:-1, e=gate?20:4;
+  const {window,pilaster,surround}=bayCraft(f,false,true);
+  let start=-14;
   for(const [level,plan] of principalFloors.entries()){
     const base=level?5.38:0, top=level?11.8:5.38;
     const paint=level?C.plaster:C.ground;
@@ -66,49 +59,47 @@ function passageFront(f,x,gate){
     let left=-14;
     for(const {u,r,low,high,door,arch} of cuts.sort((a,b)=>a.u-b.u)){
       surface(12);
-      panel((left+u-r)/2,base,0,u-r-left,top-base,paint);
-      if(low>base)panel(u,base,0,r*2,low-base,paint);
-      panel(u,high,0,r*2,top-high,paint);
+      limewash(p,left,u-r,base,top-base,paint,28);
+      limewash(p,u-r,u+r,base,low-base,paint,28);
+      limewash(p,u-r,u+r,high,top-high,paint,28);
       left=u+r;
+      if(arch||door){
+        courtBase(f,start,u-r-.26);
+        start=u+r+.26;
+      }
       if(arch)continue;
       surface(16);
+      if(!door){
+        window(u,low,2*r,!!level,false,false,!!level,high,{w:2*r,rise:0});
+        continue;
+      }
+      surround(u,low,r,high,0);
       for(const a of [-1,1]){
-        block(u+a*(r+.08),low,.074,.16,high-low,.14,C.ivory);
-        if(door){
-          block(u+a*(r+.12),.04,.135,.27,.42,.26,C.plinth);
-          block(u+a*(r+.1),3.21,.13,.25,.15,.23,C.stone);
-          block(u+a*1.39,2.09,.09,.16,.47,.16,C.iron);
-          block(u+a*1.39,2.46,.29,.06,.06,.48,bronze);
-          watchLamp(p(u+a*1.39,2.16,.51));
-        }
+        block(u+a*(r+.12),.04,.135,.27,.42,.26,C.plinth);
+        block(u+a*(r+.1),3.21,.13,.25,.15,.23,C.stone);
+        block(u+a*1.39,2.09,.09,.16,.47,.16,C.iron);
+        block(u+a*1.39,2.46,.29,.06,.06,.48,bronze);
+        watchLamp(p(u+a*1.39,2.16,.51));
       }
-      block(u,high,.1,2*r+.38,.16,.22,C.stone);
-      block(u,high+.16,.14,2*r+.54,.08,.31,C.ivory);
-      if(door){
-        block(u,3.68,.19,2.41,.065,.42,oxide);
-        block(u,2.82,.1,2*r,.08,.1,C.frame);
-        block(u,.004,.29,2*r+.05,.059,.58,C.stone);
-        for(let j=-1;j<=1;j++)block(u+j*.39,2.9,.09,.04,.54,.06,C.frame);
-      }else{
-        block(u,low-.15,.14,2*r+.46,.15,.31,C.stone);
-        block(u,low,.072,.066,high-low,.055,C.frame);
-        for(let i=1;i<4;i++)panel(u,low+(high-low)*i/4,.09,r*2,.045,C.frame);
-        const [sx,,sz]=p(u,0,0);
-        surface(15,palaceLight(sx,sz,!!level));
-        panel(u,low,.034,2*r,high-low,C.glass);
-      }
+      block(u,high+.235,.17,2*r+.61,.085,.36,C.ivory);
+      block(u,high+.32,.19,2.41,.065,.42,oxide);
+      block(u,2.82,.1,2*r,.08,.1,C.frame);
+      block(u,.004,.29,2*r+.05,.059,.58,C.stone);
+      for(let j=-1;j<=1;j++)block(u+j*.39,2.9,.09,.04,.54,.06,C.frame);
     }
     surface(12);
-    panel((left+14)/2,base,0,14-left,top-base,paint);
+    limewash(p,left,14,base,top-base,paint,28);
   }
+  courtBase(f,start,14);
   surface(16);
-  for(const u of [-10,-6,-2,2,6,10]){
-    block(u,.06,.06,.32,10.94,.16,C.ivory);
-    block(u,.06,.11,.48,.52,.23,C.plinth);
-    block(u,10.71,.13,.49,.29,.27,C.stone);
+  // The vault has its own projecting stone piers.
+  const upper=principalFloors[1].windows
+    .filter(([depth,s])=>depth===e&&Math.abs(s-x)<=13.2)
+    .map(([,s])=>(s-x)*dir).sort((a,b)=>a-b);
+  for(let i=1;i<upper.length;i++){
+    const u=(upper[i-1]+upper[i])/2;
+    if(!gate||Math.abs(u)>2.5)pilaster(u);
   }
-  for(const [y,h,d] of [[5.28,.16,.18],[5.51,.1,.23],[11,.14,.24],[11.43,.32,.39]])
-    block(0,y,d/2,28,h,d,C.ivory);
 }
 function vault(x,z0,z1,w,base=Y+.055,drop=0){
   const l=x-w/2,r=x+w/2;
@@ -683,10 +674,10 @@ function courtFinish(x,s){
       box(u,y+.032,z,.28,.005,.28,C.recess,Math.PI/4);
     }
     const pipe=x+a*10;
-    ring(pipe,y,-15.34,.083,11.33,.083,oxide,8);
-    for(const h of [.42,5.09,10.8])ring(pipe,y+h,-15.34,.113,.085,.113,bronze,8);
-    box(pipe,y+.01,-15.42,.51,.065,.54,C.plinth);
-    box(pipe,y+.075,-15.48,.36,.008,.33,C.iron);
+    ring(pipe,y,-15.61,.083,11.33,.083,oxide,8);
+    for(const h of [.42,5.09,10.8])ring(pipe,y+h,-15.61,.113,.085,.113,bronze,8);
+    box(pipe,y+.01,-15.63,.51,.065,.54,C.plinth);
+    box(pipe,y+.075,-15.69,.36,.008,.33,C.iron);
   }
   const part=(u,h,d,w,t,l,c)=>box(x+u,y+h,-15-d,w,t,l,c);
   if(s<0){
@@ -751,7 +742,7 @@ function courtFinish(x,s){
   }
 }
 
-function innerCourt(face,x,s){
+function innerCourt(face,x,s,courses){
   surface(14);
   box(x,Y-.13,-23,28,.185,16,0xd9c7ab);
   box(x,Y+.054,-23,22,.016,10,0xcdb58f);
@@ -789,10 +780,17 @@ function innerCourt(face,x,s){
     gate.block(t*1.93,0,.14,.29,3.16,.32,C.ivory);
     gate.block(t*1.93,3.04,.17,.49,.13,.43,C.stone);
   }
-  passageFront(face(x,-15,Math.PI),x,false);
-  colonnade(face(s*17,-23,-s*Math.PI/2),16,4);
+  const rear=face(x,-15,Math.PI),hall=face(s*17,-23,-s*Math.PI/2);
+  gate.block(0,4.035,.18,4.71,.15,.38,C.stone);
+  gate.block(0,4.185,.215,4.88,.095,.46,C.ivory);
+  gate.block(0,4.28,.23,4.94,.039,.49,lead);
+  gate.block(0,3.92,.265,.34,.47,.27,C.ivory);
+  passageFront(rear,x,false);
+  colonnade(hall,16,4);
   const tower=face(s*44.99,-23,s*Math.PI/2);
   colonnade(tower,16,5,s===1?0:4);
+  for(const f of [gate,rear])courses(f,28);
+  for(const f of [hall,tower])courses(f,16);
   // Mark the first flight from across the court with a keyed arch.
   const axis=-6.4*s;
   for(const a of [-1,1]){
@@ -819,14 +817,14 @@ function innerCourt(face,x,s){
   tower.block(0,16.05,.19,16,.25,.39,C.ivory);
   stair(s);
 }
-export function buildCourtyards(face){
+export function buildCourtyards(face,courses){
   // The central doors now open directly into the furnished entrance hall.
   // Only the two side passages retain carriage vaults.
   for(const s of [-1,1]){
     const x=31*s;
     courtPassage(x,s);
     vault(x,-42,-31,3.5,Y+.055,.295);
-    sceneLayer(courtLayer,s*34,-23,()=>innerCourt(face,x,s));
+    sceneLayer(courtLayer,s*34,-23,()=>innerCourt(face,x,s,courses));
     surface(16);
     const east=face(x,-42,Math.PI);
     for(const t of [-1,1]){

@@ -9,14 +9,19 @@ import {quad, tri, ring, surface, tint, randomStream} from './mesh.js';
 import {recordOpening,recordProjection} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
 
-// All dimensions are local to a face. The same opening can be set into a
-// wing or into a projecting bay without changing the depth of its reveals.
-export function decorateBays({p,block,panel},width,count,special='',entries=[]) {
-  const east=special==='east', west=special==='west', end=special==='end'||special==='southEnd';
-  const south=special==='south', outer=south||special==='north';
-  const gallery=special==='gallery',oriel=special==='oriel';
-  const inner=special==='southReturn'||special==='northReturn';
-  const centre=east||west, pitch=width/count;
+export function limewash(p,a,b,y,h,paint,width) {
+  if(b-a<=.0001||h<=.0001)return;
+  // Vary each lift of plaster slightly, especially sheltered
+  // returns. The upper coat carries a faint wash below the eaves.
+  const lime=tint(paint,1+.009*Math.sin(a*7.1+y+width));
+  const shade=tint(lime,y+h>11?.957:.989);
+  tri(p(a,y,0),p(b,y,0),p(b,y+h,0),lime,lime,shade);
+  tri(p(a,y,0),p(b,y+h,0),p(a,y+h,0),lime,shade,shade);
+}
+
+// Court openings use the same dressings but have their own survey.
+// Keep them out of the weather atlas for the six outer elevations.
+export function bayCraft({p,block,panel},west=false,court=false) {
   const [x,,z]=p(0,0,0);
   const rand=randomStream(Math.round(173*x+809*z)+69121);
   const shadow=tint(C.stone,.69), lead=tint(C.slate,.81);
@@ -63,25 +68,14 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   }
 
   const apertures=[[],[]];
-  if(outer) {
-    const [e,,,w]=upperGalleryDoors[0], u=(-11-e-z)*(south?-1:1);
-    apertures[1].push([u-w/2,u+w/2,5.38,8.82,0]);
-    surround(u,5.38,w/2,8.82,0);
-  }
-  for(const {u,court,terrace,width} of entries) {
-    if(terrace) continue; // the glazed garden door uses the arched window surround
-    const r=court?1.525:width/2,foot=0,y=court?3.65:3.44,rise=court?1.20:0;
-    apertures[0].push([u-r,u+r,foot,y,rise]);
-    recordOpening(p,u,foot,r,y+rise,rise);
-  }
   function window(u,v,w,upper,arch,door,ornate,top=4.79,light=null) {
     const r=w/2, rise=light?light.rise:arch?w*.375:0;
     const y=top-rise, foot=west && door?3.26:door?v+.69:v;
     const rows=y-foot<2.6 ? 3 : 4;
     const glass=tint(C.glass,.80+.31*rand());
     const loggia=!!light?.loggia,base=loggia?5.38:v;
-    recordOpening(p,u,base,r,top,rise);
-    apertures[Number(upper)].push([u-r,u+r,west && door?0:loggia?5.38:foot,y,rise]);
+    if(!court) recordOpening(p,u,base,r,top,rise);
+    if(!court) apertures[Number(upper)].push([u-r,u+r,west && door?0:loggia?5.38:foot,y,rise]);
     surround(u,base,r,y,rise);
     palaceWindow(p,u,base,foot,w,y,rise,rows,door||loggia,ornate,upper,light?.w);
     // Only the axial bay of the garden hall reaches the pavement.
@@ -169,17 +163,14 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     for(const level of [foot,y-.067]) panel(u,level,.14,w,.067,C.frame);
   }
 
-  function basement(u) {
-    block(u,.218,.117,1.47,.734,.046,C.stone);
-    panel(u,.263,.15,1.36,.644,C.recess);
-    panel(u,.299,.161,1.27,.554,0x252729);
-    for(let j=-3;j<=3;j++) panel(u+j*.173,.299,.18,.028,.554,C.plinth);
-    panel(u,.56,.193,1.27,.029,C.plinth);
-  }
-
   function pilaster(u) {
     capital(p,u);
-    recordProjection(p,u,.31,1.4,10.66);
+    if(court){
+      block(u,.055,.14,.76,1.045,.3,C.stone);
+      block(u,.055,.17,.88,.165,.36,C.plinth);
+      block(u,.97,.17,.8,.13,.36,C.ivory);
+    }
+    if(!court) recordProjection(p,u,.31,1.4,10.66);
     block(u,1.4,.16,.62,9.26,.36,C.ivory);
     // Recessed fields on the main breaks, with a cut line at the bed
     // of each drum. Use the same warm stone on both long fronts.
@@ -193,6 +184,37 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
       [1.54,.72,.09,.39,C.stone],[10.54,.77,.1,.4,C.stone],[10.64,.7,.17,.37,C.ivory],
       [10.81,.88,.12,.44,C.stone],[10.93,1,.13,.48,C.ivory]
     ]) block(u,v,d/2,w,h,d,c);
+  }
+  return {apertures,strip,surround,window,pilaster,rand,shadow,lead};
+}
+
+// All dimensions are local to a face. The same opening can be set into a
+// wing or into a projecting bay without changing the depth of its reveals.
+export function decorateBays({p,block,panel},width,count,special='',entries=[]) {
+  const east=special==='east', west=special==='west', end=special==='end'||special==='southEnd';
+  const south=special==='south', outer=south||special==='north';
+  const gallery=special==='gallery',oriel=special==='oriel';
+  const inner=special==='southReturn'||special==='northReturn';
+  const centre=east||west, pitch=width/count;
+  const [x,,z]=p(0,0,0);
+  const {apertures,strip,surround,window,pilaster,rand,shadow,lead}=bayCraft({p,block,panel},west);
+  if(outer) {
+    const [e,,,w]=upperGalleryDoors[0], u=(-11-e-z)*(south?-1:1);
+    apertures[1].push([u-w/2,u+w/2,5.38,8.82,0]);
+    surround(u,5.38,w/2,8.82,0);
+  }
+  for(const {u,court,terrace,width} of entries) {
+    if(terrace) continue; // the glazed garden door uses the arched window surround
+    const r=court?1.525:width/2,foot=0,y=court?3.65:3.44,rise=court?1.20:0;
+    apertures[0].push([u-r,u+r,foot,y,rise]);
+    recordOpening(p,u,foot,r,y+rise,rise);
+  }
+  function basement(u) {
+    block(u,.218,.117,1.47,.734,.046,C.stone);
+    panel(u,.263,.15,1.36,.644,C.recess);
+    panel(u,.299,.161,1.27,.554,0x252729);
+    for(let j=-3;j<=3;j++) panel(u+j*.173,.299,.18,.028,.554,C.plinth);
+    panel(u,.56,.193,1.27,.029,C.plinth);
   }
 
   // Paired shafts bracket the three axial bays. Keep the shared pedestal
@@ -356,9 +378,9 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
   }
   for(let i=0;i<upper.length;i++) {
     const light=upper[i],{u,sill,head,rise}=light;
-    const balcony=east && u===0,sideEnd=outer && (i===0||i===upper.length-1);
+    const balcony=east && u===0;
     window(u,balcony?5.97:5.38+sill,balcony?2.3:centre?2.02:1.67,true,!!rise,balcony,
-      centre||end||oriel||sideEnd||(gallery && i===4),5.38+head,light);
+      !light.loggia && head>=4.6,5.38+head,light);
     if(light.loggia) {
       // Open doors folded against the reveals below a fixed transom.
       for(const sign of [-1,1]){
@@ -401,13 +423,7 @@ export function decorateBays({p,block,panel},width,count,special='',entries=[]) 
     const inset=level && gallery && z>=0?4:0;
     let start=-width/2+(x<0?inset:0);
     function fill(a,b,y,h) {
-      if(b-a<=.0001||h<=.0001)return;
-      // Vary each lift of plaster slightly, especially sheltered
-      // returns. The upper coat carries a faint wash below the eaves.
-      const lime=tint(paint,1+.009*Math.sin(a*7.1+y+width));
-      const shade=tint(lime,y+h>11?.957:.989);
-      tri(p(a,y,0),p(b,y,0),p(b,y+h,0),lime,lime,shade);
-      tri(p(a,y,0),p(b,y+h,0),p(a,y+h,0),lime,shade,shade);
+      limewash(p,a,b,y,h,paint,width);
     }
     apertures[level].sort((a,b)=>a[0]-b[0]);
     for(const [a,b,foot,head,rise] of apertures[level]) {

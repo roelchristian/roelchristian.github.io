@@ -142,7 +142,7 @@ function patera(p,x,y,z,r,col) {
   boss(p,x,y,z+r*.09,r*.24,col);
 }
 
-export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper,clear=w) {
+export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper,clear=w,sashOffset=0) {
   if(!collecting) return;
   register(p(u,(y+v)/2,0),4,()=>{
     const r=w/2,top=y+rise;
@@ -174,13 +174,14 @@ export function palaceWindow(p,u,v,foot,w,y,rise,rows,door,ornate,upper,clear=w)
       for(const [off,h,t,c] of [[-.35,.13,.175,C.stone],[-.22,.08,.283,C.ivory],[-.163,.035,.331,C.stone]])
         bead(p,x,v+off,.223,h,.033,t,c);
     }
-    bead(p,u,foot,.056,y-foot,.109,.151,C.frame);
-    for(const s of [-1,1]) bead(p,u+s*clear/4,foot,.023,y-foot,.091,.122,C.frame);
+    const frame=sashOffset?(a,b,d)=>p(a,b,d+sashOffset):p;
+    bead(frame,u,foot,.056,y-foot,.109,.151,C.frame);
+    for(const s of [-1,1]) bead(frame,u+s*clear/4,foot,.023,y-foot,.091,.122,C.frame);
     for(let i=1;i<rows;i++)
-      bead(p,u,foot+(y-foot)*i/rows,w,.029,.09,.123,C.frame);
+      bead(frame,u,foot+(y-foot)*i/rows,w,.029,.09,.123,C.frame);
     surface(18);
     for(const s of [-1,1]) for(const j of [.13,.76])
-      bead(p,u+s*(r-.046),foot+j*(y-foot),.034,.137,.108,.146,0x807251);
+      bead(frame,u+s*(r-.046),foot+j*(y-foot),.034,.137,.108,.146,0x807251);
   },()=>{
     // Narrow struck beds across the jamb stones, mitred at the raised
     // outer fillet. A shaded joint and a catching edge share each cut.

@@ -3,7 +3,7 @@ import {buildEsplanade} from './esplanade.js';
 import {cornice,register} from './exteriorDetail.js';
 import {clearOpenings,recordProjection} from './palaceWeather.js';
 import {palette as C} from './palacePalette.js';
-import {decorateBays} from './palaceBays.js';
+import {decorateBays,bayCraft,limewash} from './palaceBays.js';
 import {buildCourtyards} from './palaceCourts.js';
 import {buildRoofs} from './palaceRoofs.js';
 import {buildFronts} from './palaceFronts.js';
@@ -69,16 +69,22 @@ export function face(x,z,angle,base=Y) {
 }
 // The three ranges meet at the same cornice line. Keep the wall planes
 // distinct from the projecting courses so the junctions read in profile.
-function range(x,z,w,d) {
-  // Only the projecting courses span the bays. The infill follows the windows.
-  surface(16);
-  for(const [v,h,t,col] of [
+const courses=[
     [5.34,.07,.09,C.stone],[5.41,.085,.17,C.ivory],[5.495,.115,.13,C.stone],
     [5.61,.105,.225,C.ivory],[5.715,.035,.25,C.plinth],
     [11.05,.08,.17,C.ivory],[11.13,.115,.23,C.stone],
     [11.245,.22,.17,C.plinth],[11.465,.085,.36,C.stone],
     [11.55,.12,.435,C.ivory],[11.67,.06,.46,C.plinth],[11.73,.07,.51,C.ivory]
-  ]) {
+];
+function courtCourses({block,p},width) {
+  surface(16);
+  for(const [v,h,t,col] of courses)block(0,v,t/2,width,h,t,col);
+  cornice(p,width,Math.round(width/.475));
+}
+function range(x,z,w,d) {
+  // Only the projecting courses span the bays. The infill follows the windows.
+  surface(16);
+  for(const [v,h,t,col] of courses) {
     // The string courses return on the façades. A solid slab here would
     // seal the stair wells and run through the upper gallery.
     for(const i of [-1,1]) {
@@ -195,8 +201,11 @@ export function buildPalace() {
     surface(12);
     // Carry the French doors forward on a short oriel. The return
     // beneath it stays on the wing line, clear of the retained French door.
-    face(sign*52,1,sign*Math.PI/2).panel(0,0,0,2,5.38,C.ground);
-    face(sign*48,1,sign*Math.PI/2).panel(0,5.38,0,2,6.34,C.plaster);
+    const cheek=face(sign*52,1,sign*Math.PI/2),upperCheek=face(sign*48,1,sign*Math.PI/2);
+    limewash(cheek.p,-1,1,0,5.38,C.ground,2);
+    limewash(upperCheek.p,-1,1,5.38,6.34,C.plaster,2);
+    footing(cheek,2,[]);
+    cornice(upperCheek.p,2,4);
     const corner=face(sign*50,2,0);
     decorateBays(corner,4,1,'oriel');
     surface(16);
@@ -212,9 +221,12 @@ export function buildPalace() {
         [.56-span/2,span/2-.56].map(u=>front>0 && u*sign>0?u-sign*4:u));
       // Short returns of the two central projections.
       surface(12);
+      const flank=face(sign*inner,-21+front*22.25,-sign*Math.PI/2);
       for(const [y,h,c] of [[0,5.38,C.ground],[5.38,6.34,C.plaster]])
-        face(sign*inner,-21+front*22.25,-sign*Math.PI/2).panel(0,y,0,2.5,h,c);
-      footing(face(sign*inner,-21+front*22.25,-sign*Math.PI/2),2.5,[]);
+        limewash(flank.p,-1.25,1.25,y,h,c,2.5);
+      footing(flank,2.5,[]);
+      cornice(flank.p,2.5,5);
+      bayCraft(flank,false,true).pilaster(0);
     }
   }
   // Exposed foundation beneath the older plinth on the lowered court.
@@ -239,7 +251,7 @@ export function buildPalace() {
   box(55.14,Y+3.44,-68.5,1.46,.14,17,C.plaster);
   for(const side of [-1,1])box(55.14+side*.795,Y,-68.5,.13,3.44,17,C.ground);
   buildRoofs(face);
-  buildCourtyards(face);
+  buildCourtyards(face,courtCourses);
   surface(16);
   buildFronts(east,west);
   terrace();
