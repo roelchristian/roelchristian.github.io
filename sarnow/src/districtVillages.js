@@ -6,7 +6,7 @@ export {nahujowiceViews} from './nahujowice.js';
 import {districtClearance} from './districtLand.js';
 import {addLuzek,parishDetails} from './luzekVillage.js';
 import {districtRoutes,districtSites,northSites,luzekRoadStart} from './districtPlan.js';
-import {pondLink,valleyRoads} from './valleyPlan.js';
+import {brookRide,pondLink,valleyRoads} from './valleyPlan.js';
 import {box,hip,quad,randomStream,ring,surface,tint,treeWind,leafQuad,winterBoughs} from './mesh.js';
 import {drying,sheaves} from './harvestSeason.js';
 
@@ -46,7 +46,7 @@ for(const [slug,label,aliases,reach,spacing,roof,style] of profiles){
   // outbuildings across a second road or the upper farm approach.
   for(const [line,width] of [...districtRoutes.slice(0,luzekRoadStart),...valleyRoads]){
     // Remote lanes add no frontages. Preserve the seed for every village.
-    if(line===districtRoutes[7][0] || line===pondLink)continue;
+    if(line===districtRoutes[7][0] || line===pondLink || line===brookRide)continue;
     let next=spacing*rng();
     for(let i=1;i<line.length;i++){
       const [u,v]=line[i-1],[a,b]=line[i],dx=a-u,dz=b-v;
