@@ -1241,7 +1241,7 @@ function portraitTable({p,block:B,turn:R}) {
   carve([[.339,.017,.004,.1],[.344,.029,.007,.101],[.35,.017,.005,.1]],shade,10);
 }
 
-const coinSite=[-9.8,-38.28,.70,1.72], bustSite=[-9.8,-26.35,.73,.91];
+const coinSite=[-9.8,-38.28,.70,1.72], bustSite=[-9.8,-36.16,.73,.91];
 const medalSite=[-9.8,-28.63,.74,2.30];
 const readingOffset=[-1.18,-18.43];
 // The map room has four windows and a central east door. The low files
@@ -1257,7 +1257,49 @@ export const surveyReadingTables=[
   [tables[0][0]+readingOffset[0],tables[0][1]+readingOffset[1],...tables[0].slice(2),readingDrop],
   [...planTable,0]
 ];
+// Local easting and southing in the library survey. The chair fronts
+// converge on the grate. Rotate the joinery with the upholstery.
+const firesideSeats=[[-9.42,-44.83,.39],[-7.42,-44.73,-.43]];
+const lampStand=[-8.42,-44.56],pile=.011;
+function fireside() {
+  rug(-8.42,-45.02,3.68,3.76);
+  for(const [e,s,angle] of firesideSeats) {
+    const u=Math.cos(angle),v=Math.sin(angle);
+    const p=(x,z,h)=>point(e-u*x+v*z,s-v*x-u*z,h+pile);
+    const block=(x,z,h,w,d,r,c)=>box(...p(x,z,h),d,r,w,c,angle);
+    seat({p,block},true);
+  }
+  // A low walnut pedestal with a brass fillet and an inset baize top.
+  const [e,s]=lampStand,{p}=frame(e,s,'S',pile);
+  material(61);
+  lathe(p,0,0,0,[[0,.236],[.028,.246,dark],[.047,.24,edge],
+    [.066,.203,oak],[.092,.123,oak],[.119,.082,dark],[.136,.092,edge],
+    [.173,.066,oak],[.244,.087,oak],[.282,.065,dark],[.298,.068,edge],
+    [.493,.041,oak],[.52,.062,dark],[.535,.064,edge],[.568,.047,oak],
+    [.601,.096,oak],[.625,.178,dark],[.625,.322,dark],[.664,.331,oak],
+    [.674,.351,edge],[.69,.351,dark],[.69,.31,oak],[.69,.304,brass],
+    [.69,0,0x2d493c]],20);
+  const top=pile+.69;
+  light(e,s-.147,top,true);
+  volume(e+.008,s+.121,top,0x59312a,.06);
+  volume(e-.006,s+.121,top+.078,0x344139,-.043);
+  // Pierced brass return above the existing fender, inside the slab.
+  const {block:B,turn:R}=frame(-8.42,-47.895);
+  material(69);
+  for(const i of sides) {
+    B(i*.634,.488,.054,.014,.158,.105,brass);
+    R(i*.634,.565,.054,.021,.125,.021,brass,8);
+    R(i*.634,.565,.179,.033,.038,.012,edge,8);
+  }
+  for(let i=-8;i<=8;i++)B(i*.072,.565,.054,.009,.01,.094,brass);
+  for(const h of [.054,.148])B(0,.565,h,1.27,.022,.014,brass);
+}
+
 export const longFurniture=[
+  ...firesideSeats.map(([e,s,a])=>{
+    const c=Math.cos(a),v=Math.abs(Math.sin(a));
+    return bounds([e,s,.76*c+.78*v,.78*c+.76*v]);
+  }),bounds([...lampStand,.702,.702]),
   bounds(medalSite),bounds(coinSite),bounds(bustSite),
   ...presses.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.58])])),
   bounds(ladderSite),bounds(stoveSite),
@@ -1266,6 +1308,7 @@ export const longFurniture=[
   ...surveyCases.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.83])]))
 ];
 export function buildLongRoom(relocate) {
+  fireside();
   coinChest(frame(coinSite[0],coinSite[1],'E'));
   portraitTable(frame(bustSite[0],bustSite[1],'E'));
   medalCabinet(frame(medalSite[0],medalSite[1],'E'));

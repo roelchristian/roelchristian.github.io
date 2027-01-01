@@ -206,15 +206,15 @@ function readingRooms({place,detail,rug,lamp,furniture},name) {
       return true;
     case 'Library':
       for(let i=0;i<7;i++)window(-10.91,-48+(i+.5)*27.2/7,green);
-      // The north end is for work in the stacks, the south for reading.
+      // The catalogue shares the north end with the fireside.
       lamp(-5.25,-46.66);
       lamp(-5.25,-22.14,true);
-      rug(-6.37,-24.1,6.32,4.24,green,true);
-      lampTable(-8.44,-24.24,'S');
-      readingChair(-8.44,-23.17,'N',green);
-      place(-5.25,-24.21,'S',2.14,1.02,writingDesk,green);
-      detail(-5.25,-24.21,'S',catalogue);
-      for(const i of [-1,1])place(-5.25,-24.21+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
+      rug(-3.04,-44.44,3.16,3.9,green,true);
+      lampTable(-9.91,-22.40,'S');
+      readingChair(-8.14,-22.40,'W',green);
+      place(-3.04,-44.44,'S',2.14,1.02,writingDesk,green);
+      detail(-3.04,-44.44,'S',catalogue);
+      for(const i of [-1,1])place(-3.04,-44.44+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
       lampTable(-8.42,-31.18,'N');
       place(-8.72,-41.47,'W',1.52,.73,writingDesk,green);
       detail(-8.72,-41.47,'W',ledger);

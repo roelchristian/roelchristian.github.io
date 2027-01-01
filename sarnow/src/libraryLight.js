@@ -71,7 +71,11 @@ export const libraryLighting=`
     if(!maps && dot(other,other)<dot(low,low)) low=other;
     if(!maps) {
       // Two window tables and the two pendants over the end passages.
-      vec3 sideLamp=(pos.x< -27.71?vec3(-31.18,1.29,-2.90):vec3(-24.24,1.29,-3.20))-vec3(pos.x,p.y,pos.z);
+      vec3 sideLamp=(pos.x< -27.71?vec3(-31.18,1.29,-2.90):vec3(-22.40,1.29,-1.41))-vec3(pos.x,p.y,pos.z);
+      if(pos.x< -37.) {
+        vec3 readingLamp=vec3(-44.707,1.22,-2.58)-vec3(pos.x,p.y,pos.z);
+        if(dot(readingLamp,readingLamp)<dot(sideLamp,sideLamp)) sideLamp=readingLamp;
+      }
       if(dot(sideLamp,sideLamp)<dot(low,low)) low=sideLamp;
     }
     float d2=dot(low,low);

@@ -242,7 +242,7 @@ export function buildGallery() {
 // Surveyed long room. The two oak flights share a half-landing entirely
 // inside the book well. The north flight starts at the reading-room floor.
 import {atticRise} from './backStairPlan.js';
-export const bookStair=[-8.90,-45.62,-2.50,-42.82];
+export const bookStair=[-8.90,-26.18,-2.50,-23.38];
 const [westEnd,northSide,mouth,southSide]=bookStair;
 const middle=(northSide+southSide)/2,width=middle-northSide;
 // Each landing supplies the eighteenth step. The nosings, plan and

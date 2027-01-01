@@ -120,7 +120,7 @@ export function bookHall(rails) {
   for(let j=0;j<16;j++) {
     const s=-45.8+(j+.5)*22.8/16;
     panel((u,v,d)=>point(-1.04+u,s+v,5.595-d),2.49,1.29,oak);
-    if(j<3 || Math.abs(s+34.4)<1.56)continue;
+    if(j>=13 || Math.abs(s+34.4)<1.56)continue;
     const profile=[[-2.49,5.59],[-2.49,5.48],[-2.16,5.44],[-1.88,5.32],[-1.64,5.09],[-1.4,4.89],[-1.16,4.83],[-1.16,5.59]];
     // Return the corbel to a continuous tie below the deck.
     block(-.67,s,5.41,1.24,.18,.19,oak);
