@@ -48,6 +48,7 @@ const headings={
   'Józef’s reading room':2.16,'Józef’s anteroom':0,
   'Józef’s bedroom':-.32,'Józef’s private saloon':Math.PI,'Józef’s study and books':-1.4,
   'Map room':-2.96,'Family archive':Math.PI,'Library':-1.5,'Library gallery':-Math.PI/2,
+  'North balcony':Math.PI,'South balcony':Math.PI,
   'House chapel':0,'Sacristy':0,'State staircase':Math.PI,'North back stair':Math.PI,'South back stair':Math.PI,'Private stair':Math.PI
 };
 export const palaceDestinations=[];

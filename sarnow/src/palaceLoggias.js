@@ -7,7 +7,7 @@ import {register} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {storey} from './palaceStairs.js';
-import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyColumns,arcadePoint,arcadeBays,summerOctagon,summerTower} from './loggiaPlan.js';
+import {loggiaBounds,loggiaStair,loggiaPiers,loggiaPairs,ionicBays,outerBays,returnBays,balconyFurniture,balconyColumns,arcadePoint,arcadeBays,summerOctagon,summerTower} from './loggiaPlan.js';
 
 const {ivory,stone,plinth,ground}=C,deck=Y+storey,brass=0xb18843;
 
@@ -125,8 +125,8 @@ function urn(x,z){
   });
 }
 
-function rail(x,z,u,v,y,near=false){
-  const dx=u-x,dz=v-z,len=Math.abs(dx+dz),n=Math.ceil(len/.495);
+function rail(x,z,u,v,y,shortReturn=false){
+  const dx=u-x,dz=v-z,len=Math.abs(dx+dz),n=Math.ceil(len/(shortReturn?.55:.495));
   for(const [h,w,d,c] of [[0,.32,.19,stone],[.98,.39,.14,ivory]])
     box((x+u)/2,y+h,(z+v)/2,dx?len:w,d,dz?len:w,c);
   function turnings(){
@@ -136,14 +136,16 @@ function rail(x,z,u,v,y,near=false){
       // The slim turnings are read in silhouette from both directions.
       for(const side of [-1,1]){
         const at=(w,h)=>[a+w,y+h,b+w*side];
-        quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
-        quad(at(-.051,.46),at(.051,.46),at(.115,.98),at(-.115,.98),ivory);
+        if(shortReturn)quad(at(-.083,.19),at(.083,.19),at(.083,.98),at(-.083,.98),ivory);
+        else {
+          quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
+          quad(at(-.051,.46),at(.051,.46),at(.115,.98),at(-.115,.98),ivory);
+        }
       }
     }
   }
-  // The short inner returns are read only at close range.
-  if(near)register([(x+u)/2,y+.55,(z+v)/2],len/2+.64,turnings);
-  else turnings();
+  // Keep the return balusters visible on every tier.
+  turnings();
 }
 function stair(sign){
   const {axis,half,steps,top,foot,lower}=loggiaStair;
@@ -247,6 +249,48 @@ function coping(x,z,w,d) {
 
 // Narrow columned balconies keep the original French doors and leave the
 // lake promenade open beneath them.
+function balconyFittings(sign){
+  const [[u,z,w,d],[t,v,size],[a,b,diameter]]=balconyFurniture;
+  const x=sign*u,table=sign*t,vase=sign*a;
+  const timber=sign<0?0x46554f:0x835032;
+  // Painted slatted garden seat on iron standards, clear of both sashes.
+  surface(16);
+  box(x,deck+.41,z,w,.065,d,timber);
+  for(const side of [-1,1]){
+    const post=x+side*(w/2-.09);
+    box(post,deck,z,.085,.41,.46,bronze);
+    box(post,deck+.475,z-.24,.068,.49,.065,bronze);
+  }
+  for(const h of [.63,.84])box(x,deck+h,z-.205,w,.12,.055,timber);
+  ring(table,deck,v,.235,.1,.11,bronze,8);
+  ring(table,deck+.1,v,.09,.59,.048,bronze,8,1,false);
+  ring(table,deck+.69,v,size/2,.055,size/2,ivory,10);
+  box(vase,deck,b,.52,.39,.52,stone);
+  ring(vase,deck+.39,b,.21,.24,.12,ivory,8,1,false);
+  ring(vase,deck+.63,b,.12,.31,diameter/2,stone,10);
+  register([x,deck+.6,4.25],7,()=>{
+    surface(16);
+    for(const side of [-1,1]){
+      const post=x+side*(w/2-.09);
+      box(post,deck+.475,z+.17,.046,.18,.046,bronze);
+      box(post,deck+.655,z,.078,.044,.49,timber);
+      box(post,deck+.965,z-.24,.082,.037,.08,brass);
+    }
+    for(let j=1;j<5;j++)box(x,deck+.475,z-d/2+j*d/5,w,.003,.009,bronze);
+    ring(table,deck+.59,v,.065,.10,.21,bronze,10,1,false);
+    ring(vase,deck+.94,b,.34,.053,.34,ivory,12);
+    ring(vase,deck+.993,b,.28,.006,.28,plinth,12);
+    // Coloured stone border and lozenges inside the coping.
+    const accent=sign<0?verde:porphyry;
+    for(const edge of [5.48,5.77])box(x,deck+.003,edge,11.85,.004,.032,accent);
+    for(let i=-8;i<=8;i++){
+      const m=x+i*.69,y=deck+.007;
+      quad([m-.19,y,5.625],[m,y,5.51],[m+.19,y,5.625],[m,y,5.74],accent);
+    }
+    for(let i=-5;i<=5;i++)box(x+i,deck+.001,4.1,.012,.002,3.84,0xa29580);
+  });
+}
+
 function balcony(sign) {
   surface(16);
   const x=59*sign;
@@ -269,6 +313,7 @@ function balcony(sign) {
   rail(sign*49.2,4.3,sign*52.7,4.3,deck,true);
   rail(sign*52.7,4.3,sign*52.7,6.25,deck,true);
   rail(sign*65.3,2.14,sign*65.3,6.25,deck);
+  balconyFittings(sign);
 }
 
 // Both decks and the balustrades use the same radial stations as the map.

@@ -5,6 +5,12 @@ export const loggiaDoors=[[-12,-50.48,'W',1.48],[-12,50.48,'W',1.48]];
 // The stone return now takes the room-side doors straight out to the deck.
 export const balconyDoors=loggiaDoors.map(([,x,...rest])=>[-13,x,...rest]);
 export const balconyBounds={inner:52.5,outer:65.5,back:2,front:6.5,returnEdge:49,returnFront:4.5};
+// Centre, depth coordinate, width and depth in the reflected wing frame.
+export const balconyFurniture=[
+  [59,2.89,2.08,.57], // settee
+  [60.68,3,.68,.68], // guéridon
+  [64.35,5.22,.68,.68] // stone vase
+];
 export const balconyColumns=[53,53.78,57.2,60.8,64.22,65];
 export const loggiaBounds={inner:90,outer:112,back:39,front:45,opening:7};
 const {inner,outer,back,front,opening}=loggiaBounds;
@@ -93,8 +99,12 @@ export function upperLoggia(x,z) {
   if(z<-.09)return;
   if(z<3.42 && Math.abs(a-50.48)<.48) return true;
   if(a>=49 && a<=66 && z>=2 && z<=7.5){
-    if(a>49.61 && a<53.5 && z>3.06 && z<3.91)return true;
-    return a>53 && a<65 && z>2.59 && z<5.97;
+    // The folded leaves project .78 m beyond the oriel. Allow the
+    // full return beyond them, with clearance for the rail at the elbow.
+    if(a>49.61 && a<53.5 && z>2.59 && z<3.89)
+      return z>3.02 || Math.abs(a-50.48)<.44 || a>51.74;
+    return a>53.12 && a<64.88 && z>2.59 && z<5.82 &&
+      !balconyFurniture.some(([u,v,w,d])=>Math.abs(a-u)<w/2+.23 && Math.abs(z-v)<d/2+.23);
   }
   if(a<inner-1 || a>arcadeEnd+1 || z<back-.7 || z>summerTower.z+halfWidth+1)return;
   if(z<back+.68 && Math.abs(a-axis)<.91)return true;
