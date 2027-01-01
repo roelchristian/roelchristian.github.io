@@ -40,7 +40,7 @@ for(let z=90;z<308;z++) {
   if(z>187)assert(openProspect(-139+41*(z-176)/254.5,z));
 }
 buildPark();
-for(const z of [19.67,24.63])assert(!canStand(-239.315,z),"Solid potting bay wall");
+for(const z of [-54.33,-49.37])assert(!canStand(-239.315,z),"Solid potting bay wall");
 assert(allParkSeats.length>=12);
 for(const {x,z,c,s} of allParkSeats){
   assert(!canStand(x,z));

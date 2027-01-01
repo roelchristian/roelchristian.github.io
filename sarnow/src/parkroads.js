@@ -73,8 +73,8 @@ parkRoads.push([lakePromenade,2.45]);
 // end stations retain the incoming tangent on the common gravel.
 const northJoin=plot([-162,281]),southJoin=plot([97,223]);
 export const inlandArc=path(3.8,[
-  ice,plot([124,315]),plot([124,288]),plot([120,250]),southJoin,...[[70,216],[36,218],[2,215],
-    [-42,202],[-68,206],[-91,224],[-121,255]].map(plot),
+  ice,plot([124,315]),plot([124,288]),plot([120,250]),southJoin,...[[70,219],[36,218],[2,217],
+    [-42,216],[-68,217],[-91,225],[-121,255]].map(plot),
   northJoin,plot([-173,295]),plot([-183,305]),west
 ],true,false);
 // Keep the exact chord of the drive while sharing a survey station with
@@ -103,9 +103,12 @@ export const northDrive=path(3.8,[
     [-214,203],[-191,234],[-166,252],[-158,267]].map(plot),northJoin
 ]);
 export const southDrive=path(3.8,[
-  ...[yardHead,[162,-76],[197,-76],[215,-76],[223,-70],[226,-58],[221,-39],[202,-26],[179,-22],
-    [160,-13],[164,9],[172,35],[164,68],[145,102],[145,136],
-    [160,176],[157,200],[134,204],[116,206],[101,211]].map(plot),southJoin
+  // Keep the rolled gravel beyond the ends of the lime promenade.
+  // Return below the roses, turning behind the summer-house.
+  ...[yardHead,[162,-76],[197,-76],[215,-76],[223,-70],[226,-58],
+    [239,-39],[266,-26],[298,-15],[327,2],[343,24],[347,53],[345,88],
+    [332,114],[305,133],[275,141],[239,147],[217,157],[186,165],
+    [159,171],[151,183],[141,198],[116,206],[101,211]].map(plot),southJoin
 ]);
 northDrive[0]=seeHead;
 southDrive[0]=yardHead;
@@ -166,13 +169,13 @@ for(const centre of [[563,200],[153,441],[364,1012]]) {
 
 // From the existing Plate XVIII paths to the landing, grotto and lake house.
 const turn=[705,473], grove=plot([-185,192]), bend=[683,312];
-// Leave the formal walk below the Seehaus junction. Gain distance on
-// the southern shoulder before turning back to the fork on the circuit.
-export const southFork=[48,189];
-export const southWalk=path(2.1,[[761.6,565],[756,589],plot([36,182]),plot(southFork),
-  [729,620],plot(southCrossing),[689,584],fork]);
-export const lakeAxis=[[0,105],[0,106.5],[0,144.5],southWalk[0],lakeCrossing,landingJunction,[0,303],[0,312]];
-export const grottoWalk=path(2,[[731.76,518.96],[722,507],[718,491],[715,480],turn,
+// Meet both stair branches at the foot of the last terrace. The
+// southern return takes the longer diagonal between drive and shore.
+export const southFork=[84,204];
+export const southWalk=path(2.1,[plot(southFork),plot([68,208]),plot([49,210]),
+  plot(southCrossing),plot([32,226]),plot([39,234]),plot([34,241]),plot([18,248]),fork]);
+export const lakeAxis=[[0,204],lakeCrossing,landingJunction,[0,303],[0,312]];
+export const grottoWalk=path(2,[plot([-42,216]),plot([-57,219]),plot([-68,222]),turn,
   [688,477],[671,485],[647,504],[634,501]]);
 path(2.15,[north,[677,444],[691,453],turn]);
 path(1.65,[[647,504],[650,529],[657,535.3],[668.1,535.3]],false);
@@ -182,18 +185,17 @@ path(1.85,[beach,[631,541]],false);
 
 // Deer walk, ice walk, summer-house and the walled kitchen gardens.
 const deerFork=[758,875], south=[731,779];
-path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,[786,892],[834,900],
-  [892,888],[945,853],[996,777],[1012,761],[1025,758]]);
+path(2.3,[deer,[558,905],[617,921],[683,911],deerFork,...[
+  [305,151],[325,129],[330,85.5]].map(plot)]);
 const iceWalk=path(2,[ice,[620,778],[647,814],[674,818],[704,803],south,[789.24,693.85]]);
 const deerLink=path(1.85,[[732,756],south,[736,829],[744,857],deerFork]);
-path(1.9,[[858.5,675.2],[858.5,687.1]],false);
-path(1.85,[plot([154,78]),plot([152,111]),[830.9,744.3]],false);
 
 // Lower park and mill walks. The three short crossings follow the mill leat.
 const drive=[1173,257], bank=[831,249], lane=[697,178], mill=[633,77];
 export const millJunction=site(lane);
 export const lowerWalk=path(2.4,[grove,plot([-191,185]),plot([-202,177]),
-  [774,294],bank,[881,239],[927,249],[997,308],[1040,335],[1084,341],[1120,328],drive]);
+  [774,294],bank,...[[-316,107],[-333,85.5],[-334,62],[-340,28],[-332,-15],
+    [-315,-47],[-287,-82],[-268,-110],[-275,-150]].map(plot),drive]);
 // Keep the bridge axes. Let the walks contour across the bank on
 // the mill side before turning up to meet the road.
 export const leatWalk=path(2,[outlet.at(-1),[565,162],...crossing(594,149,.6,-.8),

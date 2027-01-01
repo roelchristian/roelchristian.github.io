@@ -18,7 +18,7 @@ function distance(x,z,line){
 
 const kept=pathIndex();
 assert.equal(allParkSeats.filter(p=>p.hasBay).length,3);
-for(let z=105;z<=312;z+=.5)for(const side of [-1,1]){
+for(let z=204;z<=312;z+=.5)for(const side of [-1,1]){
   assert(kept(side*(cutEdge(z)-.01),z));
   assert(cutEdge(z)>=3.85 && cutEdge(z)<=5.93);
 }

@@ -71,18 +71,18 @@ setGrade(walk,0,walk.length-1,[[0,walk[0][2]],[50,46.8],[126,52],[155,58],
 export const bridleway=ride.map(([x,z])=>[x,z]);
 export const hillFootpath=walk.map(([x,z])=>[x,z]);
 
-// Perpendicular crossing of the wall between (337,64) and (328,13).
+// Perpendicular crossing of the wall between (360,64) and (351,13).
 const cs=51/Math.hypot(51,9),sn=-9/Math.hypot(51,9);
-export const bridgePoint=(t,w=0)=>[332.5+cs*t-sn*w,38.5+sn*t+cs*w];
-export const bridgeFrame=(x,z)=>[(x-332.5)*cs+(z-38.5)*sn,(z-38.5)*cs-(x-332.5)*sn];
+export const bridgePoint=(t,w=0)=>[355.5+cs*t-sn*w,38.5+sn*t+cs*w];
+export const bridgeFrame=(x,z)=>[(x-355.5)*cs+(z-38.5)*sn,(z-38.5)*cs-(x-355.5)*sn];
 export const retreatCentres=[[376.8,18.4],[689,-42],[810,-181]];
 
-// The entrance is a surveyed fork on the deer walk. Straight gravel verges
+// The deer walk meets the southern end of the great lime walk. Straight gravel verges
 // hold the path square to the coping on both sides of the iron footbridge.
 const approach=bends([
-  [(888-565)/1.1,(953-892)/1.1,24],[303,46,24.5],
-  [...bridgePoint(-12),25.2],[...bridgePoint(12),26],
-  [363,25,31.3],[375,16,34.2],[387,7,37.3],
+  [330,85.5,23.8],[335,70,25.2],[337,54,26.5],
+  [...bridgePoint(-10),29.24],[...bridgePoint(10),31.0],
+  [372,24,32.9],[375,16,34.2],[387,7,37.3],
   [401,-10,41.3],[415,-18,44.1],ride[28]
 ]);
 
@@ -203,7 +203,7 @@ export function hillHeight(x,z,base) {
     }
     h=hard<Infinity?level:sum/total;
     if(pathD<18) {
-      if(x>328 && x<342 && z>34 && z<43) {
+      if(x>351 && x<365 && z>34 && z<43) {
         // Shallow gravel ramps meet the slightly raised deck.
         const [t,w]=bridgeFrame(x,z);
         const edge=Math.max(-1-t,t-5.5);

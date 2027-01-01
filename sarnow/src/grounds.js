@@ -1,12 +1,11 @@
 import {grassPaths} from './parkWalks.js';
-import {gradePromenade,limeHead,limeFoot} from './gardenGrade.js';
 import {growthHomes,growthLots,growthRoads} from './villageGrowthPlan.js';
 import {worksBuildings,worksLots,worksRoads} from './economyWorksPlan.js';
 import {medRoads} from './medPlan.js';
 import {courtGateZ,courtOval,serviceAxis,gardenAxis,pavilionEnd} from './palaceThresholds.js';
 import {spur} from './waterPlan.js';
 import {loggiaStair} from './loggiaPlan.js';
-import {roseApproach,sideFork,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
+import {sideFork,roseCentre,roseAxis,roseWidth,roseGate,roseEnd,roseLeft,roseRight,roseCross} from './roseWalk.js';
 import {allParkSeats as parkSeats,benchBays} from './parkSeats.js';
 import {rails,crossing} from './burialPlan.js';
 import {keeper,skiff} from './longPond.js';
@@ -105,16 +104,20 @@ function sweep(r) {
   return [...arc(straight,centre,r,-half,half,40),
           ...arc(-straight,centre,r,half,3*half,40),east(straight,centre-r)];
 }
-// Ease the branch into the northern tangent. The short return eases
-// the opposite turn for a carriage leaving the house.
-// One fork north of the stable turning, clear of the carriage sweep.
-const branch=[seeTurn,[-138,-164],[-153,-146],...[[1240,245],[981,162]].map(fromPlate),
-  [-190,8],[-192,54],[-191,96],east(-12.75,81),east(north,56),east(north,49.1),east(north,centre)];
-export const seeBranch=walk(width,branch,true);
-// The return arc and northern pleasure drive share a single surveyed
-// station. Restore it on the straight after rounding the approach.
+// Swing out beyond the nursery and the north end of the lime walk.
+// Fixed stations keep the nursery fork, garden halt and Seehaus return
+// exactly on the centreline, in either direction of carriage travel.
 const seeJoin=east(north,49.1);
-seeBranch.splice(seeBranch.findIndex(([,z])=>z>seeJoin[1]),0,seeJoin);
+export const northGardenHalt=[-295,124];
+const branch=[
+  ...bend(seeTurn,[-150,-146],[-151,-83],[-186,-83],28),
+  ...bend([-186,-83],[-214,-83],[-190,-114],[-251,-114],21),
+  ...bend([-251,-114],[-329,-114],[-353,-25],[-353,46],42),
+  ...bend([-353,46],[-353,95],[-338,124],northGardenHalt,22),
+  ...bend(northGardenHalt,[-247,124],[-231,114],[-199,114],21),
+  ...bend([-199,114],[-177,114],east(north,68),seeJoin,13),
+  seeJoin,east(north,centre)];
+export const seeBranch=walk(width,branch);
 const returnArc=walk(width,arc(-straight,centre+2*radius,radius,Math.PI,1.5*Math.PI,24));
 const arrivalOval=walk(width,sweep(radius));
 export const guestHalt=east(0,centre-radius);
@@ -132,78 +135,73 @@ export const turf=Array.from({length:81},(_,i)=>{
   return east(10.5*Math.cos(a),centre+7.5*Math.sin(a));
 });
 walk(2.02,[east(-7.42,11.05),east(-7.42,12.83),east(-6.15,14.07),east(-5.18,15.4)]);
-// The nursery is served from the Seehaus branch, clear of the orangery.
-const coalTurn=seeBranch.reduce((p,q)=>Math.abs(q[1]+62)<Math.abs(p[1]+62)?q:p);
-export const coalLane=walk(3.5,[coalTurn,[-200,-47],[-214,-33],[-219.25,-22],[-219.25,-12]],true);
-walk(2.24,[[-219.25,-12],[-219.25,3.5],[-219.25,12]]);
-walk(1.58,[[-222,3.5],[-219.25,3.5],[-217.5,3.5]]);
-walk(1.58,[[-226,3.5],[-228.1,3.5],[-228.1,12],[-224.1,12]]);
-walk(2,[[-228.1,12],[-224.1,12],[-219.25,12],[-212.8,12],[-204,12]]);
-walk(1.68,[[-224.1,12],[-224.1,18.66]]);
-walk(1.6,[[-205.5,3.5],[-204,3.5],[-204,12]]);
-walk(1.6,[[-224.1,33.35],[-224.1,39.75]]);
-walk(1.6,[[-225.6,39.75],[-225.6,61.75],[-225.6,83.2],[-225.6,85.39]]);
-walk(1.6,[[-218.6,27.5],[-212.8,27.5]]);
-walk(1.6,[[-229.6,27.5],[-233.7,27.5],[-241.76,27.5]]);
-walk(1.08,[[-233.7,27.5],[-233.7,32.95]]);
-walk(1.55,[[-241.76,27.5],[-241.76,37],[-241.76,63],[-241.76,85.39],[-225.6,85.39],[-212.8,85.39]]);
-walk(1.5,[[-232.75,39.75],[-225.6,39.75],[-224.1,39.75],[-218.8,39.75],[-212.8,39.75]]);
-walk(1.5,[[-232.75,61.75],[-225.6,61.75],[-218.8,61.75],[-212.8,61.75]]);
+// The coal wagon turns in before the drive passes behind the nursery.
+// Keep its route clear of the visitors' walks on the garden side.
+export const glasshouseHalt=seeBranch.reduce((p,q)=>Math.hypot(q[0]+199,q[1]+87)<Math.hypot(p[0]+199,p[1]+87)?q:p);
+export const coalLane=walk(3.5,[glasshouseHalt,[-207,-86],[-212,-86],[-219.25,-86]],true);
+walk(2.24,[[-219.25,-86],[-219.25,-70.5],[-219.25,-62]]);
+walk(1.58,[[-222,-70.5],[-219.25,-70.5],[-217.5,-70.5]]);
+walk(1.58,[[-226,-70.5],[-228.1,-70.5],[-228.1,-62],[-224.1,-62]]);
+walk(2,[[-228.1,-62],[-224.1,-62],[-219.25,-62],[-212.8,-62],[-204,-62]]);
+walk(1.68,[[-224.1,-62],[-224.1,-55.34]]);
+walk(1.6,[[-205.5,-70.5],[-204,-70.5],[-204,-62]]);
+walk(1.6,[[-224.1,-40.65],[-224.1,-34.25]]);
+walk(1.6,[[-225.6,-34.25],[-225.6,-12.25],[-225.6,9.2],[-225.6,11.39]]);
+walk(1.6,[[-218.6,-46.5],[-212.8,-46.5]]);
+walk(1.6,[[-229.6,-46.5],[-233.7,-46.5],[-241.76,-46.5]]);
+walk(1.08,[[-233.7,-46.5],[-233.7,-41.05]]);
+walk(1.55,[[-241.76,-46.5],[-241.76,-37],[-241.76,-11],[-241.76,11.39],[-225.6,11.39],[-212.8,11.39]]);
+walk(1.5,[[-232.75,-34.25],[-225.6,-34.25],[-224.1,-34.25],[-218.8,-34.25],[-212.8,-34.25]]);
+walk(1.5,[[-232.75,-12.25],[-225.6,-12.25],[-218.8,-12.25],[-212.8,-12.25]]);
 for(const x of [-232.75,-218.8]) {
-  walk(1.4,[[x,39.75],[x,41.75]]);
-  walk(1.4,[[x,59.75],[x,61.75],[x,63.75]]);
-  walk(1.4,[[x,81.75],[x,85.39]]);
+  walk(1.4,[[x,-34.25],[x,-32.25]]);
+  walk(1.4,[[x,-14.25],[x,-12.25],[x,-10.25]]);
+  walk(1.4,[[x,7.75],[x,11.39]]);
 }
-walk(1.6,[[-212.8,12],[-212.8,27.5],[-212.8,39.75],[-212.8,61.75],[-212.8,85.39]]);
-// The barrow route crosses the drive at grade. Keep the glazed doors
-// clear and follow the old north stair to the flower garden.
-walk(1.85,[[-204,12],[-188,16],[-182.3,24]],true);
-export const palmAxis=60;
-export const gardenFlags=[[-182.3,24],[-172.5,24],[-162.9,24],[-152,24]];
+walk(1.6,[[-212.8,-62],[-212.8,-46.5],[-212.8,-34.25],[-212.8,-12.25],[-212.8,11.39]]);
+// The palm house faces south across the nursery. Both winter galleries
+// and their flanking walks share a 72 m axis with a central landing.
+export const palmCentre=-280,palmAxis=-24;
+export const gardenFlags=[[-290.3,-60],[-280.5,-60],[-270.9,-60],[-260,-60]];
 export const galleryPaving=[];
 function paved(width,line) {
   walk(width,line);
   galleryPaving.push(paths.at(-1));
 }
 paved(2,gardenFlags);
-paved(2.2,[[-172.5,24],[-172.5,26.96]]);
-
-walk(1.6,[[-182.3,24],[-182.3,60],[-182.3,96],[-172.5,96],[-162.9,96],[-118,91],[-104,91],[-98.3,93],[-98.3,96],[-88.5,96],[-78.9,96],[-63,96]]);
-paved(2.2,[[-172.5,93.04],[-172.5,96]]);
+paved(2.2,[[-280.5,-60],[-280.5,-57.04]]);
+walk(1.6,[[-290.3,-60],[-290.3,-24],[-290.3,12],[-280.5,12],[-270.9,12],[-264,12],[-260,12]]);
+paved(2.2,[[-280.5,9.04],[-280.5,12]]);
 export const palmWalkWidth=2.6;
 export function palmWalkX(z) {
   const t=Math.max(0,Math.min(1,(Math.abs(z-palmAxis)-9.57)/2.1));
-  return -159.1-3.8*t*t*(3-2*t);
+  return palmCentre+12.9-3.8*t*t*(3-2*t);
 }
-const frontage=[24,28,42.2,...Array.from({length:9},(_,i)=>48.33+2.1*i/8),54.6];
-paved(palmWalkWidth,[...frontage,60,...frontage.slice().reverse().map(z=>120-z)]
-  .map(z=>[palmWalkX(z),z]));
-for(const x of [-63,-51.5])walk(1.85,[60,77.8,95,96].map(z=>[x,z]));
-for(const z of [60,77.8,95])walk(z===60?2.35:1.8,
-  [[-49,z],[-51.5,z],[-63,z],...(z===60?[[-78,60],[-84,65]]:z===95?[[-98.3,95]]:[[-101,z],[-152,z],[palmWalkX(z),z]])]);
-walk(2,[[-159.1,60],[-152,60]]);
-walk(1.8,[[-152,24],[-152,60],[-152,77.8]]);
+const frontage=[-36,-32,-17.8,...Array.from({length:9},(_,i)=>-11.67+2.1*i/8),-5.4];
+paved(palmWalkWidth,[...frontage,0,...frontage.slice().reverse().map(z=>-z)]
+  .map(d=>[palmWalkX(palmAxis+d),palmAxis+d]));
+for(const z of [-41.8,-24,-6.2])walk(z===-24?2.35:1.8,[[palmWalkX(z),z],[-260,z]]);
+walk(1.8,[-60,-41.8,-24,-6.2,12].map(z=>[-260,z]));
+// The gardener's barrow path passes the east end of the fruit wall.
+// The guest approach reaches the west end of the range from the limes.
+walk(1.85,[[-260,-60],[-247,-60],[-247,-62],[-228.1,-62]]);
+walk(2.1,[[-260,12],[-249,12],[-241.76,11.39]]);
+walk(2.4,[[-264,12],[-264,22]]);
+walk(2.1,[[-212.8,11.39],[-204,12],[-204,22]]);
+walk(1.8,[[-204,-62],[-204,12]]);
+walk(1.85,[[-152,24],[-152,22]]);
 // The transverse walk returns to the parterre at both ends.
 import {northPaths,northWicket} from './northWalk.js';
 paths.push(...northPaths);
-// The former Seehaus terrace is now a lime lawn. Two gently curving
-// walks connect the west end of the glasshouses and the guest loggia.
-const glassExit=[-88.5,96], limeFork=limeFoot, guestFork=[-104,162];
-export const limeWalk=walk(3.2,[limeHead,limeFork]);
-const guestWalk=walk(2.25,[limeFork,[-113,130],[-108,144],guestFork],true);
-walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(17,13.86),toHill(0,13.86),toHill(-13.3,13.86)]);
-// Return on the contour through the beech lawn. The last point sits on
-// an actual station of the Seehaus path, immediately above its long turn.
-export const beechWalk=walk(2.7,[glassExit,[-79,102],[-59,110],[-52,126],[-55,147],
-  [-70,155],[-91,146],guestWalk[18]],true);
-gradePromenade(beechWalk,25.96,18.24);
-// Turn the last few metres away from the pier at the foot of the stair.
-const limeOval=walk(1.8,Array.from({length:49},(_,i)=>{
-  const a=i*Math.PI/24,z=111+15*Math.sin(a);
-  const inset=i>42 ? (111-z)*.96*Math.exp(-((111-z)**2)/33) : 0;
-  return [-130+19*Math.cos(a)-inset,z];
-}));
-for(const line of [limeWalk,guestWalk,limeOval])throughWalks.add(line);
+// Follow the lip of the north flower bed to the Seehaus. Meet the
+// upper path at the gate between the bed and the central broderie.
+const guestFork=[-104,162];
+export const limeWalk=walk(2.25,[[-88,116],[-105,119],[-121,133],[-120,147],guestFork],true);
+const guestWalk=walk(2.25,[guestFork,toHill(32,12.8),toHill(25.5,12.8),toHill(17,13.86),toHill(0,13.86),toHill(-13.3,13.86)]);
+export const beechWalk=walk(2.7,[[-67,133],[-82,133],[-88,141],[-91,152],guestFork],true);
+for(const line of [limeWalk,guestWalk,beechWalk])throughWalks.add(line);
+walk(2.25,[northGardenHalt,[-296.5,106],[-296.5,85.5]],true);
+walk(2.05,[[-149,116],[-158,124],seeJoin],true);
 // The lake lawn reaches the foot of the centre steps. Join the two
 // flanking walks across the frontage, between the borders and the roses.
 // Both the loggia and island gallery now overlook continuous grass.
@@ -221,20 +219,17 @@ const promenade=walk(2.8,[northEnd,...Array.from({length:21},(_,i)=>{
 }),end]);
 // Width alone would invite a coach through the glasshouse or across the lake lawn.
 export const privateWalks=new Set([promenade,...[...galleryPaving,...northPaths].map(([line])=>line)]);
-const lawnLeg=walk(2.1,[end,toHill(40,19.1),[-89,188],[-74,180]],true);
+const lawnLeg=walk(2.1,[end,toHill(40,19.1),[-90,188],[-84,189]],true);
 // The breakfast terrace opens off the south steps. A narrower spur
 // bends round the roses to the quiet seat at the northern end.
 walk(1.55,[[29,12.8],[30.85,10.75],[30.85,8.25]].map(p=>toHill(...p)),true);
 walk(1.5,[northEnd,toHill(-28.9,15.7),toHill(-30,13.25),toHill(-31.4,12.3)],true);
 for(const line of [northLeg,promenade,lawnLeg]) throughWalks.add(line);
-export const gardenLink=walk(2.05,[glassExit,[-70,100],[-49,104]],true);
-walk(2.05,[guestFork,[-90,164],[-74,180]],true);
-walk(2.05,[[-74,180],[-61,185],[-49,192],grottoWalk[0]],true);
-// Plate XLV, metres. The rose walk runs through the south gate to an
-// eight-metre gravel square, then on to the lower walk and deer park.
+export const gardenLink=walk(2.05,[guestFork,[-92,167],[-88,181],[-84,189]],true);
+walk(2.05,[[-84,189],[-85,203],[-75,209],[-51,208],grottoWalk[0]],true);
 import {farmRoads,farmWalls,farmCourts,farmBend} from './farmPlan.js';
 export const gravelCourts=[
-  [serviceAxis,-26.6,4.35,14],[serviceAxis,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-12,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
+  [serviceAxis,-26.6,4.35,14],[serviceAxis,-55,5.8,19],[103.125,-50.5,7,4.3],[-219.25,-86,12,11],[roseAxis,151,12,6],[143.6,-115.5,24.7,80],[166,-132.5,18.5,48.5],...farmCourts,...outCourts
 ];
 export const limeSeat=[roseAxis-5,149.5,roseAxis-5,152.5];
 export const rectoryHedges=[
@@ -249,7 +244,7 @@ function haltAt(x,z) {
   const gap=([a,b])=>(a-x)**2+(b-z)**2;
   return southDrive.reduce((a,b)=>gap(a)<gap(b)?a:b);
 }
-export const gardenHalt=haltAt(165,55),chapelHalt=haltAt(150,154);
+export const gardenHalt=haltAt(239,147),chapelHalt=haltAt(159,171);
 const gardenStart=paths.length;
 // A direct walk from each gallery door joins the existing garden walks.
 // Include the short level landing in the same survey used for routing.
@@ -257,29 +252,36 @@ for(const sign of [-1,1]){
   const s=sign*gardenAxis;
   walk(2,[[s,-1.52],[s,0],sign<0?[s,4.8]:sideFork]);
 }
-walk(roseWidth,[49,60,roseLeft,roseAxis,roseRight,100].map(x=>[x,roseCross]));
-walk(1.9,[[100,93],[100,80],[101,68]],true);
-const roseSpine=walk(roseWidth,[...roseApproach,[roseAxis,roseEnd]]);
-walk(2,[[roseAxis,roseEnd],[roseAxis,125]]);
-walk(2.6,[[53,25],[59,34],[60,57],[58,76],[59,91],[49,104]],true);
-walk(1.8,[[101,68],[105,78],[128,78],[154,78]],true);
-walk(2,[[0,125],[-5,127],[-10,131],[-11,141],[-10,150],[-8,155],[-5,157],[0,156],[6,157],[8,154],[8,148],[8,138],[6,130],[0,125]].map(([d,z])=>[roseAxis+d,z]),true);
+// The new rose enclosure is detached from the chapel axis. Enter
+// through any of its four gates, keeping the croquet lawn clear.
+const roseSpine=walk(roseWidth,[85.5,roseGate,roseCross,roseEnd,163].map(z=>[roseCentre,z]));
+walk(roseWidth,[[149,116],[165,124],[roseLeft,roseCross],[roseCentre,roseCross],[roseRight,roseCross],[222,125]]);
+walk(2.2,[[237.5,85.5],[237.5,107],[237,128],gardenHalt],true);
+walk(2,[[222,125],[237,128]]);
+walk(2,[[roseRight,roseCross],[214,140],[230,143],gardenHalt],true);
+walk(2,[[roseAxis,85.5],[roseAxis,116],[roseAxis,125]]);
+walk(2,[[0,125],[-2,125],[-3,127],[-5,127],[-10,131],[-11,141],[-10,150],[-8,155],[-5,157],[0,156],[6,157],[8,154],[8,148],[8,138],[6,130],[0,125]].map(([d,z])=>[roseAxis+d,z]),true);
 walk(2,[[roseAxis,148.6],[roseAxis,156]]);
-// Turn just inside the lime and the veteran oak. Leave the opening in
-// the chapel parapet clear, then sweep below the summer-house.
-export const chapelWalk=walk(2.35,[[roseAxis,156],[79,157],[71,154.4],[65,154.3],[61,162],
-  [68,169],[91,171],[103,176],[99,184],[84,189],[62,183],southFork],true);
-gradePromenade(chapelWalk,26.74,16.59,10);
+// The descending return stays between the summer-house and the new
+// terrace wall. Join the shore walk beyond its lowest lawn.
+export const chapelWalk=walk(2.35,[[roseAxis,156],[96,157],[103,161],[102,166],[92,175],
+  [91,181],[96,193],[94,199],[89,203],southFork],true);
 walk(1.6,[[roseAxis-5.75,134.5],[roseAxis-5.75,131],[roseAxis-10,131]]);
 // The former diagonal crosses the summer rooms. Turn along their
 // garden elevation and pass between the posts of the reading arbour.
 walk(1.8,[[115,23],[120,23],[124,23],[126.7,26],[123,26]]);
-walk(1.6,[[122,128.5],[122,126],[122,122],[136,114],[142,85],[154,78],gardenHalt,[156,26],[146,12],[125,8],[114,-10],[114,-50.5]],true);
-walk(1.65,[[149,26],[152,26],[156,26]]);
+walk(1.6,[[122,128.5],[122,126],[122,122],[135,116]],true);
+walk(1.85,[[149,85.5],[154,69],[154,36],[152,26],[146,12],[125,8],[114,-10],[114,-50.5]],true);
+walk(1.65,[[149,26],[152,26],[155,26]]);
 const sacristyWalk=walk(1.65,[[122,143.5],[122,146],[116,152],[99,152],[roseAxis+8,148]]);
 walk(1.75,[[116,152],[125,156],[138,155],chapelHalt],true);
-walk(1.6,[[100,93],[100,110],[106,115],[109,139],[113,149],[116,152]],true);
+walk(1.6,[[102,116],[106,124],[109,139],[113,149],[116,152]],true);
+walk(2.05,[[67,133],[65,133],[65,125],[67,125],[80.6,125],[84,125]],true);
+walk(2.2,[[149,116],[145,129],[151,153],chapelHalt],true);
 walk(1.55,breakfastLoop);
+import {bosquetPaths} from './bosquetsPlan.js';
+import {terracePaths} from './terracePlan.js';
+paths.push(...bosquetPaths,...terracePaths);
 for(const [line] of paths.slice(gardenStart))privateWalks.add(line);
 // Office side
 // Office, stable lane, annexe wicket and cask slide. Both crossings are open.
@@ -343,26 +345,14 @@ export const fences=[...rails,...millFences,...churchFences,...houseFences,...ci
 for(const side of [-1,1]) {
   walk(1.8,[[16*side,head[1]],[16*side,gate[1]],[16*side,gate[1]+3],[37*side,-96.5],
     [46.9*side,-87],[46.9*side,-42],[40*side,-42],[29*side,-42],[29*side,-38],[29*side,-26]]);
-  walk(2.25,[25,42.2,57,60,77.8,83,95,101,104].map(z=>[49*side,z]));
-  walk(2,[[0,101],[43*side,101],[49*side,101]]);
-  walk(2,[[49*side,104],[41*side,106.5],[39.5*side,144.5]]);
-  walk(2,[[0,106.5],[41*side,106.5]]);
-  walk(.85,[[0,19.25],[18*side,19.25],[35*side,19.25],[46*side,19.25],[49*side,25]]);
-  const {axis,foot}=loggiaStair;
-  walk(1.8,[[axis*side,foot],[axis*side,68],[84*side,65]]);
-  if(side===1)walk(1.8,[[49,25],[53,25]]);
+  walk(1.8,[[side*loggiaStair.axis,loggiaStair.foot],[side*101,77.8],[side*101,85.5]]);
 }
 
-export const lowerCrossWalk=walk(4,[[-45,144.5],[-39.5,144.5],[0,144.5],[39.5,144.5],[45,144.5]]);
+export const lowerCrossWalk=walk(2.35,[[84,189],[84,194],southFork],true);
 for(const line of [lowerCrossWalk,limeWalk,beechWalk,chapelWalk]){
   privateWalks.add(line);
   throughWalks.add(line);
 }
-// One continuation of the chapel and south lawn paths beyond their shared fork.
-const southLawn=walk(2.1,[[39.5,144.5],[44,166],southFork],true);
-throughWalks.add(southLawn);
-gradePromenade(southLawn,22.99,16.59,10);
-gradePromenade(walk(2.05,[[-39.5,144.5],[-46,166],[-47,190],grottoWalk[0]],true),22.99,14.69,9);
 export const roads=paths.concat(parkRoads,farmRoads,approachRoads,millPaths,villageRoads,churchRoads,housePaths,civicPaths,
   valleyRoads,outRoads,edgeRoads,growthRoads,worksRoads,landRoads,[[crossing,.92],[spur,2.36]],medRoads);
 
@@ -370,7 +360,7 @@ import {designate,parkCode} from './parkSurface.js';
 const dressed=new Set([...galleryPaving,...northPaths].map(([line])=>line));
 for(const [line,w] of paths) {
   const [x,z]=line[0];
-  if(dressed.has(line) || w===roseWidth && (x===49 || line[0]===roseApproach[0])) designate(line,'flags');
+  if(dressed.has(line) || w===roseWidth && x===roseCentre) designate(line,'flags');
   else if(line===sacristyWalk) designate(line,'brick');
   else if(privateWalks.has(line)) designate(line,'garden');
   else if(line===coalLane || line===yardRoad) designate(line,'setts',true);
@@ -388,9 +378,9 @@ for(const [line,w] of parkRoads) {
 
 // Buildings are centre, overall size in X and Z, eaves and number of bays.
 export const buildings=[
-  ['gardener',-224.1,26,11,14,5.2,4],
-  ['stove',-211.5,2,12,15,4.4,4],
-  ['store',-224,3.5,4,5.6,3.3,2],
+  ['gardener',-224.1,-48,11,14,5.2,4],
+  ['stove',-211.5,-72,12,15,4.4,4],
+  ['store',-224,-70.5,4,5.6,3.3,2],
   ['kitchen',102.5,-33,13,28,5.05,7],
   ['annexe',112,-60,30,12,7.95,6.89],
   ['office',111.7,-93.3,7,19,4.55,5],
@@ -402,7 +392,7 @@ export const buildings=[
   ['coach',184,-135,19,44,4.9,3]
 ];
 export const housesUnderGlass=[];
-for(const x of [-232.75,-218.8]) for(const z of [50.75,72.75]) housesUnderGlass.push([x,z,7,18]);
+for(const x of [-232.75,-218.8]) for(const z of [-23.25,-1.25]) housesUnderGlass.push([x,z,7,18]);
 
 // Walls are split at doors and wickets. Omit tiny decorative piers from the plan.
 export const walls=[...farmWalls,...latinWalls];
@@ -411,7 +401,7 @@ function wall(x,z,u,v,height,style='brick') {walls.push([x,z,u,v,height,style]);
 // A positive turn opens towards its left normal, into the garden.
 export const wickets=[
   [roseLeft,roseCross,0,1,-1,1],[roseRight,roseCross,0,1,1,1],
-  [roseAxis,roseGate,1,0,1,1.4],[roseAxis,roseEnd,1,0,-1,1.4]
+  [roseCentre,roseGate,1,0,1,1.4],[roseCentre,roseEnd,1,0,-1,1.4]
 ].map(([x,z,u,v,turn,gap])=>{
   const half=u?12:23;
   const post=s=>[x+s*u,z+s*v];
@@ -464,7 +454,7 @@ const elbow=serviceAxis+1.5, kitchenFront=96;
 export const crossings=[[serviceAxis,-28,3,22],[(elbow+kitchenFront)/2,-37.5,kitchenFront-elbow,3],
   [103.125,-50.5,6.4,2.4],[105.125,-48.15,2.2,2.3],[101.125,-52.85,2.2,2.3]];
 export const roses=[];
-for(const x of [roseAxis-6.5,roseAxis+6.5]) for(const z of [76,86.5,99.5,110]) roses.push([x,z]);
+for(const x of [roseCentre-6.5,roseCentre+6.5]) for(const z of [113,123.5,136.5,147]) roses.push([x,z]);
 
 // The local road sheet carries both coverage and surface. Paint through
 // routes last, so wheel tracks continue across the mouths of side paths.
@@ -538,8 +528,8 @@ const aprons=forkAprons(roads);
 // at the two stone sills towards the lake, in the plan and on the ground.
 export const surfacedRoads=roads.flatMap(route=>{
   if(route[0]!==roseSpine) return [route];
-  const a=[roseAxis,95.55],b=[roseAxis,114.45];
-  const strips=[[...roseApproach,a],[a,b],[b,roseSpine.at(-1)]];
+  const a=[roseCentre,roseGate+1.55],b=[roseCentre,roseEnd-1.55];
+  const strips=[[roseSpine[0],a],[a,roseSpine[2],b],[b,roseSpine.at(-1)]];
   return strips.map((line,i)=>{
     designate(line,i===1?'garden':'flags');
     return [line,roseWidth];

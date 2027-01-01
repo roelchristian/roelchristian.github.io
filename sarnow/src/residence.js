@@ -5,13 +5,13 @@ import {terrain,trees} from './estate.js';
 import {lodges} from './grounds.js';
 import {limeDrive} from './parkroads.js';
 import {approachRoads} from './approach.js';
-import {courtGrade,palaceFloor,westGoing,westSteps,westTop,riser} from './palaceThresholds.js';
+import {court,courtGrade,palaceFloor,westGoing,westSteps,westTop,riser} from './palaceThresholds.js';
 import {gardenSurface} from './gardenYear.js';
 import {box,quad,ring,tri,TAU,surface,tint,randomStream} from './mesh.js';
 import {foldedLeaf,sward} from './botany.js';
 import {register} from './exteriorDetail.js';
 
-export const courtBays=[[-5.56,-25.21],[5.56,-25.21]];
+export const courtBays=[-5.56,5.56].map(x=>[x,court.z-.71]);
 export const chapelBeds=[[roseAxis-3,152.78],[roseAxis+3,152.78]];
 const oak=0x62402c,iron=0x313932,gilt=0xb39054,flags=0xcfbfa4;
 

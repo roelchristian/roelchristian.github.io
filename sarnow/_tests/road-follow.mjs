@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {courtOval} from '../src/palaceThresholds.js';
 import {ground,views} from '../src/estate.js';
 import {parkBridge} from '../src/parkBridge.js';
 import {travel,eyeHeight} from '../src/travel.js';
@@ -84,7 +85,7 @@ for(const speed of [5.5,11,16]) for(const dir of [1,-1]) for(const fps of [10,60
   for(let i=0;i<165;i++) {
     move({galloping:true});
     if(i<24) continue;
-    const radius=Math.hypot(camera.x/34,(camera.z+60)/29);
+    const radius=Math.hypot(camera.x/courtOval.rx,(camera.z-courtOval.z)/courtOval.rz);
     assert.ok(Math.abs(radius-1)<.12,'Left the palace oval');
   }
 }

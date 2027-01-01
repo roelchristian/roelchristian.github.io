@@ -17,7 +17,7 @@ assert.equal(stems.length,northTrees.length,'All surveyed trees fit the road and
 assert(stems.length>=45 && stems.length<=60);
 assert(data.count/3>0 && data.count/3<4200,'Keep the new stands within the mobile triangle allowance');
 const {x:a,z:b}=parkSeats[0],dx=mill[0]-a,dz=mill[1]-b;
-const shade=northTrees.filter(([x,z])=>x>=-255 && z<180 && z>-170);
+const shade=northTrees.filter(([x,z])=>x>=-350 && z<180 && z>-170);
 assert.equal(shade.length,14);
 for(const [i,[x,z,r,kind,crown]] of stems.entries()){
   assert.deepEqual([x,z,crown],[northTrees[i][0],northTrees[i][1],northTrees[i][4]]);

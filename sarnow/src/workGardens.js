@@ -14,7 +14,7 @@ function obstacle(x,z,length,r) {
 // Hinged lights face south. On warm dry days the gardeners prop up two
 // and remove a third to harden the plants. Glazing shares the transparent
 // pass of the forcing houses. Solid bars survive in the software view.
-const coldFrames=[[-219.45,36.48,0],[-228.55,36.48,1]];
+const coldFrames=[[-219.45,-37.52,0],[-228.55,-37.52,1]];
 export function frameGlass() {
   for(const bed of coldFrames) frames(...bed,true);
 }
@@ -113,12 +113,12 @@ function tub(x,z,r,water,truck=false) {
   for(const k of [.15,.79]) ring(x,y+k*h,z,r*(.91+k*.13),.057,r*(.92+k*.13),iron,12,1,false);
 }
 
-// The engine end of a buried service main. The lake is 20 m below
-// the garden and the stokehouse is only 42 cm above the fountain apron.
+// The engine end of a buried service main. The lower nursery
+// and stokehouse are below the main fountain apron.
 // A pressure line is needed for the jets. The little hand pump serves
 // the water butt from the separate covered soft-water cistern alone.
 function waterBay() {
-  const x=-237.74,z=19.11,y=terrain(x,z),brass=0xb18a48;
+  const x=-237.74,z=-54.89,y=terrain(x,z),brass=0xb18a48;
   // Masonry cap, removable inspection cover and a timber pump platform.
   trees.push([x,z,.66,'fixture'],[x-.76,z,.77,'fixture']);
   surface(16);
@@ -138,7 +138,7 @@ function waterBay() {
   box(x-.802,y+1.632,z,.274,.09,.087,fir);
   for(const s of [-1,1]) box(x-.175,y+1.334,z+s*.05,.05,.418,.027,green);
   // Tap the buried pressure main at a pair of recessed valve boxes.
-  for(const [u,v] of [[-237.46,17.8],[-213.28,7.64]]) {
+  for(const [u,v] of [[-237.46,-56.2],[-213.28,-66.36]]) {
     const level=terrain(u,v);
     box(u,level-.05,v,.537,.083,.474,0x948d7e);
     box(u,level+.033,v,.463,.018,.409,iron);
@@ -146,10 +146,10 @@ function waterBay() {
   }
   // The low eaves of the potting shed collect rain in the butt.
   const X=-236.59;
-  box(X,y+2.193,22.15,.151,.074,5.32,0x666e69);
-  ring(X,y+1.09,19.608,.047,1.14,.047,0x586362,8);
-  box(X,y+1.044,19.406,.092,.1,.479,0x586362);
-  ring(X,y+.981,19.21,.053,.098,.053,iron,8);
+  box(X,y+2.193,-51.85,.151,.074,5.32,0x666e69);
+  ring(X,y+1.09,-54.392,.047,1.14,.047,0x586362,8);
+  box(X,y+1.044,-54.594,.092,.1,.479,0x586362);
+  ring(X,y+.981,-54.79,.053,.098,.053,iron,8);
 }
 
 // A second use for the dry part of the potting bay. The tray rack
@@ -188,7 +188,7 @@ function toolRack(x,y,z) {
 }
 
 function pottingBay() {
-  const x=-238.1,z=22.15,y=terrain(x,z);
+  const x=-238.1,z=-51.85,y=terrain(x,z);
   // The open south side looks into the yard. A walkable strip runs
   // between the bench and the eaves posts, with no door to negotiate.
   obstacle(x-.69,z,4.2,.62);
@@ -266,14 +266,14 @@ export function buildWorkGardens() {
 // Behind the trial beds the fruit wall faces south. Keeping the trunks
 // and leaders flat to it leaves the full width of the barrow walk clear.
 export function buildFruitWall() {
-  const x=-246,y=terrain(x,62);
+  const x=-246,y=terrain(x,-12);
   surface(37);
-  box(x,y-.29,62,.48,3.06,42,0x9b644d);
+  box(x,y-.29,-12,.48,3.06,42,0x9b644d);
   surface(16);
-  box(x,y+2.76,62,.61,.13,42.2,0xb6aa8b);
-  obstacle(x,62,42,.53);
+  box(x,y+2.76,-12,.61,.13,42.2,0xb6aa8b);
+  obstacle(x,-12,42,.53);
   for(let i=0;i<=7;i++){
-    const z=41+6*i;
+    const z=-33+6*i;
     box(x,y-.12,z,.72,3.05,.57,0x995e45);
     box(x,y+2.93,z,.83,.15,.69,0xbdb294);
     if(i===7)break;
@@ -292,7 +292,7 @@ export function buildFruitWall() {
     }
   }
   // Stone-lined cistern by the potting shed, supplied from the pump.
-  const r=-238,s=8,h=terrain(r,s);
+  const r=-238,s=-66,h=terrain(r,s);
   for(const k of [-1,1]){
     box(r+k*2.2,h-.18,s,.32,.9,6.5,0xada484);
     box(r,h-.18,s+k*3.11,4.25,.9,.28,0xbfb498);

@@ -1,5 +1,7 @@
 import {setParkGrades,parkGrade} from './parkGrade.js';
-import {gardenGrade,stairBlocked,stairFloor} from './gardenGrade.js';
+import {formalGrade,terraceStep,terraceBlocked,terraceViews} from './terracePlan.js';
+import {bosquetBlocked,bosquetViews} from './bosquetsPlan.js';
+import {gardenGrade} from './gardenGrade.js';
 import {esplanadeFloor,esplanadeRail} from './esplanadePlan.js';
 import {loggiaBounds,loggiaStair,loggiaHeight,loggiaWalls,arcadeBlocked} from './loggiaPlan.js';
 import {e2Plan} from './e2Plan.js';
@@ -11,7 +13,7 @@ import {workingRoom} from './workingRooms.js';
 import {worksViews,officeAccess,officeFloor,inOffice} from './economyWorksPlan.js';
 import {pastureViews} from './landPlan.js';
 import {forestViews,forestLots,medForestBlocked} from './medForest.js';
-import {lawnGrade} from './playLawn.js';
+import {lawnGrade,breakfast} from './playLawn.js';
 import {medBed} from './medWater.js';
 import {medLots,medViews,medBlocked} from './medHoldings.js';
 import {medPins} from './medPlan.js';
@@ -78,7 +80,7 @@ import {blockedFolly,follyHeight,onLanding} from './follies.js';
 import {gardenViews,gardenSummer,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
-import {gardenBedBlocked} from './esplanadeGarden.js';
+
 import {fountainRadius} from './fountain.js';
 import {bridgeView} from './parkBridge.js';
 import {bank,channelAt,deck,streamLevel,atSluice} from './waterways.js';
@@ -87,7 +89,7 @@ import {stableLots} from './stableDetails.js';
 import {farmBuildings} from './farmPlan.js';
 import {burnAt,burnDeck,foothillBed,flowing} from './foothillWater.js';
 import {millBuildings,millRace,raceBed} from './mill.js';
-import {roseSeats,roseAxis,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
+import {roseSeats,roseAxis,roseCentre,roseLeft,roseRight,roseGate,roseEnd} from './roseWalk.js';
 import {wicketLeaves,limeSeat,rectoryHedges,lodges,buildings,walls as gardenWalls,villageLots,fences,fromHill,house,seeSill,seeDoors,seeEdge,onTerraceFixture} from './grounds.js';
 
 // Metres from the centre of the garden front. +x south, +z west.
@@ -220,26 +222,28 @@ setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 setParkGrades(baseTerrain);
 export function terrain(x,z) {
   let h=roadSurface(x,z);
+  // Keep the last few metres of the coal lane and the stokehouse
+  // thresholds level even where the carriage drive bank overlaps.
+  if(x> -248 && x< -198 && z> -98 && z< -50) {
+    const edge=Math.max(-242-x,x+204,Math.max(-91.5,-85-6.5*fall(-205,-213,x))-z,z+61);
+    if(edge<5)h+=(12.5-h)*(1-fall(0,5,edge));
+  }
   // The octagons stand on two low, level banks. Taper each towards
   // the natural contours, leaving the central garden untouched.
-  if(x< -203 && x> -222 && z>-10 && z<14) h+=(11.19-h)*(1-fall(0,2,Math.max(-218-x,x+205,-6-z,z-10)));
   if(z>-10 && z<130 && x>-199 && x<165){
     const a=Math.abs(x);
     function bench(y,d,w){if(d<w)h+=(y-h)*(1-fall(0,w,d));}
-    // Ease the Seehaus drive up to the Orangery before its bend.
-    // Widen only the north bank, leaving the level door aprons intact.
-    const shoulder=3*fall(50,84,z)*(1-fall(87,100,z));
-    bench(14.8,Math.max(-183-shoulder-x,x+152,24-z,z-96),12);
     bench(20.72,Math.max(89-a,a-148,39-z,z-73),x<0?3.5:7);
     bench(20.72,Math.max(71-x,x-97,65-z,z-117),8);
     if(x>=49 && x<71 && Math.abs(z-93)<4)bench(20.3+.42*fall(49,71,x),Math.abs(z-93)-1.1,2.9);
-    bench(21.08,Math.max(103-x,x-127,82-z,z-94),5);
+    // The breakfast terrace keeps its own level on the south side.
+    bench(21.11,Math.max(Math.abs(x-breakfast[0])-3.5,Math.abs(z-breakfast[1])-2.5),6);
     bench(palaceFloor,Math.max(63-a,a-89,-3-z,z-5.8),6);
     if(h>palaceFloor-.06)bench(palaceFloor-.06,Math.max(90-x,x-112,-4-z,z-39),4);
     if(x< -110 && z<30)h=glassWalkTerrain(x,z,h);
   }
   if(x< -400)return raceBed(x,z,h);
-  return foothillBed(x,z,h);
+  return formalGrade(x,z,foothillBed(x,z,h));
 }
 function roadSurface(x,z) {
   return parkGrade(x,z,baseTerrain(x,z));
@@ -371,8 +375,7 @@ function parkHeight(x,z) {
     park+=(house.floor-.81-park)*(1-fall(16,48,r))*fall(-99.5,-108,x);
   }
   park=nurseryGrade(x,z,park);
-  // Cut the foot of the palace bank back to the common level of the
-  // east gallery and stokehouse. Feather it into the nursery lawn.
+  // Keep the foot of the palace bank level at the north gallery.
   if(x< -36.5 && x> -97 && z> -2 && z<21) {
     const edge=Math.max(-93.35-x,x+39.25,10.85-z,z-13.15);
     const yard=Math.max(-93.35-x,x+66,2.4-z,z-18.8);
@@ -461,12 +464,10 @@ export function ground(x,z) {
   if(typeof spanY==='number')return spanY;
   const roomFloor=nahujFloor(x,z,terrain);
   if(roomFloor!==null)return roomFloor;
-  if(x< -95 && x> -114 && z>93 && z<114){
-    const step=stairFloor(x,z);
+  if(z>=96 && z<=174){
+    const step=terraceStep(x,z);
     if(step!==undefined)return step;
   }
-  if(z>=102 && z<105 && Math.abs(x)<=10)
-    return 20.3-.15*Math.floor((z-102)*2);
   if(z>705 && z<717 && x> -99 && x< -87){
     const step=loggiaFloor(x,z);
     if(step!==null)return step;
@@ -608,7 +609,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false) {
-  if(x< -95 && x> -114 && z>93 && z<114 && stairBlocked(x,z,mounted))return false;
+  if(terraceBlocked(x,z,mounted)||bosquetBlocked(x,z,mounted))return false;
   if(esplanadeRail(x,z) || (mounted && (esplanadeFloor(x,z)!==undefined || Math.abs(x)<6.45 && z>=westTop && z<westFoot)))return false;
   if(Math.abs(x)>47 && Math.abs(x)<150 && z>1 && z<74) {
     if(arcadeBlocked(x,z))return false;
@@ -680,7 +681,7 @@ export function canStand(x,z,mounted=false) {
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
   if(x>82.8 && x<85.2 && z> -98.1 && z< -89.6) return false;
   if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
-  if(gardenBedBlocked(x,z) || inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
+  if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.hypot(x,z-60)<fountainRadius+.2 || Math.hypot(Math.abs(x)-19,z-courtOval.z)<6.72) return false;
   if(x< -98 && z>86) {
     const [u,v]=fromHill(x,z);
@@ -730,8 +731,8 @@ export const views=[
   {label:'Landing',x:0,z:339.88,yaw:Math.PI,pitch:-.025},
   {label:'Survey',x:-337,z:223,y:263,yaw:1.55,pitch:-.656},
   {label:'Lake house',x:-132.0,z:219.45,yaw:house.angle,pitch:.089},
-  {label:'Orangery',x:-157,z:60,yaw:-Math.PI/2,pitch:.028},
-  {label:'Rose garden',x:roseAxis,z:73,yaw:3.14,pitch:-.075},
+  {label:'Orangery',x:-265,z:-24,yaw:-Math.PI/2,pitch:.028},
+  {label:'Rose garden',x:roseCentre,z:110,yaw:3.14,pitch:-.075},
   {label:'Kitchen court',x:87.43,z:-25.14,yaw:1.37,pitch:.214},
   {label:'Chapel',x:roseAxis,z:156,yaw:0,pitch:.27},
   {label:'Marian grotto',aliases:'Grotto Grota Matki Bożej Mariengrotte Immaculata Mary',x:-27,z:264.15,yaw:0,pitch:.185},
@@ -769,7 +770,7 @@ export const views=[
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:142,z:-197.2,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
-    x:-233.1,z:21,yaw:-1.29,pitch:-.19},paddockView
+    x:-233.1,z:-53,yaw:-1.29,pitch:-.19},paddockView
 ];
 
 surveyDistrict(roadSurface,[...districtBuildings,...medLots,...forestLots]);
@@ -855,4 +856,4 @@ export const palaceWalks=[
     ];
   })
 ];
-views.push(...palaceWalks);
+views.push(...palaceWalks,...terraceViews,...bosquetViews);

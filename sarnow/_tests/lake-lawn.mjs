@@ -6,11 +6,10 @@ import {southWalk,grottoWalk,lakeCrossing} from '../src/parkroads.js';
 import {allParkSeats} from '../src/parkSeats.js';
 
 const height=(x,z)=>terrain(x,z)+lift(x,z);
-test('The south lawn keeps a low crown and a seated view of the crossing',()=>{
-  const peak=height(31.2,201.2);
-  assert(peak>15.7 && peak<16.3);
-  assert(peak-height(0,201.2)>.55);
-  const seat=allParkSeats.find(s=>s.x===53.44);
+test('The third terrace is level and the southern seat overlooks the carriage crossing',()=>{
+  for(const x of [-50,-30,0,30,50])
+    for(const z of [179,185,195,201,204])assert(Math.abs(height(x,z)-15.5)<.01);
+  const seat=allParkSeats.find(s=>s.x===48 && s.hasBay);
   const eye=height(seat.x,seat.z)+1.2,visitor=height(...lakeCrossing)+1.55;
   for(let i=0;i<=100;i++){
     const t=i/100,x=seat.x*(1-t),z=seat.z+(lakeCrossing[1]-seat.z)*t;
@@ -19,7 +18,7 @@ test('The south lawn keeps a low crown and a seated view of the crossing',()=>{
 });
 
 test('Downhill runs retain the crossing and meet the level gravel at the water',()=>{
-  const axis=[[0,145],[0,286]];
+  const axis=[[0,204],[0,286]];
   for(const [line,limit] of [[axis,.16],[grottoWalk,.10],[southWalk,.133]]){
     const y=[];
     let s=0;

@@ -1,3 +1,4 @@
+import {terraceStep,terraceBlocked} from './terracePlan.js';
 import {courtGround,courtWell,courtStairPath,lakeWalk} from './courtPlan.js';
 import {esplanadeFloor,promenade,turn} from './esplanadePlan.js';
 import {e2Plan,flight,galleryEnd} from './e2Plan.js';
@@ -349,7 +350,7 @@ function buildRoads() {
   const nodes=[],cells=new Map(),arcades=new Set();
   // The parterre, terrace steps and lake walk are drawn separately from
   // ordinary lanes. Both paths round the fountain must stay outside its basin.
-  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89],[0,101],...lakeAxis,[0,342]],1.6]];
+  const garden=[[[[0,7.2],[0,52]],3],[[[0,68],[0,89]],1.6],[[...lakeAxis,[0,342]],1.6]];
   function walk(line) {
     garden.push([line,2]);
     onFoot.add(line);
@@ -385,7 +386,10 @@ function buildRoads() {
     const walk=(ascent && points!==bridleway)||gardenLines.has(points)||parkVehicle(points,width)===false;
     let last;
     function append(p) {
-      const [x,z]=p,node={id:nodes.length,p,width,points,walk,edges:[]};
+      // Survey stations are at most four metres apart. Keep each stair
+      // on the walking graph and let riders reach its landings by the drives.
+      const footOnly=onFoot.has(points)||terraceStep(...p)!==undefined;
+      const [x,z]=p,node={id:nodes.length,p,width,points,walk,footOnly,edges:[]};
       nodes.push(node);
       function join(other) {
         const d=distance(other.p,p);
@@ -406,7 +410,12 @@ function buildRoads() {
           // The woodland path and ride share exact stones at forks.
           // Mere proximity on a hairpin can put them metres apart in height.
           const limit=ascent && ascents.has(other.points) ? .01 : Math.min(4.5,Math.max(2.35,(width+other.width)/2));
-          if(distance(other.p,p)<=limit) join(other);
+          if(distance(other.p,p)>limit)continue;
+          // The chapel loop comes within joining distance of the flight
+          // below it. Connect across the landing only, clear of the kerb.
+          if(Math.abs(x)<90 && z>90 && z<180 &&
+             !visible(p,other.p,(u,v)=>!terraceBlocked(u,v),.12))continue;
+          join(other);
         }
       }
       if(!cells.has(cell))cells.set(cell,[]);
@@ -488,7 +497,7 @@ function byRoad(a,b,ride) {
     const near=[];
     let max=Infinity;
     for(const node of nodes) {
-      if(ride && onFoot.has(node.points)) continue;
+      if(ride && node.footOnly) continue;
       const d=(node.p[0]-p[0])**2+(node.p[1]-p[1])**2;
       if(d>=max) continue;
       near.push({node,d});
@@ -538,7 +547,7 @@ function byRoad(a,b,ride) {
       return ride?ridingLine(result,free):result;
     }
     for(const [other,d] of node.edges) {
-      if(ride && onFoot.has(other.points)) continue;
+      if(ride && other.footOnly) continue;
       const width=Math.min(node.width,other.width);
       const g=best[node.id]+d*(ride && (node.walk||other.walk)?4:ride && width<2.4?width<1.7?4:1.8:1);
       if(g>=best[other.id])continue;

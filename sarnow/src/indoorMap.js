@@ -605,7 +605,7 @@ export function indoorBounds(camera,survey) {
     return {title,x:CASTLE.x,z:CASTLE.z,width:size,height:size};
   }
   if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
-    ...(yardKinds.includes(glassRoom(camera.x,camera.z).key) ? {x:-225,z:38,width:99,height:48} : {x:palm.x+8,z:palm.z,width:72,height:41})};
+    ...(['vine','peach',...yardKinds].includes(glassRoom(camera.x,camera.z).key) ? {x:-225,z:-36,width:99,height:48} : {x:palm.x+8,z:palm.z,width:72,height:41})};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};

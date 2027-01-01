@@ -93,6 +93,7 @@ import {turfAtlas,turfWidth,turfHeight} from './turf.js';
 import {skiffTrail} from './wake.js';
 import {aggregate} from './shoreline.js';
 import {farmyards,roadMask} from './grounds.js';
+import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
 import {localMesh,sceneSteps,loadSteps,cross,randomStream} from './mesh.js';
 import {plumes,smokeVertex,smokeFragment} from './hearths.js';
@@ -740,6 +741,25 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     gl.bindFramebuffer(FB,null);
     gl.viewport(0,0,canvas.width,canvas.height);
   }
+  // The pennon and the cloth share one small streaming buffer. Keep its
+  // VAO and allocation across frames, including when the flag is lowered.
+  const standard=houseStandard((mesh,block)=>{
+    if(!block) {
+      upload(mesh);
+      mesh.capacity=mesh.count;
+      return mesh;
+    }
+    const {count,bytes}=mesh.data;
+    gl.bindBuffer(gl.ARRAY_BUFFER,block.buffer);
+    if(count>block.capacity) {
+      block.capacity=count;
+      gl.bufferData(gl.ARRAY_BUFFER,count*20,gl.DYNAMIC_DRAW);
+      memory.buffer(block.buffer,count*20);
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,bytes.subarray(0,count*20));
+    block.count=count;
+    return block;
+  });
   const feasts=feastScenes(block=>{
     Object.assign(block,indoorRanges(block.data));
     upload(block);
@@ -1206,6 +1226,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         }
       }
       if(testing) estateCheck.end();
+      const colours=standard(landscape,report,minutes,seconds,still);
+      if(colours) draw(colours);
       if(!reflect) drawPonds(landscape,draw);
       function visible(p,radius) {
         if(camera.inPalace) return landscape({
@@ -1317,7 +1339,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
-      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:13,z:59},30);
+      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:15,z:-23},30);
       const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
       if(glasshouses || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
         gl.useProgram(land.p);

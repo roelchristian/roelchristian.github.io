@@ -3,7 +3,7 @@
 import {box,ring,tri,quad,randomStream,tint,surface,TAU,unit,cross} from './mesh.js';
 import {buildRoseMargins} from './parkFlora.js';
 import {roses} from './grounds.js';
-import {roseLevel as ground,roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
+import {roseLevel as ground,roseCentre as roseAxis,roseWidth,roseSeats,roseGate,roseEnd,roseCross,roseLeft,roseRight,roseCorners,cornerRadius,rosePoint,approachLength} from './roseWalk.js';
 import {trees,terrain} from './estate.js';
 
 const iron=0x30453f;
@@ -414,7 +414,7 @@ function gardenPaving() {
       course(along,sideX-.17,sideX+.17,roseCross-sideZ-.17,roseCross-sideZ+.17,0xa18e71,.046);
     }
   }
-  flags((s,t)=>[roseAxis+t,s],148.6,151,.99,4,3);
+  flags((s,t)=>[84+t,s],148.6,151,.99,4,3);
 }
 
 function walks() {
@@ -452,9 +452,9 @@ function walks() {
         box(roseAxis+sign*half,ground-.014,(l+r)/2,.087,.054,r-l,0xb69470);
     }
     // Break the setts at the 2.6 m flower promenade.
-    margins((x,d)=>[x,roseCross+d],49,58.6,side);
-    margins((x,d)=>[x,roseCross+d],61.4,roseLeft-.28,side);
-    margins((x,d)=>[x,roseCross+d],roseRight+.28,100,side);
+
+    margins((x,d)=>[x,roseCross+d],roseLeft-4,roseLeft-.28,side);
+    margins((x,d)=>[x,roseCross+d],roseRight+.28,roseRight+4,side);
     margins(rosePoint,0,approachLength-.28,side);
   }
   surface(0);
@@ -610,11 +610,11 @@ export function rosePlantings(make) {
   }
   // Three trained bays on each half wall. The second bay carries the
   // overhanging ramblers instead. Keep the same number of instanced plants.
-  for(const side of [-1,1]) for(const [i,z] of [72.75,83.75,89.25,96.75,107.75,113.25].entries())
+  for(const side of [-1,1]) for(const [i,z] of [109.75,120.75,126.25,133.75,144.75,150.25].entries())
     add(side>0?roseLeft:roseRight,z,side>0?0:Math.PI,8+i%2,
       (rng,far)=>trainedRoses(0,0,1,i%2?ivory:alba,rng,far),2.36);
-  for(const [x,z,a,col] of [[roseAxis+8,roseEnd,-1,2],[roseRight,102.25,0,3],[roseRight,78.25,0,2],[roseRight,110,0,3],
-    [roseLeft,78.25,0,3],[roseLeft,86,2,2],[roseLeft,102.25,2,3],[roseAxis-4,roseGate,1,2],[roseAxis+4,roseGate,1,3],
+  for(const [x,z,a,col] of [[roseAxis+8,roseEnd,-1,2],[roseRight,139.25,0,3],[roseRight,115.25,0,2],[roseRight,147,0,3],
+    [roseLeft,115.25,0,3],[roseLeft,123,2,2],[roseLeft,139.25,2,3],[roseAxis-4,roseGate,1,2],[roseAxis+4,roseGate,1,3],
     [roseAxis-9,roseGate,-1,3],[roseAxis-9,roseEnd,-1,2],[roseAxis-4,roseEnd,1,2]])
     add(x,z,a*Math.PI/2,col+8,(rng,far)=>rambler(0,0,0,col===2?centifolia:ivory,rng,far),2.25);
 

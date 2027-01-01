@@ -730,21 +730,27 @@ vec3 villageFinish(vec3 base,float id,vec3 p,vec3 n,float sill,float grit,float 
 // follow the instantaneous rain rate.
 const surfaceWeather=waterEdgeGLSL+turfGLSL+rainGLSL+`
 bool roofMaterial(float t) {
-  return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68.;
+  return t==4. || t==11. || t==29. || t==42. || t==53. || t==54. || t==68. || t==238. || t==239.;
 }
 // A fixed deposition field keeps the same hollows white as snow recedes.
 float settledSnow(float amount,float drift,float slope) {
   float load=amount+.93*(drift-.5)-.33*(1.-abs(slope));
   return smoothstep(0.,.085,amount)*smoothstep(.21,.66,load);
 }
-float roofCover(vec3 p,vec3 normal,float grit) {
+// Use the upward face regardless of winding, camera or lake reflection.
+// The broad lee deposit stays anchored to the metal. Wind redistributes
+// the new fall only, so gusts cannot move settled snow on a clear day.
+float roofCover(vec3 p,vec3 normal,float grit,float material) {
   float slope=abs(normal.y);
-  if(weatherFx.z<=0. || slope<.28) return 0.;
-  // Snow first catches in broken lee patches and spreads across the
-  // sheets. The steepest faces remain streaked even after a long fall.
+  if(weatherFx.z<=0. || slope<=.12) return 0.;
+  float lee=dot(normal.xz*sign(normal.y),breeze.xy)*breeze.z*front.z;
   float drift=.64*noise(p.xz*.32)+.36*noise(p.xz*1.86)+.13*grit;
-  float load=weatherFx.z+.78*(drift-.5)-.66*(.81-slope);
-  return smoothstep(0.,.18,weatherFx.z)*smoothstep(.23,.62,load)*smoothstep(.28,.68,slope);
+  float load=weatherFx.z+.75*(drift-.5)-.42*(.81-slope)+.19*lee;
+  // The rake at 68 degrees can hold streaks, the cap a continuous coat.
+  float pack=smoothstep(0.,.14,weatherFx.z)*smoothstep(.06,.56,load)*smoothstep(.12,.64,slope);
+  // Only the exposed boards are tagged. A swept lane separates the drifts.
+  if(material==239.) pack*=.19*(1.-.67*weatherFx.y);
+  return pack;
 }
 float masonryDamp(float t,vec3 normal,float grit) {
   bool stone=t==12. || t==13. || t==16. || t==26. || t==27. || t==30.
@@ -1184,7 +1190,7 @@ void main(){
     path=max(path,hill);
     path=mix(path,texture(walks,local/216.+.5).r,1.-smoothstep(96.,107.,max(abs(local.x),abs(local.y))));
     float walk=(1.-smoothstep(2.2,2.6,abs(pos.x)+.18*grit))
-               *step(104.,pos.z)*step(pos.z,314.);
+               *step(204.,pos.z)*step(pos.z,314.);
     path=max(path,walk);
     base*=mix(vec3(1.,.81,.67),vec3(1.),cycle.x);
     float wear=wearAt(pos.xz+vec2(grit,-grit)*.093);
@@ -1241,10 +1247,11 @@ void main(){
     cover=snow*settledSnow(cycle.w,drift,N.y);
   }
   if(interior.w==0.) {
-    if(roofMaterial(t)) cover=roofCover(pos,N,grit);
+    bool roof=roofMaterial(t);
+    if(roof) cover=roofCover(pos,N,grit,t);
     if(weatherFx.y>0.) {
       base*=1.-masonryDamp(t,N,grit);
-      float wet=weatherFx.y*road;
+      float wet=weatherFx.y*(roof?(1.-cover)*abs(N.y):road);
       base*=1.-.34*wet;
       base+=vec3(.13,.16,.19)*wet*pow(1.-clamp(dot(N,normalize(view)),0.,1.),3.);
     }
@@ -1353,8 +1360,7 @@ void main(){
         base=mix(base,vec3(.60,.53,.355),sand);
       }
       // Continuous gravel route from the parterre, straight to the pier.
-      float taper=1.-smoothstep(146.5,169.,pos.z);
-      float path=abs(pos.x)-2.4-1.6*taper-.115*blade;
+      float path=abs(pos.x)-2.4-.115*blade;
       float walk=(1.-smoothstep(-.18,.27,path))*step(104.,pos.z)*step(pos.z,314.);
       vec2 atlas=(pos.xz-vec2(-190.,172.))/1600.+.5;
       float edge=1.-smoothstep(739.,798.,max(abs(pos.x+190.),abs(pos.z-172.)));
@@ -1497,7 +1503,7 @@ void main(){
       // Continuous buff gravel over the darker carriage course. Share the
       // existing grain and coverage, without another texture or draw pass.
       if(walk>0.) {
-        vec3 rolled=mix(vec3(.757,.663,.503),vec3(.851,.773,.635),taper);
+        vec3 rolled=vec3(.757,.663,.503);
         gravel=mix(gravel,rolled+.042*swath,walk);
       }
       gravel=roadFinishAt(pos.xz,d,forest,max(sweepWear,abs(wear)),pathCover,gravel,kind,edge);
@@ -2160,7 +2166,7 @@ void main(){
   bool drive=type==5. || type==35. || type==14.;
   float roofLoad=0.;
   if(interior.w==0. && roof) {
-    roofLoad=roofCover(pos,N,tex);
+    roofLoad=roofCover(pos,N,tex,type);
     base=mix(base,vec3(.873,.904,.932)+.048*tex,roofLoad);
   } else if(snow>0. && (turf || hedge || drive)) {
     float drift=.6*noise(pos.xz*.21)+.26*noise(pos.xz*1.64)+.14*(tex+.5);

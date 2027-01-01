@@ -9,7 +9,7 @@ const {x,top,foot,width,steps}=northStair;
 const gate=northWicket.z, half=width/2;
 const courtX=-courtOval.rx*Math.sqrt(1-((gate-courtOval.z)/courtOval.rz)**2);
 const going=(foot-top)/(steps-1),lower=20.72+.055,drop=(palaceFloor-lower)/steps;
-// Pass the pavilion on the court side, then turn towards the glasshouse
+// Pass the pavilion on the court side, then turn towards the lime
 // walk. A spur from its cross-path returns to the new garden stair.
 const outside=-pavilionEnd-3, returnZ=-22.3, landing=4.8,court=-63.7;
 const garden=21.5,inner=-galleryEnd+4,glass=-152,turn=24;
@@ -61,7 +61,7 @@ export function northWalkTerrain(u,v,base) {
   return grade+apron*(20.72-grade);
 }
 
-// Share the fall to the glasshouses across both arms of the walk. Keep
+// Share the fall to the lime walk across both arms of the walk. Keep
 // the mitre and the landing level and feather the cut into the two banks.
 export function glassWalkTerrain(u,v,base) {
   const distance=Math.min(Math.max(Math.abs(u-outside),5-v,v-turn),
@@ -69,7 +69,7 @@ export function glassWalkTerrain(u,v,base) {
   if(distance>=6)return base;
   const run=turn-6,cross=outside-glass-2;
   const station=Math.max(0,Math.min(run,v-5))+Math.max(0,Math.min(cross,outside-u-1));
-  const ramp=20.72+(14.8-20.72)*station/(run+cross);
+  const ramp=20.72+(17.93-20.72)*station/(run+cross);
   const t=Math.max(0,(distance-1)/5);
   return ramp+(base-ramp)*t*t*(3-2*t);
 }

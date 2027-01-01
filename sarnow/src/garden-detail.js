@@ -10,11 +10,11 @@ import {box,ring,tri,quad,randomStream,tint,surface,TAU} from './mesh.js';
 const outline=[[3,8],[7.5,3.5],[27.5,3.5],[29,5],[29,29],[27.5,30.5],[4.5,30.5],[3,29],[3,8]];
 // Cut a broader mitre at the two corners beneath the terrace loggias.
 const houseOutline=outline.map(([u,v],i)=>[u-(i===5?1.5:0),v-(i===4?1.5:0)]);
-const world=(sx,sz,[u,v])=>[sx*u*45/29,60+sz*v*40/30.5];
+const world=(sx,sz,[u,v])=>[sx*u*45/29,60+sz*v*(sz>0?28:39)/30.5];
 export const parterreOutline=(sx,sz)=> (sz<0?houseOutline:outline).map(p=>world(sx,sz,p));
 
 export function inParterreBed(x,z) {
-  const u=Math.abs(x)*29/45,v=Math.abs(z-60)*30.5/40;
+  const u=Math.abs(x)*29/45,v=Math.abs(z-60)*30.5/(z>60?28:39);
   if(u<2.75 || u>29.25 || v<3.25 || v>30.75) return false;
   // A visitor's shoulder clears even the diagonally cut corners.
   return u+v>=10.64 && u+v<=(z<60?56.86:58.36) && u-v<=24.36 && v-u<=26.36;
@@ -349,7 +349,7 @@ function quarter(sx,sz,y,trees,rng) {
   for(let i=0;i<880;i++) {
     const u=4.1+23.8*turf(),v=4.6+24.8*turf();
     if(u+v<12.7 || u+v>(sz<0?54.7:56.2) || u-v>22.2 || v-u>24.2) continue;
-    sward(sx*u*45/29,y+.105,60+sz*v*40/30.5,.039+.031*turf());
+    sward(sx*u*45/29,y+.105,60+sz*v*(sz>0?28:39)/30.5,.039+.031*turf());
   }
   for(const side of [-1,1]) {
     const rows=reflect(sx,sz,side,scroll);
@@ -433,26 +433,26 @@ export function citrus(x,y,z,face,rng,winter=false,size=1) {
   citrusCrown(x,h,z,size,false,winter?107:93);
 }
 
-// The short walk runs from the outer court to the relocated palm house.
-// Leave room for the turn under the summer house and the crossing path.
-export const esplanadeWalk=[-149.5,-152,-159.1].map(x=>[x,60,3.15]);
-const mirror=(x,d)=>[[x,60-d],[x,60+d]];
+// Distances from the dome. The urns stand on the two landing plinths.
+import {palmCentre as px,palmAxis as pz} from './grounds.js';
+export const esplanadeWalk=[px+22.5,px+20,px+12.9].map(x=>[x,pz,3.15]);
+const mirror=(x,d)=>[[x,pz-d],[x,pz+d]];
 export const orangeTubs=[
-  ...[-150,-153.5,-155.5,-157.5].flatMap(x=>mirror(x,3.95)),
-  ...mirror(-160,13.6),...mirror(-160,29.1),
+  ...[px+22,px+18.5,px+16.5,px+14.5].flatMap(x=>mirror(x,3.95)),
+  ...mirror(px+12,13.6),...mirror(px+12,29.1),
   ...Array.from({length:12},(_,i)=>[46.08,i?22+i*6.9:25.65])
 ];
-export const esplanadeUrns=mirror(-161.85,4.05);
-export const esplanadeSeats=mirror(-162.45,8.15);
-export const esplanadeYews=[7.4,8.9].flatMap(d=>mirror(-163.55,d));
+export const esplanadeUrns=mirror(px+10.15,4.05);
+export const esplanadeSeats=mirror(px+9.55,8.15);
+export const esplanadeYews=[7.4,8.9].flatMap(d=>mirror(px+8.45,d));
 const ranges=[[12.45,16.5],[19.1,30.5]];
 export const frontageBeds=[-1,1].flatMap(s=>ranges.map(([a,b])=>
-  [[-161.2,a+.42],[-160.78,a],[-159.22,a],[-158.8,a+.42],[-158.8,b-.42],
-   [-159.22,b],[-160.78,b],[-161.2,b-.42],[-161.2,a+.42]].map(([x,z])=>[x,60+s*z])));
+  [[px+10.8,a+.42],[px+11.22,a],[px+12.78,a],[px+13.2,a+.42],[px+13.2,b-.42],
+   [px+12.78,b],[px+11.22,b],[px+10.8,b-.42],[px+10.8,a+.42]].map(([x,z])=>[x,pz+s*z])));
 export function esplanadeBlocked(x,z) {
-  if(x< -164.7 || x> -157.5 || z<29 || z>91) return false;
-  const d=Math.abs(z-60);
-  if(Math.abs(x+160)<1.44 && ranges.some(([a,b])=>d>a-.24 && d<b+.24)) return true;
+  if(x< px+7.3 || x> px+14.5 || z<pz-31 || z>pz+31) return false;
+  const d=Math.abs(z-pz);
+  if(Math.abs(x-(px+12))<1.44 && ranges.some(([a,b])=>d>a-.24 && d<b+.24)) return true;
   return esplanadeSeats.some(([a,b])=>Math.abs(x-a)<.57 && Math.abs(z-b)<1.4)
     || esplanadeYews.some(([a,b])=>(x-a)**2+(z-b)**2<1.08)
     || esplanadeUrns.some(([a,b])=>(x-a)**2+(z-b)**2<.69);
@@ -461,7 +461,7 @@ export function esplanadeBlocked(x,z) {
 // Low borders set between the paired crossing walks. Leave a bare socket
 // for each wintered citrus tub. A single dwarf box edging encloses each bed.
 function galleryBorder(outline,y,rng) {
-  const x=-160,z=(outline[1][1]+outline[5][1])/2;
+  const x=px+12,z=(outline[1][1]+outline[5][1])/2;
   const half=Math.abs(outline[1][1]-z),rows=[];
   surface(36);
   for(let i=1;i<outline.length;i++) {
@@ -479,13 +479,13 @@ function galleryBorder(outline,y,rng) {
   for(let i=0;i<2;i++) for(let t=.55;t<2*half-.39;t+=.42) {
     const v=z-half+t+i*.1;
     if(orangeTubs.slice(8,12).some(([,b])=>Math.abs(v-b)<.8)) continue;
-    const col=i===0?0xf0ebd9:(Math.abs(v-60)<18?0xc7b4c8:0xeacbba);
+    const col=i===0?0xf0ebd9:(Math.abs(v-pz)<18?0xc7b4c8:0xeacbba);
     ribbon(x+(i-.5)*.76,v,y-.074,col,rng);
   }
 }
 
 function esplanade(terrain,lift) {
-  const y=terrain(-160.5,60)+lift;
+  const y=terrain(px+11.5,pz)+lift;
   const rng=randomStream(49173);
   for(const outline of frontageBeds) galleryBorder(outline,y,rng);
   // Broad stone seats, with their backs to the sheltered gallery wall.

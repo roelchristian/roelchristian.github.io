@@ -8,6 +8,7 @@ import {surveyHeight,softwareHorizon} from './airVisibility.js';
 import {pondPass} from './pondRender.js';
 import {pondRevision} from './pondClimate.js';
 import {estateDoors,doorwayView} from './estateDoors.js';
+import {houseStandard} from './houseStandard.js';
 import {feastScenes} from './feastScenes.js';
 import {CASTLE} from './castlePlan.js';
 import {gardenMask} from './gardenYear.js';
@@ -145,6 +146,16 @@ function pressedSnow(colour,depth) {
 function smooth(t) {
   return t<=0?0:t>=1?1:t*t*(3-2*t);
 }
+// Mean deposition on each facet. The WebGL passes break this same
+// profile into smaller patches with a world-space texture.
+export function roofSnowAmount(amount,nx,ny,nz,breeze,flakes,swept,wet) {
+  const slope=Math.abs(ny);
+  if(!amount || slope<=.12)return 0;
+  const lee=(nx*breeze[0]+nz*breeze[1])*Math.sign(ny)*breeze[2]*flakes;
+  const load=amount-.42*(.81-slope)+.19*lee;
+  return smooth(amount/.14)*smooth((load-.06)/.5)*smooth((slope-.12)/.52)*
+    (swept?.19*(1-.67*wet):1);
+}
 function pathCover(x,z,walks,drive,roads,regional,hill) {
   const near=Math.max(Math.abs(x-12),Math.abs(z));
   let alpha=0;
@@ -169,7 +180,7 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
       alpha+=(path-alpha)*smooth((71-edge)/8);
     }
   }
-  if(z>85 && z<314) {
+  if(z>=204 && z<314) {
     const distance=Math.abs(x);
     alpha=Math.max(alpha,smooth((lakeHalfWidth(z)+.24-distance)/.45));
   }
@@ -386,6 +397,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
   const drift=mountainDrift(),drawCrops=softwareCrops(terrain);
   const drawPonds=pondPass(prepare);
   let lastMill=-Infinity,lastWater=-Infinity,visibleWater=false;
+  const standard=houseStandard(mesh=>prepare(mesh));
   const feasts=feastScenes(prepare);
   function needsOutside({inPalace,service,parish,y},threshold) {
     const enclosed=inPalace||service||parish===family||parish===crypt||parish===funeral||parish===vault;
@@ -543,6 +555,8 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     const roomSeen=shift?raisedView(worldY-shift):seen;
     const exteriorSeen=seen;
     function drawLand(cutCellar,throughGlass) {
+      const colours=standard(throughWindow||seen,weather,minutes,seconds,still);
+      if(colours) draw(colours,null,false,throughGlass);
       for(const cell of land) if((!inPalace || visibleFromPalace(cell)) && seen(cell.bounds))
         for(const mesh of cell.parts) draw(mesh,null,cutCellar,throughGlass);
     }
@@ -695,8 +709,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
               const damp=1-.26*smooth((.15-xyz[i*5+1])/.16)-.11*wet;
               r*=damp;g*=damp;b*=damp;
             }
-            if(roof && (kind===4 || kind===11 || kind===29 || kind===42 || kind===53 || kind===54 || kind===68)) {
-              const load=smooth((Math.abs(ny)-.29)/.44)*smooth(roof*1.36);
+            if((roof || wet) && (kind===4 || kind===11 || kind===29 || kind===42 || kind===53 || kind===54 || kind===68 || kind===238 || kind===239)) {
+              const load=roofSnowAmount(roof,nx,ny,nz,breeze,flakes,kind===239,wet);
+              const soak=1-.21*wet*(1-load)*Math.abs(ny);
+              r*=soak;g*=soak;b*=soak;
               r+=(222-r)*load;g+=(231-g)*load;b+=(237-b)*load;
             } else if(wet && (kind===5 || kind===12 || kind===13 || kind===14 || kind===16 || kind===26 ||
                 kind===27 || kind===28 || kind===30 || kind===35 || kind===37 || kind===44 || kind===50 ||
@@ -1244,14 +1260,13 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const at=Math.floor((wx+990)*.9)+1440*Math.floor((wz+628)*.9);
           if(roads[at]) code=materials[at];
         }
-        const formal=wz>85 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
+        const formal=wz>=204 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
         let road=formal?sand:code===34?buff:code===65?flags:code===86?brick:
           code===133?stone:code===202?setts:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
-        if(wz>102 && wz<314 && Math.abs(wx)<106) {
+        if(wz>=204 && wz<314 && Math.abs(wx)<106) {
           if(formal){
-            const t=smooth((169-wz)/22.5);
-            road=tintRoad(193+24*t,169+28*t,128+34*t);
-          } else if(wz>146 && (code<60 || code===110 || code===133 || (wz>190 && code<134))){
+            road=tintRoad(193,169,128);
+          } else if(code<134){
             const a=719.5+(wx+190)*.9,b=719.5+(wz-172)*.9;
             const t=lakeStone(roads,materials,(a|0)+1440*(b|0),a%1,b%1,1440);
             road=tintRoad(193-38*t,169-28*t,128-8*t);

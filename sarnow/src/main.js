@@ -1,6 +1,7 @@
 import {esplanadeFloor} from './esplanadePlan.js';
 import {loggiaHeight} from './loggiaPlan.js';
-import {roseAxis} from './roseWalk.js';
+import {roseCentre} from './roseWalk.js';
+import {buildFinials} from './palaceFinials.js';
 import {buildLoggias} from './palaceLoggias.js';
 import {buildE2Exterior} from './e2Wings.js';
 import {e2Plan} from './e2Plan.js';
@@ -1023,11 +1024,11 @@ async function openTour(recovery,webgl,progress,recover) {
     updateDoor();
   }
   if(entry==='rose-walk') {
-    go({x:roseAxis,z:65,yaw:Math.PI,pitch:-.12,label:'Rose garden'});
+    go({x:roseCentre,z:103,yaw:Math.PI,pitch:-.12,label:'Rose garden'});
   }
   if(entry==='terrace-door') Object.assign(camera,{yaw:0,pitch:.14});
   if(entry==='garden-yard') {
-    const x=-214.25,z=-16.5;
+    const x=-214.25,z=-90.5;
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:Math.PI-.035,pitch:.117});
   }
   if(entry==='west-front') {
@@ -1035,7 +1036,7 @@ async function openTour(recovery,webgl,progress,recover) {
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw:.055,pitch:.193});
   }
   if(entry==='old-roses' || entry==='stag') {
-    const [x,z,yaw,pitch]=entry==='old-roses'?[roseAxis-.4,86.5,-1.59,-.303]:[-1.56,64.69,.324,.175];
+    const [x,z,yaw,pitch]=entry==='old-roses'?[roseCentre-.4,123.5,-1.59,-.303]:[-1.56,64.69,.324,.175];
     Object.assign(camera,{x,z,y:ground(x,z)+eyeHeight(camera.mounted),yaw,pitch});
   }
   if(entry==='fountain') {
@@ -1081,6 +1082,7 @@ async function openTour(recovery,webgl,progress,recover) {
     buildPalace();
     yield 69;
     buildLoggias();
+    buildFinials();
     buildE2Exterior();
     buildNests();
     yield 70;

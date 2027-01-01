@@ -14,9 +14,13 @@ export const arcadeBays=7,arcadeEnd=132;
 export const arcadePoint=(u,r=0)=>[outer+(arcadeEnd-outer)*u,49+15*(2*u-u*u)+r*(6.4-2.4*u)];
 const edge=side=>Array.from({length:arcadeBays*3+1},(_,i)=>arcadePoint(i/(3*arcadeBays),side));
 export const arcadeOutline=[...edge(-1),...edge(1).reverse()];
+// Roof heights are measured from the palace floor. Each section gives the
+// distance to a flat, so every hip meets the corresponding clipped corner.
+export const summerTower={x:140,z:64,apothem:8,eaves:15.2,crown:20.6};
 export const summerOctagon=Array.from({length:8},(_,i)=>{
-  const a=Math.PI*(.125+.25*i),r=8/Math.cos(Math.PI/8);
-  return [140+r*Math.cos(a),64+r*Math.sin(a)];
+  const {x,z,apothem}=summerTower;
+  const a=Math.PI*(.125+.25*i),r=apothem/Math.cos(Math.PI/8);
+  return [x+r*Math.cos(a),z+r*Math.sin(a)];
 });
 export const ionicBays=[39.56,44.3,46.8,51.2,53.7,58.44];
 export const outerBays=[39.56,42.6,46.6,51.4,55.4,58.44];

@@ -9,7 +9,7 @@ import {journeyFor} from '../src/excursions.js';
 import {planRoute} from '../src/mapRoutes.js';
 
 const corners=[-1,1].flatMap(s=>[-1,1].flatMap(t=>parterreOutline(s,t)));
-for(const [axis,low,high] of [[0,-45,45],[1,20,100]]) {
+for(const [axis,low,high] of [[0,-45,45],[1,21,88]]) {
   const values=corners.map(p=>p[axis]);
   assert.equal(Math.min(...values),low);
   assert.equal(Math.max(...values),high);
@@ -17,11 +17,10 @@ for(const [axis,low,high] of [[0,-45,45],[1,20,100]]) {
 for(const [x,z] of corners)assert(inParterreBed(x,z));
 assert(!canStand(0,60) && canStand(0,51));
 for(const [x,z] of orangeTubs)assert(!inParterreBed(x,z));
-assert.deepEqual([palm.x,palm.z,house.x,house.z],[-172,60,-139,176]);
-for(let i=0;i<=6;i++)
-  assert(Math.abs(ground(0,102+i*.5)-(20.3-.15*i))<1e-6);
-for(const x of [-41,41])for(let z=102;z<146;z+=.5)
-  assert(Math.abs(terrain(x,z)-terrain(x,z+.5))<.05);
+assert.deepEqual([palm.x,palm.z,house.x,house.z],[-280,-24,-139,176]);
+import {lift} from '../src/gradeField.js';
+for(const [x,z,h] of [[0,92,26.3],[0,114,21.5],[0,152,21.5],[0,176,15.5],[0,204,15.5]])
+  assert(Math.abs(ground(x,z)+lift(x,z)-h)<.001);
 for(const v of gardenAdditions){
   assert(canStand(v.x,v.z),v.label);
   assert.equal(views.filter(site=>v.slug===site.slug).length,1);

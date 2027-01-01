@@ -9,7 +9,7 @@ import {gardenBenches} from './parkSeats.js';
 import {lantern} from './illumination.js';
 
 export const gardenFittings={
-  exedrae:[[-45,144.5],[45,144.5]],trellis:[88,175.5],cross:[69,142],beech:[-78,130],
+  exedrae:[],trellis:[88,175.5],cross:[69,142],beech:[-78,130],
   seats:gardenBenches,forecourt:[0,308],
   lamps:[[-3.12,309.4],[3.12,309.4],[82.33,153.8],[85.67,153.8]]
 };

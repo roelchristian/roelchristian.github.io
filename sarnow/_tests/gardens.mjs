@@ -10,7 +10,7 @@ import {buildPalaceLandscape} from '../src/palace-landscape.js';
 import {canStand,ground} from '../src/estate.js';
 import {frame,finial} from '../src/buildings.js';
 import {buildRoseWall,wicketAngles,firstLeaf} from '../src/roseWall.js';
-import {roseSeats,roseAxis,roseLeft,roseRight,roseGate,roseEnd} from '../src/roseWalk.js';
+import {roseSeats,roseCentre as roseAxis,roseLeft,roseRight,roseGate,roseEnd} from '../src/roseWalk.js';
 import {roses,wickets,wicketLeaves} from '../src/grounds.js';
 import {eyeHeight,travel} from '../src/travel.js';
 import {batches,TAU,localMesh,randomStream} from '../src/mesh.js';
@@ -49,7 +49,7 @@ assert.ok(canStand(peonyView.x,peonyView.z));
 for(const term of ['peonies','Duchesse de Nemours','piwonie'])
   assert.deepEqual(matches(term),[views.indexOf(peonyView)]);
 check(buildFountain,[16,18,20,21,32,67]);
-for(const [x,z] of [[60.6,36.95],[-1.56,64.69]]) assert.ok(canStand(x,z));
+for(const [x,z] of [[48,36.95],[-1.56,64.69]]) assert.ok(canStand(x,z));
 // Each point of impact must remain brighter than the quiet part of the basin.
 // Includes both the short jets on the tazza and the wider sheets below.
 for(const [n,r,offset] of [[12,3.06,0],[6,1.034,TAU/24],[6,1.87,TAU/8]]) {
@@ -141,7 +141,7 @@ for(const {x,z} of roseSeats) {
   assert.ok(!canStand(x,z));
   assert.ok(canStand(roseAxis,z) && canStand(roseAxis,z,true));
 }
-for(const s of [-1,1]) for(const z of [-33,-41,-49,-57,-69,-77,-85]) assert.ok(!canStand(s*45,z));
+for(const s of [-1,1]) for(const z of [-45,-50,-55,-60,-69,-77,-85]) assert.ok(!canStand(s*45,z));
 assert(canStand(0,-60) && canStand(0,-60,true));
 for(const side of [-1,1]) for(const [x,z] of [[19,-69],[25.4,-69],[19,-75.4]]) {
   assert(!canStand(side*x,z) && !canStand(side*x,z,true));
@@ -156,11 +156,11 @@ for(let i=0;i<360;i++) {
 // Ride and walk through both wickets, including the 1.28 m look-ahead
 // used by the horse. Follow the cross walk to the croquet lawn.
 for(const mounted of [false,true]) {
-  const camera={x:50,y:ground(50,93)+eyeHeight(mounted),z:93,yaw:Math.PI/2};
+  const camera={x:176,y:ground(176,130)+eyeHeight(mounted),z:130,yaw:Math.PI/2};
   const motion={};
-  for(let i=0;i<1300 && camera.x<99;i++)
+  for(let i=0;i<1300 && camera.x<208;i++)
     travel(camera,1/30,{f:1,still:true,mounted},motion);
-  assert.ok(camera.x>=99 && Math.abs(camera.z-93)<.4,'Failed to reach the croquet lawn');
+  assert.ok(camera.x>=208 && Math.abs(camera.z-130)<.4,'Failed to reach the croquet lawn');
   assert.ok(Number.isFinite(camera.y));
 }
 console.log('Court, rose walk and chapel passed on foot and horseback.');

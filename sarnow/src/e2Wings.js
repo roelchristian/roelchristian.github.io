@@ -297,13 +297,16 @@ function pavilionRoof(x) {
   surface(11);
   hip(x,Y+11.6,z,width+.86,depth+.86,5.81,topW,topD,C.slate);
   hip(x,Y+17.41,z,topW,topD,.83,topW-2,topD-2,C.slate);
-  surface(0);
+  // Each roll and the broad ridge covering are exposed metal.
   const roll=tint(C.slate,1.23);
+  surface(4);
   box(x,Y+17.36,z,topW+.12,.103,topD+.12,roll);
+  surface(11);
   box(x,Y+18.22,z,topW-1.9,.087,topD-1.9,C.slate);
   for(const a of sides)for(const b of sides){
     const run=(width+.86-topW)/2;
     const edge=(t,u)=>[x+a*(width/2+.43-run*t+u),Y+11.63+5.81*t,z+b*(depth/2+.43-run*t-u)];
+    surface(4);
     quad(edge(0,-.067),edge(0,.067),edge(1,.067),edge(1,-.067),roll);
     surface(16);
     const cx=x+a*width*.29,cz=z+b*suiteDepth;

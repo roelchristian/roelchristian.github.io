@@ -13,7 +13,8 @@ import {toEdge} from '../src/forestPlan.js';
 import {lowerRenderer} from '../src/lowerValley.js';
 
 test('Road, traffic lanes, doorways and wayfinding',()=>{
-  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5764,8361,12299]);
+  // Distances from the relocated carriage porch, in metres.
+  assert.deepEqual(stages.slice(0,4).map(Math.round),[0,5752,8349,12287]);
   for(const dir of [-1,1]){
     for(let s=stages[1];s<=stages[3];s+=.9)for(const offset of [0,2.16]){
       const {x,z}=cartPose(s,dir,offset);

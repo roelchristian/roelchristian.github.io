@@ -76,7 +76,11 @@ Sixteen curiosities lie along the six forest roads, including four in clearings 
 
 Choose the book in the toolbar or press J to open the [Discoveries journal](./?journal). Select a miniature to read its note. Question marks conceal the remaining entries. Each find is saved immediately in this browser’s local storage, independently of the current walk. Other tabs in the same browser profile share the collection. Refresh an older tab to bring over its session tally. Clearing site data removes the saved journal.
 
-The [rose walk](./?view=rose-walk&date=06-21) leaves the south end of the terrace. Follow the limestone edging round the bend through the iron gate. Turn left between the rose beds for the family chapel, right for the parterre. The revised grading, bench bays and fork towards the lower park are interpretations of the space between Plates XVIII and XLV.
+## The three garden terraces
+
+From the stag fountain, cross the upper parterre to the [grand stair](./?view=grand-stair). The first descent leads to the [water parterre](./?view=water-parterre). Walk round the oval basin and take either flight beside the [cascade](./?view=garden-cascade) to the lower lawns. The three levels stand 26.3, 21.5 and 15.5 metres above the water. The last terrace ends about 118 metres short of the lake on the palace axis.
+
+The [great lime walk](./?view=great-lime-walk) runs 660 metres across the garden. Its three northern bosquets contain a fountain, a lime grove and the [hornbeam labyrinth](./?view=hornbeam-labyrinth). On the south side a grove and a fountain garden precede the [green theatre](./?view=green-theatre). The [rose walk](./?view=rose-walk&date=06-21) runs from the southern stretch of the lime walk to the walled enclosure beside the croquet lawn. The family chapel keeps its own approach from the water parterre. Leave the carriage at the nearest halt and follow the marked walk.
 
 ## Trees and wildflowers
 
@@ -286,7 +290,7 @@ Choose **English**, **Polski** or **Deutsch** under General. The choice applies 
 
 Under [Advanced](./?view=shallows&ride&settings=advanced), choose a bay, chestnut, black, dapple grey or palomino coat. Changes appear immediately on horseback. Look sensitivity affects dragging, the right pad and the arrow keys. Field of view adjusts the camera on foot, on horseback and in aerial views. Choices are saved in this browser where storage is available. Restore defaults returns to bay and follows the device preferences for appearance, touch controls and reduced motion.
 
-From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and continue along the avenue to the pier. Just above the landing a short gravel path branches south to the [Seehalle](./?view=seehalle). The Seehalle entry places you under its roof facing the lake. The northern cross-walk leads between the orange trees to the [orangery](./?view=orangery). The carriage court is reached by going round the wings.
+From the terrace, descend the central steps, take the paved walk round the [fountain](./?view=fountain) and descend the terraces to the lake walk and pier. Just above the landing a short gravel path branches south to the [Seehalle](./?view=seehalle). The Seehalle entry places you under its roof facing the lake. The [orangery](./?view=orangery) stands by the northern nursery. The carriage court is reached by going round the wings.
 
 The [main park gate](./?view=gate) is seen from the village road. Walk forward to pass between the lodges. The leaves swing inwards on approach and remain open with reduced motion enabled.
 
@@ -361,7 +365,7 @@ The lake outline is traced approximately. Slopes, planting, distant ridges, subs
 
 The detached garden chapel follows Plates XLV–XLVII. From the south end of the terrace turn west into the roses, then south at the seats. The square forecourt begins nine metres beyond the garden wall. The lower walk also reaches the west porch without entering the garden. The chaplain’s path crosses it between the sacristy and the rectory. The porch bears the Sarn arms in limestone. The height of the nave, the coloured quarry glass and the form of the copper bell turret are interpretations of the plan.
 
-Walk straight into the [palm house](./?view=palm-house) from the parterre. Both entrances and both gallery ends are open. Approach on horseback to dismount automatically. The [winter galleries](./?view=winter-gallery&date=01-18&time=11:00) shelter the twenty-four orange trees from 6 October through 14 May. Potted plants occupy their places when the tubs go outdoors. The [peach house](./?view=peach-house&date=07-10), [gardener’s house](./?view=gardener), [stokehouse](./?view=stokehouse) and [coal store](./?view=coal-store) have their own map entries. A [flagstone walk](./?view=garden-yard) leads from the gardener’s house to the winter gallery. Both vineries can be entered on foot at either end. Plate XXIII supplies the dimensions and crops. The individual room layouts, furnishings and fruiting dates are interpretations.
+Enter the [palm house](./?view=palm-house) from the nursery forecourt. Both entrances and both gallery ends are open. Approach on horseback to dismount automatically. The [winter galleries](./?view=winter-gallery&date=01-18&time=11:00) shelter the twenty-four orange trees from 6 October through 14 May. Potted plants occupy their places when the tubs go outdoors. The [peach house](./?view=peach-house&date=07-10), [gardener’s house](./?view=gardener), [stokehouse](./?view=stokehouse) and [coal store](./?view=coal-store) have their own map entries. A [flagstone walk](./?view=garden-yard) leads from the gardener’s house to the winter gallery. Both vineries can be entered on foot at either end. Plate XXIII supplies the dimensions and crops. The individual room layouts, furnishings and fruiting dates are interpretations.
 
 The [Countess’s peonies](./?view=peonies&date=06-07&time=08:30) flank the terrace steps. Try the same [bed at four](./?view=peonies&date=06-07&time=16:00). As in Chapter I, a pale yellow lies deep in the newly opened white ‘Duchesse de Nemours’ and fades during the day. The two existing ovals now hold forty clumps apiece. Numbers and individual flowering dates are interpretative. The direct peonies link defaults to 7 June at 08:30. Selecting the beds on the map keeps your own date and time.
 
@@ -421,6 +425,7 @@ The model uses 348 m as the water datum. Ground levels are interpolated between 
 | park.js | Terrain mesh, woodland, reed beds and formal planting |
 | orangery-detail.js, glassPlan.js, glassRooms.js, estateJoinery.js | Orangery, forcing houses, garden yard, planting, floors and walkable openings |
 | peonies.js | Terrace borders, instanced peonies and close view |
+| terracePlan.js, terraceGarden.js, bosquetsPlan.js, bosquets.js | Terrace levels, garden stairs, cascade, six bosquets and map outlines |
 | garden-detail.js | Parterre planting, bed outlines, citrus tubs and clipped hedges |
 | fountain.js | Stone paving, raised basin, bronze stag, bowl and jets |
 | parkroads.js | Plate XVI routes, including the lake circuit and lime drive |

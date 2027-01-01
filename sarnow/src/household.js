@@ -2,6 +2,7 @@
 // so that advancing the calendar never makes a rake swing faster.
 import {box,ring,tri,quad,surface,localMesh,tint,TAU} from './mesh.js';
 import {ground} from './estate.js';
+import {court} from './palaceThresholds.js';
 
 const {sin,cos}=Math;
 const linen=0xe9e1cb,skin=0xc38f6c,boot=0x34271f,oak=0x996437,iron=0x393a35,gold=0xc09d54;
@@ -9,14 +10,14 @@ const linen=0xe9e1cb,skin=0xc38f6c,boot=0x34271f,oak=0x996437,iron=0x393a35,gold
 // Keep the door swings, wheel tracks, central garden axis and ferry clear.
 export const duties=[
   ['porter',-462.9,-30.5,-2.36,6,22,0x293834,'cap','keys'],
-  ['footman',4.7,-27,-2.63,9,21,0x303e3b,'bare','cards'],
+  ['footman',4.7,court.z-2.5,-2.63,9,21,0x303e3b,'bare','cards'],
   ['groom',134,-93,-1.3,6,17,0x685744,'cap','bridle'],
   ['coachman',156,-120,-.78,10,19,0x292f34,'hat','whip'],
-  ['gardener',-32,101.2,-.48,7,17,0x747451,'straw','rake'],
+  ['gardener',-32,90.6,-.48,7,17,0x747451,'straw','rake'],
   ['kitchen',87.5,-23.3,2.25,6,20,0x56504a,'linen','basket'],
   ['keeper',371,1454,-2.35,6,18,0x3e5136,'felt','staff'],
   ['boatman',-1,331,-1.55,10,18,0x404a54,'cap','rope'],
-  ['chaplain',62.7,123.2,-2.6,6,19,0x282526,'bare','book']
+  ['chaplain',82.5,153.5,-2.6,6,19,0x282526,'bare','book']
 ].map(([name,x,z,yaw,start,end,coat,hat,task])=>({name,x,z,yaw,start,end,coat,hat,task}));
 
 export function onDuty(d,hour,w){

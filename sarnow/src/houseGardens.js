@@ -11,7 +11,7 @@ import {parterreScroll,orangeTubs} from './garden-detail.js';
 import {gardenSurface} from './gardenYear.js';
 const {cos,sin}=Math;
 export {breakfast};
-export const carpet=[-32,155,6.5,2.5];
+export const carpet=[-102,130,6.5,2.5];
 export const breakfastLane=[[149,26],[152,26],[156,26]];
 
 // Follow the actual triangulated sward even where it diverges from
@@ -237,13 +237,6 @@ function lawnGroups(g,rng){
       const X=u+rng(),Z=v+rng();
       flowers(X,g(X,Z),Z,.38,j%2);
     }
-  }
-  // The close-cut central axis opens straight to the lake. Interrupt
-  // the very short sward only at its margins with a few small daisies.
-  for(const s of [-1,1])for(let i=0;i<90;i++){
-    const u=s*(3.2+rng()*3.1),v=102+rng()*64,Y=g(u,v);
-    sward(u,Y,v,.037+.026*rng());
-    if(i%17===0)flowers(u,Y,v,.27,0);
   }
   for(const [u,v,c] of [[92,158,0xe7c0cd],[90,159,0xf5edd9],
     [129,148,0xf5edd9],[127,148,0xe1bd5c],[126,149,0xe1bd5c]])

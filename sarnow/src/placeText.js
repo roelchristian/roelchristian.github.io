@@ -1,9 +1,11 @@
 import {worksNames} from './economyWorksPlan.js';
 // English keys stay stable in the atlas, room plans and saved tour state.
 // Each pair gives the Polish and German display names.
+import {bosquetNames} from './bosquetsPlan.js';
+import {terraceNames} from './terracePlan.js';
 import {gardenNames} from './gardenPlaces.js';
 export const placeText={
-  ...gardenNames,
+  ...gardenNames,...bosquetNames,...terraceNames,
   'Grand esplanade':['Wielka esplanada','Große Esplanade'],
   'North inner court':['Dziedziniec północny','Nördlicher Innenhof'],
   'South inner court':['Dziedziniec południowy','Südlicher Innenhof'],

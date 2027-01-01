@@ -1,6 +1,9 @@
-import {gravelCourses} from './parkSurface.js';
+import {breakfast} from './playLawn.js';
+import {buildTerraces} from './terraceGarden.js';
+import {buildBosquets} from './bosquets.js';
+import {bosquetClear} from './bosquetsPlan.js';
 import {buildParkAmenities} from './parkAmenities.js';
-import {buildGardenStair} from './gardenStair.js';
+
 import {buildGardenFittings} from './gardenFittings.js';
 import {palmPlantingClear} from './glassPlan.js';
 import {wingPlantingClear} from './e2Plan.js';
@@ -44,7 +47,7 @@ import {footBridge} from './erlenBrookPlan.js';
 import {box as erlenBox} from './mesh.js';
 import {crossingGardens} from './crossingGardens.js';
 import {buildGroves} from './parkGroves.js';
-import {buildNorthPlanting} from './northPlanting.js';
+import {buildNorthPlanting,northTrees} from './northPlanting.js';
 import {buildPleasureGround,hayColour} from './pleasureGround.js';
 import {castleGarden} from './castleGarden.js';
 import {summitPaving} from './summitPaving.js';
@@ -96,7 +99,7 @@ import {buildCivic} from './civic.js';
 import {buildCourts,frame} from './buildings.js';
 import {buildPalaceLandscape} from './palace-landscape.js';
 import {buildParterre} from './garden-detail.js';
-import {buildGardenBeds} from './esplanadeGarden.js';
+
 import {buildFountain} from './fountain.js';
 import {buildFollies} from './follies.js';
 import {buildStableDetails} from './stableDetails.js';
@@ -218,6 +221,12 @@ function* meadow() {
       if(!i || !j) return false;
       const dx=x-coords[i-1],dz=z-coords[j-1];
       const u=x-dx/2,v=z-dz/2,r=Math.hypot(dx,dz)/2;
+      // Keep the turf below the treads, especially where the lateral
+      // stair cuts across the steep bank below the family chapel.
+      if(u>63-r&&u<85+r&&v>121-r&&v<129+r)return 3;
+      if(Math.abs(u)<65+r&&((v>95-r&&v<113+r)||(v>153-r&&v<175+r))&&
+        (Math.abs(u)<18+r||Math.abs(Math.abs(u)-58)<5+r))return 3;
+      if(Math.abs(u)<92+r && ((v>=93-r&&v<=114+r)||(v>=151-r&&v<=177+r)||(v>201-r&&v<214+r)))return true;
       if(u> -485-r && u< -419+r && v>225-r && v<261+r) return 3;
       if(burnAt(u,v)?.edge<r+3.5)return 11;
       if(pondMargin(u,v)<1.55*r+8 && bank(u,v)>6+r) return 10;
@@ -231,8 +240,7 @@ function* meadow() {
          (u> -90 && u< -49 && v>7 && v<16)) return 3;
       // Resolve the service yard and the path to the gardener’s house.
       if(u> -94 && u< -58 && v> -17 && v<24) return true;
-      // Follow the rise beneath the esplanade and the new lip of the
-      // terrace above the Seehaus, where the forcing houses end.
+      // Follow the rise beneath the esplanade and the bank above the Seehaus.
       if((u> -55 && u< -32 && v>17 && v<85) ||
          (u> -107 && u< -94 && v>12 && v<88) ||
          (u> -99 && u< -74 && v>76 && v<88)) return true;
@@ -241,7 +249,7 @@ function* meadow() {
       if(u> -117 && u< -92 && v>89 && v<117) return 3;
       if((u> -113 && u< -42 && v>94 && v<160) ||
          (u>40 && u<106 && v>136 && v<195))return true;
-      if(Math.abs(u-118)<16 && Math.abs(v-46)<17)return true;
+      if(Math.abs(u-breakfast[0])<breakfast[2]+3 && Math.abs(v-breakfast[1])<breakfast[3]+3)return true;
       // Resolve the short changes of grade beside the rose gates and
       // the arc off the terrace without refining the wider estate.
       if((u>49 && u<87 && v>1 && v<35) || (u> -59 && u< -49 && v>18 && v<28) ||
@@ -416,12 +424,16 @@ function crown(x,y,z,r,h,color,n=6,rand=rng) {
 function tree(x,z,h,detail=false,colour,kind) {
   if(colour===undefined) colour=pick(greens);
   for(let i=0;i<(detail?744:37);i++) rng();
+  if(!bosquetClear(x,z,h*.22) || (z>80 && z<207 && Math.abs(x)<(z<122?73:68)+h*.23))return;
   const clearance=Math.max(.5,h*.57);
   if(clearVista(x,z) || !wingPlantingClear(x,z,clearance) || !palmPlantingClear(x,z,clearance)) return;
   // Overlapping woodland ellipses can put two full-grown trunks on
   // the same root plate. Thin only after the usual colour and crown
   // draws, leaving the next stand, named specimens and the drive intact.
   if(!kind && h>10 && x<0 && treeWithin(x,z,2) && inside(park,x,z))return;
+  // Reserve the surveyed shade trees before scattering the woodland.
+  // Consume their neighbours’ random draws above so later stands stay put.
+  if(!kind && x<0 && northTrees.some(([u,v])=>(x-u)**2+(z-v)**2<5.5**2))return;
   const y=terrain(x,z),w=h*.023;
   if(!kind) {
     const n=randomStream(Math.round(x*271+z*1423))();
@@ -589,7 +601,7 @@ function woodland() {
     for(let i=0;i<count;i++) {
       const u=x+(rng()-.5)*a*2,v=z+(rng()-.5)*b*2;
       if(occupied.has(key(u,v))) continue;
-      if(u> -251 && u< -203 && v> -20 && v<87) continue; // nursery
+      if(u> -251 && u< -203 && v> -94 && v<13) continue; // nursery
       if(u> -146 && u< -110 && v>121 && v<169) continue;
       if(trees.some(([r,t])=>Math.hypot(u-r,v-t)<4.6)) continue;
       plant(u,v,10+rng()*8,true);
@@ -678,7 +690,7 @@ function garden() {
   // Keep the paths on grade, with a central oval on the entrance drive.
   surface(5);
   // The gravel apron takes up the last 42 cm below the west flight.
-  box(0,y-.24,61.25,98,.24+finish,81.5,gravel);
+
   for(let z=12.5;z<20.5;z+=.5) {
     const edge=(x,v)=>[x,terrain(0,Math.max(westFoot,v))+finish,v];
     quad(edge(-49,z),edge(49,z),edge(49,z+.5),edge(-49,z+.5),gravel);
@@ -695,59 +707,12 @@ function garden() {
     quad(edge(x,z),edge(X,z),edge(X,Z),edge(x,Z),gravel);
     for(const b of [z,Z]) quad(edge(x,b),edge(X,b),edge(X,b,-.09),edge(x,b,-.09),gravel);
   };
-  for(let x=-49;x> -75;x--)walk(x,x-1,27,93);
-  for(let x=-158;x> -165;x--)walk(x,x-1,27,93);
-  // The middle flight remains clear of planting. Side walks slope down
-  // beside it, so that the lower garden also has a step-free approach.
-  surface(16);
-  for(let i=0;i<6;i++) {
-    const top=y+finish-.15*i;
-    box(0,top-.22,102.25+i*.5,20,.22,.515,limestone);
-    box(0,top-.055,102.505+i*.5,20.06,.052,.05,0xe5dac2);
-  }
-  for(const side of [-1,1]) {
-    for(let i=0;i<6;i++)
-      box(side*10.28,y-.15*i-.21,102.25+i*.5,.54,.48,.5,limestone);
-    for(const z of [102,105]) {
-      const h=terrain(side*10.3,z);
-      box(side*10.3,h,z,.84,.79,.84,limestone);
-      box(side*10.3,h+.79,z,1,.12,1,0xe9dabe);
-      trees.push([side*10.3,z,.67,'fixture']);
-    }
-    // Two restrained lines of clipped yew frame the open western view.
-    for(const x of [14,35])for(const z of [112,139]) {
-      gardenYew(side*x,z,1.8,.68);
-    }
-    for(const z of [116,134]) {
-      const x=side*38,h=terrain(x,z);
-      surface(16);
-      for(const d of [-.86,.86])box(x,h-.07,z+d,.49,.51,.28,limestone);
-      box(x,h+.44,z,.61,.11,2.65,limestone);
-      for(const d of [-.83,0,.83])trees.push([x,z+d,.47,'fixture']);
-    }
-  }
-  surface(5);
-  // Small courses at the ends follow the level recesses. Carrying a
-  // single quad across both raised banks would lift its centre off the lawn.
-  for(let x=-45;x<45;x+=2)walk(x,x+2,142.5,146.5);
-  // Follow the grade field through the upper lawn. Shared internal edges
-  // need no skirts, only the two outside cheeks of the bed do.
-  gravelCourses((a,b)=>{
-    const corner=(x,z)=>[x,terrain(x,z)+finish,z];
-    quad(corner(-4,a),corner(4,a),corner(4,b),corner(-4,b),gravel);
-    for(const x of [-4,4]){
-      const p=corner(x,a),q=corner(x,b);
-      quad(p,q,[x,q[1]-.09,b],[x,p[1]-.09,a],gravel);
-    }
-  });
-  for(const side of [-1,1]) {
-    for(let x=0;x<43;x++)walk(side<0?-x-1:x,side<0?-x:x+1,105,108);
-    for(let z=108;z<142.5;z+=4)
-      walk(side<0?-43:39,side<0?-39:43,z,Math.min(z+4,142.5));
-  }
+
+  for(let x=-266;x> -273;x--)walk(x,x-1,-57,9);
   surface(0);
   buildParterre(y,trees,terrain,finish);
-  buildGardenBeds(terrain);
+  buildTerraces();
+  buildBosquets(terrain);
   buildFountain(y+finish);
   // Preserve the original seed for the outlying woodlands independently
   // of the number of flowers and leaves in the formal beds.
@@ -770,7 +735,7 @@ export function* parkSteps() {
   const renderedGround=yield* meadow();
   yield 52;
   garden();
-  buildGardenStair();
+
   buildGardenFittings(renderedGround);
   yield 53;
   woodland(); yield 54;

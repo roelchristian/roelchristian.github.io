@@ -57,8 +57,10 @@ function dormer({p,panel},u,foot=eave,slope=pitch,offset=.56) {
   surface(16);
   for(const s of [-1,1]) {
     tri(pt(s*.87,0),pt(s*.87,1.95),pt(s*.87,1.95,-1.95/slope),dark);
+    surface(11);
     quad(pt(s*1.09,1.82,.26),pt(0,2.44,.26),
       pt(0,2.44,-2.44/slope),pt(s*1.09,1.82,-1.82/slope),C.slate);
+    surface(16);
     quad(pt(s*1.09,1.82,.26),pt(0,2.44,.26),
       pt(0,2.31,.26),pt(s*1.09,1.69,.26),C.ivory);
     strip(s*.75,.06,.055,.245,1.68,C.stone);

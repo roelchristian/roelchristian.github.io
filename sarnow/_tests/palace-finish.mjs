@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {localMesh} from '../src/mesh.js';
 import {buildPalace} from '../src/palace.js';
+import {buildEsplanade} from '../src/esplanade.js';
 import {collectExteriors,ornamentBudget} from '../src/exteriorDetail.js';
 import {wallWeather,width,height,recordOpening,clearOpenings} from '../src/palaceWeather.js';
 import {palaceFloor} from '../src/palaceThresholds.js';
@@ -30,7 +31,9 @@ for(let i=0;i<base.count;i+=3) {
   if(k===11 && h>11.79 && ny>.26 && ny<.49)slates++;
 }
 assert(lime>=20 && slates>=30);
-assert(base.count/3<110000);
+// Apply the same two geometry budgets as the palace build test.
+const terrace=localMesh(buildEsplanade).data.count/3;
+assert(terrace<20000 && base.count/3-terrace<110000);
 let close=0,finish=0;
 for(const cell of cells){
   const parts=localMesh(()=>cell.parts.forEach(f=>f())).data;
