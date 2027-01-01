@@ -1,3 +1,4 @@
+import {roseAxis,roseEnd} from '../src/roseWalk.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildResidence,courtBays,chapelBeds} from '../src/residence.js';
@@ -7,7 +8,7 @@ import {localMesh} from '../src/mesh.js';
 import {collectExteriors} from '../src/exteriorDetail.js';
 import {buildPalace} from '../src/palace.js';
 import {court} from '../src/palaceThresholds.js';
-test('Seasonal bays and chapel court keep the cross-walk and the carriage arrival free',()=>{
+test('Seasonal bays and former chapel court keep the cross-walk and the carriage arrival free',()=>{
   let mesh;
   const cells=collectExteriors(()=>{mesh=localMesh(()=>buildResidence(terrain));});
   assert.ok(Number.isFinite(mesh.radius) && mesh.data.count<18000);
@@ -19,9 +20,10 @@ test('Seasonal bays and chapel court keep the cross-walk and the carriage arriva
   }
   assert.ok(near>0 && near<18000);
   console.log('Residence triangles',mesh.data.count/3,'near',near/3);
-  for(const [x,z] of [...courtBays,...chapelBeds])assert.ok(!canStand(x,z),[x,z].join(','));
+  for(const [x,z] of chapelBeds)assert.ok(canStand(x,z));
+  for(const [x,z] of courtBays)assert.ok(!canStand(x,z),[x,z].join(','));
   for(let i=0;i<=32;i++){
-    for(const [x,z] of [[80+i/4,151.5],[84,148.6+i*.25],[0,court.z-.5-i*.25],[-475+i*.5,-35.5]])
+    for(const [x,z] of [[80+i/4,151.5],[roseAxis,roseEnd-8+i*.25],[0,court.z-.5-i*.25],[-475+i*.5,-35.5]])
       assert.ok(canStand(x,z),[x,z].join(','));
   }
 });

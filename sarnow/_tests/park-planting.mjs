@@ -16,13 +16,16 @@ for(const [a,b] of [highSeat,woodSeat]){
 }
 for(let z=185;z<=426;z++)assert(parkOpening(-139+(z-176)*41/254.5,z));
 for(let z=-126;z<-75;z++)assert(parkOpening(0,z));
-assert(!parkOpening(70,781) && !parkOpening(203,792));
+assert(parkOpening(70,781) && !parkOpening(203,792));
 assert(parkBelts.every(([x,z])=>groveGroups.some(g=>g.x===x&&g.z===z)));
 const onPath=pathIndex(),start=trees.length;
 const {data,radius}=localMesh(()=>plantBelts());
 const stems=trees.slice(start);
-assert(Number.isFinite(radius)&&data.count/3<27500);
-assert(stems.length>225&&stems.length<390);
+// The expanded park has several planting districts. Budget per stem
+// as well as for the complete belt, including its understorey.
+const planned=parkBelts.reduce((n,p)=>n+p[5],0);
+assert(Number.isFinite(radius)&&data.count/3<Math.min(50000,60*stems.length));
+assert(stems.length>planned*.75&&stems.length<=planned);
 for(const [x,z] of stems){
   assert(inside(park,x,z) && !inside(ponyTurf,x,z));
   assert(!onPath(x,z) && !clearVista(x,z));
@@ -32,7 +35,7 @@ for(const [x,z] of stems){
 const tiles=new Set();
 for(let i=0;i<data.count;i++){
   const k=data.bytes[20*i+19];
-  if(k===39)continue;
+  if(k===39||k===69)continue; // bark and evergreen needles
   assert(k>=70&&k<=79,'Deciduous foliage must respond to the calendar');
   tiles.add(leafTile(data.bytes[20*i+15]<<24>>24));
 }

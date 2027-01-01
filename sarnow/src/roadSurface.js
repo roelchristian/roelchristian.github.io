@@ -4,13 +4,13 @@
 // sample beyond every edge, so bilinear filtering crosses joins cleanly.
 import {roads,privateWalks} from './grounds.js';
 import {hillRoads} from './hillWalk.js';
-const side=1024,rows=111,across=336,pitch=14,columns=Math.floor(side/pitch);
+const side=1024,rows=111,across=336,pitch=13,columns=Math.floor(side/pitch);
 // Fit the additional farm tracks in the same 1024² texture. Keep the
 // original texture size and a full texel of overlap around every tile.
 const cell=21,step=cell/(pitch-2),offset=across*cell/2;
 // Keep a full diagonal of bilinear samples past each verge without
 // spending scarce tiles on the unused outer bank.
-const verge=2.2;
+const verge=2.75;
 // Only the riding road carries wheels above the southern lane. The wide
 // turning aprons beside the terrace stay free of painted wheel tracks.
 const lines=[...roads,hillRoads[0]];

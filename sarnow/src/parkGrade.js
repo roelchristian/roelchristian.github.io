@@ -23,6 +23,7 @@ import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,al
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const cell=(x,z)=>Math.floor(x/16)*256+Math.floor(z/16);
 const grid=new Map();
+const pavilionBank=woodlandPromenades[1].slice();
 const westernLines=new Set([ravineApproach,...westRoads.map(([line])=>line)]);
 const pathLines=new Set(northernTrails.map(([line])=>line));
 // Broad, irregular lobes fade to zero with a horizontal tangent. Keep
@@ -331,6 +332,8 @@ export function setParkGrades(base){
     form(i===0?ravineApproach:line,westRoads[i+3][1],i<3?3:8,
       i<3?.105:.072,i<3?apron:at,0,Infinity,2,.006);
   }
+  // Reconcile the shore promenade with the new pavilion approach.
+  form(pavilionBank,1.6,9,.056,at,0,Infinity,0,.006);
   form(westRide,2.9,14,.078,at,0,Infinity,4,.009);
   form(westLane,3.8,12,.064,at,0,Infinity,3,.012);
   // Retain an even bridle surface through the high meadow.
@@ -369,6 +372,8 @@ export function parkGrade(x,z,h){
     if(line===highWalk && z<644)weight*=ease((z-641)/3);
     if(line===southDrive && x>325 && z>0 && z<100)weight*=ease((354.7-x)/8.8);
     if(line===southWalk)weight*=ease((Math.abs(z-southCrossing[1])-1.8)/1.7)*ease((x-3)/7);
+    // Keep the crossing level, feathering the bank towards the two turns.
+    if(line===pavilionBank)weight*=.92-.46*ease((72-x)/8)-.35*ease((x-85)/17);
     if(!weight)continue;
     const d=Math.sqrt(nearest);
     // Blend in the existing carriage camber under each crossing.
