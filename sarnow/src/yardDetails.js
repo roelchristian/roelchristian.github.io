@@ -93,3 +93,17 @@ export function woodpile({p,block},v,count,seed) {
   for(const s of [-1,1]) block(u+s*1.377,-.1,centre,.093,h+.21,.7,0x745035);
   block(u,h+.015,centre,3.01,.069,.98,oak);
 }
+
+// Folded hip covers. Each wing lies on its own roof plane, with a
+// raised central roll from the corner of the soffit to the ridge cap.
+export function hipCovers({p},W,D,h,rise,ridge,halfCap,colour) {
+  surface(0);
+  for(const a of [-1,1]) for(const b of [-1,1]) {
+    const at=(t,u,y,v)=>p(a*(W/2+(ridge-W)*t/2-u),h+rise*t+y,b*(D/2+(halfCap-D/2)*t-v));
+    const crown=t=>at(t,0,.076,0);
+    for(const s of [-1,1]) {
+      const lip=t=>at(t,s<0?.139:0,.016,s>0?.139:0);
+      quad(lip(0),lip(1),crown(1),crown(0),tint(colour,s<0?.89:1.07));
+    }
+  }
+}
