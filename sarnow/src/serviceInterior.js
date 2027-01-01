@@ -1,3 +1,4 @@
+import {handLight} from './illumination.js';
 import {openShell} from './serviceLeaves.js';
 import {roomSunGLSL} from './roomSun.js';
 import {box,ring,quad,tri,surface} from './mesh.js';
@@ -1192,6 +1193,7 @@ uniform float kitchenScale;
 in vec3 pos,n;
 in vec4 pigment;
 out vec4 color;
+${handLight}
 uniform vec3 eye,ambientTint,solar;
 uniform float dusk,hour;
 uniform sampler2D grain,reflected;
@@ -1301,5 +1303,5 @@ void main() {
     float glint=pow(max(0.,1.-abs(r.y-.17)),6.)*(.5+.5*abs(r.x));
     lit+=glint*ambientTint*mix(vec3(.12),base,.28);
   }
-  color=vec4(lit,1.);
+  color=vec4(lit+handGlow(pos,N,base),1.);
 }`;

@@ -1133,9 +1133,14 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(T,reflect?grainTexture:reflection);
       gl.clear(gl.DEPTH_BUFFER_BIT);
+      let lamp;
       function set(prog) {
         gl.useProgram(prog.p);
         const loc=prog.u;
+        if(loc.handLamp) {
+          if(lamp) gl.uniform4fv(loc.handLamp,lamp);
+          else gl.uniform4f(loc.handLamp,0,0,0,0);
+        }
         if(loc.craftLevel) gl.uniform1i(loc.craftLevel,reflect?0:level);
         lighting(loc);
         if(loc.eyeLift) gl.uniform1f(loc.eyeLift,capture?0:reflect?-eyeRise:eyeRise);
@@ -1173,10 +1178,12 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         gl.uniform1i(loc.reachCapture,false);
         return;
       }
-      if(!reflect && camera.walker) drawWalker=()=>{
+      if(!reflect && camera.walker) {
         walker??=skinnedWalker(gl,program,upload,draw);
-        walker(camera,light,set,enclosed||!!parish||camera.inSee||camera.inCastle,seconds,origin??position);
-      };
+        const prepared=walker(camera,light,set,enclosed||!!parish||camera.inSee||camera.inCastle,seconds,origin??position);
+        drawWalker=prepared.draw;
+        lamp=prepared.lamp;
+      }
       // Keep a common eye height across the sill even where a yard
       // room is modelled against its own local vertical datum.
       const overlap=!reflect && threshold;

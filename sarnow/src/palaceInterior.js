@@ -1,3 +1,4 @@
+import {handLight} from './illumination.js';
 import {curtainId,hangCurtains} from './curtains.js';
 import {bookHall} from './bookHall.js';
 import {buildBookStair} from './libraryGallery.js';
@@ -302,6 +303,7 @@ export const palaceFragment=`
 in vec3 pos,n;
 in vec4 pigment;
 out vec4 color;
+${handLight}
 uniform vec3 eye,ambientTint,solar;
 uniform bool treeLit;
 uniform sampler2D iceLace;
@@ -976,6 +978,7 @@ void shadePalace(vec3 pos, vec3 view) {
 }
 void main() {
   shadePalace(pos-vec3(0.,${palaceLift},0.),eye-pos);
+  if(color.a==1.) color.rgb+=handGlow(pos,dot(n,eye-pos)>0.?n:-n,pigment.rgb);
   if(pigment.a==254.) color=vec4(1.,.77+.09*sin(glassTime*11.+pos.y*34.),.29,1.);
   else if(treeLit) {
     vec3 offset=pos-vec3(1.84,${palaceLift+29.48},-2.12);

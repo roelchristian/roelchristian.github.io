@@ -1,7 +1,7 @@
 import {walkerShade} from './walkerShade.js';
-import {roomLight} from './walkerLight.js';
+import {handLampPower,roomLight} from './walkerLight.js';
 import {lamps} from './illumination.js';
-import {jozefModel} from './jozefWalk.js';
+import {globeY,jozefModel} from './jozefWalk.js';
 
 // Vertex positions remain in garment space so the weave follows the
 // cloth. The two rings at a joint use the same blended bone transform.
@@ -89,7 +89,7 @@ uniform highp int part;
 uniform vec3 ambientTint,beam,sun;
 uniform float inside,blink,dusk,reflectedWarmth;
 uniform vec3 eye,flashOrigin,flashTint;
-uniform vec4 pane,flame,lantern,lightning;
+uniform vec4 pane,flame,lantern,lightning,handLamp;
 ${walkerShade}
 vec3 direction(vec3 d){
   return d*inversesqrt(.00001+dot(d,d));
@@ -104,6 +104,11 @@ void main(){
   if(dot(n,v)<0.) n=-n;
   if(part==8){color=vec4(base,1.);return;}
   vec3 world=eye-view;
+  if(part==12 && kind==5){
+    float core=1.-smoothstep(.006,.065,abs(local.y-(${globeY})));
+    color=vec4(mix(vec3(.26,.165,.071),vec3(1.,.64,.21)+core*vec3(.19,.31,.52),handLamp.w),1.);
+    return;
+  }
   float rim=pow(1.-clamp(dot(v,n),0.,1.),3.);
   float exposure=inside>=1.?0.:(1.-inside)*walkerVisibility(world);
   vec3 windowDir=direction(pane.xyz-world);
@@ -233,6 +238,8 @@ void main(){
     key+=(1.-inside)*flashTint*(.21+.93*max(0.,dot(n,direction(burst))))/(1.+dot(burst,burst)/90000.);
   }
   key+=(1.-inside)*lightning.w*max(0.,dot(n,lightning.xyz))*vec3(.52,.61,.73);
+  vec3 wickRay=handLamp.xyz-world;
+  key+=amber*handLamp.w*(.13+.87*max(0.,dot(n,direction(wickRay))))*.54/(.15+dot(wickRay,wickRay));
   vec3 lit=albedo*(sky+key+bounce*sky);
   lit+=shine*(.21*sky+.76*(outdoor+windowKey+lampKey+street));
   // Compress only the brightest linen, hair and metal highlights.
@@ -249,10 +256,12 @@ export function skinnedWalker(gl,program,upload,draw) {
   const bones=Array.from({length:20},()=>new Float32Array(16));
   const parts=new Int8Array(20),strength=new Float32Array(20),meshes=[];
   let count,torso;
+  const lamp=new Float32Array(4);
   const capture=(matrix,index)=>{
     bones[count].set(matrix);
     parts[count]=index;
     if(index===0) torso=count;
+    if(index===12) for(let i=0;i<3;i++) lamp[i]=matrix[12+i]+globeY*matrix[4+i];
   };
   const model=jozefModel(upload,mesh=>{meshes[count++]=mesh;});
   let lastTime,inside=0,room;
@@ -266,68 +275,73 @@ export function skinnedWalker(gl,program,upload,draw) {
     if(inside>.995) inside=1;
     if(indoor) room=roomLight(camera,light);
     count=0;
-    model(pose,camera.detailed,capture,(mesh,alpha=1)=>{strength[count]=alpha;meshes[count++]=mesh;});
-    set(shader);
-    const time=pose.time??0;
-    const animation=pose.still?0:1;
-    // Close the lids quickly and allow a slower opening.
-    const cycle=time%17.38;
-    let blink=0;
-    for(const at of blinkTimes){
-      const dt=cycle-at;
-      if(dt>-.084 && dt<.154){
-        const t=dt<0?1+dt/.084:1-dt/.154;
-        blink=t*t*(3-2*t);
+    lamp[3]=handLampPower(camera,light);
+    model(lamp[3]?{...pose,handLamp:true}:pose,camera.detailed,capture,(mesh,alpha=1)=>{strength[count]=alpha;meshes[count++]=mesh;});
+    return {lamp,draw:render};
+    function render(){
+      set(shader);
+      gl.uniform4fv(u.handLamp,lamp);
+      const time=pose.time??0;
+      const animation=pose.still?0:1;
+      // Close the lids quickly and allow a slower opening.
+      const cycle=time%17.38;
+      let blink=0;
+      for(const at of blinkTimes){
+        const dt=cycle-at;
+        if(dt>-.084 && dt<.154){
+          const t=dt<0?1+dt/.084:1-dt/.154;
+          blink=t*t*(3-2*t);
+        }
       }
-    }
-    const focus=Math.tanh(5*Math.sin(1.37*time+.7*Math.sin(time*.91)));
-    const turn=pose.turn??0;
-    gl.uniform2f(u.gaze,animation*(.098*focus+.30*turn),
-      animation*(.038*Math.sin(.84*time)-.052*pose.amount));
-    gl.uniform1f(u.blink,animation*blink);
-    gl.uniform1f(u.breath,animation*Math.sin(time*1.67));
-    const motion=animation*(pose.carry??pose.amount),phase=pose.phase;
-    const speed=motion*Math.min(1,(pose.pace??1.35)/4);
-    gl.uniform3f(u.followThrough,
-      .0017*motion*Math.sin(phase-.55)-.004*animation*turn,
-      speed*(.0016+.0014*Math.sin(2*phase-.36)),
-      (.0009*motion+.0016*speed)*Math.cos(2*phase-.75));
-    gl.uniform1f(u.inside,inside);
-    gl.uniform3fv(u.shadowOrigin,origin);
-    if(room){
-      gl.uniform1f(u.reflectedWarmth,room.fill);
-      gl.uniform4f(u.pane,...room.window,room.day);
-      gl.uniform4f(u.flame,...room.lamp,room.warm);
-    }
-    // Only the nearest outdoor lantern can affect a walker at street scale.
-    let nearest=36,source;
-    if(inside<1 && light.dusk>.08) for(const lamp of lamps.values()){
-      const d=(lamp[0]-pose.x)**2+(lamp[1]-pose.floor-1)**2+(lamp[2]-pose.z)**2;
-      if(d<nearest){nearest=d;source=lamp;}
-    }
-    if(source) gl.uniform4fv(u.lantern,source);
-    else gl.uniform4f(u.lantern,0,0,0,0);
-    const sn=Math.sin(pose.heading),cs=Math.cos(pose.heading);
-    for(let i=0;i<count;i++){
-      const id=parts[i],other=id===1||id===9||id===10?torso:id===2||id===5?i+1:id===3||id===6?i-1:i;
-      if(id===9||id===10){
-        const thigh=bones[i+1];
-        gl.uniform1f(u.stride,Math.max(0,cs*thigh[6]-sn*thigh[4]));
+      const focus=Math.tanh(5*Math.sin(1.37*time+.7*Math.sin(time*.91)));
+      const turn=pose.turn??0;
+      gl.uniform2f(u.gaze,animation*(.098*focus+.30*turn),
+        animation*(.038*Math.sin(.84*time)-.052*pose.amount));
+      gl.uniform1f(u.blink,animation*blink);
+      gl.uniform1f(u.breath,animation*Math.sin(time*1.67));
+      const motion=animation*(pose.carry??pose.amount),phase=pose.phase;
+      const speed=motion*Math.min(1,(pose.pace??1.35)/4);
+      gl.uniform3f(u.followThrough,
+        .0017*motion*Math.sin(phase-.55)-.004*animation*turn,
+        speed*(.0016+.0014*Math.sin(2*phase-.36)),
+        (.0009*motion+.0016*speed)*Math.cos(2*phase-.75));
+      gl.uniform1f(u.inside,inside);
+      gl.uniform3fv(u.shadowOrigin,origin);
+      if(room){
+        gl.uniform1f(u.reflectedWarmth,room.fill);
+        gl.uniform4f(u.pane,...room.window,room.day);
+        gl.uniform4f(u.flame,...room.lamp,room.warm);
       }
-      gl.uniformMatrix4fv(u.bone,false,bones[i]);
-      gl.uniformMatrix4fv(u.adjacent,false,bones[other]);
-      if(id===3||id===4) gl.uniformMatrix4fv(u.ankle,false,bones[id===3?i+1:i-1]);
-      gl.uniform1i(u.part,id);
-      if(id===8){
-        gl.enable(gl.BLEND);
-        gl.blendColor(0,0,0,.115*strength[i]);
-        gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
-        gl.depthMask(false);
+      // Only the nearest outdoor lantern can affect a walker at street scale.
+      let nearest=36,source;
+      if(inside<1 && light.dusk>.08) for(const lamp of lamps.values()){
+        const d=(lamp[0]-pose.x)**2+(lamp[1]-pose.floor-1)**2+(lamp[2]-pose.z)**2;
+        if(d<nearest){nearest=d;source=lamp;}
       }
-      draw(meshes[i]);
-      if(id===8){
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
+      if(source) gl.uniform4fv(u.lantern,source);
+      else gl.uniform4f(u.lantern,0,0,0,0);
+      const sn=Math.sin(pose.heading),cs=Math.cos(pose.heading);
+      for(let i=0;i<count;i++){
+        const id=parts[i],other=id===1||id===9||id===10?torso:id===2||id===5?i+1:id===3||id===6?i-1:i;
+        if(id===9||id===10){
+          const thigh=bones[i+1];
+          gl.uniform1f(u.stride,Math.max(0,cs*thigh[6]-sn*thigh[4]));
+        }
+        gl.uniformMatrix4fv(u.bone,false,bones[i]);
+        gl.uniformMatrix4fv(u.adjacent,false,bones[other]);
+        if(id===3||id===4) gl.uniformMatrix4fv(u.ankle,false,bones[id===3?i+1:i-1]);
+        gl.uniform1i(u.part,id);
+        if(id===8){
+          gl.enable(gl.BLEND);
+          gl.blendColor(0,0,0,.115*strength[i]);
+          gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);
+          gl.depthMask(false);
+        }
+        draw(meshes[i]);
+        if(id===8){
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
       }
     }
   };

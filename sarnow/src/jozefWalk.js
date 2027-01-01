@@ -220,6 +220,37 @@ function boot(detail){
     sweep(0x201913,[-.032,y-.006,z+.018],[0,y+.007,z-.012],[.032,y-.003,z+.018],.002,.002,[0,1,-1],6);
   }
 }
+// A wire bail in the closed fist. The globe centre is measured from the
+// wrist, so the lighting and the metalwork use the same moving pivot.
+export const globeY=-.294;
+function handLamp(detail) {
+  surface(1);
+  cut(skin,[[-.094,.026,.041],[-.075,.034,.047],[-.033,.032,.041],[.012,.026,.029]],10);
+  for(let i=0;i<4;i++) oval(skin,-.005,-.092,.031-i*.021,.028,.018,.011,6);
+  oval(0xe7ac8b,-.028,-.064,-.021,.014,.028,.023,6);
+  surface(0);
+  const brass=0xc29349,black=0x493421,n=detail?16:8;
+  const turn=(colour,rows)=>cut(colour,rows.map(([y,r])=>[y,r,r]),n);
+  for(const sign of [-1,1]) {
+    cut(brass,[[-.221,.004,.004,.065*sign],[-.144,.004,.004,.065*sign],
+      [-.094,.004,.004,.052*sign],[-.083,.004,.004,.03*sign]],6);
+  }
+  turn(black,[[-.428,.066],[-.42,.077],[-.406,.077],[-.393,.064]]);
+  turn(brass,[[-.403,.068],[-.393,.072],[-.372,.065],[-.364,.075],[-.357,.075]]);
+  turn(brass,[[-.23,.077],[-.224,.079],[-.206,.048],[-.194,.045]]);
+  turn(black,[[-.195,.044],[-.169,.041],[-.165,.052],[-.157,.031]]);
+  for(let i=0;i<4;i++){
+    const x=.069*Math.cos(i*Math.PI/2),z=.069*Math.sin(i*Math.PI/2);
+    cut(black,[[-.36,.005,.005,z,x],[-.225,.005,.005,z,x]],6);
+  }
+  if(detail) {
+    for(const y of [-.344,-.246]) turn(brass,[[y-.002,.069],[y+.002,.069]]);
+    for(let i=0;i<12;i++) oval(gilt,.043*Math.cos(i*Math.PI/6),-.18,
+      .043*Math.sin(i*Math.PI/6),.003,.009,.003,5);
+  }
+  surface(5);
+  turn(0xffdb91,[[-.358,.05],[-.337,.064],[globeY,.066],[-.25,.063],[-.229,.049]]);
+}
 function hand(){
   surface(1);
   cut(skin,[[-.099,.017,.034,.002],[-.084,.023,.042],[-.062,.024,.044],
@@ -695,7 +726,7 @@ function shapes(detail,winter=false) {
         for(let i=0;i<16;i++) tri([0,0,0],pt((i+1)*Math.PI/8),pt(i*Math.PI/8),0x090705);
       }
     },
-    ()=>skirt(-1,detail,winter),()=>skirt(1,detail,winter),hand
+    ()=>skirt(-1,detail,winter),()=>skirt(1,detail,winter),hand,()=>handLamp(detail)
   ];
 }
 
@@ -913,11 +944,12 @@ export function jozefModel(upload,draw) {
 
       // The elbow trails the shoulder. Forearms fold on the forward
       // stroke, with a separate, smaller rotation at the loose wrist.
-      const arm=-.202+side*.034*rest+breath*3-motion*((.277+.389*run)*(1-.19*side*turn)*beat+
+      const holding=side===1 && person.handLamp;
+      const arm=holding?.19+.068*motion*beat:-.202+side*.034*rest+breath*3-motion*((.277+.389*run)*(1-.19*side*turn)*beat+
         .302*run+.036*Math.sin(phase*2-.53));
-      const elbow=arm+.365+.018*rest*Math.sin(1.35*time+side)+motion*(.11+.86*run-.144*side*Math.cos(phase-.93));
-      const spread=side*(.046+motion*(.041+.033*beat));
-      const foreBank=-side*(.012+motion*(.021+.12*run)*(1-beat));
+      const elbow=holding?1.27+.047*motion*beat:arm+.365+.018*rest*Math.sin(1.35*time+side)+motion*(.11+.86*run-.144*side*Math.cos(phase-.93));
+      const spread=holding?.39:side*(.046+motion*(.041+.033*beat));
+      const foreBank=holding?.17:-side*(.012+motion*(.021+.12*run)*(1-beat));
       const u=sway+side*.202*ax+.355*bx;
       const v=waist+rise+.355*by+side*.202*ay;
       const w=.355*bz+side*.202*az;
@@ -926,6 +958,12 @@ export function jozefModel(upload,draw) {
       const ey=v-.30*Math.cos(arm)*Math.cos(spread);
       const ez=w-.30*Math.sin(arm);
       put(6,ex,ey,ez,elbow,0,0,foreBank);
+      if(holding) {
+        const swing=motion*.094*Math.sin(phase-.68)+.015*rest*Math.sin(time*1.41);
+        put(12,ex+.265*Math.cos(elbow)*Math.sin(foreBank),
+          ey-.265*Math.cos(elbow)*Math.cos(foreBank),ez-.265*Math.sin(elbow),swing,0,0,.05*turn);
+        continue;
+      }
       put(11,ex+.265*Math.cos(elbow)*Math.sin(foreBank),
         ey-.265*Math.cos(elbow)*Math.cos(foreBank),ez-.265*Math.sin(elbow),
         elbow-.09+.024*rest*Math.sin(time*1.18+side)+.10*motion*side*Math.sin(phase-.43),side*(.22+.19*motion*beat),0,foreBank);

@@ -48,6 +48,13 @@ function blocked(e,s,de,ds,walls) {
 }
 
 const keep=[[1.84,1.24,-1.96],[-.65,5.065,-2.63],null,[-.48,13.07,-2.74],[-.69,17.07,-2.15],[-.48,20.47,-1.74]];
+export function handLampPower(camera,light) {
+  if(camera.parish===crypt || camera.parish===vault ||
+     (camera.inPalace && camera.walker.floor<palaceFloor-1)) return 1;
+  const t=Math.max(0,Math.min(1,(light.dusk-.32)/.43));
+  return t*t*(3-2*t);
+}
+
 export function roomLight(camera,light) {
   const {x,z,floor}=camera.walker,dusk=light.dusk;
   const dark=camera.parish===crypt || camera.parish===vault || (camera.inPalace && floor<palaceFloor-1);

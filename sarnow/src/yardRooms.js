@@ -1,3 +1,4 @@
+import {handLight} from './illumination.js';
 import {box,quad,tri,surface} from './mesh.js';
 import {opening} from './yardPlan.js';
 import {yardFloor as floor} from './servicePlan.js';
@@ -174,6 +175,7 @@ in vec3 pos,n;
 in vec4 pigment;
 in float room;
 out vec4 color;
+${handLight}
 uniform vec3 eye,ambientTint,solar,beam,sun;
 uniform vec4 sunBand;
 uniform vec4 front,cycle,plan;
@@ -257,5 +259,5 @@ void main() {
   vec3 rgb=base*(day+warm)*ao;
   if(room>120.5) rgb+=vec3(1.,.69,.32)*(.35*(1.-dusk)+.93*lamp);
   else if(room>119.5) rgb+=vec3(.76,.28,.05);
-  color=vec4(rgb,1.);
+  color=vec4(rgb+handGlow(pos,N,base),1.);
 }`;

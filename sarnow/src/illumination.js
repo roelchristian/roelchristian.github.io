@@ -222,3 +222,15 @@ vec3 lamplight(float kind,float room,vec3 p,vec3 normal,vec3 albedo) {
   return light;
 }
 `;
+
+export const handLight=`
+uniform vec4 handLamp;
+vec3 handGlow(vec3 p,vec3 normal,vec3 base){
+  if(handLamp.w<=0.) return vec3(0.);
+  vec3 ray=handLamp.xyz-p;
+  float d2=dot(ray,ray);
+  if(d2>=12.25) return vec3(0.);
+  float incidence=max(0.,dot(normal,ray)*inversesqrt(.001+d2));
+  float power=handLamp.w*(1.-smoothstep(3.,12.25,d2))/(.48+d2);
+  return base*vec3(1.,.62,.28)*power*(.18+1.32*incidence);
+}`;

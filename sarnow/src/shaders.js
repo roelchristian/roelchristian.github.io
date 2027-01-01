@@ -1,3 +1,4 @@
+import {handLight} from './illumination.js';
 import {curtainGLSL} from './curtains.js';
 import {wheel} from './millPlan.js';
 import {gardenCap,gardenWalk,stagScale,stagZ,sideX,flowerZ,lowerZ} from './terracePlan.js';
@@ -1417,6 +1418,7 @@ in vec2 pictureUV;
 in float room;
 out vec4 color;
 uniform vec4 interior;
+${handLight}
 ${roomSunGLSL}
 ${cellarGLSL}
 uniform bool mirrored,openPalace,inRoof;
@@ -1576,6 +1578,7 @@ void main(){
   if(t==62.) lit+=vec3(1.,.72,.22);
   float mist=aerialMist(length(view),1.-exp(-.00066*length(view)*(1.+front.w*7.)-.00000125*dot(view,view)),front.w*7.);
   vec3 air=valleyAir(weatherAir(vec3(.72,.8,.85)*ambientTint,-view/max(.001,length(view)),length(view)),length(view));
+  lit+=handGlow(pos,N,base);
   color=vec4(lakeMist(mix(lit,woodlandAir(air,pos,length(view),woods),mist),-view),t==22.?.24:1.);
 }`;
 
@@ -1585,6 +1588,7 @@ in vec4 pigment;
 in vec2 pictureUV;
 uniform sampler2D paintings,feasts,stations,statuary;
 uniform vec4 interior;
+${handLight}
 ${roomSunGLSL}
 ${cellarGLSL}
 uniform bool openPalace,inRoof;
@@ -2540,7 +2544,7 @@ void main(){
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.38+.064);
     if(type==62.) lit+=vec3(1.,.61,.16)*(q.y<1.15?1.:mix(1.,work,dusk));
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   }
   if(interior.w==10.) {
@@ -2558,7 +2562,7 @@ void main(){
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.25+.038);
     if(type==62.) lit+=vec3(1.,.63,.19)*mix(1.,work,dusk);
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   } else if(interior.w==9.) {
     vec3 q=pos-interior.xyz;
@@ -2576,7 +2580,7 @@ void main(){
     lit+=base*beam*transmitted(q,N,interior.w);
     if(type==41.) lit=base*(ambientTint*1.19+.06);
     if(type==62.) lit+=vec3(1.,.62,.16)*mix(1.,lateInn,dusk);
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   } else if(interior.w==8.) {
     vec3 q=pos-interior.xyz;
@@ -2585,7 +2589,7 @@ void main(){
     float glow=1.18/(1.+.53*dot(a,a))+.98/(1.+.68*dot(b,b));
     lit=base*(vec3(.43,.405,.38)+.066*N.y+glow*vec3(1.,.76,.51));
     if(type==62.) lit+=vec3(1.,.72,.23);
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   } else if(interior.w==6.) {
     // No skylight below the sanctuary. Light the ledger stones from the
@@ -2596,7 +2600,7 @@ void main(){
     float glow=1.04/(1.+.59*dot(a,a))+.78/(1.+.93*dot(b,b));
     lit=base*(vec3(.37,.34,.31)+.065*N.y+glow*vec3(1.,.72,.41));
     if(type==62.) lit+=vec3(1.,.72,.23);
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   } else if(interior.w==7.) {
     vec3 q=pos-interior.xyz;
@@ -2611,7 +2615,7 @@ void main(){
     if(type==64.) lit*=.94;
     if(type==18.) lit+=base*vec3(.22,.17,.11);
     if(type==62.) lit+=vec3(1.,.72,.22)*mix(1.,work,dusk);
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   } else if(interior.w==5.) {
     // The little chapel has its own vault, high lights and sanctuary.
@@ -2633,7 +2637,7 @@ void main(){
     if(type==60. || type==65. || type==18.) lit+=base*vec3(.21,.155,.08);
     if(type==62.) lit+=vec3(1.,.72,.22)*mix(1.,work,dusk);
     if(type==43.) lit+=vec3(.66,.05,.01);
-    color=vec4(lit,1.);
+    color=vec4(lit+handGlow(pos,N,base),1.);
     return;
   } else if(interior.w>=3.) {
     vec3 q=pos-interior.xyz;
@@ -2686,6 +2690,7 @@ void main(){
     opacity=.145+.31*incidence*incidence+.055*tex+.13*front.y+glassFilm;
     if(abs(N.y)>.45) opacity+=.26*snow;
   }
+  lit+=handGlow(pos,N,base);
   color=vec4(lakeMist(mix(lit,woodlandAir(valleyAir(haze,d),pos,d,woods),mist),-view),opacity);
 }`;
 
