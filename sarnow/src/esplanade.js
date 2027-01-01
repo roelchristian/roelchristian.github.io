@@ -62,12 +62,35 @@ function landing(){
   }
 }
 
+// Heights from the paving. A bulbous foot rises to a narrow neck
+// under the bell and abacus. Share the rings without hidden end caps.
+const turning=[
+  [.26,.164],[.32,.164],[.37,.115],[.495,.155],
+  [.795,.071],[.925,.151],[.98,.151]
+];
+function baluster(x,z,tone){
+  for(let i=1;i<turning.length;i++){
+    const [y,r]=turning[i-1],[top,radius]=turning[i];
+    const col=i===2||i===5?C.stone:C.ivory;
+    ring(x,Y+y,z,r,top-y,radius,tint(col,tone),6,1,false);
+  }
+}
+
 function rail(sign,[x,z],[u,v],bays,urns) {
   const angle=Math.atan2(v-z,(u-x)*sign),span=Math.hypot(v-z,u-x);
   const at=t=>[(x+(u-x)*t)*sign,z+(v-z)*t];
   const [cx,cz]=at(.5);
-  for(const [h,k,w,c] of [[-.27,.16,.7,C.stone],[-.11,.29,.62,C.ivory],[.18,.08,.53,C.stone],[.98,.09,.47,C.stone],[1.07,.104,.56,C.ivory]])
+  for(const [h,k,w,c] of [[-.27,.16,.7,C.stone],[-.11,.25,.59,C.stone],[.14,.036,.56,C.plinth],
+    [.176,.052,.62,C.ivory],[.228,.032,.53,C.stone],[.98,.044,.47,C.stone],
+    [1.024,.028,.43,C.plinth],[1.052,.03,.51,C.ivory],[1.082,.083,.542,C.plinth]])
     box(cx,Y+h,cz,span,k,w,c,angle);
+  // Leave a recessed mortar bed visible between individual coping stones.
+  const blocks=bays*Math.max(1,Math.round(span/bays/1.45));
+  for(let i=0;i<blocks;i++){
+    const [a,b]=at((i+.5)/blocks);
+    const tone=.962+.009*((i*7+bays+sign)%6);
+    box(a,Y+1.082,b,span/blocks-.009,.092,.56,tint(C.ivory,tone),angle);
+  }
   // Project the string course and the pilasters beneath the outward piers.
   if(urns){
     surface(13);
@@ -87,23 +110,37 @@ function rail(sign,[x,z],[u,v],bays,urns) {
     }
     surface(16);
   }
-  const n=Math.round(span/bays/.54);
-  for(let j=0;j<=bays*n;j++){
-    const [a,b]=at(j/(bays*n));
-    if(j%n){
-      ring(a,Y+.26,b,.158,.26,.082,C.ivory,5,1,false);
-      ring(a,Y+.52,b,.082,.27,.146,C.stone,5,1,false);
-      ring(a,Y+.79,b,.146,.2,.095,C.ivory,5,1,false);
-    }else{
-      // Each corner has one pier shared by the two adjoining runs.
-      if(j===bays*n && u!==end)continue;
-      box(a,Y,b,.73,1.32,.73,C.stone,angle);
-      for(const h of [.18,1.18,1.3])box(a,Y+h,b,.88,.102,.88,C.ivory,angle);
-      if(urns)box(a,Y+.38,b,.5,.63,.75,C.ivory,angle);
-      if(urns && j%(2*n)===0 && j>0 && j<bays*n)
-        for(const [h,k,r,s] of [[0,.17,.23,.14],[.17,.22,.14,.36],[.39,.33,.36,.23],[.72,.1,.22,.31],[.82,.11,.31,.05]])
-          ring(a,Y+1.402+h,b,r,k,s,C.stone,9,1,h===.82);
+  const bay=span/bays,count=Math.max(1,Math.round((bay-.74)/.54));
+  for(let j=0;j<=bays;j++){
+    if(j<bays){
+      for(let i=0;i<count;i++){
+        const [a,b]=at((j+(.37+(i+.5)*(bay-.74)/count)/bay)/bays);
+        baluster(a,b,.96+.009*((j*3+i*7+sign+5)%6));
+      }
     }
+    const [a,b]=at(j/bays);
+    // Each corner has one pier shared by the two adjoining runs.
+    if(j===bays && u!==end)continue;
+    box(a,Y,b,.73,1.32,.73,C.stone,angle);
+    for(const [h,k,w,col] of [[.18,.102,.88,C.ivory],[.282,.048,.79,C.stone],
+      [1.18,.056,.79,C.stone],[1.236,.034,.82,C.plinth],[1.27,.096,.88,C.ivory],
+      [1.366,.036,.81,C.stone]])box(a,Y+h,b,w,k,w,col,angle);
+    // Raised margins around a weathered field on both faces of the die.
+    for(const side of [-1,1]){
+      const c=Math.cos(angle),s=Math.sin(angle);
+      const frame=(w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>
+        [a+p*w*c-side*d*s,Y+.695+q*(w+.06),b+p*w*s+side*d*c]);
+      const outer=frame(.265,.365),lip=frame(.237,.4),field=frame(.207,.368);
+      for(let k=0;k<4;k++){
+        const m=(k+1)%4;
+        quad(outer[k],outer[m],lip[m],lip[k],C.ivory);
+        quad(lip[k],lip[m],field[m],field[k],k===2?C.plinth:C.stone);
+      }
+      quad(...field,tint(C.stone,.955));
+    }
+    if(urns && j%2===0 && j>0 && j<bays)
+      for(const [h,k,r,s] of [[0,.17,.23,.14],[.17,.22,.14,.36],[.39,.33,.36,.23],[.72,.1,.22,.31],[.82,.11,.31,.05]])
+        ring(a,Y+1.402+h,b,r,k,s,C.stone,9,1,h===.82);
   }
 }
 export function buildEsplanade(){
