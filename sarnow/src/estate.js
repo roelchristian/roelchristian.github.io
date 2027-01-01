@@ -150,15 +150,21 @@ export const island=[
   [-83.4,422.7],[-79.6,425.8],[-74.2,428],[-70,431.8],
   [-68.4,436.5],[-68.6,442.3],[-66.8,447.8],[-62,453],
   [-59.2,458.1],[-58.4,465.4],
-  // A hollow on the palace side and a longer, shelving outer bank.
-  // The neck narrows off-centre before sweeping back to the plinth.
+  // A low spur of consolidated gravel. The exposed side is cut back
+  // in short bites, with two longer fingers on the sheltered side.
   [-56.3,471],[-52.7,478.6],[-48,484],[-42.2,487.6],
   [-36,489.1],[-31.4,488.8],[-26,487.1],[-21,486.7],
-  [-15.2,488],[-11,488.6],[-7.7,489.2],[-6.3,489.28],[-5,489.05],
-  [-2.7,487.82],[-1.2,487.24],[.2,487.15],[1.54,487.58],[2.85,488.53],
-  [4.16,490.1],[4.65,490.65],[4.19,491.2],[3.05,492.48],[1.42,493.98],
-  [.15,494.62],[-1.26,494.72],[-2.8,494.3],[-4.9,493.34],[-6.7,493.08],
-  [-8.7,493.32],[-12,494.1],[-16.7,494.5],
+  [-17.4,487.5],[-16.1,487.2],[-14.2,488.5],[-12.3,488.9],
+  [-11.5,488.35],[-9.1,489.45],[-7.8,489.1],[-6.6,489.56],
+  [-5.35,488.93],[-4.72,487.82],[-3.7,488.07],[-2.42,487.12],
+  [-1.16,487.45],[.4,486.52],[.92,487.18],[2.78,487.64],
+  [2.48,488.28],[3.85,488.73],[5.21,488.42],[4.52,489.64],
+  [3.76,490.23],[4.87,490.78],[5.36,491.65],[6.98,492.37],
+  [5.63,492.56],[4.43,492.15],[3.49,492.82],[3.77,493.65],
+  [2.02,493.8],[1.34,494.67],[-.13,494.46],[-2.42,495.68],
+  [-2.16,494.56],[-3.38,493.62],[-4.86,493.91],[-6.12,493.02],
+  [-7.43,492.95],[-8.67,493.69],[-10.41,493.48],[-11.88,494.66],
+  [-13.37,493.74],[-16.7,494.5],
   [-22,495.9],[-29,498.9],[-36,500.6],[-44,501.4],
   [-51.5,500.8],[-60,498.6],[-69,495.1],[-75.2,491.7],[-82.6,490.3]
 ];
@@ -579,7 +585,14 @@ function parkHeight(x,z) {
     const wash=(1-fall(1,7,Math.abs(inland)))*(1-fall(-72,-58,x))*
       fall(5,12,Math.hypot(x+99,z-404));
     const grade=.24+wash*(.048*Math.sin(.18*x-.103*z)+.031*Math.cos(.27*z+.09*x)-.022);
-    if(x> -6 && inland>0) return Math.min(inland*grade,.24+.68*fall(2.7,6,Math.hypot(x,z-491)));
+    if(x> -20 && inland>0) {
+      // Retain the submerged bed and exact waterline. Firm, slightly
+      // convex ground meets the first step just below its nosing.
+      const run=fall(-20,-7,x),core=1-fall(1.76,3.55,Math.max(Math.abs(x),Math.abs(z-491)));
+      const ridge=.29+.052*Math.sin(.76*x+.43*z)+.036*Math.cos(1.36*z-.27*x);
+      const spit=Math.min(inland*grade,ridge+core*(.314-ridge));
+      return inland*grade+run*(spit-inland*grade);
+    }
     return Math.max(floor,Math.min(4.6,inland*grade));
   }
   // The small scallops in the waterline die out before the upper bank.
@@ -651,7 +664,7 @@ function raceDeck(x,z) {
   return x< -440.82 && x> -444.64 && Math.abs(z-232.58)<=4.85;
 }
 export function onIsland(x,z) {
-  return z>393 && z<502 && x<5 && x> -148 &&
+  return z>393 && z<502 && x<7 && x> -148 &&
     (islandDeck(x,z)!==null || bankDistance(x,z,islandEdges)<-.65);
 }
 import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';

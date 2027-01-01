@@ -1,3 +1,4 @@
+import {inscription} from './lettering.js';
 import {gardenSurface} from './gardenYear.js';
 import {carveBasRelief} from './sarnRelief.js';
 import {register} from './exteriorDetail.js';
@@ -354,6 +355,20 @@ function monument(terrain) {
   slab(1.84,1.91,1.87,light);
   slab(1.91,2.02,2.02,granite);
   slab(2.02,2.10,1.84,light);
+  // The walker approaches from negative X. Read from left to right
+  // towards increasing Z, leaving the lake front to the family arms.
+  const tablet=(z,h,w,r,d,col)=>box(-.874-d/2,h,491+z,d,r,w,col);
+  tablet(0,1.012,1.52,.722,.022,0xb7a991);
+  tablet(0,1.046,1.454,.654,.032,0x554f49);
+  for(const k of [-1,1]) {
+    tablet(.698*k,1.078,.012,.59,.04,bronze);
+    tablet(0,1.373+k*.295,1.406,.012,.04,bronze);
+  }
+  // Dark lip below the gold leaf in the incised Roman capitals.
+  for(const [word,base] of [['HERCVLI',1.412],['INVICTO',1.155]]) {
+    inscription(word,(u,v)=>[-.918,base+v*.019-.008,491+u*.019+.006],0x312d28);
+    inscription(word,(u,v)=>[-.927,base+v*.019,491+u*.019],0xe6c887);
+  }
   islandColumn();
   // Only upload the chased bronze arms and fixing studs at close range.
   register([0,1.38,490.12],.8,()=>{
@@ -363,14 +378,28 @@ function monument(terrain) {
       box(x,y,490.114,.055,.055,.03,bronze,0);
   });
 
-  // Exposed stone at the wash line, well clear of the gravel circuit.
+  // Small outcrops at the broken tips. Darker water-worn shingle
+  // below the turf, with low sedge confined to the sheltered pockets.
   const rnd=randomStream(188519);
-  for(const [x,z] of [[-6,489.2],[-4,488.7],[-1,487.3],[3.9,490],
-      [4.25,491.1],[.4,494.5],[-2.9,494.1],[-6,493.25]]) {
-    for(let j=0;j<4;j++) {
-      const u=x+.72*rnd()-.36,v=z+.42*rnd()-.21,r=.14+.21*rnd();
-      ring(u,terrain(u,v)-r*.6,v,r,r*1.05,r*.46,tint(0x928674,.82+.33*rnd()),5);
+  for(const [x,z] of [[-14.3,488.5],[-7.7,489.12],[-4.66,487.94],
+      [.42,486.68],[2.61,487.82],[4.87,488.72],[3.88,490.24],
+      [6.14,492.2],[4.52,492.1],[3.37,493.46],[-2.16,495.05],
+      [-4.76,493.65],[-7.4,492.96],[-11.88,494.46]]) {
+    for(let j=0;j<6;j++) {
+      const u=x+1.04*rnd()-.52,v=z+.64*rnd()-.32,r=j?.054+.14*rnd():.29;
+      const h=terrain(u,v);
+      ring(u,h-r*.44,v,r,r*.87,r*.46,tint(h<.04?0x676358:0x9b917c,.81+.33*rnd()),5,.68);
     }
+    if(z<492.9 || x>3) continue;
+    for(let j=0;j<9;j++) {
+      const u=x+rnd()-.5,v=z+.59*rnd()-.4,h=terrain(u,v);
+      if(h<-.06 || h>.17) continue;
+      const a=TAU*rnd(),dx=.16*Math.cos(a),dz=.16*Math.sin(a);
+      sedgeWind(3,h);
+      tri([u-dz*.24,h-.06,v+dx*.24],[u+dz*.24,h-.06,v-dx*.24],
+        [u+dx,h+.16+.24*rnd(),v+dz],tint(0x78804a,.79+.37*rnd()));
+    }
+    surface(0);
   }
 }
 export function buildIsland(terrain) {
