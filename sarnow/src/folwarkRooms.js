@@ -270,15 +270,28 @@ export function buildFolwark(p,y) {
       case 'hay':
       case 'coal': {
         const hay=type==='hay',col=hay?0xcaa34d:0x393430;
+        // The small household hayloft stands above two feed chests.
+        // The barns elsewhere have the full height of the bay.
+        const floor=hay&&p.id==='store1'?1.82:0;
+        if(floor) {
+          for(const t of signs) {
+            block(u+t*a*.24,0,v,a*.45,1.11,c-.47,oak);
+            block(u+t*a*.24,1.11,v,a*.46,.074,c-.43,deal);
+            for(const k of signs) block(u+t*(a*.5-.08),0,v+k*(c*.5-.08),.136,floor,.136,beam);
+            block(u+t*.249,0,v+c*.5,.061,floor+.32,.063,oak);
+          }
+          for(let k=1;k<8;k++) block(u,k*.25,v+c*.5,.5,.053,.061,deal);
+          block(u,floor-.104,v,a,.104,c,beam);
+        }
         const n=Math.ceil(a/1.3),m=Math.ceil(c/1.4);
         for(let i=0;i<n;i++) for(let j=0;j<m;j++) {
           const x=u+a*((i+.5)/n-.5),z=v+c*((j+.5)/m-.5);
-          const b=hay?h*(.51+.24*rnd()):.63+.53*rnd();
+          const b=hay?(h-floor)*(.51+.24*rnd()):.63+.53*rnd();
           const dx=a/n*.5,dz=c/m*.5;
           const corners=([-1,1].flatMap(t=>[-1,1].map(k=>[t,k])));
-          const start=corners.map(([t,k])=>point(x+t*dx,.01,z+k*dz));
-          const shoulder=corners.map(([t,k])=>point(x+t*dx,b*.84,z+k*dz));
-          const peak=point(x+dx*(rnd()-.5),b,z+dz*(rnd()-.5));
+          const start=corners.map(([t,k])=>point(x+t*dx,floor+.01,z+k*dz));
+          const shoulder=corners.map(([t,k])=>point(x+t*dx,floor+b*.84,z+k*dz));
+          const peak=point(x+dx*(rnd()-.5),floor+b,z+dz*(rnd()-.5));
           surface(0);
           for(const [l,r] of [[0,1],[1,3],[3,2],[2,0]]) {
             quad(start[l],start[r],shoulder[r],shoulder[l],vary(col));
@@ -287,7 +300,7 @@ export function buildFolwark(p,y) {
             // Torn edges and loose stalks, drawn only on the four outer faces.
             const [t,k]=corners[l],[q,g]=corners[r];
             if((q===t?i!==(t<0?0:n-1):j!==(k<0?0:m-1))) continue;
-            const pt=(f,y,e)=>point(x+(dx+e)*(t+(q-t)*f),y,z+(dz+e)*(k+(g-k)*f));
+            const pt=(f,y,e)=>point(x+(dx+e)*(t+(q-t)*f),floor+y,z+(dz+e)*(k+(g-k)*f));
             for(let step=0;step<24;step++) {
               const y=.08+rnd()*(b*.83-.14),f=rnd()*.47,tip=rnd()*.15;
               tri(pt(f,y,.003),pt(f+.42,y+tip,.041),pt(f+.06,y+.053,.017),vary(col,.74));

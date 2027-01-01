@@ -217,10 +217,10 @@ function verge(point,run,occupied) {
   surface(0);
 }
 
-// Each double row encloses a 1.8 m walk. The last 16 m are open to
+// Each double row encloses a 1.8 m walk. The last 48 m are open to
 // the grille. A separate seed at each stool preserves the outer park.
 function frameCourt() {
-  for(const side of [-1,1]) for(const offset of [12,20]) for(let i=0;i<15;i++) {
+  for(const side of [-1,1]) for(const offset of [12,20]) for(let i=4;i<15;i++) {
     const x=side*offset,z=courtGateZ-16-8*i,y=terrain(x,z);
     const rand=randomStream(187504+1171*x+7919*i),h=16.8+2.6*rand();
     const fork=treeWind('lime',y,h,()=>growAvenueTree(x,y,z,h,rand,false,true));

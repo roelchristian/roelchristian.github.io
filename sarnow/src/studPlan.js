@@ -68,7 +68,10 @@ function range(id,label,x,z,w,d,h,bays) {
       const gap=pitch-(long?3.7:5.25);
       for(let j=0;j<Math.floor(bays/2);j++) {
         const u=side*(j+.5)*pitch;
-        if(workers) item('locker',u,D/2-.88,gap,.93);
+        if(workers&&j===1&&side>0) {
+          item('farrier',u,D/2-1.04,gap,1.3);
+          room('Shoeing floor',u,3.94,pitch,6.04);
+        } else if(workers) item('locker',u,D/2-.88,gap,.93);
         else item('stall',u,-v,gap,4.2,j===1?-1:side===1?1:3,side);
       }
       item('bench',side*(L/2-1),0,1.05,3.6);

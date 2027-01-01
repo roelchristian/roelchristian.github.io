@@ -21,7 +21,7 @@ export function travelSpeed(camera,mode) {
 // transfer. Count an unfinished leg as an estimate, never as zero distance.
 function measure(a,b) {
   const {points,via}=planRoute(a,b);
-  if(points.length<2) return {metres:gap(a,b),bearing:true};
+  if(points.length<2) return {metres:gap(a,b),bearing:gap(a,b)>2};
   let metres=0;
   for(let i=1;i<points.length;i++)
     metres+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
@@ -70,7 +70,7 @@ export function itinerary(camera,target,mode,lakeRide=false) {
   const first=access(camera),from=first.i;
   // Outbound palace rides stop at the nearest garden entrance. Retain
   // the selected walking destination through dismount and auto-routing.
-  const branch=!lakeRide && from===0 && !first.bearing && (camera.z<=7.2 || camera.inPalace) && gardenTransfer(target);
+  const branch=!lakeRide && from===0 && !first.bearing && gardenTransfer(target);
   if(branch){
     const [start,end]=lakeSpan(branch),drive=end-start,approach=first.metres;
     const last=measure(carriagePoint(end,1),target),onward=last.metres;
@@ -130,7 +130,7 @@ export function planner(card,camera,close) {
     begin.disabled=localTrip;
     const mins=Math.max(1,Math.ceil(leg.minutes));
     const estimate=metres(leg.metres)+' · ≈ '+mins+' min';
-    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',gardenTransfers[leg.lake]?[t('Court'),t(gardenTransfers[leg.lake])].join(' → '):leg.lake?[t('Court'),t(leg.lake==='guest'?'Lake house':leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
+    const parts=mode==='coach'?[leg.approach>0?t(camera.mounted?'Horseback':'On foot')+' '+metres(leg.approach):'',gardenTransfers[leg.lake]?[t('Court'),t(gardenTransfers[leg.lake])].join(' → '):leg.lake?[t('Court'),t(leg.lake==='east'?'Eastern park':leg.lake==='guest'?'Lake house':leg.lake==='pond'?'Long Pond':'Great Lake'),t('Court')].join(' → '):t(stops[leg.from].label)+' → '+t(stops[leg.to].label),
       leg.onward>4?t('On foot')+' '+metres(leg.onward):'']:[];
     summary.textContent=localTrip?local('Same stop. Choose another mode.','Ten sam przystanek. Zmień środek podróży.','Gleiche Haltestelle. Andere Reiseart wählen.'):
       [estimate,...parts,leg.bearing?t('Bearing only'):''].filter(Boolean).join(' · ');

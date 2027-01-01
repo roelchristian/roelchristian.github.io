@@ -1,5 +1,6 @@
 // Upper valley, plates II–III. Preserve the atlas' eastings and southings
 // here, rotating into the walk's [south, west] axes only once.
+import {eastBoundary} from './eastPark.js';
 import {outCentres} from './outfarmPlan.js';
 import {randomStream} from './mesh.js';
 const plot=line=>line.split(' ').map(pair=>{
@@ -47,9 +48,10 @@ export const valleyFields=[
   '421,-749 913,-1089 1102,-945 925,-708 690,-702 512,-623',
   '990,-970 1466,-693 1809,-881 2100,-777 2113,-478 1710,-564 1077,-649',
   '574,-523 851,-563 1213,-411 1536,-315 1870,-327 2188,30 1756,-63 1342,-127 932,-287',
-  '373,-427 673,-301 669,91 438,101 385,-93',
+  // Keep a working field south of the relocated farm, beyond the outer road.
+  '529,12 614,7 672,5 669,91 514,99',
   '792,-264 1141,-109 1230,315 1085,398 824,141',
-  '417,210 718,172 1000,503 1140,1084 731,923 481,601',
+  '489,219 718,172 1000,503 1140,1084 731,923 481,601',
   '419,650 820,1027 1130,1154 1219,1500 742,1362 428,1077',
   '164,1196 424,911 711,1386 382,1275',
   '-1630,-976 -901,-1048 -655,-935 -352,-789 -557,-534 -866,-388 -1170,-436 -1337,-600',
@@ -73,7 +75,13 @@ export const meadows=[
   '129,186 358,229 284,374 142,301 -3,367'
 ].map(plot);
 
-export const park=plot('-884,-268 -606,-354 -377,-355 -207,-414 -11,-488 85,-428 235,-317 293,-221 288,-96 218,16 212,114 145,238 50,285 -105,367 -212,462 -480,532 -638,494 -803,391 -932,135 -962,-94');
+// Use the unsplit line through the two gate openings for the crop
+// exclusion. The drives and the meadows share this sward in both views.
+export const park=[
+  ...plot('-884,-268 -606,-354 -377,-355 -207,-414 -11,-488 85,-467 132,-461'),
+  ...eastBoundary,
+  ...plot('89,275 63,280 51,294 21,314 -13,328 -105,367 -212,462 -480,532 -638,494 -803,391 -932,135 -962,-94')
+];
 
 // The plate names the deer park and timber road. The roofed hay rack,
 // short hurdles and log pile are conjectural details, on open ground.
@@ -142,6 +150,9 @@ export function cropStrips(rng=randomStream(189501)) {
     const angle=Math.atan(slopes[i]), c=Math.cos(angle), s=Math.sin(angle);
     const xx=points.map(([u,v])=>(u-x)*c+(v-z)*s);
     const zz=points.map(([u,v])=>(v-z)*c-(u-x)*s);
+    // Measure the surviving strips from the old northern headland.
+    // This also keeps the crop rotation of the other parcels unchanged.
+    if(i===6)xx.push((-427-x)*c+(-373-z)*s);
     const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
     const strips=[],split=randomStream(188503+i),tenure=village.has(i)?'village':'estate';
     for(let a=Math.min(...xx);a<x1;) {

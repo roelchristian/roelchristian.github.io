@@ -19,14 +19,25 @@ export const flowerView={label:'Flower promenade',slug:'flower-promenade',x:60,z
 // The two carriage transfers are on the outer drive. These are request
 // stops on a palace outing, independent of the numbered post-road stages.
 export const gardenTransfers={
-  'south-garden':'South garden halt','south-chapel':'Chapel halt'
+  'south-garden':'South garden halt','south-chapel':'Chapel halt',
+  'east-halt':'Eastern park','farm-halt':'Home farm','office-halt':'Estate administration',
+  'workers-halt':'Farm labourers’ houses'
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
+  switch(target.label){
+    case 'Eastern park': case 'Counting room': return 'east-halt';
+    case 'Estate administration': return 'office-halt';
+    case 'Farm labourers’ houses': case 'Hryniuks’ former cottage': return 'workers-halt';
+    case 'Home farm': case 'Farm smithy': case 'Granary': case 'Threshing barn': return 'farm-halt';
+  }
   return target.label==='Chapel'||target.label==='Rectory'||target.label==='Chapel promenade'?'south-chapel':
     gardenTargets.has(target.label)?'south-garden':null;
 }
 export const gardenNames={
+  'Eastern park':['Park wschodni','Ostpark'],
+  'Threshing barn':['Stodoła z boiskiem','Dreschscheune'],
+  'Farm smithy':['Kuźnia folwarczna','Hofschmiede'],
   'Flower promenade':['Promenada kwiatowa','Blumenpromenade'],
   'South garden halt':['Przystanek przy ogrodzie południowym','Halt am Südgarten'],
   'Chapel halt':['Przystanek przy kaplicy','Halt an der Kapelle'],

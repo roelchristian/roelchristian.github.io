@@ -260,7 +260,13 @@ for(let j=0;j<=8;j++) {
 }
 yardRoad.push([153,-157]);
 walk(4.5,yardRoad);
-export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...farmBend.slice(1)];
+export const cartRoad=[...yardRoad,...orchardRoad.slice(1),...orchardLink.slice(1)];
+// The agricultural route leaves the private grounds at the south-east
+// gate. The orchard remains accessible independently of the new farm.
+const junction=(line,p)=>line.findIndex(([x,z])=>Math.hypot(x-p[0],z-p[1])<.01);
+export const farmRoute=[...cartRoad,...farmLane.slice(junction(farmLane,cartRoad.at(-1))+1),
+  ...outerCart.slice(junction(outerCart,farmBend[0]),junction(outerCart,farmLane.at(-1))).reverse(),
+  ...farmBend.slice(1)];
 // Keep coaches on the east side of the railings. The service gate and
 // tradesmen’s walk lead past the pantry to the covered kitchen passage.
 walk(3.5,[[101,-75],[101,-100],[102,-104],[106.8,-106],[106.8,-134]],true);
@@ -284,8 +290,8 @@ walk(2.3,[[112,-75],[112,-66.52]]);
 walk(4.6,[[153,-105],[191.4,-105]]);
 // Short branch to the open pavilion from the walk just above the jetty.
 walk(1.65,[[0,303],[5,304],[9.5,306],[13,310],[14,313],[14,315]],true);
-import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
-import {approachRoads,coachTurn} from './approach.js';
+import {pleasureRoads,passingBays,stableLane,lowerWalk,throughWalks,parkRoads,limeDrive,orchardRoad,orchardLink,farmLane,seeTurn,serviceTurn,grottoWalk} from './parkroads.js';
+import {approachRoads,coachTurn,outerCart} from './approach.js';
 import {millPaths,millFences} from './mill.js';
 import {highRoad,highBridge,villageRoads,churchRoads,churchLots,churchFences,latinWalls} from './villagePlan.js';
 import {houseLots,houseFences,housePaths} from './houses.js';
@@ -334,7 +340,7 @@ for(const [line,w] of paths) {
 for(const [line,w] of parkRoads) {
   if(line===limeDrive) designate(line,'estate',true);
   else if(passingBays.has(line)) designate(line,'stone');
-  else if(pleasureRoads.has(line) || line===stableApproach || line===orchardRoad) designate(line,'stone',true);
+  else if(pleasureRoads.has(line) || line===stableApproach || line===orchardRoad || line===orchardLink || line===farmLane) designate(line,'stone',true);
   else if(w<2.5) designate(line,'garden');
 }
 

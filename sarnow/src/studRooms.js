@@ -631,6 +631,29 @@ export function buildStud(p,y,rigs=[]) {
         if(p.id==='harness') saddler(across,b);
         if(occupied) yardTools(across,b,u>0);
         break;
+      case 'farrier':
+        // A cold-shoeing stand between the broad doors. Hot work stays
+        // at the smithy on the farm, well clear of the straw.
+        f.round(0,0,.16,.29,.57,.24,oak,11);
+        f.round(0,.47,.16,.258,.055,.254,iron,11);
+        f.block(0,.57,.16,.34,.06,.23,iron);
+        f.block(0,.63,.16,.19,.14,.13,iron);
+        f.block(0,.77,.16,.48,.08,.179,iron);
+        f.block(.28,.803,.16,.13,.04,.096,iron);
+        f.block(0,1.4,-.55,1.55,.42,.085,oak);
+        for(const x of [-.54,-.28,0,.28,.54]) {
+          f.block(x,1.55,-.49,.025,.025,.14,iron);
+          for(let j=0;j<10;j++) {
+            const pt=k=>[x+.081*Math.cos(k*TAU/20),1.486+.084*Math.sin(k*TAU/20),-.447];
+            f.strip(pt(j),pt(j+1),.029,iron);
+          }
+          for(const s of signs) f.block(x+s*.08,1.377,-.447,.03,.113,.025,iron);
+        }
+        for(const s of signs) {
+          f.block(.13*s,.99,-.48,.03,.404,.029,honey);
+          f.block(.13*s,1.39,-.475,.136,.069,.061,iron);
+        }
+        break;
       case 'locker':
         locker(a>b?f:across,Math.max(a,b),rnd);
         if(p.id==='workhorses') {

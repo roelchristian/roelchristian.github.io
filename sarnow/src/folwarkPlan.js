@@ -80,8 +80,26 @@ function plan([x,z,w,d,kind]) {
       break;
     case 'store':
     case 'shed': {
+      if(id==='store1') {
+        // The household keeps its own short supply of oats and hay.
+        // Separate the grooms’ night room from the provision bays.
+        room('Grain bins',-7.9,0,10.6,17.4);
+        room('Grooms’ room',10.65,0,5.1,17.4);
+        for(const s of signs) {
+          item('partition',8,s*4.87,.18,7.51);
+          item('bed',11.72,s*6.36,1.35,2.18);
+          item('chest',8.84,s*4.92,.85,1.75);
+          item(s>0?'crates':'casks',5,s*7.03,4.35,2.4);
+          item('bin',-5.05,s*7,4.5,2.45);
+          item(s>0?'sacks':'hay',-10.27,s*7,4.75,2.45);
+        }
+        item('table',11.9,0,1.68,1);
+        item('bench',11.9,1.02,1.68,.44);
+        for(const u of [-8,0,10.3]) light(u);
+        break;
+      }
       const cargo={
-        store1:['casks','crates','sacks'],store2:['bin','sacks','ledger'],
+        store2:['bin','sacks','ledger'],
         store3:['casks','boards','work'],store4:['iron','crates','casks'],
         shed1:['tools','work','boards'],shed2:['wheels','boards','tools'],
         shed3:['boards','boards','work'],shed4:['sheaves','hay','sacks']

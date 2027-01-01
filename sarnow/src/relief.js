@@ -87,7 +87,7 @@ function bench(h,y,x,z,x0,x1,z0,z1,margin) {
 // Small cut-and-fill benches follow the individual building footprints.
 // The road between them retains the fall to the orchard and subsequent
 // climb to the granary shown in the longitudinal section B–B′ on XXX.
-const plots=ranges.map(r=>r.slice(0,4));
+const plots=ranges.filter(([x,z])=>x>0 && z> -370).map(r=>r.slice(0,4));
 for(const [kind,x,z,w,d] of buildings) {
   if(['stable','office','shed','carriage','harness','coach'].includes(kind))
     plots.push([x,z,w,d]);

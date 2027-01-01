@@ -1,10 +1,11 @@
 // Stations measured from the preceding bend on the high road. Leave gaps
 // at entrances, at the smithy, in the market widening and on the bridge.
-import {coachTurn} from './approach.js';
+import {coachTurn,outerCart} from './approach.js';
 import {highRoad,villageRoads} from './villagePlan.js';
 import {housePaths} from './houses.js';
 import {edgeRoads} from './villageEdgesPlan.js';
 import {farmRoads} from './farmPlan.js';
+import {officeLane,quartersLane} from './economyWorksPlan.js';
 import {upperRoad,lowerRoad} from './valleyPlan.js';
 
 export const drains=[
@@ -46,7 +47,7 @@ for(const [road,station,side,before,after] of [
 const empty=[];
 function nearby(x,z,r) {
   if((x> -988-r && x< -795+r && z>250-r && z<465+r) ||
-     (x> -448-r && x< -275+r && z> -852-r && z< -504+r)) return vergeDrains;
+     (x> -492-r && x< -275+r && z> -890-r && z< -504+r)) return vergeDrains;
   return x< -485+r && x> -765-r && z<150+r && z> -405-r ? drains:empty;
 }
 export function nearDrain(x,z,r=0) {
@@ -72,7 +73,7 @@ export function cut(x,z) {
 // retain the width of the iron tyres without adding a sampler or draw calls.
 // Encode distance to the axle's centre, then resolve each tyre after
 // interpolation. This avoids regularly spaced gaps on diagonal roads.
-const sheets=[[-960,-537,560,1008,0,.64],[0,-388,315,371,.64,.36]];
+const sheets=[[-960,-970,590,1441,0,.5],[-370,-784,659,767,.5,.5]];
 // Tyre sweeps on existing hardstanding only. These are marks left by
 // turning carts, never extra roads for the riding or map graph.
 const yardTracks=[
@@ -80,15 +81,13 @@ const yardTracks=[
   [[88,-106],[89,-111],[92,-116],[97,-119],[102,-120.33],[109,-120.33]],
   [[88,-119],[89,-125],[92,-130],[97,-133.5],[102,-135],[109,-135]],
   [[88,-136],[90,-142],[94,-146],[99,-149],[104,-149.67],[109,-149.67]],
-  [[37,-278],[41,-282],[47,-284],[55,-284],[60,-287],[61,-293],[58,-297],[52.6,-298]],
-  [[38,-279],[33,-282],[30,-288],[29,-296],[32,-300],[38,-301],[43,-298]],
-  [[94,-278],[100,-277],[105,-274],[108,-270],[109.67,-264]],
-  [[113,-278],[120,-276],[125,-273],[127.5,-269],[128,-264]],
-  [[143,-281],[146,-285],[145,-291],[144.33,-296.8]],
-  [[141,-280],[134,-282],[129,-285],[126.5,-290],[126,-296.8]],
-  [[89,-291],[93,-286],[99,-285],[104,-288],[107,-292],[107.67,-296.8]],
-  [[88,-325],[91,-332],[96,-336],[104,-337],[110,-336],[113,-332]]
-].map((path,i)=>path.map(([x,z])=>[x+(i<3?65:40),z]));
+  // Loading stage, threshing floor and tyre-bending shed on the three benches.
+  [[-92,-609],[-91,-615],[-88,-620],[-84,-622],[-78,-623],[-70,-623]],
+  [[-92,-649],[-90,-641],[-86,-637],[-81,-634],[-77,-633],[-70,-633]],
+  [[-190,-570],[-175,-571],[-167,-577],[-161,-590],[-157,-593]],
+  [[-190,-544],[-183,-540],[-175,-539],[-168,-535],[-164,-532]],
+  [[-231,-644],[-229,-636],[-227,-632],[-223,-628],[-218,-626],[-213,-626]]
+].map((path,i)=>i<3?path.map(([x,z])=>[x+65,z]):path);
 export function wearMask(walks,size) {
   const packed=new Uint8Array(2*walks.length);
   for(let i=0;i<walks.length;i++) {
@@ -127,6 +126,9 @@ export function wearMask(walks,size) {
   for(const route of [...villageRoads,...housePaths,...edgeRoads,[upperRoad,7.6],[lowerRoad,7.6]]) stroke(route,sheets[0]);
   // Continue the paired marks round the tight eastbound turn at the bridge.
   stroke([coachTurn,4.8],sheets[0]);
+  for(const sheet of sheets)stroke([outerCart,4.8],sheet);
+  stroke([officeLane,4.6],sheets[1]);
+  stroke([quartersLane,3.75],sheets[1]);
   for(const route of farmRoads) stroke(route,sheets[1]);
   for(const points of yardTracks) stroke([points,3.1],sheets[1]);
   // The entrance by the hitching rails is approached at an angle.
@@ -140,8 +142,6 @@ export function wearMask(walks,size) {
     [[68,-140.3],[74,-140],[81,-138],[88,-134]],
     [[68,-149.1],[77,-150],[83,-149],[88,-145]]
   ]) stroke([points.map(([x,z])=>[x+65,z]),1.65],sheets[1]);
-  for(const points of [[[131,-279],[132,-276],[134,-274]],[[120,-266],[123,-269],[127,-271],[134,-273]]])
-    stroke([points.map(([x,z])=>[x+40,z]),1.2],sheets[1]);
   return packed;
 }
 export const wearGLSL=`
@@ -166,7 +166,7 @@ export function softwareWear(sample) {
   const map=new Uint8Array(size*size);
   for(let i=0;i<map.length;i++) map[i]=packed[2*i+1];
   return (x,z)=>{
-    const [left,top,w,h,offset,portion]=sheets[x<0?0:1];
+    const [left,top,w,h,offset,portion]=sheets[x<sheets[1][0]?0:1];
     const u=(x-left)/w,v=(z-top)/h;
     if(u<=.002 || u>=.998 || v<=.002 || v>=.998) return 0;
     const d=2*sample(map,size,(offset+u*portion)*size-.5,v*size-.5)-1.004;

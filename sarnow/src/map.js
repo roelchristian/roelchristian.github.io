@@ -87,11 +87,11 @@ import {pondRevision} from './pondClimate.js';
 import {pondWater} from './ponds.js';
 import {millBuildings} from './mill.js';
 import {paddock,paddockView} from './paddockPlan.js';
-import {farmBuildings,farmBeds,fruitRows} from './farmPlan.js';
+import {farmBuildings,farmBeds,fruitRows,ranges} from './farmPlan.js';
 import {hall,deckEdge} from './seehalle.js';
 import {trees,views,roadViews,canStand,wadeDepth,retreatViews,fall,terrain,ground,lakeMargin,onIsland} from './estate.js';
 import {northPaths,northStair} from './northWalk.js';
-import {gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,cartRoad,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
+import {gardenHalt,chapelHalt,surfacedRoads,roadMaterial,finish,gardenLink,galleryPaving,farmRoute,limeSeat,rectoryHedges,gravelCourts,forecourt,turf,villageLots,fences,lodges,buildings,walls,roads,roses,crossings,toHill} from './grounds.js';
 
 // Atlas orientation. World +z is west, +x is south, yaw zero faces east.
 export function project(x,z,centre,scale) {
@@ -145,10 +145,10 @@ const arrivalPins=['lime-avenue','dniester','stryj','carriage-porch'].map(garden
 export const areas={
   rail:{x:(topRail+bottomRail)/2,z:(leftRail+rightRail)/2,width:leftRail-rightRail,height:bottomRail-topRail,ids:railIds},
   valley:{x:(south+north)/2,z:(west+east)/2,width:west-east+360,height:south-north+360,ids:[0,3,21,...outer.filter(i=>{const {x,z}=views[i];return x>north-180 && x<south+180 && z>east-180 && z<west+180;}),...airIds]},
-  xxix:{x:84,z:-119,width:540,height:445,ids:[2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
+  xxix:{x:-8,z:-350,width:950,height:820,ids:[gardenPin('eastern-park'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:-32,z:4,width:500,height:486,ids:[0,1,2,5,6,7,8,9,29,views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:-18,z:231,width:1300,height:1170,ids:[3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-18,z:68,width:1720,height:1190,ids:[gardenPin('eastern-park'),3,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -169,7 +169,7 @@ const promenadeBeds=[54,65].flatMap(x=>[36,62].map(start=>
   }))));
 const glasshouses=gardenHouses.filter(site=>!yardKinds.includes(site.key));
 const sites={'Dniester fountain':[-19,-60],'Stryj fountain':[19,-60],'Breakfast garden':breakfast.slice(0,2),'Carpet bed':carpet.slice(0,2),'Garden pump':[-237.74,19.11],[funeralView.label]:funeralLot,'Island Belvedere':[-98,450],Boathouse:[-31,309],Orangery:[palmHouse.x,palmHouse.z],'Lake house':toHill(0,0),
-  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[roseAxis,148],Rectory:[122,136],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[114,23],'Rose garden':[roseAxis,roseCross],Granary:[16,-278]};
+  [latin.label]:churchLots[0],Cerkiew:churchLots[4],Chapel:[roseAxis,148],Rectory:[122,136],'Croquet lawn':croquet.slice(0,2),'Reading arbour':[114,23],'Rose garden':[roseAxis,roseCross],Granary:ranges.find(r=>r[4]==='granary').slice(0,2)};
 // Use the short side in metres so the same extent reveals the same
 // viewpoints in a phone portrait and a desktop landscape.
 const positions=views.map(v=>sites[v.label]||v.lot?.slice(0,2)||[v.x,v.z]);
@@ -290,6 +290,10 @@ export function areaTitle({x,z},span,index) {
   if(parish) return parish;
   if(place===funeralView && Math.hypot(x-place.x,z-place.z)<34) return 'Burial ground';
   if(outer.includes(index) && Math.hypot(x-place.x,z-place.z)<170) return place.label;
+  if(x> -366 && x<29 && z< -477 && z> -744) {
+    if(x< -259)return z< -613?'Farm labourers’ houses':'Home farm';
+    return x> -99 && z> -566?'Estate administration':'Home farm';
+  }
   if(Math.abs(x)>1100 || x>530 || z>850 || z< -520) return 'Upper valley';
   if(x< -510 && z<130) return 'Village';
   if(span>900 && z<285) return 'Sarnów park';
@@ -299,7 +303,7 @@ export function areaTitle({x,z},span,index) {
   if(z>285 || (z>216 && Math.abs(x)<90)) return 'Great Lake';
   if(span<=360 && x>=48 && x<=93 && z>=-142 && z<=-96) return 'Paddock';
   if(span<=360 && x>=141 && x<=204 && z>=-224 && z<=-170) return 'Family orchard';
-  if(z< -185 && x> -90 && x<255) return 'Home farm';
+  if(z< -231 && z> -462 && x> -270 && x<300) return 'Eastern park';
   if(span<=360) {
     if(Math.hypot(x+139,z-176)<48) return 'Lake house';
     if(Math.hypot(x-153,z+115)<60) return 'Stable yard';
@@ -813,8 +817,10 @@ function driveGuide(c,full) {
     if(!lakeGuide || lakeGuide.end!==c.target){
       lakeGuide=[];
       lakeGuide.end=c.target;
-      const [start]=lakeSpan(c.lake);
-      for(let s=c.target;s>=start;s-=3){
+      const [start,end]=lakeSpan(c.lake);
+      const extent=c.dir>0?c.target-start:end-c.target;
+      for(let d=0;d<=extent;d+=3){
+        const s=c.target-c.dir*d;
         const {x,z}=carriagePoint(s,c.dir);
         lakeGuide.push([x,z]);
       }
@@ -1320,7 +1326,7 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
     ctx.translate(centre.z,-centre.x);
     ctx.strokeStyle=colours().contour;
     ctx.lineWidth=.82/scale;
-    ctx.stroke(plateContours??=reliefLines(-222,258,-393,144,3,1)[0]);
+    ctx.stroke(plateContours??=reliefLines(-398,388,-807,117,5,1)[0]);
     ctx.restore();
   }
   if(detail) {
@@ -1878,9 +1884,9 @@ function paperMap(ctx,w,h,centre,camera,full,building,elevation=false) {
   if(country) surveyOnMap(ctx,centre,dark);
   if(full && centre.plate) {
     ctx.save();
-    line(cartRoad,colours().halo,4.2);
+    line(farmRoute,colours().halo,4.2);
     ctx.setLineDash([5,4]);
-    line(cartRoad,colours().route,2.4);
+    line(farmRoute,colours().route,2.4);
     ctx.restore();
   }
   if(full && building) {

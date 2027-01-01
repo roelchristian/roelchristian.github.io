@@ -201,7 +201,14 @@ export function lakeMargin(x,z) {
     4+Math.hypot(x-woodlandPier.x,z-woodlandPier.z),
     4+Math.hypot(x+31,z-319),4+Math.hypot(x-islandPier.x,z-islandPier.z));
 }
-const survey=(x,z)=>groundworks(x,z,valleyHeight(x,z,parkHeight));
+import {eastFarmGrade} from './eastFarm.js';
+import {eastVillageGrade} from './eastVillage.js';
+import {eastHalt} from './eastPark.js';
+function survey(x,z){
+  const h=groundworks(x,z,valleyHeight(x,z,parkHeight));
+  if(x< -390 || x>40 || z> -407 || z< -770)return h;
+  return eastVillageGrade(x,z,eastFarmGrade(x,z,h));
+}
 setGrades(survey,(x,z)=>Math.min(bank(x,z),z>180?shore(x,z):Infinity));
 export function terrain(x,z) {
   if(z< -13050){
@@ -662,7 +669,7 @@ export const views=[
   {label:'First weir',x:-334.62,z:360.96,yaw:.93,pitch:-.055},
   {label:'Lower mill',aliases:'młyn młynarz watermill grist mill millstones',x:-442.73,z:236.4,yaw:-1.053,pitch:.11},
   {label:'Deer walk',x:282,z:177,yaw:-1.94,pitch:-.07},
-  {label:'Home farm',x:132,z:-280,yaw:1.61,pitch:.08},
+  {label:'Home farm',x:-190,z:-590,yaw:Math.PI/2,pitch:.08},
   {label:'Main park gate',x:-482,z:-36.7,yaw:1.644,pitch:.092},
   {label:'Upper mill site',x:414,z:533,yaw:1.27,pitch:-.09},
   {label:'Mill yard',x:-476,z:194,yaw:2.56,pitch:.105},
@@ -676,7 +683,7 @@ export const views=[
   {label:'Forge',aliases:'village smith blacksmith kuźnia',x:-712.54,z:37.35,yaw:-1.68,pitch:.10},
   {label:'Lower houses',x:-561.09,z:-312.65,yaw:-.88,pitch:.10},
   {label:'Stable yard',x:153.48,z:-115.3,yaw:-.82,pitch:.105},
-  {label:'Granary',x:93,z:-274,yaw:-1.50,pitch:.10},
+  {label:'Granary',x:-97,z:-628,yaw:Math.PI/2,pitch:.10},
   {label:'Orchard fork',x:123,z:-225,yaw:1.29,pitch:.012},
   {label:'Seehalle',x:hall.x,z:hall.z+3.2,yaw:Math.PI+.15,pitch:-.09},
   {label:'Boathouse',x:-31,z:309,yaw:Math.PI-.29,pitch:-.265},
@@ -687,7 +694,7 @@ export const views=[
   {label:'Servants’ annexe',x:101.125,z:-52.28,yaw:0,pitch:.01},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
   ...villageViews.filter(v=>v.slug!=='smith'),
-  {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:253.1,z:-210,yaw:Math.PI/2,pitch:.04},
+  {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:-331.9,z:-490,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:142,z:-197.2,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
@@ -753,4 +760,8 @@ views.push(
   {label:'Dniester fountain',slug:'dniester',x:-13,z:-71,yaw:-2.642,pitch:.058,aliases:'Dniestr Dnjestr'},
   {label:'Stryj fountain',slug:'stryj',x:13,z:-71,yaw:2.642,pitch:.058,aliases:'Stryj Stryi'}
 );
-views.push(...westernViews);
+views.push(...westernViews,
+  {label:'Eastern park',slug:'eastern-park',x:eastHalt[0],z:eastHalt[1],yaw:Math.PI,pitch:.045,aliases:'Eastern meadow East lawn Park wschodni Ostpark'},
+  {label:'Threshing barn',slug:'threshing-barn',x:-132,z:-606,yaw:-Math.PI/2,pitch:.04},
+  {label:'Farm smithy',slug:'farm-smithy',x:-172,z:-532,yaw:Math.PI/2,pitch:.045}
+);

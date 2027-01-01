@@ -848,10 +848,10 @@ async function openTour(recovery,webgl,progress,recover) {
   if(Object.hasOwn(seeViews,entry)) destinations[entry]='Lake house';
   const serviceViews={
     'annexe-yard':[112,-77,Math.PI,.31],
-    'estate-office':[111,-76,.04,.094],
+    'estate-office':[-45,-540,Math.PI,.045],
     'cart-shed':[114.9,-111,-.19,.08]
   };
-  if(Object.hasOwn(serviceViews,entry)) destinations[entry]='Stable yard';
+  if(Object.hasOwn(serviceViews,entry)) destinations[entry]=entry==='estate-office'?'Estate administration':'Stable yard';
   destinations['rose-walk']='Terrace';
   destinations['old-roses']='Rose garden';
   destinations.stag='Parterre';
@@ -877,7 +877,7 @@ async function openTour(recovery,webgl,progress,recover) {
     go(views.findIndex(v=>v.slug==='hryniuk'));
     if(entry.endsWith('-interior')) {
       passDoor(serviceDoors.find(d=>d.service==='cottage1'&&d.dx===-1));
-      Object.assign(camera,{x:259.45,z:-214.4,yaw:1.42,pitch:-.205});
+      Object.assign(camera,{x:yardPlans.get('cottage1').x-3.55,z:yardPlans.get('cottage1').z-.4,yaw:1.42,pitch:-.205});
       updateDoor();
     }
   } else if(yard && entry!=='granary') {

@@ -1,23 +1,20 @@
-// Home farm on XXIX, using the enlarged plan XXIV for the courts, beds
-// and workers' plots. Dimensions in metres. Building elevations are conjectural.
-
-// The granary, threshing court and orchard sit 40 m south of the old
-// survey. The wash-house and walled garden follow the stables by 65 m.
-// The outer barn and cottage row still face the labourers’ houses.
+// Metres south and west of the palace. Keep the order of each kind
+// stable for doors, fittings, saved room positions and room links.
+// The fruit, wash-house, household store and forcing house remain at home.
 export const ranges=[
   [87,-165,18,27,'store'], [130,-182,11.6,20,'laundry'],
-  [56,-278,16,56,'granary'], [88,-298,9,21,'shed'],
-  [112,-257,13,29,'store'], [113,-301,14,33,'shed'], [106,-341,12,32,'store'],
-  [168,-255,55,17.5,'barn'], [166,-306,55,18.5,'forge'],
-  [153,-339,35,14,'store'], [187,-341,11,27,'shed'],
-  [261,-164,8.5,32,'glass'], [236,-293,15,49,'barn'], [239,-339,9,31,'shed']
+  [-78,-628,16,56,'granary'], [-173,-624,9,21,'shed'],
+  [-53,-617,13,29,'store'], [-220,-587,14,33,'shed'], [-245,-648,12,32,'store'],
+  [-148,-606,17.5,55,'barn'], [-154,-532,18.5,55,'forge'],
+  [-164,-673,14,35,'store'], [-133,-683,11,27,'shed'],
+  [261,-164,8.5,32,'glass'], [-242,-583,15,49,'barn'], [-222,-650,9,31,'shed']
 ];
-const cottages=[-210,-244,-277,-311];
-for(const z of cottages) ranges.push([263,z,10.5,22,'cottage']);
+export const cottageLine=-322,cottages=[-490,-524,-558,-592];
+for(const z of cottages) ranges.push([cottageLine,z,10.5,22,'cottage']);
 export const farmBuildings=ranges.map(r=>r.slice(0,4));
 
 // Gravel is applied to the ground mesh so it can climb through the yards.
-export const farmCourts=[[74,-278,46,67],[155,-281,95,84],[158,-341,83,34]];
+export const farmCourts=[[-230,-609,39,116],[-151,-610,49,86],[-153,-532,37,63],[-70,-627,53,84]];
 // The orchard on XXIV has nine rows of nine, with room round the outside.
 // Break the rails at each of the two entrances on the centre walk.
 export const orchardRails=[
@@ -26,7 +23,7 @@ export const orchardRails=[
 ];
 for(const [a,b,x,z] of orchardRails)
   farmBuildings.push([(a+x)/2,(b+z)/2,Math.abs(a-x)+.14,Math.abs(b-z)+.14]);
-farmBuildings.push([65.55,-273,3.1,5.5],[65.55,-283,3.1,5.5],[145,-191,1.8,1.8]);
+farmBuildings.push([-68.45,-623,3.1,5.5],[-68.45,-633,3.1,5.5],[145,-191,1.8,1.8]);
 
 export const farmWalls=[
   [231,-65,231,-84,1.9],[231,-84,212,-84,1.9],[212,-84,212,-102,1.9],[212,-108,212,-142,1.9],
@@ -36,32 +33,42 @@ export const farmWalls=[
 ];
 export const farmBeds=[];
 for(const x of [227.5,255]) for(const z of [-75,-93,-116.5,-133]) farmBeds.push(x===227.5&&z===-75?[235.5,z,7,15]:[x,z,23,15]);
-// Keep a path from each cottage door to the lane between the plots.
+// The gardens are on the outward side of the cottage lane. Leave
+// an uninterrupted walk through the vegetables to each front step.
 for(const z of cottages) {
-  for(const offset of [-5,5]) farmBeds.push([252,z+offset,9,4]);
-  for(const offset of [-1.93,1.93]) farmBeds.push([252,z+offset,9,2.14]);
-  farmBuildings.push([268.73,z+6.45,1,2.9]); // stacked firewood
+  for(const offset of [-6,6]) farmBeds.push([cottageLine-12,z+offset,11,6]);
+  for(const offset of [-1.93,1.93]) farmBeds.push([cottageLine-12,z+offset,11,2.14]);
+  farmBuildings.push([cottageLine+5.73,z+6.45,1,2.9]);
 }
-farmBuildings.push([157,-296.22,4,.82]); // spare wheels at the smithy
+farmBuildings.push([-163.78,-541,.82,4]); // wheelwright's tyres
 
-// The last bend of B–B′ on XXIX starts at the fork by the orchard.
-export const farmBend=[[123,-225],[126,-230],[127.5,-235],[128,-241],[128,-278]];
+// The public cart road and the field track use these very same forks.
+// Maintain a through road beside the three yards at harvest time.
+export const farmBend=[[-190,-486],[-190,-520],[-190,-565],[-190,-590]];
+export const farmExit=[[-190,-590],[-190,-621],[-190,-677],[-189,-711],[-183,-750]];
 export const farmRoads=[
   [[[199,-105],[267,-105]],1.85], [[[226,-58],[234,-58],[240.5,-61],[240.5,-65],[240.5,-155],[246,-164],[256.2,-164]],1.85],
   [[[142,-172],[138,-175],[138,-182],[136.3,-182]],2],
-  [farmBend,5],
-  [[[123,-225],[103,-226],[88,-232],[81,-245],[78.5,-249],[77.3,-254],[77.3,-278]],3.7],
-  [[[64.55,-278],[128,-278],[162,-278],[170,-279],[187.3,-281]],4.2],
-  [[[77.3,-278],[77.3,-298],[83,-298]],2],
-  [[[103,-278],[103,-287]],2], [[[128,-278],[128.2,-331],[126,-357]],4.4],
-  [[[187.3,-281],[201,-282],[213,-281],[214,-337],[214,-357]],4.5],
-  [[[214,-337],[202,-357]],3.6],
-  [[[213.36,-301],[218,-301]],2.3], [[[218,-228],[218,-344],[234,-344]],2],
-  [[[263,-228],[218,-228]],2], [[[263,-261],[218,-261]],2],
-  [[[218,-319.5],[246,-319.5],[246,-295],[263,-295]],2],
-  [[[246,-319.5],[246,-328],[263,-328]],2],
-  ...cottages.map(z=>[[[257.14,z],[246,z]],1.35]),
-  ...[[-210,-228],[-244,-261],[-277,-295]].map(([z,end])=>[[[246,z],[246,end]],1.35])
+  [farmBend,5],[farmExit,4.8],
+  // Open north end of the smithy and two branches for the threshing floor.
+  [[[-190,-520],[-181,-520],[-173,-524],[-169,-532],[-164,-532]],3.7],
+  [[[-190,-565],[-169,-565],[-152,-565],[-137,-568],[-130,-579],[-130,-606],[-130,-636],[-134,-645],[-151,-645],[-177,-640],[-187,-631],[-190,-621]],4.3],
+  [[[-130,-606],[-138,-606]],3.8],
+  [[[-190,-590],[-165,-590],[-163,-596],[-163,-606],[-157.35,-606]],3.3],
+  [[[-190,-621],[-178,-624]],3.2],
+  [[[-190,-677],[-178,-677],[-172,-673]],3.4],
+  [[[-151,-645],[-151,-675],[-151,-683],[-139,-683]],3.6],
+  // Upper loading stage and the public lane behind the counting house.
+  [[[-130,-579],[-105,-584],[-94,-586],[-92,-597],[-92,-628],[-92,-655],[-88,-666],[-74,-672],[-61,-666],[-62,-649],[-63,-631],[-63,-617],[-60.05,-617]],4.3],
+  [[[-92,-628],[-86.55,-628]],3.35],
+  [[[-94,-586],[-74,-585],[-54,-581],[-45,-573],[-45,-559]],4.3],
+  // Lower yard and a separate link along the head of the cottage plots.
+  [[[-190,-565],[-217,-556],[-230.5,-565],[-231,-583],[-231,-603],[-231,-621],[-231,-648],[-230,-669],[-218,-675],[-190,-677]],4],
+  [[[-231,-621],[-256,-621],[-271,-619],[-302,-610]],3.2],
+  [[[-231,-583],[-233.9,-583]],2.6],
+  [[[-231,-648],[-238.45,-648]],2.6],
+  [[[-355,-420],[-349,-451],[-344,-475],...cottages.map(z=>[-344,z]),[-341,-604],[-329,-610],[-302,-610]],3.2],
+  ...cottages.map(z=>[[[-344,z],[cottageLine-5.86,z]],1.35])
 ];
 
 // Four rows west of the walk and five more closely spaced rows east.
@@ -73,8 +80,8 @@ farmRoads.push([[[142,-197],[143,-197],[207,-197],[213,-197]],1.85]);
 export const workLots=[
   ['sort',145,-193.35,2.65,1.03],['tub',145,-192.25,.53,.53],['ladder',156.95,-191.7,1.12,1.86],
   ['ladder',193,-212.5,1.12,1.86],['bench',176,-171.1,2.26,.65],
-  ['pump',176,-273.7,3.86,1.24],['rick',180,-267.15,4.3,3.1],
-  ['rick',174.2,-267,4.3,3.1],['cooper',114.1,-332.4,3.15,1.2],
-  ['cooper',114.1,-335,3.15,1.2]
+  ['pump',-139,-650,3.86,1.24],['rick',-165,-577,4.3,3.1],
+  ['rick',-165,-582,4.3,3.1],['cooper',-236.65,-637,3.15,1.2],
+  ['cooper',-236.65,-639.6,3.15,1.2]
 ];
 for(const [,x,z,w,d] of workLots) farmBuildings.push([x,z,w,d]);

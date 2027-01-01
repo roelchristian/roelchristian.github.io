@@ -12,8 +12,10 @@ export function warning(distance) {
 const trace=points=>points.map(([e,s])=>[s,-e]);
 export const upperRoad=[highRoad[0],...trace([[-218,-787],[-407,-911],[-586,-985],
   [-990,-1120],[-1690,-1730],[-2380,-2230]])];
-export const lowerRoad=[highRoad.at(-1),...trace([[453,-438],[571,-386],[756,-329],
-  [956,-257],[1220,-115],[1740,88],[2250,145]])];
+// The older settlement follows the south bank. The first interruption
+// in the croft frontages is the lane to the new threshing yards.
+export const lowerRoad=[highRoad.at(-1),...trace([[470,-471],[571,-465],[778,-440],
+  [956,-379],[1220,-230],[1740,88],[2250,145]])];
 export const valleyRoads=[[upperRoad,7.6],[lowerRoad,7.6]];
 // Ease the long cart-road bends through their fixed forks. Short chords
 // either side of a bridge keep the central span exactly on the deck axis.
@@ -36,17 +38,16 @@ function track(width,...points) {
   valleyRoads.push([line,width]);
   return line;
 }
-// Leave the high road and croft frontages in place. The carriage lane on
-// XXVIII already serves the home farm and both gates on its eastern side.
+// Timber carts and the Drohobycz road retain their original junctions.
 export const timberRoad=track(5.4,[-340/1.1,877/1.1],[-299,862],[-308,974],
   [-356,1130],[-400,1330],[-475,1555]);
 track(4.6,highRoad.at(-1),[-517,-401],[-581,-410],[-620,-410],[-635,-410],
   [-702,-382],[-719.34,-376.73],[-833,-481],[-952,-605],[-978,-677],[-984,-723],
   [-1023,-802],[-1172,-983],[-1450,-1150]);
 const eastFork=[135,-745],fieldEnd=[1230,-1240];
-track(4.5,[-329,-756],[-162,-742],eastFork,[255,-837],[443,-1010],[840,-1120],
+track(4.5,lowerRoad[3],[-390,-778],[-302,-765],[-183,-750],[-65,-742],eastFork,[255,-837],[443,-1010],[840,-1120],
   fieldEnd,[1620,-1294],[1970,-1320]);
-track(4.3,eastFork,[149,-605],[184,-465],[191,-389],[189,-357]);
+track(4.3,eastFork,[149,-605],[184,-465]);
 
 // Skirt the eastern shoulder of the Belweder instead of cutting through
 // the steep face. Pass outside the level farmyard and approach the brook

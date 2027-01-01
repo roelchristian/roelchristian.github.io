@@ -9,7 +9,7 @@ import {terrain,trees} from './estate.js';
 import {frame} from './buildings.js';
 import {hipCovers,yardLamp,gateIron,wheelwright,woodpile} from './yardDetails.js';
 import {register} from './exteriorDetail.js';
-import {ranges,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
+import {cottageLine,cottages,ranges,farmBeds,orchardRails,fruitRows,workLots} from './farmPlan.js';
 
 const cream=0xe9d4ad,brick=0xb57355,wood=0x855e40,stone=0xae9d82;
 const rnd=randomStream(1896);
@@ -165,7 +165,7 @@ function range([x,z,w,d,kind]) {
   }
 }
 
-// The north store overlooks the turning space of the carts. Twin stages
+// The upper store overlooks the turning space of the carts. Twin stages
 // either side of the loading doors leave the cartway open to the hoist.
 function granary({p,block,bay,roof},y,W,D,h,rise) {
   const dark=0x463629,slate=0x4f4b47;
@@ -426,10 +426,10 @@ function espaliers() {
 function cottageGarden() {
   const rand=randomStream(1869);
   for(const k of [-1,1]) {
-    const z=-210+1.04*k;
+    const z=cottages[0]+1.04*k;
     surface(61);
     for(let i=0;i<=10;i++) {
-      const x=247.58+.88*i,y=terrain(x,z);
+      const x=cottageLine-16.42+.88*i,y=terrain(x,z);
       box(x,y-.05,z,.052,.458+rand()*.06,.052,wood);
       if(i===10)continue;
       for(let j=0;j<4;j++) {
@@ -438,7 +438,7 @@ function cottageGarden() {
       }
     }
     for(let i=0;i<6;i++) {
-      const x=248.08+i*1.48,z=-210+6.39*k,y=terrain(x,z);
+      const x=cottageLine-15.92+i*1.48,z=cottages[0]+6.39*k,y=terrain(x,z);
       surface(61);
       box(x,y,z,.055,1.84+.28*rand(),.055,wood);
       surface(90);
@@ -460,13 +460,13 @@ export function buildFarm(tree,pear=tree) {
   espaliers();
   orchard(tree,pear);
   farmWork();
-  for(let i=0;i<6;i++) tree(202.5,-234-i*8.46,7+rnd()*2);
+  for(let i=0;i<6;i++) tree(-264,-551-i*8.46,7+rnd()*2);
   // Continue the apple row as low, trained trees in the strip between
   // the old cottages and the four-family ranges. Leave the cart lane open.
   for(let i=0;i<13;i++){
     const h=7+rnd()*2;
-    if(i<6)tree(276,-202-i*10.35,h);
-    else tree(270.42,[-260,-270,-280,-289,-300,-311,-322][i-6],h*.40);
+    if(i<6)tree(-309,-478-i*10.35,h);
+    else tree(-312.58,-536-(i-6)*10,h*.40);
   }
 }
 

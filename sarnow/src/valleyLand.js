@@ -84,6 +84,7 @@ function clearance() {
   // when changed paths or viewpoints shift the planting sequence.
   reserve(366,1450,24);
   const clear=(x,z)=>{
+    if(x> -365 && x<35 && z< -480 && z> -755)return false;
     if(Math.abs(x)>2190 || Math.abs(z)>2190 || inside(park,x,z) ||
        (x>-540 && x<365 && z>-359 && z<820)) return false;
     if(outCentres.some(([a,b])=>Math.abs(x-a)<59 && Math.abs(z-b)<79)) return false;

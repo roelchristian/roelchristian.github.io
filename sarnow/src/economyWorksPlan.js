@@ -18,44 +18,53 @@ function stop(label,pl,de,x,z,u,v,search='') {
   worksViews.push({label,x,z,yaw:Math.atan2(u-x,z-v),pitch:.06,aliases:[pl,de,search].join(' ')});
 }
 
-// Cashier, survey and archive on the public side of the service boundary.
-// The weigh house opens on the same court, independently of the cashier.
+// The old counting house keeps the private accounts, the survey room
+// and the archives. A footpath joins its portico to the pleasure drive.
 range('office',-51,-316,23,11,Math.PI);
-range('records',-72,-319,12,7,-pi/2);
-range('coach',-28,-317,15,7,pi/2);
-range('clerk',-88,-339,12,7);
-range('clerk',-107,-338,11,7);
-lane(2,[-64,-334],[-76,-331],[-88,-332],[-107,-332]);
-keep('scale',-35,-332,4.2,2.8);
-keep('well',-63,-328,1.8,1.8);
-lane(4.1,[-49.2,-373],[-48,-355],[-50,-341],[-51,-334],[-51,-324]);
-lane(3.25,[-51,-334],[-64,-334],[-67,-331],[-67,-319]);
-lane(3.1,[-51,-334],[-40,-334],[-33,-337],[-26,-344],[-19.4,-371.4]);
-lane(2.2,[-40,-334],[-37,-324],[-33,-317]);
-stop('Estate administration','Zarząd dóbr','Gutsverwaltung',-51,-343,-51,-316,'cashier surveyor accounts kancelaria');
-stop('Counting room','Kancelarya dóbr','Rentamt',-51,-319.6,-51,-314,'kancelarya ledgers');
+lane(2.35,[-51,-327],[-51,-324]);
 
-// Four-family ranges built in pairs around a shared well. Two older
-// whitewashed houses face the new brick ranges across the common.
-for(const x of [285,315]) {
-  range('quarters',x,-309,25,8);
-  range('tenement',x,-271,25,8,pi);
-  for(const z of [-309,-271]){
-    const s=z===-309?1:-1;
+// Public wages, crop returns and the weigh house open on the outer
+// cart road. The through lane turns behind the clerks' cottages.
+range('rent',-45,-518,21,11,pi);
+range('records',-72,-523,12,7,-pi/2);
+range('coach',-21,-519,13,7,pi);
+range('clerk',-76,-552,12,7);
+range('clerk',-60,-552,11,7);
+keep('scale',-32,-531,4.2,2.8);
+keep('well',-60,-531,1.8,1.8);
+export const officeLane=[[0,-502],[-8,-527],[-20,-540],[-45,-540],[-45,-559]];
+lane(4.6,...officeLane);
+lane(2.6,[-45,-540],[-45,-525]);
+lane(3.1,[-20,-540],[-21,-530],[-21,-524]);
+lane(2.8,[-45,-540],[-65,-540],[-65,-523],[-67,-523]);
+lane(1.8,[-65,-540],[-76,-546],[-76,-547]);
+lane(1.8,[-65,-540],[-60,-547]);
+lane(2.8,[-32,-540],[-32,-533]);
+stop('Estate administration','Zarząd dóbr','Gutsverwaltung',-45,-540,-45,-518,'cashier agricultural wages weigh house kancelaria folwark');
+stop('Counting room','Stara Kancelarya','Altes Rentamt',-51,-319.6,-51,-314,'kancelarya ledgers private accounts survey maps archive');
+
+// Four-family ranges on either side of a shared well. The yards keep
+// their wood stacks, clothes line and two strips of kitchen plots.
+for(const x of [-332,-292]) {
+  range('quarters',x,-684,25,8);
+  range('tenement',x,-646,25,8,pi);
+  for(const z of [-684,-646]){
+    const s=z===-684?1:-1;
     lane(1.6,[x-12,z+s*7],[x,z+s*7],[x+12,z+s*7]);
-    lane(1.6,[x,z+s*7],[x,-290]);
-    keep('allotments',x,z-s*11,23,10);
+    lane(1.6,[x,z+s*7],[x,-665]);
+    keep('allotments',x,z-s*13,23,14);
     keep('wood',x+10,z+s*9.8,3.5,1.6);
   }
 }
-keep('well',296,-294,1.9,1.9);
-keep('laundry',321,-285,7,.25);
-range('bunkhouse',315,-342,19,7);
-range('bunkhouse',285,-342,17,7);
-lane(3.25,[263,-295],[275,-291],[285,-290],[300,-290],[315,-290],[333,-288],[353,-292],[382,-304],[405,-308],[421,-317],[431,-330]);
-lane(2.5,[300,-290],[300,-336]);
-lane(2.1,[285,-337],[300,-336],[315,-337]);
-stop('Farm labourers’ houses','Czworaki','Landarbeiterhäuser',300,-290,285,-309,'workers cottages czworaki');
+keep('well',-320,-670,1.9,1.9);
+keep('laundry',-286,-661,7,.25);
+range('bunkhouse',-292,-717,19,7);
+range('bunkhouse',-332,-717,17,7);
+export const quartersLane=[[-302,-610],[-312,-621],[-312,-665],[-312,-721],[-302,-765]];
+lane(3.75,...quartersLane);
+lane(2.8,[-332,-665],[-312,-665],[-292,-665]);
+lane(2.1,[-332,-711],[-312,-710],[-292,-711]);
+stop('Farm labourers’ houses','Czworaki','Landarbeiterhäuser',-312,-665,-332,-684,'workers cottages czworaki lodging');
 
 // The low terrace beside the river is reached from the Drohobycz road.
 // Keep the pond margin and the meadow between the works and river open.

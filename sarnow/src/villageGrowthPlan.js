@@ -12,8 +12,10 @@ const parish=lane(2.4,[-813,-132],[-830,-153],[-832,-193],[-845,-228],[-853,-267
 const trades=lane(3.22,villageRoads[8][0][6],[-745,-307],[-792,-295],[-824,-278],[-873,-260],[-904,-247]);
 const orchard=lane(2.92,[-795,-30],[-831,-6],[-846,40],[-856,75],[-881,122],[-888,176],[-915,237]);
 const meadow=lane(3.05,villageRoads[14][0][2],[-683,176],[-712,222],[-729,277],[-748,309],[-755,350]);
-const lower=lane(2.74,lowerRoad[3],[-362,-761],[-392,-787],[-419,-828],[-431,-883]);
-const east=lane(2.85,[-392,-787],[-411,-757],[-431,-722],[-447,-679],[-451,-636]);
+// Leave the wet ground alongside the river and the small fishpond open.
+// Both short lanes share the fork above the houses, clear of the field road.
+const lower=lane(2.74,lowerRoad[3],[-516,-786],[-545,-763],[-554,-645]);
+const east=lane(2.85,lower[1],[-516,-830],[-505,-876],[-472,-920]);
 const mill=villageRoads[14][0],drohobycz=valleyRoads[3][0],upper=upperRoad;
 
 const visitors={
@@ -25,7 +27,7 @@ const visitors={
 };
 function frontages(line,rows) {
   for(const [distance,offset,w,d,skew,use] of rows) {
-    let s=distance;
+    let s=distance+(line===lower?24:0);
     for(let j=1;j<line.length;j++) {
       const [a,b]=line[j-1],dx=line[j][0]-a,dz=line[j][1]-b,L=Math.hypot(dx,dz);
       if(s>L) {s-=L;continue;}
@@ -141,7 +143,7 @@ frontages(east,[
   [92,-13,11,6.5,8],
   [96,11,7.5,6,-2],
   [114,-18,9.8,6.2,-2],
-  [124,13,10.6,6.6,9]
+  [119,9,10.6,6.6,9]
 ]);
 frontages(upper,[
   [784,-20,11.9,7.1,3],

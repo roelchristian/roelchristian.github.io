@@ -234,7 +234,7 @@ export function serviceGrade(id,terrain) {
 // elsewhere should not have to scan the whole estate's door register.
 const byCell=new Map(), key=(i,j)=>i*16384+j;
 for(const d of serviceDoors) {
-  const r=d.width/2+2.4;
+  const r=d.width/2+3;
   for(let i=Math.floor((d.x-r)/8);i<=Math.floor((d.x+r)/8);i++)
     for(let j=Math.floor((d.z-r)/8);j<=Math.floor((d.z+r)/8);j++) {
       const k=key(i,j);
@@ -281,7 +281,6 @@ export function servicePassage(c,x,z) {
   c.serviceRise=0;
   return true;
 }
-const streetDoors=[...innDoors,...villageDoors];
 export const servicePlan=c=>c.service==='kitchen'?kitchen:c.serviceRise>=1.5*flight?attic:c.serviceRise>=flight/2?upper:lower;
 export function serviceRoom(c) {
   if(villageRooms.has(c.service)) return roomName(c);
@@ -293,11 +292,10 @@ export function serviceRoom(c) {
 }
 export function serviceDoor(c,survey) {
   if(survey||c.boat||c.inSee||c.inPalace||c.inChurch||c.serviceRise>0) return;
-  const village=c.x< -593 && c.x> -805 && c.z> -282 && c.z<63;
-  const atMill=c.x> -466 && c.x< -441 && c.z>203 && c.z<217;
-  if(!village && !atMill && (c.x<3||c.x>275||c.z< -365||c.z> -14)) return;
+  const nearby=byCell.get(key(Math.floor(c.x/8),Math.floor(c.z/8)));
+  if(!nearby)return;
   let best,nearest=Infinity;
-  for(const site of atMill?millDoors:village?streetDoors:serviceDoors) {
+  for(const site of nearby) {
     if(c.service&&c.service!==site.service) continue;
     const {x,z,dx,dz,width}=site;
     const a=c.x-x,b=c.z-z,forward=(c.service?-1:1)*(a*dx+b*dz);

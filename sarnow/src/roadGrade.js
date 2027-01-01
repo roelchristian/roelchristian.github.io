@@ -7,6 +7,8 @@ import {woodlandPromenades,grottoWalk,limeDrive,lakeCircuit,millRoad,timberAppro
 import {southRoad,timberRoad,fieldLane,pondLink,pondDrive} from './valleyPlan.js';
 import {hillTracks,outRoads,outCentres} from './outfarmPlan.js';
 
+import {eastDrive,eastService} from './eastPark.js';
+import {outerCart} from './approach.js';
 const arcBed=new Map(),spurBed=new Map();
 const cells=new Map(),walks=new Map(),gateGrid=new Map();
 const key=(x,z)=>Math.floor(x/32)*256+Math.floor(z/32);
@@ -274,6 +276,9 @@ export function setGrades(survey,margin) {
   cells.clear();arcBed.clear();spurBed.clear();walks.clear();gateGrid.clear();
   grade(lakeCircuit,1.98,.095,survey,margin);
   for(const drive of [inlandArc,northDrive,southDrive]) grade(drive,1.98,.083,survey,margin);
+  grade(eastDrive,2.05,.078,survey,margin);
+  grade(eastService,2.1,.085,survey,margin);
+  grade(outerCart,2.4,.084,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);
   // Keep the fork low enough to reach the Zalesie gate with a team.
@@ -320,6 +325,29 @@ function roadGap(strip,x,z) {
 
 export function roadGrade(x,z,h) {
   const level=gradedRoad(x,z,h);
+  // On leaving the public cart road take the rise over the whole
+  // cottage approach, and ease into the middle court by the smithy.
+  if(z< -420 && z> -482 && x< -328 && x> -375) {
+    const offset=x+355+.2*(z+420);
+    const w=ease(Math.min((17-Math.abs(offset))/12,(-z-420)/4,(z+482)/8));
+    return level+(3+.095*(-420-z)-level)*w;
+  }
+  if(z< -488 && z> -509 && Math.abs(x+190)<14) {
+    const w=ease(Math.min((14-Math.abs(x+190))/9,(-z-488)/7,(z+509)/9));
+    return level+(16.28+.059*(z+488)-level)*w;
+  }
+  // The field road is lower than the loading floor. Begin the
+  // descent at the last store so that loaded carts can take the fork.
+  if(z< -685 && z> -753 && Math.abs(x+188)<17) {
+    const w=ease(Math.min((17-Math.abs(x+188))/10,(-z-685)/10,(z+753)/6));
+    const crossfall=(x+183)*(x< -183?.075:.057)*ease((-z-713)/25);
+    return level+(11+.072*(750+z)+crossfall-level)*w;
+  }
+  // Keep the verge below the west gable of the smithy.
+  if(x> -170 && x< -138 && z> -518 && z< -496) {
+    const edge=Math.max(Math.abs(x+154)-9.25,z+504.5);
+    return h+(level-h)*ease(edge/6);
+  }
   // Stop the bank of the new lane short of the forcing-house foundation.
   if(x>249 && x<273 && z> -186 && z< -142) {
     const edge=Math.max(Math.abs(x-261)-4.25,Math.abs(z+164)-16);

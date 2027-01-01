@@ -51,6 +51,11 @@ const road=[
   ...sweep([bridgePoint(ramp),bridgePoint(22),[-607,-148],[-596,-135],[-577,-104],[-550,-72],
     [-539,-59],[-515,-46],[-502,-39.7],[-543/1.1,-42/1.1]])
 ];
+// Retain every yard entrance as an exact station on the by-pass.
+// The coach, the riding guide and the farm gates use this same line.
+export const outerCart=[highRoad.at(-2),[-461,-343],[-403,-376],[-355,-420],
+  [-256,-476],[-190,-486],[-150,-492],[0,-502],[120,-479],[184,-465],
+  [265,-443],[344,-386],[378,-305],[431,-330]];
 export const approachRoads=[
   [road,6],
   // Keep the cart road at index 4. Paths to the porters come last.
@@ -59,9 +64,7 @@ export const approachRoads=[
   [[bridgePoint(16),[-611,-179]],2.35],
   [sweep([[-478,-36.14],[-482,-78],[-502,-121],[-535,-162],[-555,-180]]),2.6],
   // The farm carts keep clear of the carriage drive (III and XXVIII).
-  [[...sweep([highRoad.at(-2),[-473,-341],[-370,-335],[-221,-383],
-    [-68,-374],[43,-368],[86,-368]]),[160,-368],[189,-357]],4.8],
-  [[[86,-357],[86,-368]],4.4],[[[162,-357],[160,-368]],3.6],
+  [outerCart,4.8],
   // Stop the spurs at the edge of the lodge steps, clear of the risers.
   [[[-470,-30.2],[-470,-33.1]],1.85],
   [[[-470,-40.8],[-470,-37.9]],1.85]
@@ -99,7 +102,7 @@ export function buildApproach(tree,terrain) {
   const lane=approachRoads[4][0];
   for(let i=2;i<lane.length-2;i++) {
     const [x,z]=lane[i];
-    if(x< -461 || x> -31 || rng()<.3) continue;
+    if(x> -400 || rng()<.3) continue;
     const u=x+2*rng(),v=z-8-rng()*6;
     tree(u,v,6+rng()*7,false,0x66753f);
     if(rng()<.6) tree(u-4,v-3,4+rng()*4,false,0x53683c);

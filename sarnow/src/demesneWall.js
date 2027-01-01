@@ -4,7 +4,7 @@ import {box,quad,tri,tint,surface,randomStream} from './mesh.js';
 
 const wrought=0x293530, edge=0x46544c, dress=0xd3c4a7;
 
-function run({a,b,kind,start,end},terrain,joints) {
+function run({a,b,kind,start,end},terrain,joints,ditchEnds) {
   const dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
   if(len<.01) return;
   const x=dx/len, z=dz/len, angle=Math.atan2(dz,dx);
@@ -47,12 +47,13 @@ function run({a,b,kind,start,end},terrain,joints) {
 
   // A service leaf pinned back against the coping, clear of the cartway.
   function gate(u,dir) {
-    const g=grade(u)+.145, v=.353;
+    const g=Math.max(grade(u)+.145,grade(u+dir*4.58)+.06),v=.353;
     surface(17);
-    for(const t of [.17,2.04]) block(u+dir*t,g,v,.124,.907,.09,0x705039);
-    for(const h of [.046,.416,.761]) block(u+dir*1.105,g+h,v,1.87,.11,.069,0x826145);
+    for(const t of [.17,2.37,4.57]) block(u+dir*t,g,v,.124,.907,.09,0x705039);
+    for(const h of [.046,.416,.761]) block(u+dir*2.37,g+h,v,4.4,.11,.069,0x826145);
     const q=(t,h)=>p(u+dir*t,g+h,v+.039);
-    quad(q(.21,.09),q(2,.75),q(2,.855),q(.21,.195),0x77563c);
+    for(const t of [.21,2.41])
+      quad(q(t,.09),q(t+2.12,.75),q(t+2.12,.855),q(t,.195),0x77563c);
     surface(0);
     for(const h of [.08,.788]) block(u+dir*.265,g+h,v+.052,.53,.046,.019,wrought);
   }
@@ -112,14 +113,18 @@ function run({a,b,kind,start,end},terrain,joints) {
   if(start) pier(0);
   if(end) pier(len);
   if(farm && len>4.6) {
-    if(start && Math.abs(grade(2.1)-grade(0))<.12) gate(0,1);
-    if(end && Math.abs(grade(len-2.1)-grade(len))<.12) gate(len,-1);
+    if(start && !ditchEnds.has(String(a))) gate(0,1);
+    if(end && !ditchEnds.has(String(b))) gate(len,-1);
   }
 }
 
 export function buildWalls(segments,terrain) {
   const walls=segments.filter(s=>['stone','farm','iron'].includes(s.kind));
-  const joints=new Map();
+  const joints=new Map(),ditchEnds=new Set();
+  for(const {kind,a,b} of segments) if(kind==='haha') {
+    ditchEnds.add(String(a));
+    ditchEnds.add(String(b));
+  }
   for(const {a,b} of walls) {
     for(const [point,other] of [[a,b],[b,a]]) {
       const key=String(point);
@@ -135,7 +140,7 @@ export function buildWalls(segments,terrain) {
     const start=s.start&&!terminals.has(String(s.a)),end=s.end&&!terminals.has(String(s.b));
     if(start) terminals.add(String(s.a));
     if(end) terminals.add(String(s.b));
-    run({...s,start,end},terrain,joints);
+    run({...s,start,end},terrain,joints,ditchEnds);
   }
   surface(0);
 }

@@ -6,7 +6,7 @@ import {medNames} from './medPlan.js';
 import {districtCoach,districtStops,villageStops,measureCoach} from './districtCoach.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
-import {gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad} from './grounds.js';
+import {gardenHalt,chapelHalt,guestHalt,guestSweep,seeBranch,cartRoad,farmRoute,stableApproach} from './grounds.js';
 import {erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,pleasureCircuit,southLane,farmLane,orchardRoad} from './parkroads.js';
 import {crossingAt,villageNear} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
@@ -14,7 +14,10 @@ import {crossingAt,villageNear} from './districtLand.js';
 import {coachTurn} from './approach.js';
 import {roadRoutes} from './roadRoutes.js';
 import {highRoad} from './villagePlan.js';
-import {farmRoads} from './farmPlan.js';
+import {eastDrive,eastHalt} from './eastPark.js';
+import {officeLane,quartersLane} from './economyWorksPlan.js';
+import {valleyRoads} from './valleyPlan.js';
+import {farmExit} from './farmPlan.js';
 import {lowerRoad,southRoad,pondDrive,pondLink} from './valleyPlan.js';
 import {regionalRoad} from './regionPlan.js';
 
@@ -128,13 +131,11 @@ function junction(line,p) {
   return i;
 }
 function pondApproach(){
-  const yard=farmRoads[5][0],barn=farmRoads[9][0];
-  return [...sweep,...cartRoad,...yard.slice(junction(yard,cartRoad.at(-1))+1),
-    ...barn.slice(1,3),...farmLane.slice(junction(farmLane,southLane[0]),-1).reverse(),
-    ...southLane.slice(1),...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
+  return [...sweep,...cartRoad,...southLane.slice(1),
+    ...southRoad.slice(1,junction(southRoad,pondDrive[0]))];
 }
 function pondTurns(){
-  return [orchardRoad.at(-1),cartRoad.at(-1),farmRoads[9][0][2],southLane[0],pondDrive[0]];
+  return [orchardRoad.at(-1),cartRoad.at(-1),pondDrive[0]];
 }
 function pondConnection(){
   return {path:[...pondApproach(),...pondDrive.slice(0,junction(pondDrive,pondLink[0])),...pondLink],
@@ -168,7 +169,46 @@ function gardenSpan(kind){
   }
   return [gardenBase,gardenTrip.halts[kind==='south-garden'?1:2].s];
 }
+// Reserve separate intervals for the eastern circuit and the three
+// agricultural transfers. Map previews never displace a parked coach.
+const eastBase=2**30,spacing=65536,localTrips=[];
+const branches=['east','farm-halt','office-halt','workers-halt'];
+function easternSpan(kind){
+  const id=branches.indexOf(kind==='east-halt'?'east':kind);
+  const base=eastBase+id*spacing;
+  let trip=localTrips[id];
+  if(!trip){
+    let road,forks,halts=[];
+    if(id===0){
+      const [start]=eastDrive,finish=eastDrive.at(-1),fork=stableApproach[0];
+      road=[...drive.slice(junction(drive,start)+1).reverse(),...eastDrive,
+        ...stableApproach.slice(1,junction(stableApproach,finish)).reverse(),
+        ...drive.slice(junction(drive,fork))];
+      forks=[start,finish,drive[junction(drive,fork)]];
+      halts=[eastHalt];
+    }else{
+      const gate=farmLane.at(-1);
+      forks=[orchardRoad.at(-1),cartRoad.at(-1),gate];
+      if(id===2){
+        road=[...sweep,...farmRoute.slice(0,junction(farmRoute,officeLane[0])),...officeLane.slice(0,4)];
+        forks.push(officeLane[0]);
+      }else{
+        road=[...sweep,...farmRoute];
+        forks.push(farmRoute[junction(farmRoute,[-190,-486])]);
+        if(id===3){
+          const field=valleyRoads[4][0];
+          road.push(...farmExit.slice(1),...field.slice(junction(field,quartersLane.at(-1))+1,
+            junction(field,farmExit.at(-1))).reverse(),...quartersLane.slice(2).reverse());
+          forks.push(farmExit.at(-1),quartersLane.at(-1));
+        }
+      }
+    }
+    trip=localTrips[id]=measureCoach(road,base,[drive.at(-1),...halts],forks);
+  }
+  return [base,kind==='east-halt'?trip.halts[1].s:trip.end];
+}
 export function lakeSpan(kind=true){
+  if(kind==='east-halt'||branches.includes(kind))return easternSpan(kind);
   if(gardenTransfers[kind])return gardenSpan(kind);
   if(kind==='guest'){
     if(!guestTrip){
@@ -202,7 +242,7 @@ export function lakeSpan(kind=true){
   }
   return [lakeBase,excursion.end];
 }
-const tripAt=s=>s>gardenBase-128?gardenTrip:s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
+const tripAt=s=>s>eastBase-128?localTrips[Math.floor((s-eastBase+128)/spacing)]:s>gardenBase-128?gardenTrip:s>guestBase-128?guestTrip:s>pondBase-128?pondTrip:s>lakeBase-128?excursion:district.trip(s);
 function centre(s,round) {
   if(s>lakeBase-128)return tripAt(s).sample(s);
   if(s>32000)return district.sample(s);
@@ -501,7 +541,12 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
   pond.onclick=()=>departTo(0,automatic,true,'pond');
   const guest=button('carriage-destination');
   guest.onclick=()=>departTo(0,automatic,true,'guest');
-  const lakeName=kind=>gardenTransfers[kind]?
+  const eastButtons=['east','farm-halt','office-halt','workers-halt'].map(kind=>{
+    const b=button('carriage-destination');
+    b.onclick=()=>departTo(0,automatic,true,kind);
+    return {b,kind};
+  });
+  const lakeName=(kind,dir=1)=>dir<0&&gardenTransfers[kind]?local().stops[0]:kind==='east'?({en:'Eastern park circuit',pl:'Przejażdżka po parku wschodnim',de:'Ostparkrundfahrt'}[language()]||'Eastern park circuit'):gardenTransfers[kind]?
     placeText[gardenTransfers[kind]][language()==='pl'?0:language()==='de'?1:-1]??gardenTransfers[kind]:
     kind==='guest'?({pl:'Dom nad jeziorem',de:'Seehaus',en:'Lake house'}[language()]||'Lake house'):kind==='pond'?({pl:'Wokół Stawu Długiego',de:'Rundfahrt zum Langen Teich',en:'Long Pond circuit'})[language()]||'Long Pond circuit': ({pl:'Wokół jeziora',de:'Seerundfahrt',en:'Great Lake circuit'})[language()]||'Great Lake circuit';
   const places=boardingPoints.map((_,i)=>{
@@ -563,16 +608,20 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     last=key;
     const w=local(),p=copy();
     panel.className='context-action '+(c?'driving':'choosing');
+    for(const {b,kind} of eastButtons){
+      b.hidden=!!c || stop!==0;
+      b.textContent=lakeName(kind);
+    }
     guest.textContent=lakeName('guest');
     guest.hidden=pond.hidden=lake.hidden=!!c || stop!==0;
     lake.textContent=lakeName();
     pond.textContent=lakeName('pond');
-    panel.setAttribute('aria-label',c?w.coach+' · '+(c.lake?lakeName(c.lake):w.to[c.index]):w.coach);
+    panel.setAttribute('aria-label',c?w.coach+' · '+(c.lake?lakeName(c.lake,c.dir):w.to[c.index]):w.coach);
     close.hidden=!!c;
     close.title=w.close;
     close.setAttribute('aria-label',w.close);
     rejoin.hidden=!!c||!canResume();
-    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake):w.stops[parking.index]);
+    if(!rejoin.hidden) rejoin.textContent=p[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake,parking.dir):w.stops[parking.index]);
     // Keep the two nearest connections first, with through destinations below.
     const [previous,following]=stop>=7
       ?[[0,11],[2,9],[8,10],[9,8],[7,14],
@@ -623,7 +672,11 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const c=camera.carriage;
     if(!c) return;
     const {s,index,auto,dir,heading}=c;
-    parking=arrived||!retain?null:{s,terminus:c.terminus,lake:c.lake,index,auto,dir,heading,x:camera.x,z:camera.z};
+    // On the farm road the coach waits at the halt for the return
+    // journey. Use the same road in reverse, even after a walk.
+    const returnTrip=retain && arrived && dir>0 && branches.includes(c.lake) && gardenTransfers[c.lake];
+    parking=returnTrip?{s,terminus:lakeSpan(c.lake)[0],lake:c.lake,index,auto,dir:-1,heading:heading+Math.PI,x:camera.x,z:camera.z}:
+      arrived||!retain?null:{s,terminus:c.terminus,lake:c.lake,index,auto,dir,heading,x:camera.x,z:camera.z};
     camera.carriage=null;
     panel.className='context-action';
     camera.y=ground(camera.x,camera.z)+1.69;
@@ -728,7 +781,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     const prompt=!held&&!choosing()&&!camera.mapRoute&&(i>=0||resumeHere)&&!(i===0&&summon);
     if(board.hidden===prompt) board.hidden=!prompt;
     if(prompt) {
-      const text=resumeHere?copy()[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake):local().stops[parking.index]):copy()[2];
+      const text=resumeHere?copy()[6]+' · '+(parking.lake==='guest'&&parking.s>=guestTrip.halts[1].s?local().stops[0]:parking.lake?lakeName(parking.lake,parking.dir):local().stops[parking.index]):copy()[2];
       if(board.textContent!==text) board.textContent=text;
     }
     if(locked()) {camera.waitingCoach=null;return;}
@@ -818,7 +871,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       const destination=tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index;
       const name=c.lake==='guest'&&c.target===c.terminus?local().stops[0]:c.lake===true&&destination===2?
         ({en:'Palace prospect',pl:'Widok na pałac',de:'Schlossblick'}[language()]||'Palace prospect'):
-        c.lake===true&&c.target!==c.terminus?({en:'Alder bridge',pl:'Most olszowy',de:'Erlenbrücke'}[language()]||'Erlenbrücke'):c.lake?lakeName(c.lake):local().stops[destination??boardingPoints.indexOf(c.target)];
+        c.lake===true&&c.target!==c.terminus?({en:'Alder bridge',pl:'Most olszowy',de:'Erlenbrücke'}[language()]||'Erlenbrücke'):c.lake?lakeName(c.lake,c.dir):local().stops[destination??boardingPoints.indexOf(c.target)];
       const detail=expanded||!optIn?[(c.rate?c.velocity*3.6:0).toFixed(1)+' km/h',(grade>0?'+':'')+grade+'%']:
         !c.auto&&!c.paused&&!c.velocity?[copy()[3]]:[minutes+' min'];
       const readout=name+' · '+[d,...detail].join(' · ').replaceAll('.',separator);
@@ -828,7 +881,7 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       camera.yaw=tripAt(c.s)?c.heading:c.target===0?Math.PI:c.target===journeyLength?0:-Math.PI/2;
       camera.pitch=c.target===journeyLength?.135:c.target===stages[4]?.29:.045;
       exit(true,c.target===c.terminus);
-      if(c.connections&&optIn&&c.target===c.terminus) choose();
+      if(c.connections&&optIn&&c.target===c.terminus&&!parking) choose();
     }
     return true;
   }

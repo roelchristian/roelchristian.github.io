@@ -1,3 +1,4 @@
+import {eastService,eastDrive,eastWalk} from './eastPark.js';
 // Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
 // relative to the upper left of the plan, including 75 px of west margin.
 const site = ([u,v]) => [(v-565)/1.1, (953-u)/1.1];
@@ -211,12 +212,16 @@ export function stableLane(start) {
 export const orchardRoad=path(4.4,[[153,-157],[152,-161],[143,-168],[142,-177],
   [142,-198],[139,-207],[130,-218],[123,-225]].map(plot));
 path(3.2,[[96.6,-165],[110,-166],[146,-166]].map(plot),false);
-export const farmLane=path(3.9,[[191.4,-105],[201,-106],[205,-116],[206,-138],
-  [212,-159],[213,-190],[213,-232],[213,-281]].map(plot));
+// Follow the headland outside the apple and pear rails. The pleasure
+// drive rejoins the stable lane north of this junction.
+export const orchardLink=path(4.4,[stable,...[[134,-231],[157,-233],[188,-233]].map(plot),farm]);
+export const farmLane=eastService;
+pleasureRoads.add(eastDrive);
+parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
 // Round the north end of the cottages, preserving the bridleway and stair junctions.
 export const southLane=path(4.2,[farm,...[[227,-212],[246,-198],[266,-187]].map(plot),
   [1131,879],[1126,900],[1145,920],[1229.78947,999.21052],[1262,1030]]);
-path(2.1,[[213,-232],[218,-228]].map(plot),false);
+
 
 // Short gravel spurs at both open ends of the summer-house.
 const summerWalk=path(1.65,[[789.24,693.85],[777,688],[766,687.1],[745.1,687.1],[732,687.1],[706,678],[682,665]]);

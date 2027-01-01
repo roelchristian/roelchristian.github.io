@@ -2,6 +2,7 @@ import {wingPlantingClear} from './e2Plan.js';
 // Park groups in metres south and west. The two long arcs on the further
 // bank leave the inlet and reed meadows open. The companion groups at
 // the deer walk and the distant feeding ground are separate plantations.
+import {eastBoundary} from './eastPark.js';
 import {clearVista} from './parkroads.js';
 import {canStand,shore,terrain,trees,views} from './estate.js';
 import {roads,lodges,buildings,walls} from './grounds.js';
@@ -35,10 +36,26 @@ export const groveGroups=[
   [-449,-62,19,10,-.26,10,'screen'],[-452,-9,23,13,.31,13,'screen'],
   [-360,-97,19,9,-.76,9,'oak'],[-240,-283,43,15,-.21,17,'wood'],
   [-105,-45,28,9,1.12,12,'screen'],[125,-35,36,9,-.03,15,'screen'],
-  [148,-12,26,11,.56,13,'screen'],[91,-20,14,7,-.1,6,'screen']
+  [148,-12,26,11,.56,13,'screen'],[91,-20,14,7,-.1,6,'screen'],
+  // Broken groups above the gate. The open interval between the second
+  // and third gives a long view over the ha-ha towards the north fields.
+  [-356,-310,29,11,-.94,8,'wood'],[-300,-381,32,11,-.66,10,'oak'],
+  [-120,-445,24,11,-.1,8,'wood'],[-66,-450,18,10,.08,5,'oak'],
+  // Remnants of the old hedge, fruit trees and individual standards
+  // left about the counting room. Keep its approach open to the curve.
+  [-94,-315,21,9,.71,5,'oak'],[-69,-301,10,5,-.4,2,'fruit'],
+  [-29,-301,13,6,-.28,3,'fruit'],[24,-340,10,6,-.42,2,'oak'],
+  [-161,-327,5,5,0,1,'oak'],[107,-309,7,6,0,2,'oak'],
+  // Two staggered ranks break the sight of the kilns from the drive.
+  // The meadow below is kept clear for hay, up to the service lane.
+  [51,-435,31,10,.22,9,'wood'],[100,-430,34,9,.21,13,'screen'],
+  [136,-411,32,10,.23,12,'wood'],[169,-419,34,8,.23,13,'screen'],
+  [216,-398,28,9,.28,9,'wood'],[283,-325,17,10,.71,6,'oak'],
+  [301,-252,29,12,1.7,9,'wood'],[240,-197,13,7,-.8,3,'oak']
 ].map(([x,z,rx,rz,angle,count,kind])=>({x,z,rx,rz,angle,count,kind}));
 
 const palettes={
+  fruit:['apple','pear','apple'],
   oak:['oak','oak','lime','beech','hornbeam'],
   wood:['beech','oak','beech','hornbeam','fir','spruce'],
   wet:['alder','alder','cherry','alder','maple'],
@@ -48,11 +65,12 @@ const square=v=>v*v;
 const lots=[...lodges,...landLots,...buildings.map(row=>row.slice(1))];
 // Index short road sections by metre bounds once, retaining the actual
 // width rather than excluding a whole group where a bridle path crosses.
-export function reserve() {
+export function reserve(eastern=false) {
+  const limit=eastern?-485:-340;
   const stations=[...views.map(v=>[v.x,v.z]),...parkRoe.map(p=>[p.x,p.z])];
   const buckets=new Map(),cell=v=>Math.floor(v/24),id=(i,j)=>i*1024+j;
   function put(x,z,u,v,r) {
-    if(Math.min(x,u)>480 || Math.max(x,u)<-520 || Math.min(z,v)>1550 || Math.max(z,v)<-340)return;
+    if(Math.min(x,u)>480 || Math.max(x,u)<-520 || Math.min(z,v)>1550 || Math.max(z,v)<limit)return;
     const dx=u-x,dz=v-z,seg={x,z,dx,dz,inv:1/(dx*dx+dz*dz||1),r:r*r};
     for(let i=cell(Math.min(x,u)-r);i<=cell(Math.max(x,u)+r);i++)
       for(let j=cell(Math.min(z,v)-r);j<=cell(Math.max(z,v)+r);j++){
@@ -61,6 +79,7 @@ export function reserve() {
         buckets.get(key).push(seg);
       }
   }
+  if(eastern) for(let i=1;i<eastBoundary.length;i++)put(...eastBoundary[i-1],...eastBoundary[i],5);
   for(const [path,width] of roads)
     for(let i=1;i<path.length;i++)put(...path[i-1],...path[i],width/2+2.4);
   for(const [a,b,c,d] of [...walls,...landFences])put(a,b,c,d,2.4);
@@ -76,7 +95,8 @@ export function reserve() {
     if(square(x-366)+square(z-1450)<24*24)return false;
     if((x>144 && x<166 && Math.abs(z-111)<7) || square(x-172)+square(z-111)<225)return false;
     if(x< -420 && z>125 && z<295)return false;
-    if(x>87 && x<145 && z< -50)return false;
+    if(x>87 && x<145 && z< -50 && z> -232)return false;
+    if(Math.abs(x+51)<18 && Math.abs(z+316)<15)return false;
     if(lots.some(([a,b,w,d])=>Math.abs(x-a)<w/2+4 && Math.abs(z-b)<d/2+4))return false;
     if(stations.some(([a,b])=>square(x-a)+square(z-b)<25))return false;
     return (z<280 || shore(x,z)>3.5) && bank(x,z)>2.6 && canStand(x,z,true);
@@ -113,7 +133,7 @@ function fallen(x,z,a,clear,put){
 }
 
 export function buildGroves(){
-  const {put,clear}=reserve();
+  const {put,clear}=reserve(true);
   for(const {x,z,rx,rz,angle,count,kind} of groveGroups){
     const random=randomStream(188201+x*971+z*71),c=Math.cos(angle),s=Math.sin(angle);
     const beechWood=x===15&&z===774,coppice=x===277&&z===579;
@@ -127,13 +147,13 @@ export function buildGroves(){
       if(!clear(X,Z))continue;
       if(wantBole&&fallen(X,Z,angle,clear,put)){wantBole=false;continue;}
       const species=beechWood?'beech':coppice?'hornbeam':choose(palettes[kind]);
-      const h=(beechWood?26:coppice?11:kind==='wet'?16:kind==='screen'?14:23)*(1.12-.37*r*r)*(.73+random()*.43);
+      const h=(beechWood?26:coppice?11:kind==='fruit'?7:kind==='wet'?16:kind==='screen'?14:23)*(1.12-.37*r*r)*(.73+random()*.43);
       const w=h*(species==='oak'?.031:.021);
       trees.push([X,Z,w+.37]);
       put(X,Z,X,Z,beechWood?6.5:coppice?3.1:4.4);
       estateTree(X,terrain(X,Z),Z,h,w,species);
       n++;
-      if(beechWood||n%3!==0 || (r<.61 && kind!=='screen'))continue;
+      if(beechWood||kind==='fruit'||n%3!==0 || (r<.61 && kind!=='screen'))continue;
       const side=a+angle+.37;
       for(let k=-1;k<=1;k++){
         const b=side+.4*k,p=X+4.8*Math.cos(b),q=Z+4.8*Math.sin(b);

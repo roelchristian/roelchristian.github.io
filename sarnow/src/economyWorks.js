@@ -8,7 +8,7 @@ import {register} from './exteriorDetail.js';
 import {inscription} from './lettering.js';
 
 const lime=0xe4d7b9,brick=0xa45d44,stone=0x928678,iron=0x3e3b33,oak=0x64432e,pine=0xa47850,slate=0x505655;
-const signs={records:'ARCHIWUM',spirit:'GORZELNIA',butter:'MAŚLARNIA',forester:'LEŚNICZÓWKA'};
+const signs={rent:'RACHUBA',records:'ARCHIWUM',spirit:'GORZELNIA',butter:'MAŚLARNIA',forester:'LEŚNICZÓWKA'};
 // Plinths follow the slope even where the higher wall backs into the bank.
 function datum([x,z,w,d,a]){
   const s=Math.sin(a),c=Math.cos(a);
@@ -26,7 +26,7 @@ function building({kind,lot}){
   const timber=stable||['bunkhouse','guard','fisher'].includes(kind);
   const masonry=plant||kind==='tenement',H=spirit?6.2:plant?4.5:stable?3.6:3.16;
   const D=d/2,W=w/2,colour=masonry?brick:timber?0x926949:lime;
-  const cover=plant?slate:masonry||kind==='butter'?0x944e38:0x675446;
+  const cover=plant||kind==='rent'?slate:masonry||kind==='butter'?0x944e38:0x675446;
   surface(51);block(0,low-y,0,w+.21,y-low+.14,d+.21,stone);
   surface(timber?52:masonry?0:50,Math.min(127,Math.max(0,Math.round((y+12)*2))));
   const units=rooms.filter(r=>r.lot===lot);
@@ -157,7 +157,7 @@ function equipment({kind,lot}){
       };
       for(let i=0;i<12;i++){
         const u=w*((i+.5)/12-.5),r=w/31;
-        for(const v of [-4,-2,0,2]){
+        for(const v of trees?[-4,-2,0,2]:[-6,-4,-2,0,2,4]){
           const l=on(u-r,v),b=on(u+r,v),c=on(u+r,v+2),e=on(u-r,v+2);
           quad(l,e,c,b,0x70543d);
           const H=trees?.74:.28;
@@ -517,7 +517,7 @@ function countingHouse([x,z,w,d,a]){
   B(6.6,.91,5.57,2,.105,1.29,oak);
   for(let i=-3;i<=3;i++)B(6.6+i*.172,1.68,5.43,.027,1.39,.027,iron);
   board(6.6,3.3,5.55,'KASA',1.35);
-  board(0,3,5.57,'KANCELARYA',2.98);
+  board(0,3,5.57,'STARA KANCELARYA',3.58);
   B(0,3.59,6.48,5.3,.28,2.66,cream);
   B(0,3.87,6.48,5.52,.11,2.82,slate);
   const n=Math.max(1,Math.ceil((floor-grade)/.18));
