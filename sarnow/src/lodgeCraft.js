@@ -12,17 +12,18 @@ const pair=[-1,1];
 
 export function lodgeCraft(r,y){
   const {x,z,sign}=r;
+  const w=15,d=13;
   const p=(u,h,v)=>[x+u,y+h,z+sign*v];
   const B=(u,h,v,w,t,d,c)=>box(...p(u,h,v),w,t,d,c);
   surface(0);
-  B(0,-1,0,10,1+sill,12,shade);
-  B(0,3.88,0,10,.12,12,cream);
+  B(0,-1,0,w,1+sill,d,shade);
+  B(0,3.88,0,w,.12,d,cream);
   // A smooth frieze above the old ceiling. The final drip spans the
   // full width of the hipped roof, including the underside at the eaves.
-  for(const [h,w,t,c] of [[4,.14,.08,stone],[4.08,.1,.26,lime],[4.34,.26,.1,shade],
+  for(const [h,lip,t,c] of [[4,.14,.08,stone],[4.08,.1,.26,lime],[4.34,.26,.1,shade],
     [4.44,.36,.11,stone],[4.55,.52,.14,cream],[4.69,.66,.045,stone],
     [lodgeEaves-.045,.8,.045,0x334c5f]])
-    B(0,h,0,10+w,t,12+w,c);
+    B(0,h,0,w+lip,t,d+lip,c);
 
   // Each fanlight shares the actual opening through the masonry. Carry
   // the curve round to the room face and seat the bars against the glass.
@@ -57,12 +58,12 @@ export function lodgeCraft(r,y){
   }
 
   function facade(side,end){
-    const half=end?5:6,axis=end?6:5;
+    const half=(end?w:d)/2,axis=(end?d:w)/2;
     const at=(u,h,v)=>end?p(u,h,side*(axis+v)):p(side*(axis+v),h,u);
     const b=(u,h,v,w,t,d,c)=>box(...at(u,h,v),end?w:d,t,end?d:w,c);
     const entrance=end&&side<0;
-    const openings=end?[[-3,entrance?doorWidth:1.1,entrance],[3,1.1,false]]:
-      [[-3.39,1.12],[0,side<0?1.54:1.12],[3.39,1.12]];
+    const openings=end?[[-5.54,1.1],[-3,entrance?doorWidth:1.1,entrance],[1.5,1.1],[5.14,1.1]]:
+      [[-3.93,1.12],[0,side<0?1.54:1.12],[3.93,1.12]];
     const solid=(l,h,a,t)=>{
       if(a<=l)return;
       b((l+a)/2,h,-.16,a-l,t,.32,lime);
@@ -92,7 +93,7 @@ export function lodgeCraft(r,y){
         if(arched)continue;
         const shutter=u+k*(w/2+.384);
         b(shutter,1,.09,.458,1.8,.059,green);
-        for(const h of [1.09,1.95])b(shutter,h,.128,.365,.75,.021,0x496255);
+
       }
       if(arched)for(const k of pair)b(k*w/6,1,-.109,.055,1.8,.08,cream);
       else b(u,1,-.109,.055,1.8,.08,cream);
@@ -109,13 +110,14 @@ export function lodgeCraft(r,y){
       register(at(u,1.92,0),1.65,()=>{
         for(const k of pair){
           const a=u+k*(w/2+.384);
+          for(const h of [1.09,1.95])b(a,h,.128,.365,.75,.021,0x496255);
           for(const h of [1.17,2.54])b(a,h,.149,.396,.04,.026,ink);
           for(let j=0;j<12;j++)b(a,1.18+j*.127,.143,.335,.018,.022,green);
         }
       });
     }
     solid(last,sill,half-(end?0:.32),3.88-sill);
-    const axes=end?[0]:[-1.695,1.695];
+    const axes=end?[-.12,3.31]:[-1.965,1.965];
     for(const u of axes){
       b(u,.56,.032,.62,3.44,.095,cream);
       b(u,.56,.048,.765,.145,.14,stone);
@@ -124,22 +126,38 @@ export function lodgeCraft(r,y){
     }
     // Use the existing exterior detail budget for the small dentils.
     register(at(0,4.39,.12),half+.2,()=>{
-      const count=end?18:22;
+      const count=Math.floor((half-.2)/.265);
       for(let j=-count;j<=count;j++)b(j*.265,4.325,.14,.142,.122,.146,cream);
     });
   }
   for(const k of pair){facade(k,true);facade(k,false)}
 
+  // A low pediment projects from the village hip over the fanlight.
+  // The short return roof dies into the slate behind the tympanum.
+  const gable=(v,h,u=0)=>p(-7.84+u,lodgeEaves+h,v);
+  tri(gable(-2.41,0),gable(0,1.34),gable(2.41,0),lime);
+  for(const k of pair){
+    quad(gable(0,1.34),gable(0,1.34,3.1),gable(k*2.41,0,3.1),gable(k*2.41,0),palette.slate);
+    quad(gable(0,1.34,-.085),gable(k*2.49,-.04,-.085),gable(k*2.21,-.04,-.085),gable(0,1.18,-.085),cream);
+    quad(gable(0,1.34,-.085),gable(k*2.49,-.04,-.085),gable(k*2.49,-.04),gable(0,1.34),stone);
+  }
+  B(-7.82,lodgeEaves-.09,0,.42,.15,5.05,cream);
+  for(let i=0;i<12;i++){
+    const rim=(j,r)=>gable(r*Math.cos(j*Math.PI/6),.48+r*Math.sin(j*Math.PI/6),-.04);
+    tri(gable(0,.48,-.04),rim(i,.24),rim(i+1,.24),green);
+    quad(rim(i,.24),rim(i,.325),rim(i+1,.325),rim(i+1,.24),cream);
+  }
+
   // Two communicating rear rooms with moulded, open doorcases.
   for(const k of pair){
     B(k*.755,sill,rear,1.51,3.64,.19,cream);
-    B(k*3.765,sill,rear,1.83,3.64,.19,cream);
+    B(k*5.015,sill,rear,4.33,3.64,.19,cream);
     B(k*2.18,2.55,rear,1.34,1.33,.19,cream);
     for(const j of pair)B(k*2.18+j*.672,sill,rear,.079,2.31,.24,wood);
     B(k*2.18,2.55,rear,1.525,.104,.255,oak);
-    B(k*3.765,sill,rear,1.83,.166,.227,oak);
+    B(k*5.015,sill,rear,4.33,.166,.227,oak);
   }
-  B(0,sill,3.57,.18,3.64,4.22,cream);
+  B(0,sill,3.82,.18,3.64,4.72,cream);
   // Share the existing room detail tiers. Furniture and walking clearances
   // both come from the same plan; the flue rises under the roof ridge.
   furnish(r,(u,h,v)=>p(u,h+sill-.14,v),(u,h,v,...a)=>B(u,h+sill-.14,v,...a),3.97);
@@ -162,17 +180,17 @@ export function lodgeCraft(r,y){
     ring(...at(1.17),.047,.101,.038,0xbab6a6,8);
   }
   // A crucifix above the bed, and a deal rail for outdoor clothes.
-  const bed=sign>0?-1:3.9;
+  const bed=sign>0?-1:5.9;
   const cross=rear+.118;
   B(bed,1.98,cross,.061,.51,.049,oak);
   B(bed,2.293,cross,.315,.059,.049,oak);
   B(bed,2.125,cross+.035,.041,.214,.025,brass);
   B(bed,2.284,cross+.035,.194,.024,.025,brass);
-  B(-1.44,2.01,-5.638,1.23,.124,.089,oak);
-  for(let j=0;j<4;j++)B(-1.89+j*.3,2.04,-5.55,.036,.055,.18,brass);
-  B(-1.59,.84,-5.505,.472,1.19,.142,sign>0?0x414940:0x51453e);
-  B(-1.59,1.92,-5.505,.583,.095,.193,0x3d3932);
-  for(const k of pair)B(-1.59+k*.225,1.36,-5.39,.109,.58,.087,0x3d3932);
+  B(-1.44,2.01,-6.138,1.23,.124,.089,oak);
+  for(let j=0;j<4;j++)B(-1.89+j*.3,2.04,-6.05,.036,.055,.18,brass);
+  B(-1.59,.84,-6.005,.472,1.19,.142,sign>0?0x414940:0x51453e);
+  B(-1.59,1.92,-6.005,.583,.095,.193,0x3d3932);
+  for(const k of pair)B(-1.59+k*.225,1.36,-5.89,.109,.58,.087,0x3d3932);
   // Registered key board and pendulum clock flank the inner doorcases.
   B(-1.15,1.51,1.335,1.02,.91,.086,oak);
   B(-1.15,1.57,1.285,.91,.79,.023,wood);

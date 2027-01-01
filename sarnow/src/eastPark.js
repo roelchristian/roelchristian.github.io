@@ -49,3 +49,40 @@ export const eastService=sweep([207,-232],
   [[300,-268],[300,-278],[300,-285.5]],
   [[300,-319],[294,-347],eastBoundary[11]],
   [[322,-371.75],[336,-380],[344,-386]]);
+
+// Modified A. The old hedgerow along the cart road still separates the
+// forge and the labourers' gardens. Take the extra ground in the beech
+// wood rather than through their yards. Survey gain 399,970 m².
+export const northernLimit=[
+  [-310,1050],[-426,1248],[-567,1218],[-700,1094],[-774,909],
+  [-770,699],[-717,542],[-634,405],[-597,328],[-532,252],[-503,145],
+  [-488,11],[-467,-35.5],[-489,-90],[-539,-178],[-533,-241],
+  [-501,-293],[-464,-331],[-394,-364],[-339,-395],[-297,-426],
+  [-238,-454],[-145,-476],[-45,-484]
+];
+
+// Cross the old headland twice and turn below the cottage lane. Halts
+// are actual carriage stations, shared by the map and the driver.
+export const northEastHalt=[-438,-289];
+export const northEastDrive=sweep(eastDrive.find(([x])=>x===-284),
+  [[-327,-305],[-356,-256],[-385,-233]],
+  [[-421,-205],[-485,-186],[-480,-230]],
+  [[-477,-257],[-460,-277],northEastHalt],
+  [[-412,-304],[-385,-300],[-357,-317]],
+  [[-316,-342],[-310,-393],[-254,-404]],
+  [[-221,-410],[-183,-404],eastDrive.find(([x])=>x===-169)]);
+
+// Reproduce the round trip through Plate XVI for exact station keys
+// where the wood drive crosses the timber road and meets the lake.
+function station(x,z) {
+  return [((565+1.1*x)-565)/1.1,(953-(953-1.1*z))/1.1];
+}
+export const northWoodHalt=[-553,649];
+export const northWoodDrive=sweep(station(-447,382),
+  [[-451,411],[-464,472],station(-488,500)],
+  [[-512,536],[-592,529],[-601,578]],
+  [[-607,612],[-575,629],northWoodHalt],
+  [[-501,695],[-532,778],[-480,797]],
+  [[-414,821],[-421,744],[-415,703]],
+  [[-408,658],[-380,648],station(-364,602)],
+  [[-350,561],[-319,508],station(-274,506)]);

@@ -80,7 +80,7 @@ export function reserve(eastern=false) {
   const stations=[...views.map(v=>[v.x,v.z]),...parkRoe.map(p=>[p.x,p.z])];
   const buckets=new Map(),cell=v=>Math.floor(v/24),id=(i,j)=>i*1024+j;
   function put(x,z,u,v,r) {
-    if(Math.min(x,u)>565 || Math.max(x,u)<-520 || Math.min(z,v)>1550 || Math.max(z,v)<limit)return;
+    if(Math.min(x,u)>565 || Math.max(x,u)<-780 || Math.min(z,v)>1550 || Math.max(z,v)<limit)return;
     const dx=u-x,dz=v-z,seg={x,z,dx,dz,inv:1/(dx*dx+dz*dz||1),r:r*r};
     for(let i=cell(Math.min(x,u)-r);i<=cell(Math.max(x,u)+r);i++)
       for(let j=cell(Math.min(z,v)-r);j<=cell(Math.max(z,v)+r);j++){
@@ -92,7 +92,7 @@ export function reserve(eastern=false) {
   if(eastern) for(let i=1;i<eastBoundary.length;i++)put(...eastBoundary[i-1],...eastBoundary[i],5);
   for(const [path,width] of roads)
     for(let i=1;i<path.length;i++)put(...path[i-1],...path[i],width/2+2.4);
-  for(const {a,b} of demesne)if(a[0]>315)put(...a,...b,4.5);
+  for(const {a,b} of demesne)if(a[0]>315 || a[0]<-400)put(...a,...b,4.5);
   for(const [a,b,c,d] of [...walls,...landFences])put(a,b,c,d,2.4);
   for(const {x,z} of parkFixtures)put(x,z,x,z,4.5);
   for(const [x,z] of trees)put(x,z,x,z,3.7);

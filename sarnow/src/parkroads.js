@@ -2,7 +2,7 @@ import {limeWalkZ} from './towerWalkPlan.js';
 import {parkOpening} from './parkPlanting.js';
 import {seeSite,seePoint} from './seeWalk.js';
 import {outerWalks,landingWalk,seeBankWalk,exedraWalk,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,returnSweep,ponyRide} from './parkWalks.js';
-import {eastService,eastDrive,eastWalk} from './eastPark.js';
+import {eastService,eastDrive,eastWalk,northEastDrive,northWoodDrive} from './eastPark.js';
 // Plate XVI, 1 : 6,000. The 200 m bar spans 220 pixels. Coordinates
 // relative to the upper left of the plan, including 75 px of west margin.
 const site = ([u,v]) => [(v-565)/1.1, (953-u)/1.1];
@@ -236,7 +236,11 @@ const millTurn=northDrive.find(([x])=>Math.abs(x+191)<.01);
 const millFoot=inlandArc.find(([x])=>Math.abs(x+91)<.01);
 export const millLink=path(1.8,[turn,...[[-84,218],[-88,215],[-95,215],[-97,220],millFoot].map(plot)],false);
 export const millRoad=path(4.4,[plot(millTurn),plot([-203.8,236.3]),bend,[672,266],[676,219],lane,[724,155],
-  [788,127],[819,99],[867,107],[912,91],[943,81],[967,81],[981,76],[992,65]]);
+  [788,127],[819,99],[867,107],
+  // Follow the cottage lane to the village fork outside the principal gate.
+  // Retain its washing yard entrances and the shed walk as exact stations.
+  ...[[-423,62],[-433,39],[-451,27],[-477,31],[-497,16],[-503,6],
+    [-509,-10],[-512,-20],[-514,-27],[-515,-46]].map(plot)]);
 // Climb obliquely along the wooded shoulder beyond the mill. The first
 // station is common to the timber road on II.
 export const timberApproach=path(5.4,[[76,225],[154,205],[239,193],
@@ -244,8 +248,6 @@ export const timberApproach=path(5.4,[[76,225],[154,205],[239,193],
     [-482,405],[-496,369],[-499,339],[-490,317],[-476,312],
     [-465,300],[-455,283]].map(plot),mill,[645,22]]);
 path(4.4,[mill,...crossing(673,78,0,-1),[712,78],[739,77],[750,69],[785,70],[819,99]],false);
-// Meet the mill lane on XI at (-491, 20.5), between the two bends.
-path(3.5,[[917,88],[913,36],[930.45,24.9]],false);
 
 // Avenue through the gate lodges and the eastern service yards.
 const split=plot([-96,-185]), stable=plot([123,-225]), farm=plot(yardHead);
@@ -278,6 +280,9 @@ parkRoads.push([returnSweep,4.7],[highWalk,1.85],[woodReturn,1.6],
   [fruitWalk,1.65],[meadowWalk,1.65],[alderLink,2.3],[landingWalk,1.78],[seeBankWalk,1.5],[exedraWalk,1.7],[ponyRide,2.4]);
 export const farmLane=eastService;
 pleasureRoads.add(eastDrive);
+pleasureRoads.add(northEastDrive);
+pleasureRoads.add(northWoodDrive);
+parkRoads.push([northEastDrive,4.2],[northWoodDrive,4]);
 parkRoads.push([eastDrive,4.1],[eastWalk,1.85],[farmLane,4.2]);
 // Round the north end of the cottages, preserving the bridleway and stair junctions.
 export const southLane=path(4.2,[farm,...[[217,-220],[230,-210],[246,-202],[266,-187]].map(plot),

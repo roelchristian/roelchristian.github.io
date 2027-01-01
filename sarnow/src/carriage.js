@@ -16,7 +16,7 @@ import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 import {coachTurn} from './approach.js';
 import {roadRoutes} from './roadRoutes.js';
 import {highRoad} from './villagePlan.js';
-import {eastDrive,eastHalt} from './eastPark.js';
+import {eastDrive,eastHalt,northEastDrive,northEastHalt,northWoodDrive,northWoodHalt} from './eastPark.js';
 import {officeLane,quartersLane} from './economyWorksPlan.js';
 import {valleyRoads} from './valleyPlan.js';
 import {farmExit} from './farmPlan.js';
@@ -184,6 +184,12 @@ const eastBase=2**30,spacing=65536,localTrips=[];
 const branches=['east','farm-halt','office-halt','workers-halt','stable-halt','household-halt'];
 const grandBase=lakeBase+65536;
 let grandTrip;
+// Take the longer drives only on the grand circuit. The short outings
+// and the approach to the counting room keep their surveyed lengths.
+function northernBranch(road,branch){
+  const start=junction(road,branch[0]),end=junction(road,branch.at(-1));
+  road.splice(start,end-start+1,...branch);
+}
 function meadowReturn(){
   const end=junction(stableApproach,eastDrive.at(-1));
   return [...eastDrive,...stableApproach.slice(junction(stableApproach,returnSweep[0])+1,end).reverse(),
@@ -243,6 +249,7 @@ export function lakeSpan(kind=true){
     const lap=[...ring.slice(at(ring,north)),...ring.slice(0,at(ring,south)+1)];
     // Visiting coaches pass the Erlenloggia without taking its halt.
     // Return by the southern shore so the pair never has to back up.
+    if(grand)northernBranch(lap,northWoodDrive);
     for(const bay of guest?[guestSweep]:[erlenSweep,prospectSweep]){
       const entry=at(lap,bay[0]),exit=at(lap,bay.at(-1));
       lap.splice(entry,exit-entry+1,...bay);
@@ -258,7 +265,9 @@ export function lakeSpan(kind=true){
     if(grand){
       const join=at(drive,eastDrive[0]);
       const road=[...western,...drive.slice(join+1,at(drive,branch)).reverse(),...meadowReturn()];
-      grandTrip=measureCoach(road,grandBase,[...halts,eastHalt],[...forks,eastDrive[0],eastDrive.at(-1)]);
+      northernBranch(road,northEastDrive);
+      grandTrip=measureCoach(road,grandBase,[...halts,eastHalt,northWoodHalt,northEastHalt],
+        [...forks,eastDrive[0],eastDrive.at(-1),northWoodDrive[0],northWoodDrive.at(-1),northEastDrive[0],northEastDrive.at(-1)]);
     }else{
       const road=[...western,...drive.slice(at(drive,branch)+1)].reverse();
       if(guest)guestTrip=measureCoach(road,guestBase,
@@ -711,7 +720,11 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
     speed.textContent=rates[choice]+'×';
     speed.setAttribute('aria-label',w.speed+' '+rates[choice]+'×');
     leave.textContent=w.alight;
-    next.textContent=canHalt&&halt.index===3?
+    next.textContent=canHalt&&halt.index===4?
+      ({en:'Stop at North wood',pl:'Postój przy lesie północnym',de:'Halt am Nordholz'}[language()]||'North wood'):
+      canHalt&&halt.index===5?
+      ({en:'Stop at North meadow',pl:'Postój przy łące północnej',de:'Halt an der Nordwiese'}[language()]||'North meadow'):
+      canHalt&&halt.index===3?
       ({en:'Stop at the counting room',pl:'Postój przy starej kancelarii',de:'Halt am alten Rentamt'}[language()]||'Counting room'):
       canHalt&&halt.index===2?
       ({en:'Stop at Palace prospect',pl:'Postój przy widoku na pałac',de:'Halt am Schlossblick'}[language()]||'Palace prospect'):
@@ -960,6 +973,8 @@ export function carriageControls(camera,ground,language,sync,optIn=false) {
       const minutes=Math.ceil(remaining*(profile.length>first?seconds/(profile.length-first):1/roadSpeed(c.load,c.pace,weather))/60);
       const destination=tripAt(c.s)?.halts.find(h=>h.s===c.target)?.index;
       const name=c.lake==='guest'&&c.target===c.terminus?local().stops[0]:
+        c.lake==='grand'&&destination===4?({en:'North wood',pl:'Las północny',de:'Nordholz'}[language()]||'North wood'):
+        c.lake==='grand'&&destination===5?({en:'North meadow',pl:'Łąka północna',de:'Nordwiese'}[language()]||'North meadow'):
         c.lake==='grand'&&destination===3?({en:'Counting room',pl:'Stara kancelaria',de:'Altes Rentamt'}[language()]||'Counting room'):
         (c.lake===true||c.lake==='grand')&&destination===2?
         ({en:'Palace prospect',pl:'Widok na pałac',de:'Schlossblick'}[language()]||'Palace prospect'):

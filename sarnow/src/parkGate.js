@@ -1,10 +1,10 @@
-// Main park gate, scheme III. Local heights are above the carriage sill.
+// Main park gate, modified A. Local heights are above the carriage sill.
 import {box,quad,ring,tri,TAU,surface,tint} from './mesh.js';
 import {carveShield} from './sarnRelief.js';
 import {lantern} from './illumination.js';
 import {huntFigure} from './gateSculpture.js';
 
-export const gateX=-467, gateZ=-35.5, halfSpan=6.7/2, pierWidth=2.25;
+export const gateX=-467, gateZ=-35.5, halfSpan=6.7/2, pierWidth=2.42;
 export const pierOffset=halfSpan+pierWidth/2, hinge=halfSpan-.19;
 const iron=0x26312e, edge=0x445049, bronze=0x98713d, brass=0xd0a35c;
 const stone=0xe3d3b6, light=0xf4e5c7, shade=0xb8a98e;
@@ -17,29 +17,33 @@ export function gateAngle(x,z,still) {
   const t=Math.max(0,Math.min(1,(13-Math.hypot(x-gateX,z-gateZ))/7));
   return Math.PI/2*t*t*(3-2*t);
 }
-// Both screens run from a buttress to the solid village corner of a
-// lodge. Use one curve for the coping, the obstacle and the estate map.
-const quadrant=Array.from({length:13},(_,i)=>{
-  const t=i/12;
-  return [3.16*t*t,7.96+7*t-2.36*t*t];
+// The 78 m frontage turns seven metres into the park. Both wicket
+// leaves stand open on the park side, against the lesser piers.
+export const wicketCentre=6.76, wicketPier=8.25;
+const quadrant=Array.from({length:17},(_,i)=>{
+  const t=i/16;
+  return [7*t*t,wicketPier+(26-wicketPier)*t];
 });
 export const gateScreens=[-1,1].map(s=>quadrant.map(([u,v])=>[gateX+u,gateZ+s*v]));
-const apronEdge=[[-503,-39.9,3],[-496,-38.55,3.35],[-490,-37.75,3.98],
-  [-483,-37,4.84],[-478,-36.44,5.22],[-474,-36,5.08],[-470,-35.69,4.22],[-467,-35.5,3.12]];
+const apronEdge=[[-515,-46,3],[-502,-39.7,5],[-496,-38.55,8],[-490,-37.75,10],
+  [-480,-36.7,10],[-474,-36,9],[-470,-35.69,8.2],[-467,-35.5,7.8]];
 export const gateApron=[...apronEdge.map(([x,z,r])=>[x,z-r]),
   ...apronEdge.map(([x,z,r])=>[x,z+r]).reverse()];
 export const gateFurniture=[-1,1].flatMap(s=>[
-  [-474,-36+s*5.53,.55],[-470.1,-35.7+s*4.31,.30],[-481,-36.78+s*5.19,.30]
+  [-474,-36+s*9.5,.55],[-470.1,-35.7+s*8.6,.30],[-490,-37.75+s*10.27,.30]
 ]);
 
 export function gateBlocked(x,z,mounted=false) {
   const u=x-gateX,v=Math.abs(z-gateZ);
-  if(v>13.4 || u< -15.3 || u>4.4) return false;
+  if(v>27 || u< -24 || u>8) return false;
   const margin=mounted?.58:.25;
-  if(Math.abs(u)<1.26+margin && Math.abs(v-pierOffset)<1.2+margin)return true;
-  if(Math.abs(u)<.62+margin && v>5.54-margin && v<8+margin)return true;
+  if(Math.abs(u)<1.31+margin && Math.abs(v-pierOffset)<1.31+margin)return true;
   if(u>-.15 && u<hinge+.33 && Math.abs(v-hinge)<.11+margin)return true;
   if(u< -2)return gateFurniture.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+margin)**2);
+  if(v<5.8)return false;
+  if(mounted && u<1 && v<8)return true;
+  if(Math.abs(u)<.64+margin && Math.abs(v-wicketPier)<.64+margin)return true;
+  if(u>-.1 && u<1.94+margin && Math.abs(v-7.64)<.08+margin)return true;
   if(v<7) return false;
   for(let i=1;i<quadrant.length;i++){
     const [a,b]=quadrant[i-1],[c,d]=quadrant[i],dx=c-a,dz=d-b;
@@ -65,12 +69,24 @@ function screen(points,y) {
       const first=row(edges[i-1]),last=row(edges[i]);
       for(let j=0;j<4;j++)quad(first[j],last[j],last[(j+1)%4],first[(j+1)%4],colour);
     }
-    for(const f of [0,.5]){
+    const bars=Math.ceil(Math.hypot(c-a,d-b)/.265);
+    for(let j=0;j<bars;j++){
+      const f=j/bars;
       const x=a+(c-a)*f,z=b+(d-b)*f,post=f===0&&i%4===1;
       const w=post?.075:.032;
-      box(x,y+.75,z,w,1.6,w,iron);
-      if(post)box(x,y+2.25,z,.11,.085,.11,bronze);
-      spear(x,y+2.35,z,.063,.16,edge);
+      if(post){
+        box(x,y+.75,z,w,1.6,w,iron);
+        box(x,y+2.25,z,.11,.085,.11,bronze);
+        spear(x,y+2.35,z,.063,.16,edge);
+      }else{
+        // Thin pickets share two crossed blades, including their tips.
+        // The 35 m of additional railing needs no separate draw pass.
+        for(const [dx,dz] of [[w*.5,0],[0,w*.5]]){
+          quad([x-dx,y+.75,z-dz],[x+dx,y+.75,z+dz],
+            [x+dx,y+2.35,z+dz],[x-dx,y+2.35,z-dz],iron);
+          tri([x-dx*3,y+2.35,z-dz*3],[x+dx*3,y+2.35,z+dz*3],[x,y+2.51,z],edge);
+        }
+      }
     }
   }
 }
@@ -117,63 +133,48 @@ function garland(point) {
 
 function pier(y,z) {
   const course=(base,h,w,col)=>box(gateX,y+base,z,w,h,w,col);
-  course(-.6,1.26,2.39,shade);
-  course(.66,.16,2.36,light);
-  course(.82,.21,2.29,stone);
+  course(-.6,1.26,2.59,shade);
+  course(.66,.16,2.56,light);
+  course(.82,.21,2.49,stone);
   // Shadow in the narrow, recessed beds between the rusticated blocks.
-  course(1.03,4.32,2.18,0x978975);
-  for(let i=0;i<12;i++)
-    course(1.04+i*.36,.344,pierWidth,tint(stone,[.985,.95,1,.975][i%4]));
+  course(1.03,4.87,2.35,0x978975);
+  for(let i=0;i<13;i++)
+    course(1.04+i*.375,.359,pierWidth,tint(stone,[.985,.95,1,.975][i%4]));
   for(const [h,d,w,col] of [[5.34,.11,2.33,shade],[5.45,.22,2.4,stone],
     [5.67,.12,2.53,shade],[5.79,.15,2.72,light],[5.94,.09,2.84,stone],
     [6.03,.12,2.14,shade],[6.15,.17,1.62,light],[6.32,.08,1.73,stone]])
-    course(h,d,w,col);
+    course(h+.55,d,w+.17,col);
   for(const face of [-1,1]) {
     const x=gateX+face*pierWidth/2;
-    box(x+face*.024,y+1.14,z,.09,4.10,1.65,shade);
-    box(x+face*.062,y+1.18,z,.04,4.02,1.58,light);
-    box(x+face*.086,y+1.23,z,.018,3.92,1.49,0x97846a);
-    box(x+face*.097,y+1.25,z,.021,3.88,1.45,stone);
-    const point=(v,h,d)=>[x+face*(.107+d),y+h,z+v];
+    box(x+face*.024,y+1.14,z,.09,4.65,1.65,shade);
+    box(x+face*.062,y+1.18,z,.04,4.57,1.58,light);
+    box(x+face*.086,y+1.23,z,.018,4.47,1.49,0x97846a);
+    box(x+face*.097,y+1.25,z,.021,4.43,1.45,stone);
+    const point=(v,h,d)=>[x+face*(.107+d),y+h+.275,z+v];
     garland(point);
     carveShield((u,v,d)=>point(u*.0012,3.22+v*.0012,d*.001));
   }
-  huntFigure(gateX,y+6.40,z,z<gateZ?-1:1);
+  huntFigure(gateX,y+6.95,z,z<gateZ?-1:1);
 }
 
-// Swept shoulders descend to the curved screens. Each profile shares
-// its edges with the next along the soffit, fascia and projecting cap.
-function shoulder(y,side) {
-  const p=(u,h,d)=>[gateX+d,y+h,gateZ+side*u];
-  box(...p(6.77,-.6,0),1.15,1.26,2.46,shade);
-  box(...p(6.77,.66,0),1.24,.16,2.46,light);
-  const section=t=>{
-    const u=5.54+2.46*t,k=2.8+2.76*(1-t)**2;
-    return [[.54,.82],[.54,k-.31],[.59,k-.31],[.59,k-.19],
-      [.66,k-.19],[.66,k],[-.66,k],[-.66,k-.19],[-.59,k-.19],
-      [-.59,k-.31],[-.54,k-.31],[-.54,.82]].map(([d,h])=>p(u,h,d));
-  };
-  const tones=[stone,shade,stone,shade,light,stone,light,shade,stone,shade,stone];
-  let prev=section(0);
-  for(let i=1;i<=12;i++) {
-    const next=section(i/12);
-    for(let j=0;j<tones.length;j++)
-      quad(prev[j],next[j],next[j+1],prev[j+1],tones[j]);
-    prev=next;
+// Stone wicket posts with ball finials. The fixed-open leaves are
+// built once with the screen rather than animated on every approach.
+function wicket(y,side) {
+  const z=gateZ+side*wicketPier;
+  for(const [h,t,w,c] of [[-.4,.87,1.25,shade],[.47,.16,1.24,light],
+    [.63,2.8,1.1,stone],[3.43,.14,1.18,shade],[3.57,.19,1.32,light],
+    [3.76,.22,.7,stone]])box(gateX,y+h,z,w,t,w,c);
+  ring(gateX,y+3.98,z,.16,.3,.36,stone,8);
+  ring(gateX,y+4.28,z,.36,.29,.085,light,8);
+  const leafZ=gateZ+side*7.64;
+  for(const h of [.22,.47,1.32,2.58,2.78]){
+    box(gateX+.94,y+h,leafZ,1.88,.06,.075,iron);
+    box(gateX,y+h,leafZ,.14,.09,.22,bronze);
   }
-  for(const j of [0,2,4]) quad(prev[j],prev[j+1],prev[10-j],prev[11-j],tones[j]);
-  // Shallow raised panel with a curled terminal, repeated on the park side.
-  for(const face of [-1,1]) {
-    const panel=(v,h)=>p(v,h,.545*face);
-    for(let i=0;i<8;i++) {
-      const a=i/8,b=(i+1)/8;
-      const at=(t,lower)=>panel(5.59+1.9*t,lower?1.17:2.13+1.82*(1-t)**2);
-      quad(at(a,true),at(a,false),at(b,false),at(b,true),0xd7c4a3);
-    }
-    strap(Array.from({length:20},(_,i)=>{
-      const t=i/19,r=.37-.32*t,a=1.53+TAU*1.45*t;
-      return p(7.47+r*Math.cos(a),1.765+r*Math.sin(a),.564*face);
-    }),.072,.07,light);
+  for(let j=0;j<=8;j++){
+    const x=gateX+.235*j,w=j===0||j===8?.075:.036;
+    box(x,y+.18,leafZ,w,2.7,w,iron);
+    spear(x,y+2.88,leafZ,.064,.19,bronze);
   }
 }
 
@@ -274,7 +275,7 @@ export function buildGate(terrain) {
   }
   for(const side of [-1,1]) {
     pier(y,gateZ+side*pierOffset);
-    shoulder(y,side);
+    wicket(y,side);
     leaf(y,side);
   }
 }

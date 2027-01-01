@@ -83,7 +83,7 @@ import {placeName,indoorMap,gardenFrontage,indoorBounds,indoorTitle,mapFloors,pa
 import {woodlandPier,woodlandDeck} from './landing.js';
 import {seePier,seeDeck,seeArcadePlan,seeArcadeRoof} from './seeWalk.js';
 import {islandWalk,islandPier} from './island.js';
-import {gateX,gateZ,pierOffset,pierWidth,gateScreens,gateApron,gateFurniture} from './parkGate.js';
+import {gateX,gateZ,wicketPier,pierOffset,pierWidth,gateScreens,gateApron,gateFurniture} from './parkGate.js';
 import {demesne} from './demesne.js';
 
 import {gardenViews,glassRoom,tubsOutside,yardKinds,palm as palmHouse,houses as gardenHouses} from './glassPlan.js';
@@ -175,7 +175,7 @@ export const areas={
   xxix:{x:-8,z:-350,width:950,height:820,ids:[11,gardenPin('household-court'),gardenPin('eastern-park'),gardenPin('fruit-walk'),gardenPin('pony-meadow'),gardenPin('estate-administration'),gardenPin('farm-labourers-houses'),gardenPin('threshing-barn'),gardenPin('farm-smithy'),2,1,views.indexOf(paddockView),...arrivalPins,29,31,16,30,views.findIndex(v=>v.slug==='family-orchard')]},
   estate:{x:-45,z:0,width:3600,height:3100,ids:[0,3,21,4,17,14,16,18]},
   palace:{x:0,z:-40,width:810,height:790,ids:[11,gardenPin('household-court'),views.indexOf(stagView),...terraceViews.map(v=>views.indexOf(v)),...bosquetViews.map(v=>views.indexOf(v)),0,1,2,6,7,8,9,29,...palaceWalks.map(v=>views.indexOf(v)),views.indexOf(paddockView),...arrivalPins,...['breakfast-garden','carpet-bed','tree-nursery','croquet','terrace-north','terrace-south','lower-lawns','lime-lawn','reading-arbour','chapel-rectory','flower-promenade','lime-stair','beech-walk','chapel-promenade'].map(gardenPin),views.indexOf(peonyView),views.findIndex(v=>v.slug==='garden-pump'),...gardenViews.map(v=>views.indexOf(v)),...views.flatMap((v,i)=>['Kitchen','Servants’ annexe'].includes(v.label)?[i]:[])]},
-  park:{x:30,z:410,width:2140,height:1290,ids:[...outerVisits.map(v=>views.indexOf(v)),29,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
+  park:{x:-95,z:410,width:2140,height:1540,ids:[...['north-meadow','north-wood','mill-lane'].map(gardenPin),...outerVisits.map(v=>views.indexOf(v)),29,gardenPin('household-court'),...parkVisits.map(v=>views.indexOf(v)),gardenPin('eastern-park'),3,5,33,gardenPin('western-terrace'),gardenPin('woodland-landing'),...['mill-cascade','woodland-bridge','alder-bridge','erlenloggia','seehaus-walk',seePier.slug,'erlen-halt','erlensteg','lake-promenade'].map(gardenPin),belvedere,views.indexOf(lowerView),views.findIndex(v=>v.slug==='hryniuk'),32,4,10,11,12,13,14,15,16,17,18,19,30,31]},
   village:{x:-640,z:-300,width:1260,height:730,ids:[...growthViews.map(v=>views.indexOf(v)),21,22,23,24,27,20,25,28,26,views.indexOf(funeralView),...villageViews.filter(v=>v.slug!=='smith').map(v=>views.indexOf(v))]}
 };
 const landmarks={0:'Palace',3:'Great Lake',21:'Village',4:'Estate survey'};
@@ -301,6 +301,11 @@ export function areaTitle({x,z},span,index) {
   }
   // Both terminal reaches extend into the park and mill label regions.
   if(span<=1900 && (x>320 || x< -320) && z>=295 && z<=688 && lakeMargin(x,z)>0) return 'Great Lake';
+  if(span<=900 && x< -355 && inside(park,x,z)){
+    if(z>500 && x< -420)return 'North wood';
+    if(z< -165)return 'North meadow';
+    if(Math.hypot(x+467,z-30)<30)return 'Mill lane';
+  }
   if(span<=900 && (z>810 || (x>355 && z>0)) && inside(park,x,z)) {
     for(const site of outerVisits)if((x-site.x)**2+(z-site.z)**2<65**2)return site.label;
     return 'Sarnów park';
@@ -1430,26 +1435,26 @@ function mapDetail(scale,mini=false) {
 // At street scale, replace the northern grove washes with the trees that
 // survived the path, water and spacing checks. Keep the drawing below the
 // road ink. A single fill avoids dark seams between overlapping crowns.
-const northernPark=(x,z)=>x< -64 && x>=-512 && z>=-512 && z<960 && inside(park,x,z);
-const northCell=v=>Math.floor((v+512)/64);
+const northernPark=(x,z)=>x< -64 && x>=-832 && z>=-512 && z<1280 && inside(park,x,z);
+const northRow=x=>Math.floor((x+832)/64),northCell=z=>Math.floor((z+512)/64);
 export function northernCanopy(stems) {
-  // Seven rows and 23 columns. Store references to the collision survey
+  // Twelve rows and 28 columns. Store references to the collision survey
   // as indices, at most 4096 entries / 25 KiB. A larger park can still
   // draw directly from the survey without retaining a larger index.
-  const head=new Uint16Array(7*23),next=new Uint16Array(4096),ids=new Uint32Array(4096);
+  const head=new Uint16Array(12*28),next=new Uint16Array(4096),ids=new Uint32Array(4096);
   let n=0;
   for(let i=0;i<stems.length;i++) {
     const [x,z,r,kind,crown]=stems[i];
     if(kind || (r<.49 && !crown) || !northernPark(x,z)) continue;
     if(n===ids.length) return null;
-    const key=northCell(x)*23+northCell(z);
+    const key=northRow(x)*28+northCell(z);
     ids[n]=i;next[n]=head[key];head[key]=++n;
   }
   return (x,z,dx,dz,paint)=>{
-    const lastX=Math.min(6,northCell(x+dx)),lastZ=Math.min(22,northCell(z+dz));
-    for(let i=Math.max(0,northCell(x-dx));i<=lastX;i++)
+    const lastX=Math.min(11,northRow(x+dx)),lastZ=Math.min(27,northCell(z+dz));
+    for(let i=Math.max(0,northRow(x-dx));i<=lastX;i++)
       for(let j=Math.max(0,northCell(z-dz));j<=lastZ;j++)
-        for(let k=head[i*23+j];k;k=next[k-1])paint(stems[ids[k-1]]);
+        for(let k=head[i*28+j];k;k=next[k-1])paint(stems[ids[k-1]]);
   };
 }
 let northernIndex;
@@ -1458,7 +1463,7 @@ export function drawNorthCanopy(ctx,{x,z,scale},w,h,mini,wood) {
   if(level<1)return false;
   const live=level>=2 && northReady;
   const dx=h/(2*scale)+12,dz=w/(2*scale)+12;
-  if(x-dx> -64 || x+dx< -512 || z-dz>960 || z+dz< -512)return live;
+  if(x-dx> -64 || x+dx< -832 || z-dz>1280 || z+dz< -512)return live;
   let drawn=false;
   function paint([a,b,r,,crown]){
     if(!live && !crown)return;
@@ -1566,7 +1571,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
         if(here(x,z,3))ellipse(x,z,1.9,1.9,hedge,ink,.45);
     }
   }
-  if(here(30,420,985))line(park,dark?'#53674b':'#a3b58a',.75,lawn);
+  if(here(-95,420,1020))line(park,dark?'#53674b':'#a3b58a',.75,lawn);
   // Retain the clearing when field boundaries have merged.
   if(estate && here(1695,925,675))for(const plot of bereznicaPlots){
     const fill=plot.kind==='grain'?arable:lawn;
@@ -1973,7 +1978,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
       ellipse(...at(1.48,-2.96),.28,.28,'#a88651',wall,.5);
     }
   }
-  if(houses && here(gateX,gateZ,40))line(gateApron,gravel,.5,gravel);
+  if(houses && here(gateX,gateZ,55))line(gateApron,gravel,.5,gravel);
   if(yardsVisible) for(const [x,z,w,d] of gravelCourts) rect(x-w/2,z-d/2,w,d,gravel,gravel);
   // A narrow outline separates the bridge rails from the adjacent
   // banks at small scales. Keep the stream visible on the valley sheet.
@@ -2084,7 +2089,7 @@ export function paperMap(ctx,w,h,centre,camera,full,building,elevation=false,cap
   if(scale>1.1) for(const side of [-1,1]) {
     const z=gateZ+side*pierOffset;
     line(gateScreens[side<0?0:1],fence,Math.max(.8,.44*scale));
-    rect(gateX-.58,gateZ+side*6.8-1.2,1.16,2.4,stone,ink);
+    rect(gateX-.55,gateZ+side*wicketPier-.55,1.1,1.1,stone,ink);
     rect(gateX-pierWidth/2,z-pierWidth/2,pierWidth,pierWidth,stone,ink);
   }
   if(houses) for(const x of courtFountains){

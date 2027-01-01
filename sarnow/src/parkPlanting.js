@@ -3,6 +3,20 @@ import {highSeat,woodSeat} from './parkWalks.js';
 // Sparse oaks at the hay margins leave the middle clear for a scythe.
 // Larger stands are broken into lobes so the map shows the same glades.
 export const parkBelts=[
+  // Upper meadow and the western hinge of the new entrance. Leave
+  // the centre of the hay ground open along the carriage sweep.
+  [-466,-156,28,13,.68,8,'hornbeam'],[-488,-268,28,12,-.77,8,'oak'],
+  [-412,-247,19,11,.17,4,'oak'],[-377,-336,29,11,-.47,8,'wood'],
+  [-445,72,20,11,.5,6,'screen'],[-396,103,30,12,-.7,6,'oak'],
+  // Short runs of beech on the ridge with oak standards on the inner
+  // slope. The breaks below the halt overlook the arm of the lake.
+  [-592,495,46,20,-.55,16,'beech'],[-642,566,57,22,-.58,18,'wood'],
+  [-650,662,56,20,1.35,16,'beech'],[-548,598,34,14,.18,8,'oak'],
+  [-588,761,46,24,1.26,15,'wood'],[-481,833,53,22,.12,16,'beech'],
+  [-442,756,26,12,-1.25,5,'oak'],[-393,680,28,13,.09,7,'oak'],
+  [-471,565,27,12,.46,6,'oak'],[-535,982,53,28,-.9,13,'wood'],
+  [-609,1081,43,23,.42,10,'beech'],[-687,895,60,24,1.19,14,'wood'],
+  [-415,1038,45,17,.03,8,'oak'],[-359,869,38,16,.95,9,'beech'],
   // Rear of the western lawn and ridge. The oldest trees are on the
   // return side of each seat, with the sunny, lakeward slope left open.
   [-55,924,53,21,-.22,21,'beech'],[18,917,61,23,-.14,26,'beech'],

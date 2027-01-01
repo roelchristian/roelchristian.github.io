@@ -1,6 +1,8 @@
+import {millRoad} from './parkroads.js';
 import {bridgePoint,parkBridge,ramp} from './parkBridge.js';
 import {highRoad} from './villagePlan.js';
-import {buildGate} from './parkGate.js';
+import {porters} from './lodgePlan.js';
+import {buildGate,gateX,gateZ,wicketCentre} from './parkGate.js';
 // Plate IV, from the turn below the inn, then XI and XXVII to the lodges.
 // Keep the bridge straight and meet the existing XVI drive at its north end.
 import {ring,randomStream} from './mesh.js';
@@ -46,10 +48,14 @@ function easternTurn() {
 }
 export const coachTurn=easternTurn();
 
+// Hold the mill fork on the surveyed point. Rounding through it left a
+// small break in the carriage graph where the cottage lane branches off.
+const millFork=millRoad.at(-1);
 const road=[
   ...villageTurn(highRoad[9]),bridgePoint(0),
   ...sweep([bridgePoint(ramp),bridgePoint(22),[-607,-148],[-596,-135],[-577,-104],[-550,-72],
-    [-539,-59],[-515,-46],[-502,-39.7],[-543/1.1,-42/1.1]])
+    [-539,-59],millFork]),
+  ...sweep([millFork,[-502,-39.7],[-543/1.1,-42/1.1]]).slice(1)
 ];
 // Retain every yard entrance as an exact station on the by-pass.
 // The coach, the riding guide and the farm gates use this same line.
@@ -66,8 +72,13 @@ export const approachRoads=[
   // The farm carts keep clear of the carriage drive (III and XXVIII).
   [outerCart,4.8],
   // Stop the spurs at the edge of the lodge steps, clear of the risers.
-  [[[-462,-23.81],[-462,-33.18]],1.85],
-  [[[-462,-47.19],[-462,-37.9]],1.85]
+  ...porters.flatMap(({x,z,sign,D})=>{
+    const fork=[x-3,gateZ+sign*10],wicket=gateZ+sign*wicketCentre;
+    return [
+      [[[x-3,z-sign*(D+.95)],fork,[x-3,gateZ+sign*2.42]],1.85],
+      [[[gateX-4,wicket],[gateX+3,wicket],fork],1.54]
+    ];
+  })
 ];
 
 export function buildApproach(tree,terrain) {
@@ -84,7 +95,7 @@ export function buildApproach(tree,terrain) {
       if(next>0) continue;
       const off=side*(8.9+rng()*.8);
       const u=x-off*dz/d,v=z+off*dx/d;
-      if(side>0 && Math.abs(u+515)<5) continue;
+      if(u> -508 || (side>0 && Math.abs(u-millFork[0])<9)) continue;
       tree(u,v,11+rng()*4,i%4===0,side>0?0x617934:0x6c823b);
       next=9.1;
     }

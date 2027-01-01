@@ -223,7 +223,7 @@ export function lakeMargin(x,z) {
 }
 import {eastFarmGrade} from './eastFarm.js';
 import {eastVillageGrade} from './eastVillage.js';
-import {eastHalt} from './eastPark.js';
+import {eastHalt,northWoodHalt,northEastHalt} from './eastPark.js';
 function survey(x,z){
   const h=groundworks(x,z,valleyHeight(x,z,parkHeight));
   if(x< -390 || x>40 || z> -407 || z< -770)return h;
@@ -373,8 +373,8 @@ function baseTerrain(x,z) {
     land+=(22.44-land)*(1-fall(3.5,6.4,radius));
   }
   // Keep road grading out of the lodge foundations and their doorsteps.
-  if(x>gateX-8 && x<gateX+22 && Math.abs(z-gateZ)<33){
-    const edge=Math.max(Math.abs(x-gateX-8)-5.6,Math.abs(Math.abs(z-gateZ)-18.5)-7);
+  if(x>gateX-8 && x<gateX+30 && Math.abs(z-gateZ)<47){
+    const edge=Math.max(Math.abs(x-gateX-14.5)-8.2,Math.abs(Math.abs(z-gateZ)-32.5)-7.8);
     if(edge<6)return -6.5+(land+6.5)*fall(0,6,edge);
   }
   // Carry the parterre datum to the feet of both loggia stairs. The
@@ -473,12 +473,12 @@ function parkHeight(x,z) {
   park=rise(x,z,park);
   // Plate XXX. Keep the sill and the swing of both leaves on the
   // 341.5 m bench before the carriage drive begins to climb.
-  if(x>gateX-20 && x<gateX+34 && Math.abs(z-gateZ)<40) {
+  if(x>gateX-20 && x<gateX+39 && Math.abs(z-gateZ)<55) {
     const u=x-gateX,v=Math.abs(z-gateZ);
     const sill=Math.max(Math.abs(u),v-6);
     // Flat side benches end beyond the lodge plinths. Leave the rise
     // of the central drive to its own surveyed longitudinal profile.
-    const wing=Math.max(Math.abs(u-7.5)-7.5,9-v,v-26);
+    const wing=Math.max(Math.abs(u-11.5)-11.5,9-v,v-40);
     const level=Math.max(1-fall(8,20,sill),1-fall(0,14,wing));
     park+=(-6.5-park)*level;
   }
@@ -974,3 +974,9 @@ views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
 // Append the new walks without renumbering earlier saved viewpoints.
 views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:152,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:230,z:-184,
   yaw:Math.PI,pitch:.06,aliases:'wash-house laundry drying green store service yard pralnia Wäscherei'});
+
+views.push(
+  {label:'North wood',slug:'north-wood',x:northWoodHalt[0],z:northWoodHalt[1],yaw:1.05,pitch:.04,aliases:'beech ride las północny Nordholz'},
+  {label:'North meadow',slug:'north-meadow',x:northEastHalt[0],z:northEastHalt[1],yaw:2.26,pitch:.04,aliases:'northern park łąka północna Nordwiese'},
+  {label:'Mill lane',slug:'mill-lane',x:-467,z:30,yaw:1.39,pitch:.04,aliases:'lower mill access droga młyńska Mühlweg'}
+);

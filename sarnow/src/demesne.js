@@ -1,6 +1,6 @@
 // Metres in the estate survey. Each run ends at a pier, gate or natural
 // break. Keep this sheet independent of the scene for the map and workers.
-import {eastBoundary as east} from './eastPark.js';
+import {eastBoundary as east,northernLimit} from './eastPark.js';
 import {bridgeFrame} from './hillPlan.js';
 export const demesne=[];
 function run(kind,...points) {
@@ -8,10 +8,12 @@ function run(kind,...points) {
     demesne.push({kind,a:points[i-1],b:points[i],start:i===1,end:i===points.length-1});
 }
 // The outer returns of the lodges. Leave the lane behind the porter free.
-run('iron',[-459,-60],[-459,-69],[-467,-92]);
-run('iron',[-459,-11],[-459,-2],[-467,18]);
-run('stone',[-467,-92],[-461,-132],...east.slice(0,6));
-run('stone',[-450,49],[-442,69],[-444,94],[-455,115]);
+run('iron',[-452.5,-74.5],[-452.5,-82],[-467,-92]);
+run('iron',[-452.5,3.5],[-452.5,11],[-467,18]);
+// The two old wall lengths at the bend are now one outer return.
+run('stone',[-467,-92],[-476,-126],[-499,-176],[-516,-231],
+  ...northernLimit.slice(16,20),east[4],east[5]);
+run('stone',[-472,39],[-450,49],[-442,69],[-444,94],[-455,115]);
 // The ditch beyond the meadow faces outwards, towards the cart road.
 // Its western lip is flush with the grass as on the southern pasture.
 run('haha',east[6],east[5]);
@@ -38,6 +40,11 @@ run('wood',[-406,148],[-396,173],[-386,193]);
 run('wood',[-335,249],[-304,266],[-261,275],[-236,290]);
 run('wood',[-197,318],[-183,333]);
 
+// Split-oak pales follow the dry ridge, broken at the timber lane.
+// Leave the older mill fence in place as an internal stock boundary.
+run('wood',[-377,1164],...northernLimit.slice(1,7),[-663,453]);
+run('wood',[-641,417],northernLimit[7],[-609,353]);
+
 // Index once. Test only nearby runs, including the ends of folded gates.
 const grid=new Map();
 for(const {a:[x,z],b:[X,Z],kind} of demesne) {
@@ -51,7 +58,7 @@ for(const {a:[x,z],b:[X,Z],kind} of demesne) {
     }
 }
 export function boundaryBlocked(x,z,mounted=false) {
-  if(x< -470||x>368||z< -474||z>461) return false;
+  if(x< -777||x>368||z< -474||z>1251) return false;
   // Keep the wall and trench continuous under the span. The parapet
   // defines the usable width and the crossing is for pedestrians only.
   if(x>353 && x<363 && z>35 && z<42) {

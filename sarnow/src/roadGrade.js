@@ -9,7 +9,7 @@ import {highRide} from './landPlan.js';
 import {fieldTracks} from './bereznicaPlan.js';
 import {bereznicaTracks,hillTracks,outRoads,outCentres} from './outfarmPlan.js';
 
-import {eastDrive,eastService} from './eastPark.js';
+import {eastDrive,eastService,northEastDrive,northWoodDrive} from './eastPark.js';
 import {outerCart} from './approach.js';
 const arcBed=new Map(),spurBed=new Map();
 const cells=new Map(),walks=new Map(),gateGrid=new Map();
@@ -328,6 +328,8 @@ export function setGrades(survey,margin) {
   grade(lakeCircuit,1.98,.095,survey,margin);
   for(const drive of [inlandArc,northDrive,southDrive]) grade(drive,1.98,.083,survey,margin);
   grade(eastDrive,2.05,.078,survey,margin);
+  grade(northEastDrive,2.1,.078,survey,margin);
+  grade(northWoodDrive,2,.08,survey,margin);
   grade(eastService,2.1,.085,survey,margin);
   grade(millRoad,2.3,.085,survey,margin);
   grade([...timberApproach.slice().reverse(),...timberRoad.slice(1)],2.8,.083,survey,margin,outCentres[4],true);

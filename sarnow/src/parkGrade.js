@@ -4,7 +4,7 @@ import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
 import {towerWalks} from './towerWalkPlan.js';
 import {orchardLink,lakeCircuit,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
-import {eastDrive} from './eastPark.js';
+import {eastDrive,northEastDrive,northWoodDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
 import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
 
@@ -187,6 +187,8 @@ export function setParkGrades(base){
   form(stableApproach,4.7,10,.073,at);
   form(orchardLink,4.4,12,.059,at,0,Infinity,2);
   form(eastDrive,4,14,.073,at,0,Infinity,16);
+  form(northEastDrive,4.2,13,.074,at,0,Infinity,12);
+  form(northWoodDrive,4,16,.077,at,0,Infinity,12);
   form(returnSweep,4.7,9,.07,at);
   form(inlandArc,3.8,17,.078,at,0,414,12);
   form(southDrive,3.8,12,.076,at);
@@ -219,7 +221,7 @@ export function setParkGrades(base){
 }
 
 export function parkGrade(x,z,h){
-  if(x< -465 || x>470 || z< -433 || z>1340)return h;
+  if(x< -629 || x>470 || z< -433 || z>1340)return h;
   h=meadow(x,z,h);
   const layers=grid.get(cell(x,z));
   if(!layers)return h;

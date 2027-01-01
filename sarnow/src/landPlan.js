@@ -1,7 +1,7 @@
 // Upper valley, plates II–III. Preserve the atlas' eastings and southings
 // here, rotating into the walk's [south, west] axes only once.
 import {bereznicaPlots} from './bereznicaPlan.js';
-import {eastBoundary} from './eastPark.js';
+import {eastBoundary,northernLimit} from './eastPark.js';
 import {outCentres} from './outfarmPlan.js';
 import {randomStream} from './mesh.js';
 const plot=line=>line.split(' ').map(pair=>{
@@ -81,12 +81,11 @@ export const meadows=[...hayParcels,...ridgeFields];
 // Use the unsplit line through the two gate openings for the crop
 // exclusion. The drives and the meadows share this sward in both views.
 export const park=[
-  ...plot('-884,-268 -606,-354 -377,-355 -207,-414 -11,-488 85,-467 132,-461'),
-  ...eastBoundary,
+  ...northernLimit,...eastBoundary.slice(8),
   // The lower pasture remains grazed. The old ha-ha and timber hurdle
   // mark an internal boundary. The woodland stops short of the timber road.
   ...plot('138,322 93,408 14,478 -160,512 -323,566 -544,587 -690,569 -824,503 -803,391'),
-  ...plot('-1030,401 -1250,378 -1380,248 -1340,86 -1260,-93 -1220,-259 -1050,-310')
+  ...plot('-1030,401 -1250,378 -1380,248 -1340,86 -1260,-93 -1220,-259')
 ];
 
 // The plate names the deer park and timber road. The roofed hay rack,
