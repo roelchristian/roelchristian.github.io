@@ -18,6 +18,8 @@ export function timeControls(clock,changeSetting) {
   const exact=document.getElementById('time-value');
   const slider=document.getElementById('time-range');
   const lapse=document.getElementById('time-lapse');
+  const quickLapse=document.getElementById('quick-lapse');
+  const quickWeather=document.getElementById('quick-weather');
   const rates=panel.querySelectorAll('[data-rate]');
   const duration=document.getElementById('time-duration');
   const year=document.getElementById('year-range');
@@ -122,6 +124,12 @@ export function timeControls(clock,changeSetting) {
       showWind(report);
       const {rise,set}=sunPath(clock.day);
       picker.show(clock.weatherMode,report,clock.minutes<rise || clock.minutes>set);
+      const skyTitle=t('Weather')+' · '+t(report.condition)+(clock.weatherMode==='auto'?' · '+t('Automatic'):'');
+      if(quickWeather.title!==skyTitle) {
+        quickWeather.title=skyTitle;
+        quickWeather.setAttribute('aria-label',skyTitle);
+        quickWeather.classList.toggle('fixed-sky',clock.weatherMode!=='auto');
+      }
       shuffle.disabled=options.variability==='Off' || clock.weatherMode!=='auto';
       const auto=clock.temperature===null;
       automatic.setAttribute('aria-pressed',auto);
@@ -170,6 +178,13 @@ export function timeControls(clock,changeSetting) {
       // Preserve a partly typed time, even during a fast time-lapse.
       if(document.activeElement!==exact) exact.value=value;
     }
+    if(running!==clock.running || speed!==clock.speed) {
+      const rate=clock.speed+'×';
+      quickLapse.setAttribute('aria-checked',clock.running);
+      quickLapse.setAttribute('aria-label',t('Time-lapse')+' · '+rate);
+      quickLapse.title=t(clock.running?'Pause time-lapse':'Resume time-lapse')+' · '+rate;
+      quickLapse.querySelector('span').textContent=rate;
+    }
     if(running!==clock.running) {
       running=clock.running;
       toggle.classList.toggle('running',running);
@@ -204,7 +219,8 @@ export function timeControls(clock,changeSetting) {
     if(exact.validity.valid) seek(exact.valueAsNumber/60000);
   };
   exact.onblur=()=>{exact.value=display.textContent;};
-  lapse.onclick=()=>{clock.setRunning(!clock.running);update();};
+  quickWeather.hidden=quickLapse.hidden=false;
+  quickLapse.onclick=lapse.onclick=()=>{clock.setRunning(!clock.running);update();};
   rates.forEach(button=>{
     button.onclick=()=>{clock.setSpeed(+button.dataset.rate);update();};
   });

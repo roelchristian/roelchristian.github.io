@@ -35,15 +35,15 @@
     systemDark.addEventListener('change',()=>{if(appearance==='system') applyTheme();});
   </script>
   <!-- v identifies the embedded room-pack release. ui versions the styles separately. -->
-  <link rel="stylesheet" href="./style.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./settings.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./mobile.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./journey.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./planner.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./coach.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./travel-controls.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./flight.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
-  <link rel="stylesheet" href="./airmap.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3">
+  <link rel="stylesheet" href="./style.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./settings.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./mobile.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./journey.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./planner.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./coach.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./travel-controls.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./flight.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
+  <link rel="stylesheet" href="./airmap.css?v=estate-1885-03&amp;ui=park-walks-1-belweder534c-map7-nahujowice-5-survey-fix1-map-touch-1885-01-gate1-load1-estate17-foot1-island4-eminence1-entrance3-frost1">
   <style>
     #status {
       --gules:#ae1932; --silver:#b4b0a8; --level:100%;
@@ -125,6 +125,11 @@
         <div id="travel-paces" role="group" aria-label="Pace" hidden></div>
       </div>
     </div>
+    <button id="quick-weather" hidden aria-haspopup="dialog" aria-controls="settings" aria-label="Weather"></button>
+    <button id="quick-lapse" hidden role="switch" aria-checked="false" aria-label="Time-lapse">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9M3.5 8.5l.1-.3M5.6 5.6l.2-.2M8.5 3.7l.3-.1"/><path class="pause" d="M10 9v6m4-6v6"/><path class="play" d="M10 8.7v6.6l5-3.3Z"/></svg>
+      <span aria-hidden="true"></span>
+    </button>
     <button id="journal-toggle" aria-label="Discoveries journal" aria-haspopup="dialog" aria-controls="journal" aria-keyshortcuts="J" title="Discoveries journal (J)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21a2 2 0 0 1 0-4h15V3H5a2 2 0 0 0-2 2v14M5 21h15m-1-4v4M7 3v14"/><path d="m13.5 6 .95 3.05L17.5 10l-3.05.95L13.5 14l-.95-3.05L9.5 10l3.05-.95Z" stroke-width="1.35"/></svg>
     </button>
@@ -481,7 +486,7 @@
       const style=new URL(document.querySelector('link[rel=stylesheet]').href);
       const release=style.searchParams.get('v');
       const stamp=Number(address.searchParams.get('retry'));
-      const version='?pleasureGrounds=7&map=7&entrance=iii1&nahujowice=5&survey=1&pleasure=1885a&eminence=1&axis=3&park=belweder534c&east=1885-3&v='+encodeURIComponent(release)+'&staged=2&iceVault=2&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=2&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885d&sarnau=2&galicya=1885&parkGate=1&load=1&estate=17&greatLake=142b&islandShore=4&serviceCourt=2'+(stamp?'&retry='+stamp:'');
+      const version='?frost=1&pleasureGrounds=7&map=7&entrance=iii1&nahujowice=5&survey=1&pleasure=1885a&eminence=1&axis=3&park=belweder534c&east=1885-3&v='+encodeURIComponent(release)+'&staged=2&iceVault=2&herb=1&coach=2'+'&drohobycz=1885e&garden-flags=2&perron=1&northwalk=2&model=1&jozef=5&birthday=4&surfaces=2&scraper=1&kancelarya=1&dependencies=4&lemberg=1885d&sarnau=2&galicya=1885&parkGate=1&load=1&estate=17&greatLake=142b&islandShore=4&serviceCourt=2'+(stamp?'&retry='+stamp:'');
       if(stamp) {
         for(const link of document.querySelectorAll('link[rel=stylesheet]')) {
           const url=new URL(link.href);

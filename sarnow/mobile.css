@@ -331,3 +331,43 @@ body:not(.hide) #carriage.choosing { display:grid }
   #journey-readings #air-sky svg { width:15px; height:15px }
   .mobile-nav #travel-toggle { max-width:calc(100vw - 207px); padding-inline:9px }
 }
+
+/* Keep the whole top row on screen, including during a journey when the
+   bottom clock is hidden. The travel icon retains its full accessible name. */
+.actions > button,#travel-picker #travel-toggle { min-height:44px; min-width:44px }
+.actions #quick-weather { position:relative }
+.actions #quick-weather svg { width:23px; height:23px }
+#quick-weather.fixed-sky::after {
+  content:''; position:absolute; top:6px; right:5px; width:6px; height:6px;
+  background:var(--accent); border-radius:50%; box-shadow:0 0 0 1px var(--surface)
+}
+.actions #quick-lapse { align-content:center; gap:1px; font-size:10px; font-weight:600; line-height:1.05; font-variant-numeric:tabular-nums }
+.actions #quick-lapse svg { width:20px; height:20px; stroke-width:2 }
+#quick-lapse[aria-checked=true] { color:var(--blue); background:var(--selected) }
+#quick-lapse[aria-checked=true] .play,#quick-lapse[aria-checked=false] .pause { display:none }
+#quick-lapse .play { fill:currentColor }
+@media (max-width:520px) {
+  .actions #travel-picker #travel-toggle { max-width:calc(100vw - 2 * var(--edge) - 262px); padding-inline:9px; gap:5px }
+  .actions #travel-toggle span { font-size:13px }
+}
+@media (max-width:389px) {
+  .actions #travel-picker #travel-toggle { max-width:none; padding-inline:8px }
+  .actions #travel-toggle span { display:none }
+}
+@media (max-width:360px) {
+  .actions #travel-toggle::after { display:none }
+  .actions #travel-picker #travel-toggle { justify-content:center }
+}
+#travel-menu .travel-option { min-height:48px; padding-block:7px; gap:8px }
+#travel-menu .travel-option small { margin-top:1px; font-size:12px }
+#travel-menu .travel-option strong { font-size:14px }
+@media (orientation:landscape) and (max-height:460px) and (min-width:480px) {
+  #travel-menu .travel-option { gap:3px }
+  #travel-menu #excursion-open,#travel-menu #choose-route { grid-column:span 3; min-height:44px }
+  #travel-menu { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #travel-menu .travel-option { grid-column:span 2 }
+  #travel-menu:has(#choose-route[hidden]) #excursion-open { grid-column:1/-1 }
+}
+@media (max-width:600px) {
+  body:has(#travel-toggle[aria-expanded=true]) #journey-readings { visibility:hidden }
+}
