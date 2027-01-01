@@ -27,6 +27,127 @@ function loop(f,x,y,v,w,h,thickness,col) {
   for(let j=0;j<20;j++) quad(pt(j,0),pt(j+1,0),pt(j+1,thickness),pt(j,thickness),col);
 }
 
+// The three depths of the stone surround are independent of the glass.
+// Use the same ellipse as the fanlight, including the shallow coach heads.
+function archivolt(f,u,spring,r,rise,n,width,grand) {
+  const {p}=f,front=n===18?.153:.12;
+  const at=(i,k,v)=>p(u+(r+k)*Math.cos(i*Math.PI/n),spring+(rise+k)*Math.sin(i*Math.PI/n),v);
+  const lip=width+.052;
+  surface(16);
+  for(let i=0;i<n;i++){
+    quad(at(i,width,front),at(i+1,width,front),at(i+1,width,.006),at(i,width,.006),0x98846b);
+    quad(at(i,0,front),at(i+1,0,front),at(i+1,0,.053),at(i,0,.053),0x796853);
+  }
+  surface(0);
+  register(p(u,spring+rise/2,0),r+.52,()=>{
+    surface(16);
+    for(let i=0;i<n;i++){
+      quad(at(i,width,front+.013),at(i+1,width,front+.013),at(i+1,lip,.077),at(i,lip,.077),grand?chalk:0xd2b992);
+      quad(at(i,lip,.077),at(i+1,lip,.077),at(i+1,lip,0),at(i,lip,0),0x927c63);
+      if(i)quad(at(i-.033,0,front+.006),at(i+.033,0,front+.006),
+        at(i+.024,width,front+.006),at(i-.024,width,front+.006),0x86715c);
+    }
+    surface(0);
+  },()=>{
+    for(let i=0;i<n;i++)quad(at(i,.008,front+.009),at(i+1,.008,front+.009),
+      at(i+1,.032,front+.009),at(i,.032,front+.009),grand?chalk:0xd9bc95);
+  });
+}
+
+// Divide long eaves into short sections so the fascia brackets and
+// gutter clips are collected in the cell above the observer.
+function eaves({p,block},mid,length,h,depth) {
+  surface(16);
+  block(mid,h-.31,depth+.14,length,.084,.35,0xb7a489);
+  block(mid,h-.226,depth+.18,length,.046,.41,chalk);
+  surface(0);
+  block(mid,h-.067,depth+.408,length,.108,.106,lead);
+  const runs=Math.ceil(length/8);
+  for(let j=0;j<runs;j++){
+    const span=length/runs,c=mid-length/2+span*(j+.5);
+    register(p(c,h,depth),span/2+.6,()=>{
+      const count=Math.round(span/.69);
+      for(let i=0;i<count;i++){
+        const x=c+span*((i+.5)/count-.5);
+        block(x,h-.418,depth+.175,.165,.112,.21,stone);
+        if(i%3===0)block(x,h-.096,depth+.41,.047,.149,.139,iron);
+      }
+    },()=>{
+      strap({p},c-span/2,h-.005,c+span/2,h-.005,depth+.467,.023,0x929890);
+    });
+  }
+}
+
+function rangeFace(f,span,openings,end) {
+  const {p,block}=f;
+  eaves(f,0,span,5.6,0);
+  for(const s of [-1,1]){
+    const u=s*(span/2-.35);
+    surface(16);
+    block(u,.67,.067,.7,4.51,.167,stone);
+    block(u,4.93,.09,.81,.25,.22,chalk);
+    surface(0);
+    register(p(u,2.9,0),2.85,()=>{
+      surface(16);
+      for(let j=0;j<9;j++){
+        const w=j%2?.57:.73;
+        block(s*(span/2-w/2),.71+j*.466,.141,w,.443,.071,tint(chalk,j%3===1?.93:.99));
+      }
+      surface(0);
+    });
+  }
+  // The order on the working fronts is shallower than the gate piers.
+  // Keep the lantern side of each opening clear of the pilaster cap.
+  for(let i=1;i<openings.length;i++){
+    const [a,wa]=openings[i-1],[b,wb]=openings[i];
+    const left=a+wa/2+(wa>2?1:.36),right=b-wb/2-.36;
+    if(right-left<.84 || right-left>4.1)continue;
+    const u=(left+right)/2;
+    surface(16);
+    block(u,.69,.043,.41,4.46,.126,0xf3deb9);
+    block(u,4.93,.082,.65,.244,.197,chalk);
+    surface(0);
+    register(p(u,2.94,0),2.56,()=>{
+      surface(16);
+      block(u,.71,.097,.57,.31,.164,stone);
+      block(u,1.02,.104,.54,.088,.183,chalk);
+      block(u,4.83,.1,.5,.092,.174,stone);
+      for(const s of [-1,1])block(u+s*.162,1.15,.111,.034,3.65,.023,stone);
+      surface(0);
+    });
+  }
+  // Blind masonry bays on the returns, with high slatted air inlets.
+  // Work only in the clear intervals between the actual plan openings.
+  const edges=[-span/2+.87,...openings.flatMap(([u,w])=>[u-w/2-.42,u+w/2+.42]),span/2-.87];
+  for(let j=0;j<edges.length;j+=2){
+    const len=edges[j+1]-edges[j],count=Math.max(1,Math.round(len/5));
+    if(len<2.9)continue;
+    for(let k=0;k<count;k++){
+      const u=edges[j]+len*(k+.5)/count;
+      if(!end && len<5)continue;
+      const w=Math.min(3.72,len/count-.42);
+      surface(37);
+      block(u,3.37,.036,1.79,.94,.096,brick);
+      surface(0);
+      block(u,3.49,.092,1.46,.68,.06,iron);
+      for(let i=0;i<4;i++)block(u,3.52+i*.165,.14,1.43,.079,.114,pine);
+      surface(16);
+      block(u,3.29,.088,1.96,.144,.26,stone);
+      surface(0);
+      register(p(u,2.8,0),3.36,()=>{
+        surface(16);
+        for(const s of [-1,1]){
+          block(u+s*w/2,.7,.043,.136,4.47,.13,0xf0dcb6);
+          block(u+s*.73,3.46,.125,.071,.739,.087,oak);
+        }
+        block(u,1.04,.042,w,.095,.11,stone);
+        block(u,4.61,.042,w,.095,.11,chalk);
+        surface(0);
+      });
+    }
+  }
+}
+
 function doubleDoor(f,u,height,coach,w) {
   const {p,block}=f,h=height-(coach?1.24:1.06),rise=coach?.52:.37;
 
@@ -56,6 +177,15 @@ function doubleDoor(f,u,height,coach,w) {
       strap(f,u,h,u+x,h+y,.167,.047,chalk);
     }
   }
+  archivolt(f,u,h,w,rise,18,.215,false);
+  register(p(u,h/2,0),Math.hypot(w+.38,h/2+.15),()=>{
+    for(const s of [-1,1]){
+      const x=u+s*(w+.11);
+      for(let y=.52;y<h-.21;y+=.165)strap(f,x-.128,y,x+.128,y,.201,.014,0xc7ad91);
+      block(x,.39,.125,.38,.078,.311,chalk);
+      block(x,h-.225,.104,.31,.057,.25,stone);
+    }
+  });
   block(u,h-.038,.17,2*w,.067,.04,chalk);
   block(u,h+rise-.044,.17,.32,.29,.085,chalk);
 }
@@ -126,11 +256,19 @@ function casement(f,u,y,w,h,grand=false) {
   for(let i=0;i<12;i++)tri(p(u,spring,.056),edge(i,0,.056),edge(i+1,0,.056),glass);
   surface(0);
   for(let i=0;i<12;i++)quad(edge(i,0,.12),edge(i+1,0,.12),edge(i+1,.18,.12),edge(i,.18,.12),grand?chalk:stone);
+  archivolt(f,u,spring,r,rise,12,.18,grand);
+  surface(16);
   for(const s of [-1,1])block(u+s*(r+.09),y,.086,.185,spring-y,.17,grand?chalk:stone);
   block(u,y-.15,.093,w+.53,.17,.32,stone);
   block(u,spring-.07,.103,w+.37,.102,.134,chalk);
+  surface(0);
   block(u,y,.083,.062,spring-y,.072,pine);
   register(p(u,y+h/2,0),h*.74+.71,()=>{
+    block(u,y-.06,.178,w+.59,.062,.19,chalk);
+    for(const s of [-1,1]){
+      block(u+s*r,y-.266,.087,.185,.124,.188,stone);
+      block(u+s*(r-.027),y,.087,.053,spring-y,.072,pine);
+    }
     for(let j=1;j<6;j++)strap(f,u,spring,u+r*Math.cos(j*Math.PI/6),spring+rise*Math.sin(j*Math.PI/6),.098,.04,chalk);
     for(const s of [-1,1])block(u+s*w*.25,y,.083,.043,spring-y,.073,pine);
     for(const t of [.33,.67])block(u,y+t*(spring-y),.082,w,.05,.067,pine);
@@ -148,9 +286,15 @@ export function grandShell(q,terrain,frame) {
   block(0,.55,0,w+.25,.15,d+.25,chalk);
   block(0,h-.42,0,w+.29,.22,d+.29,chalk);
   roof(0,h,0,w+.82,d+.82,3.52,w>d?w-13:.16,d>w?d-13:.16,slate);
+  // Folded lead ridges, with collars set over the joints.
+  const ridge=frame(x,base,z,w>d?0:Math.PI/2),length=Math.max(w,d)-13;
+  ridge.block(0,9.047,0,length+.21,.146,.314,lead);
+  for(let u=-length/2;u<length/2;u+=2.1)ridge.block(u,9.072,0,.062,.14,.346,0x787b76);
   if(front){
     const s=id==='harness'?1:-1;
+    surface(30);
     block(0,4,s*21,w+.14,2.85,10,ochre);
+    surface(16);
     block(0,6.51,s*21,w+.55,.22,10.43,chalk);
     roof(0,6.85,s*21,w+1,10.96,3.68,10,.12,slate);
     vent(f,0,9.05);
@@ -162,6 +306,22 @@ export function grandShell(q,terrain,frame) {
     const dx=side==='x+'?1:side==='x-'?-1:0,dz=side==='z+'?1:side==='z-'?-1:0;
     return [frame(x+dx*w/2,base,z+dz*d/2,Math.atan2(-dx,dz)),a*(dz||-dx)];
   }
+  for(const side of ['x-','x+','z-','z+']){
+    const [g]=plane([side,0]),span=side[0]==='x'?d:w;
+    // Skip party walls. The gatehouse and raised end pavilions have
+    // their own cornices and the same two clear entrance faces.
+    if(front && side===(id==='harness'?'z-':'z+'))continue;
+    if(w>d && side[0]==='x')continue;
+    const bays=[...doors,...windows].filter(b=>b[0]===side)
+      .map(b=>[plane(b)[1],b[2]]).sort((a,b)=>a[0]-b[0]);
+    if(front && side[0]==='x'){
+      const sign=(id==='harness'?1:-1)*(side==='x-'?1:-1);
+      eaves(g,sign*21,10,6.85,.07);
+      eaves(g,-sign*1.5,35,h,0);
+      continue;
+    }
+    rangeFace(g,span,bays,span===Math.min(w,d));
+  }
   for(const bay of windows){
     const [g,u]=plane(bay),grand=front&&bay[0]==='x-',large=bay[2]>3;
     casement(g,u,grand?large?.89:1.03:1.48,bay[2],grand?large?4.68:3.21:1.91,grand);
@@ -171,6 +331,22 @@ export function grandShell(q,terrain,frame) {
     const [g,u]=plane(door),wide=door[2]>2,coach=id==='coach'&&door[2]>4;
     const h=coach?3.62:door[2]>4?4.12:wide?3.18:2.37;
     doubleDoor(g,u,h+(coach?1.24:1.06),coach,door[2]/2);
+    // Small round loft grilles over the carriage and riding aisles.
+    if(wide && h<=3.62){
+      const y=coach?4.79:4.53,r=coach?.232:.326;
+      const arc=(i,d,v)=>g.p(u+(r+d)*Math.cos(i*TAU/20),y+(r+d)*Math.sin(i*TAU/20),v);
+      for(let i=0;i<20;i++){
+        tri(g.p(u,y,.033),arc(i,0,.033),arc(i+1,0,.033),iron);
+        quad(arc(i,0,.033),arc(i+1,0,.033),arc(i+1,.111,.142),arc(i,.111,.142),i%5?stone:chalk);
+        quad(arc(i,.111,.142),arc(i+1,.111,.142),arc(i+1,.111,0),arc(i,.111,0),0x99846a);
+      }
+      register(g.p(u,y,0),.56,()=>{
+        for(let i=-2;i<=2;i++){
+          const a=i*r*.347,b=Math.sqrt(r*r-a*a);
+          g.block(u,y+a-.017,.067,b*2,.034,.045,0x78806b);
+        }
+      });
+    }
     if(wide)yardLamp(g,u+door[2]/2+.64,2.84,0,1);
     const row=v=>(a,t=0)=>g.p(u+a-door[2]/2,.025+t,v);
     surface(14);
@@ -182,13 +358,17 @@ export function grandShell(q,terrain,frame) {
 function clockArch(terrain,frame) {
   const y=terrain(113,-255)+.04;
   const f=frame(113,y,-255,Math.PI/2),{block,roof,p}=f;
+  surface(30);
   block(0,6,0,20,5.15,20,ochre);
   for(const s of [-1,1]) {
+    surface(30);
     block(6.5*s,-.26,0,7,6.26,20,ochre);
+    surface(16);
     block(6.5*s,-.35,0,7,.97,20.15,stone);
     block(6.5*s,2.86,0,7.19,.19,20.24,chalk);
   }
   for(const h of [6.79,10.78])block(0,h,0,20.47,.26,20.47,chalk);
+  surface(0);
   roof(0,11.15,0,20.83,20.83,2.95,13,4,slate);
   const arc=(j,r,d)=>p(Math.cos(Math.PI*j/24)*r,3+Math.sin(Math.PI*j/24)*r,d);
   for(let i=0;i<24;i++) {
@@ -202,6 +382,21 @@ function clockArch(terrain,frame) {
   }
   for(const s of [-1,1]){
     const face=frame(113-s*10,y,-255,s*Math.PI/2);
+    eaves(face,0,20,11.15,0);
+    register(face.p(0,4.8,0),4.5,()=>{
+      const at=(j,r,v)=>face.p(Math.cos(j*Math.PI/24)*r,3+Math.sin(j*Math.PI/24)*r,v);
+      surface(16);
+      for(let i=0;i<24;i++){
+        for(const r of [3,3.75])quad(at(i,r,0),at(i+1,r,0),at(i+1,r,.25),at(i,r,.25),0x958266);
+        quad(at(i,3.75,.271),at(i+1,3.75,.271),at(i+1,3.85,.12),at(i,3.85,.12),chalk);
+        if(i)quad(at(i-.024,3,.256),at(i+.024,3,.256),at(i+.024,3.75,.256),at(i-.024,3.75,.256),0x927d64);
+      }
+      surface(0);
+      for(const k of [-1,1]){
+        face.block(k*3.44,2.78,.153,.88,.19,.34,chalk);
+        for(let j=1;j<6;j++)strap(face,k*3,.46*j,k*3.8,.46*j,.276,.024,0xa0896b);
+      }
+    });
     for(const k of [-1,1]){
       face.block(k*3.4,0,.129,.8,3,.28,chalk);
       face.block(k*9.5,.51,.114,.92,10.22,.24,chalk);
@@ -218,7 +413,16 @@ function clockArch(terrain,frame) {
     strap(face,-.32,6.85,.32,6.85,.472,.109,brass);
     strap(face,0,6.47,0,7.08,.472,.102,brass);
   }
+  surface(30);
   block(0,13.47,0,4.13,4.04,4.13,ochre);
+  surface(16);
+  for(const a of [-1,1])for(const b of [-1,1]){
+    block(a*1.956,14.03,b*1.956,.332,3.37,.332,chalk);
+    block(a*1.956,17.11,b*1.956,.446,.236,.446,stone);
+  }
+  block(0,14.04,0,4.32,.136,4.32,chalk);
+  block(0,17.31,0,4.42,.086,4.42,stone);
+  surface(0);
   block(0,17.4,0,4.63,.25,4.63,chalk);
   const copper=0x49675c;
   roof(0,17.65,0,4.94,4.94,.53,3.38,3.38,copper);
@@ -230,6 +434,15 @@ function clockArch(terrain,frame) {
   tri(p(.44,21.18,0),p(.44,21.73,0),p(1.02,21.48,0),brass);
   for(const side of [-1,1]){
     const g=frame(113,y+15.48,-255,side*Math.PI/2);
+    register(g.p(0,0,2.12),1.74,()=>{
+      loop(g,0,0,2.127,1.28,1.28,.036,iron);
+      loop(g,0,0,2.187,1.5,1.5,.046,lead);
+      for(let i=0;i<60;i++)if(i%5){
+        const a=i*TAU/60;
+        strap(g,1.17*Math.sin(a),1.17*Math.cos(a),1.238*Math.sin(a),1.238*Math.cos(a),2.116,.024,iron);
+      }
+      g.block(0,-.074,2.2,.148,.148,.061,brass);
+    });
     const at=(a,r,v)=>g.p(Math.sin(a)*r,Math.cos(a)*r,v);
     for(let j=0;j<36;j++){
       const a=j*TAU/36,b=(j+1)*TAU/36;
