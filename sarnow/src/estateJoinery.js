@@ -220,8 +220,9 @@ export function yardWall({site:s,x,z,w,d},y) {
   const outside=elevation(x+(axis==='x'?side*.1:0),y,z+(axis==='z'?side*.1:0),axis,side);
   const top=s.h-.16, wall=garden?0xe1d3b4:store?0x9c6553:0xcaba9f;
   const n=store?(span>3?1:0):Math.max(1,Math.floor(span/(garden?3.15:2.8)));
-  const width=store?1.19:garden?1.24:1.36;
-  const sill=store?1.98:garden?1.024:1.18, h=store?.52:garden?1.93:1.84;
+  const lodging=s.key==='lodging', potting=s.key==='potting';
+  const width=store?1.19:garden?1.24:potting?1.75:1.36;
+  const sill=store?1.98:garden?1.024:1.18, h=store?.52:garden?1.93:potting?1.39:1.84;
   function masonry(u,w,b,t) {
     surface(store?37:30);
     block(u,b,0,w,t-b,.2,wall);
@@ -254,7 +255,9 @@ export function yardWall({site:s,x,z,w,d},y) {
         for(let j=-5;j<=5;j++)
           block(u+j*.124,sill+h+.014,.114,.116,.206,.044,j%3?0x884d3c:0x9f604a);
       }else{
-        casement(outside,u,sill,width,h,garden,-.124,!garden);
+        // The beds in the lodging get domestic sashes. Keep the broad iron
+        // lights above the benches clear of the potting shed eaves.
+        casement(outside,u,sill,width,h,garden,-.124,!garden&&!lodging);
         if(garden) {
           cottageWindow(face,u,sill,width,h);
           // Latticed vents to the loft above the inhabited rooms.
@@ -366,6 +369,30 @@ export function gardenRoof(kind,x,y,z,w,d,h,roof) {
   roofTrim(x,y,z,w,d,h);
   box(x,y+h+rise-.04,z,.21,.129,ridge+.18,0x475151);
   if(store) return;
+  if(kind==='lodging'||kind==='potting'){
+    // The lodging range is set against the north wall of the common room.
+    // The potting shed has no furnace of its own.
+    if(kind==='lodging')stack(x-3.17,y+h-.2,z-1.87,2.57,false,true);
+    for(const k of pair){
+      const X=x+k*(w/2+.19);
+      surface(61);
+      for(let i=-d/2+.7;i<d/2-.3;i+=1.12)
+        box(X,y+h-.27,z+i,.42,.11,.117,0x74543c);
+      if(kind==='potting'){
+        surface(0);
+        // Each ridge vent has a zinc weathering strip over its louvres.
+        for(const offset of [-9,-3,3,9]){
+          if(k<0){
+            box(x,y+h+rise-.27,z+offset,.86,.56,2.84,iron);
+            box(x,y+h+rise+.29,z+offset,.99,.064,2.95,slate);
+          }
+          for(let j=0;j<3;j++)box(x+k*.432,y+h+rise+j*.098,z+offset,.078,.044,2.81,zinc);
+        }
+      }
+    }
+    surface(0);
+    return;
+  }
   if(home) {
     cottageRoof(x,y+h,z,w,d,rise,ridge);
     // Follow the range below, keeping the collar tight to the slates.
@@ -444,10 +471,10 @@ export function gardenWalk(home,terrain) {
 function workThresholds(terrain) {
   const rng=randomStream(7183);
   for(const {x,z,site,axis,opening,side,inside} of gardenDoors) {
-    const key=site.key,back=key==='palm';
+    const key=site.key,back=key==='saloon';
     if(inside || key==='wing' || back && side>0 ||
       key==='stove' && side>0 || key==='gardener' && axis==='z' && side<0) continue;
-    const forcing=key==='peach' || key==='vine';
+    const forcing=site.h<2;
     const width=back?5.08:opening+.17,depth=back?.66:forcing?.72:.86;
     const start=back?1.64:.365;
     const {p,block}=elevation(x,terrain(x,z),z,axis,side);

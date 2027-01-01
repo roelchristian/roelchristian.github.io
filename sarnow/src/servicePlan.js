@@ -84,22 +84,28 @@ function cookhouse() {
   room('Gallery lobby',0,-5,5,0);room('China wash',0,-10,5,-5);room('Pastry room',0,-16,5,-10);
   room('Scullery',27,-6,32,0);room('Copper room',27,-11,32,-6);room('Fuel store',27,-16,32,-11);
   for(const e of [5,11,21,27]) {
-    wall(true,e,.45,5.9,[[(e===5||e===27)?1.06:3,1.18]],.2);
+    wall(true,e,.45,5.9,[[(e===5||e===27)?1.06:3,1.18]],e===21?.36:.2);
     wall(true,e,8.1,14.55,e===5?[]:[[e===27?9.125:11.6,1.36]],.2);
   }
   for(const s of [6,8]) wall(false,s,.45,31.55,[2.5,8,16,24,29.5].map(e=>[e,1.38]),.2);
+  // A 12 m² lined store behind the receiving desk. The east gallery
+  // remains a through route to the bakehouse and the kitchen passage.
+  wall(false,11.65,27.1,31.55,[[29.53,1.32]],.32);
+  room('Daily ice store',27,11.65,32,15);
   const bays=[0,5,11,21,27,32];
   for(const [n,s,names] of [[0,6,['West stair','Serving pantry','Great kitchen','Cold larder','East stair']],
       [8,15,['Coffee room','Cold kitchen','Roasting room','Bakehouse','Receiving room']]]) {
     names.forEach((name,i)=>{
-      room(name,bays[i],n,bays[i+1],s);
-      p.lamps.push([(bays[i]+bays[i+1])/2,(n+s)/2]);
+      const end=name==='Receiving room'?11.65:s;
+      room(name,bays[i],n,bays[i+1],end);
+      p.lamps.push([(bays[i]+bays[i+1])/2,(n+end)/2]);
     });
   }
   room('Kitchen passage',0,6,32,8);
   for(const e of [5,16,27])p.lamps.push([e,7]);
   for(const b of p.windows) {
-    b.guarded=b.e>21&&b.e<27&&b.side==='N';
+    b.shuttered=b.e>27&&b.s>11.65;
+    b.guarded=b.shuttered||(b.e>21&&b.e<27&&b.side==='N');
     b.vent=b.guarded||(b.e===32&&b.s<0);
   }
   // Keep both cross passages, the landing strips and the cart threshold clear.
@@ -118,8 +124,10 @@ function cookhouse() {
   item('range',18.32,3.19,1.65,5.30);
   item('work',13.65,3.16,2.28,3.52);
   item('rack',20.44,4.79,.59,1.86,-1);
-  item('shelf',26.49,3.58,.66,3.84,-1);
-  item('chop',23.8,2.15,3.2,1.3);
+  item('iceCabinet',22.55,1.03,2.13,.94);
+  item('meatSlab',22.27,5.33,1.92,.91);
+  item('flySafe',26.47,3.75,.72,3.78);
+  item('chop',24.12,3.03,3.02,1.19);
   item('coffee',2.5,13.96,2.4,.9);
   item('dresser',.99,8.58,1.03,.78);
   item('chop',7.7,11,3.2,1.3);
@@ -129,8 +137,9 @@ function cookhouse() {
   item('chop',18.25,12.75,2.63,1.19);
   item('oven',22.49,13.28,2.28,2.25);
   item('dough',25.08,11.5,2.88,.99);
-  item('crate',28.18,13.45,1.4,1);
-  item('ledger',30.51,13.63,1.6,.8);
+  item('crate',30.93,10.76,1.08,.88);
+  item('ledger',28.04,10.76,1.6,.8);
+  item('iceCrib',29.43,13.86,3.64,.96);
   return p;
 }
 function kitchenLodging() {

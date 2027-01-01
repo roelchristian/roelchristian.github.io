@@ -8,7 +8,7 @@ import {matches} from '../src/map.js';
 import {planRoute} from '../src/mapRoutes.js';
 
 const near=(a,b)=>assert(Math.abs(a-b)<1e-5,a+' vs '+b);
-for(const [top,end,level] of [[24,110,26.3],[126,154,21.5],[174,204,15.5]]){
+for(const [top,end,level] of [[24,100,26.3],[116,140,21.5],[160,179,15.5]]){
   for(let z=top;z<=end;z+=2)for(let x=-40;x<=40;x+=4)
     near(terrain(x,z)+lift(x,z),level);
 }
@@ -27,10 +27,10 @@ for(const f of flights){
 }
 for(const [flight,start] of [146,156.8,166,175.5].entries())for(let i=0;i<=50;i++){
   const x=-start-i*.1;
-  near(ground(x,99.5)+lift(x,99.5),26.39-1.5795*(flight+i/50));
-  assert(canStand(x,99.5)&&!canStand(x,99.5,true));
+  near(ground(x,96.75)+lift(x,96.75),26.39-1.5795*(flight+i/50));
+  assert(canStand(x,96.75)&&!canStand(x,96.75,true));
 }
-for(const p of [[0,54],[0,166],[30,118],[30,166],[34,140],[-34,140]])assert(!canStand(...p));
+for(const p of [[0,54],[0,150],[30,108],[30,150],[34,128],[-34,128]])assert(!canStand(...p));
 for(const {p,kind} of beds){
   assert.deepEqual(p[0],p.at(-1));
   const [x,z]=p.reduce(([a,b],[u,v])=>[a+u/p.length,b+v/p.length],[0,0]);

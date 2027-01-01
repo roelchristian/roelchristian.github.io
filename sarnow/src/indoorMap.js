@@ -39,6 +39,7 @@ export function placeName(label) {
 }
 
 // Ground-floor schedule, Plate XXXI. Keys can occur more than once.
+import {bookStair,bookStairRise} from './libraryGallery.js';
 import {levels,roomAt,mainWell,sideWells,stairKeys} from './schemePlan.js';
 export const rooms=[...levels[0].labels];
 
@@ -77,6 +78,7 @@ function roomLabels({walls,openings},rooms) {
   return grid;
 }
 export function palaceRoom(x,z,rise=0) {
+  if(rise>storey && rise<atticRise && bookStairRise(x,z,rise)!=null)return 'F · Library stair';
   if(palaceLevel(rise)===1 && z>=1.99 && upperLoggia(x,z)) {
     const r=deckLabel(x,z);
     return r[2]+' · '+r[3];
@@ -250,6 +252,14 @@ function palace(ctx,c,camera,scale,inset,caption) {
   ctx.fillStyle=c.route;
   for(const [a,b,u,v] of wells) {
     for(let i=0;i<12;i++)ctx.fillRect(a+.4+(u-a-.5)*i/12,b,.13,v-b);
+  }
+  if(level===1||level===2) {
+    const [a,b,u,v]=bookStair;
+    ctx.fillStyle=c.stone;
+    ctx.fillRect(a,b,u-a,v-b);
+    ctx.fillStyle=c.route;
+    for(let i=0;i<17;i++)ctx.fillRect(u-(i+1)*4.5/17,b,.09,v-b);
+    ctx.fillRect(a+1.2,(b+v)/2-.05,4.5,.1);
   }
   if(level===0||upper) {
     indoorWings(ctx,c,upper,scale);
@@ -545,8 +555,12 @@ export function indoorBounds(camera,survey) {
     const size=camera.castleLevel===5?6:camera.castleLevel===4?8:12;
     return {title,x:CASTLE.x,z:CASTLE.z,width:size,height:size};
   }
-  if(glassRoom(camera.x,camera.z)) return {title:'Orangery and gardens',garden:true,
-    ...(['vine','peach',...yardKinds].includes(glassRoom(camera.x,camera.z).key) ? {x:-225,z:-36,width:99,height:48} : {x:palm.x+8,z:palm.z,width:72,height:41})};
+  const houseUnderGlass=glassRoom(camera.x,camera.z);
+  if(houseUnderGlass) return {title:'Orangery and gardens',garden:true,
+    ...(houseUnderGlass.h<2 ? {x:-224,z:-113.5,width:64,height:53} :
+      yardKinds.includes(houseUnderGlass.key)?{x:-266,z:-114,width:90,height:39}:
+      houseUnderGlass.z>30?{x:-249,z:50,width:35,height:55}:
+      {x:palm.x+6,z:palm.z,width:82,height:35})};
   if(camera.service) {
     if(camera.service==='mill') return {title,...millBounds};
     if(villageRooms.has(camera.service)) return {title,...villageRooms.get(camera.service).bounds};
@@ -597,7 +611,7 @@ export function gardenFrontage(ctx,c,camera,scale) {
   if(scale>1.1) for(const door of glassDoors) {
     const {site,side,x:a,z:b,opening}=door;
     if(door.inside) continue;
-    if(site.key==='palm' && side<0) {
+    if(site===palm && side<0) {
       ctx.fillStyle=c.stone;
       ctx.fillRect(-b-2.54,a-2.3,5.08,2.3);
       if(scale>4) {

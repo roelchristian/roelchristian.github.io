@@ -19,7 +19,7 @@ assert(canStand(0,60) && !canStand(0,54));
 for(const [x,z] of orangeTubs)assert(!inParterreBed(x,z));
 assert.deepEqual([palm.x,palm.z,house.x,house.z],[-280,-24,-57,706]);
 import {lift} from '../src/gradeField.js';
-for(const [x,z,h] of [[0,92,26.3],[0,128,21.5],[0,152,21.5],[0,176,15.5],[0,204,15.5]])
+for(const [x,z,h] of [[0,92,26.3],[0,128,21.5],[0,138,21.5],[0,176,15.5],[0,179,15.5]])
   assert(Math.abs(ground(x,z)+lift(x,z)-h)<.001);
 for(const v of gardenAdditions){
   assert(canStand(v.x,v.z),v.label);
@@ -37,12 +37,12 @@ for(const target of trip.legs) {
 }
 console.log('Garden B dimensions, landings, translated map pins and evening circuit passed.');
 
-for(const [z,level] of [[103,26.3],[133,21.5],[189,15.5]]){
+for(const [z,level] of [[98,26.3],[133,21.5],[169.5,15.5]]){
   for(let x=-140;x<=140;x+=2)
     assert(Math.abs(terrain(x,z)+lift(x,z)-level)<.001,'transverse grade '+[x,z]);
 }
-for(const x of [-36,36])assert(!canStand(x,140));
-for(const point of [[84,140],[122,136],[111,189],[-140,121],[0,133]])assert(canStand(...point));
+for(const x of [-36,36])assert(!canStand(x,128));
+for(const point of [[84,128],[122,136],[111,169.5],[-140,121],[0,133]])assert(canStand(...point));
 import {e2Height,e2Room} from '../src/e2Plan.js';
 import {churchDoor} from '../src/churchPlan.js';
 assert.equal(churchDoor({x:84,z:149}),null);

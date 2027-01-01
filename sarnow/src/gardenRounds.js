@@ -16,7 +16,10 @@ house('Ornamental dairy','Mleczarnia parkowa','Parkmeierei','park-dairy',404,137
 house('Lower Belweder','Dolny Belweder','Unteres Belvedere','lower-belweder',455,-55,7,4,'lookout');
 house('Willow shelter','Altana wierzbowa','Weidenlaube','willow-shelter',205,652,8,5,'picnic');
 visit('Tennis lawn','Kort trawiasty','Rasentennisplatz','tennis-lawn',253,280,0);
-visit('South prospect','Taras południowy','Südterrasse','south-prospect',140,236,Math.PI);
+// Look back across the terraces from the crown of the southern shoulder.
+visit('South prospect','Taras południowy','Südterrasse','south-prospect',140,236,Math.atan2(-140,236));
+roundViews.at(-1).pitch=.065;
+roundViews.at(-1).aliases+=' southern eminence palace view południowe wzgórze Südhöhe';
 visit('Seehaus garden','Ogród willi nad jeziorem','Seehausgarten','seehaus-garden',-26,703,1.57);
 export const tennis=[253,268,34,17];
 const pads=houses.map(p=>[p.x,p.z,p.w+1,p.d+1,5]);

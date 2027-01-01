@@ -1,6 +1,8 @@
 import {westPier} from './westVisits.js';
 import {westWalks,westRide} from './westRoutes.js';
-import {terraceStep,terraceBlocked,flights as gardenFlights} from './terracePlan.js';
+import {limeWalkZ} from './towerWalkPlan.js';
+import {northLawnWalk,southLawnWalk} from './lakeLawn.js';
+import {terraceStep,terraceBlocked} from './terracePlan.js';
 import {courtGround,courtWell,courtStairPath,lakeWalk} from './courtPlan.js';
 import {esplanadeFloor,promenade,innerEdge} from './esplanadePlan.js';
 import {e2Plan,flight,galleryEnd} from './e2Plan.js';
@@ -28,9 +30,9 @@ import {roads,guestHalt,courtFootways,kitchenWalks} from './grounds.js';
 import {seePier,seeDeck} from './seeWalk.js';
 import {alderLink,landingWalk,seeBankWalk,exedraWalk} from './parkWalks.js';
 import {parkVehicle} from './parkSurface.js';
-import {passingBays,lakeAxis,guestSweep,erlenHalt} from './parkroads.js';
+import {iceCart,passingBays,lakeAxis,guestSweep,erlenHalt} from './parkroads.js';
 import {northPaths,northStair} from './northWalk.js';
-import {palm,glassRoom} from './glassPlan.js';
+import {palm,glassRoom,houses as conservatories,yardKinds} from './glassPlan.js';
 import {hillRoads} from './hillWalk.js';
 import {bridleway,hillFootpath,woodlandWalk,southernPromenade,spurWalks} from './hillPlan.js';
 import {groundFurniture,firstFurniture} from './palacePlan.js';
@@ -42,6 +44,7 @@ import {openingAt,court,courtOval,gardenAxis} from './palaceThresholds.js';
 import {stairWells,runs,flights,storey} from './palaceStairs.js';
 
 const point=p=>[p.x,p.z],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+import {bookStair,stairLine} from './libraryGallery.js';
 import {levels,mainWell,sideWells} from './schemePlan.js';
 const flats=[cellarPlan,...levels];
 const sheets=new Map();
@@ -80,6 +83,7 @@ function floorSheet(level) {
     if(level<2)for(const [a,b,c,d] of e2Plan(level===1).floors)fill(b,a+11,d,c+11);
     for(const rect of plan.rails)block(...rect);
   }
+  if(level===1)block(...bookStair);
   for(const r of plan.walls) block(...r.slice(0,4));
   for(const r of plan.furniture??(level===1?firstFurniture:groundFurniture)) block(...r.slice(0,4));
   for(const [a,b] of plan.columns) block(a,b,a,b,.70);
@@ -210,6 +214,7 @@ function indoors(a,b,level,goal) {
     const up=goal>level,choices=[1,2],transfer=level===0 && up || level===1 && !up;
     if(transfer) choices.push(0);
     const stairs=choices.map(i=>staircase(i,up));
+    if(level===2 || (level===1 && goal===2))stairs.push(up?stairLine:[...stairLine].reverse());
     if(level>=0&&goal>=0)for(const i of [1,2])stairs.push(staircase(i,up).map(([x,z])=>[x+Math.sign(x)*4.4,z-9.5]));
     if(transfer && (Math.abs(a[0])>=66 || Math.abs(b[0])>=66)) for(const side of [-1,1]) {
       const x=side*(flight.inner+flight.outer)/2;
@@ -321,12 +326,12 @@ function local(a,b,free,unit=.65,limit=950,precision=.35) {
 // Only pedestrians can cross the two sets of glass doors. The landings
 // meet the two walks immediately in front of and behind the palm house.
 const palmLanding=[palm.x+palm.w/2+4.75,palm.z];
-const palmCross=[palm.x-.5,palm.z];
+const palmCross=[palm.x,palm.z];
 const palmPassage=[palmLanding,palmCross,[palm.x-palm.w/2-2.3,palm.z]];
 // Gallery aisles connect both end flights to the doors under the dome.
 // Give them their own nodes so a visitor can leave by the nearer end.
-const galleryAisle=[[palmCross[0],palm.z-33.04],palmCross,[palmCross[0],palm.z+33.04]];
-const onFoot=new Set([...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
+const galleryAisle=[[palmCross[0],palm.z-39],palmCross,[palmCross[0],palm.z+39]];
+const onFoot=new Set([northLawnWalk,southLawnWalk,iceCart,...westWalks,...courtFootways,...kitchenWalks,alderLink,landingWalk,seeBankWalk,exedraWalk,hillFootpath,...spurWalks,pondPath,keeperWalk,palmPassage,galleryAisle,...northPaths.map(([line])=>line)]);
 const ascents=new Set([bridleway,hillFootpath,woodlandWalk,southernPromenade,...spurWalks]);
 let network;
 function buildRoads() {
@@ -338,6 +343,11 @@ function buildRoads() {
     onFoot.add(line);
   }
   garden.push([palmPassage,2],[galleryAisle,1.8]);
+  walk([[-275,50],[-249,50],[-220,50]]);
+  walk([[-249,40],[-249,50],[-249,60]]);
+  for(const site of conservatories)if(site.h<2)
+    walk([[site.x,site.z-10],[site.x,site.z],[site.x,site.z+10]]);
+
   // The porch apron and pier are surfaced separately from the gravel walks.
   walk([guestHalt,alderLink.at(-1),exedraWalk[0]]);
   walk([landingWalk.at(-1),point(seePier)]);
@@ -346,7 +356,7 @@ function buildRoads() {
   walk([[-23,320],[-23,321],[-23,333.6],[-16.5,333.6],[-16.5,325]]);
   walk(promenade);
   for(const sign of [-1,1]) {
-    const cross=gardenFlights[0].top-5;
+    const cross=limeWalkZ;
     walk([[0,20],[sign*19.5,20],[sign*19.5,cross],[0,cross]]);
     // Approach each court along its vaulted gate, keeping the turn to
     // the roof stair clear of the wall at the far end of the passage.
@@ -493,8 +503,8 @@ function byRoad(a,b,ride) {
     const room=!ride && glassRoom(...p);
     // Use the central passage in each service building, then the
     // door facing the destination. The nearest node can lie across a wall.
-    if(room?.key==='gardener' || room?.key==='stove' || room?.key==='store') {
-      const turn=[room.x,room.z+(room.key==='store'?0:1.5)];
+    if(room && yardKinds.includes(room.key)) {
+      const turn=[room.x,room.z+(room.key==='gardener'||room.key==='stove'?1.5:0)];
       if(visible(p,turn,free,.1)) {
         const targets=nodes.filter(n=>distance(n.p,turn)<10 && distance(n.p,turn)>1.9)
           .sort((a,b)=>distance(a.p,other)-distance(b.p,other));

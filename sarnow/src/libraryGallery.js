@@ -238,3 +238,83 @@ export function buildGallery() {
 
   paint(0);
 }
+
+// Surveyed long room. The two oak flights share a half-landing entirely
+// inside the book well. The north flight starts at the reading-room floor.
+import {atticRise} from './backStairPlan.js';
+export const bookStair=[-8.2,-45.6,-2.5,-43.2];
+const [westEnd,northSide,mouth,southSide]=bookStair;
+const middle=(northSide+southSide)/2,run=4.5,turnEnd=mouth-run;
+const halfRise=(atticRise-storey)/2;
+export const stairLine=[middle-.6,middle+.6].flatMap((s,i)=>{
+  const line=[[s,-11-mouth-.61],[s,-11-turnEnd+.6]];
+  return i?line.reverse():line;
+});
+
+export function bookStairRise(x,z,previous) {
+  const e=-11-z;
+  if(previous<storey || e<westEnd-.22 || e>mouth+.22 || x<northSide-.22 || x>southSide+.22)return;
+  if(e<westEnd+.24 || x<northSide+.24 || x>southSide-.24)return null;
+  if(e<=turnEnd-.24)return storey+halfRise;
+  if(Math.abs(x-middle)<.24)return null;
+  const rise=halfRise*Math.min(1,Math.max(0,(mouth-e)/run));
+  return x<middle?storey+rise:atticRise-rise;
+}
+
+export function buildBookStair() {
+  const count=17,going=run/count,rise=halfRise/count,land=storey+halfRise;
+  const c=0x683d24;
+  function post(e,s,h) {
+    paint(61);
+    block(e,s,h,.135,.135,.98,walnut);
+    for(const y of [0,.83,.965])block(e,s,h+y,.176,.176,.058,oak);
+    paint(69);
+    turn(e,s,h+1.023,.058,.046,.036,bronze,8);
+    turn(e,s,h+1.069,.036,.053,.067,gilt,8);
+    turn(e,s,h+1.122,.067,.07,.014,bronze,8);
+  }
+  function guard(a,b,n) {
+    paint(61);
+    rod(a,b,.046,walnut,8);
+    for(let i=1;i<n;i++) {
+      const [e,s,h]=a.map((v,k)=>v+(b[k]-v)*i/n);
+      paint(0);
+      turn(e,s,h-1.06,.017,1.06,.017,iron,6);
+      paint(69);
+      turn(e,s,h-.56,.036,.065,.028,bronze,6);
+    }
+  }
+  paint(61);
+  block(turnEnd-.6,middle,land-.25,1.2,2.4,.25,c);
+  // Panel the enclosed base beneath the half-landing and the lower run.
+  block(turnEnd-.6,middle,storey,1.17,2.34,halfRise-.25,walnut);
+  for(const s of [middle-.85,middle,middle+.85]) {
+    block(westEnd,s,storey+.2,.045,.66,halfRise-.62,oak);
+    block(westEnd-.024,s,storey+.27,.024,.56,halfRise-.76,c);
+  }
+  for(const s of [northSide+.06,southSide-.06]) {
+    post(westEnd+.07,s,land);
+    guard([westEnd+.07,s,land+.96],[turnEnd,s,land+.96],8);
+  }
+  guard([westEnd+.07,northSide+.06,land+.96],[westEnd+.07,southSide-.06,land+.96],16);
+  for(const side of [-1,1]) {
+    const centre=middle+side*.6,base=land+side*halfRise;
+    for(let j=0;j<count;j++) {
+      const e=mouth-(j+.5)*going,h=base-side*rise*(side<0?j+1:j);
+      paint(61);
+      const foot=side<0?storey:h-rise-.16;
+      block(e,centre,foot,going,1.15,h-foot-.04,c);
+      block(e,centre,h-.04,going+.026,1.2,.04,oak);
+      paint(69);
+      block(e-side*(going/2-.015),centre,h,.013,1.04,.002,bronze);
+    }
+    for(const s of [centre-.54,centre+.54]) {
+      paint(61);
+      rod([mouth,s,base-.065],[turnEnd,s,land-.065],.094,walnut,8);
+      post(mouth,s,base);
+      post(turnEnd,s,land);
+      guard([mouth,s,base+.96],[turnEnd,s,land+.96],count*2);
+    }
+  }
+  paint(0);
+}

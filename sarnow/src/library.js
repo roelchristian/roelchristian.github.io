@@ -1,5 +1,5 @@
 import {drop,binding} from './looms.js';
-import {seat,readersTools,instrumentTray,scroll,prismLamp,dispatch,lathe} from './libraryCraft.js';
+import {medalCabinet,seat,readersTools,instrumentTray,scroll,prismLamp,dispatch,lathe} from './libraryCraft.js';
 import {glaze as ceramic,glass} from './jozefLight.js';
 import {palaceFloor} from './palaceThresholds.js';
 import {musicShelf} from './musicalia.js';
@@ -116,6 +116,73 @@ export function books(p,left,w,y,space,random,folio,layout) {
     }
     if(number) number++;
     material(61);
+  }
+}
+
+// Matching sets share the top and boards of the closed text block. Each
+// spine keeps its own plate and numeral in both room meshes. A displaced
+// volume ends the run so its shoulders remain visible from the aisle.
+function packedRow(p,left,right,y,front,space,rand,folio) {
+  let x=left;
+  while(right-x>.019) {
+    const width=folio?.042+.028*rand():.021+.024*rand();
+    const count=Math.max(1,Math.min(Math.floor((right-x)/width),
+      rand()<.36?1:2+Math.floor(rand()*10)));
+    const end=right-x-width*count<.019?right:x+width*count;
+    const size=(end-x)/count;
+    const top=y+space*(.75+.22*rand());
+    const z=front-.024-.035*rand(),back=z-(folio?.31:.20);
+    const leather=Math.floor(rand()*bindings.length);
+    const plate=(folio?12+Math.floor(rand()*4):Math.floor(rand()*16))*16+leather;
+    material(0);
+    quad(p(x,back,top),p(x,z,top),p(end,z,top),p(end,back,top),tint(paper,.65+.23*rand()));
+    for(const u of [x,end])quad(p(u,z,y),p(u,z,top),p(u,back,top),p(u,back,y),tint(bindings[leather],.67));
+    material(67);
+    for(let i=0;i<count;i++) {
+      const n=count===1?0:i+1, l=x+i*size,r=l+size;
+      const a=p(l,z,top),b=p(r,z,top),c=p(r,z,y),d=p(l,z,y);
+      const start=(n<<16)|plate,finish=((255-n)<<16)|plate;
+      tri(a,b,c,start,finish,finish|0xff00);
+      tri(d,a,c,start|0xff00,start,finish|0xff00);
+    }
+    x=end;
+  }
+  material(61);
+}
+
+// Tall wall presses, lower double stacks and the gallery use the same
+// graduated joinery. The bottom shelves take folios, the upper ones octavos.
+export function libraryPress({p,B},w,d,rows) {
+  const [s,,z]=p(0,0,0),rand=randomStream(Math.round(987*s+7913*z));
+  const bays=Math.round(w), pitch=(w-.064)/bays, f=d/2;
+  const h=rows===12?3.93:rows===8?2.62:2.11;
+  const base=.14, crown=h-.16, spacing=(crown-base-.1)/rows;
+  material(61);
+  B(0,-f+.022,base,w,.044,crown-base,0x321f16);
+  B(0,0,0,w,d,base-.025,dark);
+  B(0,0,base-.025,w,d+.024,.025,edge);
+  B(0,0,crown,w,d,.085,oak);
+  B(0,0,crown+.085,w+.024,d+.026,.034,dark);
+  B(0,0,crown+.119,w+.048,d+.044,.041,edge);
+  for(let j=0;j<=bays;j++){
+    const u=(j-bays/2)*pitch;
+    B(u,0,base,.064,d,crown-base,oak);
+    B(u,f+.012,base,.037,.024,crown-base,edge);
+    B(u,f+.025,base+.078,.013,.005,crown-base-.156,inset);
+    for(const y of [base,crown-.074])B(u,f+.014,y,.072,.034,.074,oak);
+  }
+  for(let j=0;j<bays;j++) {
+    const u=(j-(bays-1)/2)*pitch,span=pitch-.064;
+    material(69);
+    B(u,f+.006,crown+.004,.154,.014,.077,brass);
+    print(p(u-.063,f+.014,crown+.072),p(u+.063,f+.014,crown+.072),
+      p(u+.063,f+.014,crown+.013),p(u-.063,f+.014,crown+.013),106,j);
+    for(let k=0;k<rows;k++){
+      const y=base+spacing*k+.1*Math.min(1,k/2),rise=spacing+(k<2?.05:0);
+      B(u,0,y,span,d,.028,oak);
+      B(u,f+.005,y+.015,span,.01,.013,edge);
+      packedRow(p,u-span/2+.002,u+span/2-.002,y+.028,f,rise-.028,rand,k===0);
+    }
   }
 }
 
@@ -521,6 +588,26 @@ function mapFrame({p},w,h,y,z) {
   }
 }
 
+// North wall, from west to east: Franciszek Antoni, Stanisław (1662),
+// Franciszek Ksawery. A narrow gilt slip stands proud of the ebonised rail.
+function founders() {
+  for(const [i,e] of [-8.42,-5.6,-2.06].entries()) {
+    const {p,block:B}=frame(e,-47.88);
+    const w=i===1?.928:.784,h=w*1.25,y=5.075-h;
+    material(61);
+    B(0,.018,y-.085,w+.17,.056,h+.17,0x34211a);
+    for(const [gap,t,z,c] of [[.064,.037,.063,0xa77938],[.038,.026,.071,0x4a2c1d],[.016,.018,.084,0xd8ac60]]) {
+      for(const sign of sides){
+        B(sign*(w/2+gap),z,y-gap,t,.032,h+2*gap,c);
+        B(0,z,y+h/2+sign*(h/2+gap)-t/2,w+2*gap+t,.032,t,c);
+      }
+    }
+    material(69);
+    B(0,.088,y-.069,.236,.018,.045,brass);
+    print(p(-w/2,.06,y+h),p(w/2,.06,y+h),p(w/2,.06,y),p(-w/2,.06,y),185+i);
+  }
+}
+
 function elevationPrint(e,s) {
   const elevation=frame(e,s,'S');
   elevation.block(0,0,2.901,1.512,.082,.796,dark);
@@ -922,6 +1009,7 @@ const presses=[
   [.18,-38.66,4.94,5,'W']
 ];
 const ladderSite=[-.68,-39.5,1.04,.56], stoveSite=[-10.43,-32.457,.92,.94];
+const medalSite=[-9.8,-28.63,.74,2.30];
 const readingOffset=[-1.18,-18.43];
 // The map room has four windows and a central east door. The low files
 // face one another, with the two framed plates fixed to plaster above them.
@@ -937,6 +1025,7 @@ export const surveyReadingTables=[
   [...planTable,0]
 ];
 export const longFurniture=[
+  bounds(medalSite),
   ...presses.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.58])])),
   bounds(ladderSite),bounds(stoveSite),
   ...[tables[0],...chairSizes,[...stand,.56,.56]].map(item=>bounds(item,readingOffset)),
@@ -944,11 +1033,14 @@ export const longFurniture=[
   ...surveyCases.map(([e,s,w,,face])=>bounds([e,s,...(face==='W'?[.58,w+.12]:[w+.12,.83])]))
 ];
 export function buildLongRoom(relocate) {
+  medalCabinet(frame(medalSite[0],medalSite[1],'E'));
   const random=randomStream(1895);
   for(const item of presses) cabinet(item,random);
   ladder(ladderSite);
   tiledStove(stoveSite);
-  elevationPrint(-5.6,-47.87);
+  founders();
+  // Hang the elevation above the new oak door head.
+  relocate(([x,y,z])=>[x,y+.19,z],()=>elevationPrint(-5.25,-47.87));
   chandelier(.044,-5.25,-34.4);
   const group=([de,ds],draw)=>relocate(([x,y,z])=>[x+ds,y,z-de],draw);
   group(readingOffset,()=>{
@@ -1047,6 +1139,9 @@ export const libraryGLSL=`
     float tooth=noise((pos.xz+pos.y*vec2(.59,.81))*330.);
     base*=.94+.14*tooth;
     base+=vec3(.121,.087,.063)*pow(1.-abs(dot(N,normalize(view))),3.);
+  } else if(type>=185. && type<=187.) {
+    vec2 uv=(vec2(384.*(type-185.),0.)+vec2(2.)+pictureUV*vec2(380.,476.))/vec2(1152.,480.);
+    base=texture(ancestors,uv,-.35).rgb+tex*.017;
   } else if(type==103.) {
     // Berghaus’ engraved grid is part of the scan. Longitude wraps, but
     // filtering at the poles must not bring the opposite cap into view.

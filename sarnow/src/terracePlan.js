@@ -1,4 +1,4 @@
-import {towerStep,towerGrade,towerBlocked,upperStairZ,limeWalkZ,flowerApronZ} from './towerWalkPlan.js';
+import {towerStep,towerGrade,towerBlocked,upperStairZ,limeWalkZ,flowerApronZ,lowerStairZ,lowerEndZ,lowerZ} from './towerWalkPlan.js';
 // Heights above the water. Subtract the displacement field once, even
 // where a horizontal tread crosses from one survey cell to another.
 import {lift} from './gradeField.js';
@@ -7,7 +7,7 @@ const clip=t=>min(1,max(0,t));
 function ease(t){t=clip(t);return t*t*(3-2*t);}
 export const flights=[
   {top:upperStairZ,foot:upperStairZ+16,level:26.3,steps:32,intervals:[[0,16],[9.6,16]],runs:[[-143,-137],[-61,-55],[-16,16],[55,61],[137,143]]},
-  {top:154,foot:174,level:21.5,steps:40,intervals:[[0,14],[7.6,12],[14.4,14]],runs:[[-143,-137],[-61,-55],[-17,-7],[7,17],[55,61],[137,143]]}
+  {top:lowerStairZ,foot:lowerStairZ+20,level:21.5,steps:40,intervals:[[0,14],[7.6,12],[14.4,14]],runs:[[-143,-137],[-61,-55],[-17,-7],[7,17],[55,61],[137,143]]}
 ];
 export function tread(f,z){
   let k=0;
@@ -24,7 +24,7 @@ export function limeLevel(a){
 }
 export function terraceStep(x,z){
   if(x<=-143&&x>=-182&&abs(z-limeWalkZ)<3.85)return limeLevel(-x)+.09-lift(x,z);
-  if(z<upperStairZ||z>174||abs(x)>143)return towerStep(x,z);
+  if(z<upperStairZ||z>flights[1].foot||abs(x)>143)return towerStep(x,z);
   for(const f of flights)if(z>=f.top&&z<=f.foot)
     for(const [l,r] of f.runs)if(x>l&&x<r)return tread(f,z)+.065-lift(x,z);
 }
@@ -53,14 +53,8 @@ export function formalGrade(x,z,h){
   return y;
 }
 function gardenPlanes(x,z,h){
-  // Carry the axial walk down to the carriage crossing, with the
-  // surveyed camber giving way to the original profile below the drive.
-  if(z>204 && z<225 && abs(x)<12){
-    const y=15.5-.15*(z-204);
-    const blend=(1-ease((abs(x)-3)/9))*(1-ease((z-217)/8));
-    h+=(y-lift(x,z)-h)*blend;
-  }
-  if(z<12||z>=214||abs(x)>=338)return h;
+  // The lawn takes over at the brow. No separate axial road grade.
+  if(z<12||z>=lowerEndZ+9||abs(x)>=338)return h;
   const a=abs(x);
   if(x>=167&&x<247&&z>=97&&z<165){
     // The rose enclosure is a walled court, independent of the chapel.
@@ -78,6 +72,11 @@ function gardenPlanes(x,z,h){
     const west=1-ease((z-upperStairZ+6*shoulder)/(36-21*shoulder));
     let target=x>0?26.3:northernGrade(a);
     if(x<0)target+=(20-target)*(1-ease((hypot(x+197,z-49.5)-10)/16));
+    if(x<0){
+      const bed=max(224-a,a-281,z-63);
+      target+=(14.4-target)*(1-ease(bed/16));
+      if(z<37)target=h+(target-off-h)*ease((z-14)/23)+off;
+    }
     h+=(target-off-h)*east*west*(1-ease((a-330)/8))*(1-padWeight(x,z));
   }
   if(a>=163)return h;
@@ -89,11 +88,8 @@ function gardenPlanes(x,z,h){
   if(z<23.5&&a<10)fade*=ease((z-19.25)/4.25)+(1-ease((z-19.25)/4.25))*ease((a-6.45)/3.55);
   fade*=1-ease((a-143)/20);
   if(!fade)return h;
-  let y=26.3-.3*clip((z-upperStairZ)/16)*16-.3*clip((z-154)/20)*20;
-  if(z>204){
-    y-=.15*(z-204);
-    fade*=1-ease((z-204)/10);
-  }
+  let y=26.3-.3*clip((z-upperStairZ)/16)*16-.3*clip((z-lowerStairZ)/20)*20;
+  if(z>lowerEndZ)fade*=1-ease((z-lowerEndZ)/(a<110?2:9));
   for(const f of flights)if(z>f.top&&z<f.foot)
     for(const [l,r] of f.runs)if(x>=l-.55&&x<=r+.55)
       y=min(y,tread(f,z))-.16*min(1,z-f.top,f.foot-z);
@@ -102,20 +98,21 @@ function gardenPlanes(x,z,h){
 // Centre of the 32 by 64 metre tapis vert, between the two embroidered beds.
 export const stagZ=54, stagScale=1.26, stagRadius=4.35*stagScale, stagApron=6.65*stagScale;
 export const sideX=34,sideRadius=2.85,sideApron=3.85,halfWalk=5.5;
-export const flowerZ=140,lowerZ=189;
+export {lowerZ,lowerEndZ};
+export const flowerZ=128,ovalZ=90.25,ovalDepth=2.42,arbourRadius=8.2;
 export const sideBasins=[stagZ,flowerZ,lowerZ].flatMap((z,i)=>
   [-sideX,sideX].map(x=>({x,z,level:[26.3,21.5,15.5][i]})));
 export const crossHalf=2.6;
 export const seats=[-69,69].flatMap(x=>[-1,1].map(s=>({x,s,z:lowerZ})));
 export const seatArc=.52,seatRadius=6.5;
-export const grassSteps=Array.from({length:5},(_,i)=>({z:154+4*i,h:21.5-1.2*i}));
+export const grassSteps=Array.from({length:5},(_,i)=>({z:lowerStairZ+4*i,h:21.5-1.2*i}));
 export const stagView={label:'Stag fountain',slug:'stag-fountain',aliases:'deer fountain bronze stag jeleń jelenia Hirschbrunnen',x:0,z:stagZ+15,yaw:0,pitch:.12};
 export const beds=[],pools=[],terracePaths=[];
 
 // Retain the gallery knots and repeat their outlines below the stairs.
 export const firstKnots=[],firstYews=[];
 for(const s of [-1,1]){
-  for(const [u,z,w,d,lobes] of [[17.5,lowerZ,5.6,5.5,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
+  for(const [u,z,w,d,lobes] of [[17.5,lowerZ,5.6,4.45,4],[65,65,10.6,8.7,8],[57,45,3.6,4.3,4]]){
     const x=s*u;
     const outline=Array.from({length:lobes*6},(_,i)=>{
       const a=i*2*PI/(lobes*6),r=.84+.16*cos(lobes*a);
@@ -137,31 +134,31 @@ for(const sign of [-1,1]){
     const near=stagZ+end*halfWalk,far=stagZ+end*32;
     bed([[23,near],[45,near],[45,far],[23,far]],'scroll');
   }
-  // The extra depth behind the broderie ends at the transverse promenade.
-  bed([[23,94],[27,90],[41,90],[45,94],[45,97],[41,101],[27,101],[23,97]],'oval');
-  for(const z of [131,146])bed([[10,z],[58,z],[58,z+3],[10,z+3]],'ribbon');
-  for(const x of [17,51]){
-    const cut=1.5;
-    bed([[x-7+cut,135.5],[x+7-cut,135.5],[x+7,135.5+cut],[x+7,144.5-cut],
-         [x+7-cut,144.5],[x-7+cut,144.5],[x-7,144.5-cut],[x-7,135.5+cut]],'rose');
+  // Narrow the pendants to leave the transverse lime walk unobstructed.
+  bed([[23,90],[27,87.3],[41,87.3],[45,90],[45,90.5],[41,93.2],[27,93.2],[23,90.5]],'oval');
+  for(const z of [120.25,132.75])bed([[10,z],[54,z],[54,z+3],[10,z+3]],'ribbon');
+  for(const x of [17,49]){
+    const c=1.5,a=flowerZ-4.1,b=flowerZ+4.1;
+    bed([[x-7+c,a],[x+7-c,a],[x+7,a+c],[x+7,b-c],
+         [x+7-c,b],[x-7+c,b],[x-7,b-c],[x-7,a+c]],'rose');
   }
-  bed([[7,183],[11,179],[26,179],[30,182],[28,186],[28,192],[30,196],[26,199],[11,199],[7,195]],'lawn');
-  bed([[38,182],[42,179],[47,179],[52,182],[54,186],[54,192],[52,196],[47,199],[42,199],[38,196],[40,192],[40,186]],'lawn');
-  for(const x of [19.5,47.5])walk(x===19.5?7:4,p(x,20),p(x,105));
+  const lawn=coords=>bed(coords.map(([u,v])=>[u,lowerZ+v]),'lawn');
+  lawn([[7,-3.2],[11,-5.2],[26,-5.2],[30,-3.6],[28,-1.7],[28,1.7],[30,3.6],[26,5.2],[11,5.2],[7,3.2]]);
+  lawn([[38,-3.6],[42,-5.2],[47,-5.2],[52,-3.6],[54,-1.7],[54,1.7],[52,3.6],[47,5.2],[42,5.2],[38,3.6],[40,1.7],[40,-1.7]]);
+  for(const x of [19.5,47.5])walk(x===19.5?7:4,p(x,20),p(x,limeWalkZ));
   walk(4,p(0,20),p(19.5,20),p(47.5,20));
-  walk(6,p(0,105),p(19.5,105),p(47.5,105),p(58,105),p(84,105),p(84,limeWalkZ));
-  walk(5,p(58,105),p(58,flowerApronZ));
-  for(const z of [flowerApronZ,152])walk(4,...[0,12,58,65,84,140].map(x=>p(x,z)));
-  walk(4,p(65,flowerApronZ),p(65,152));
-  walk(4,p(58,152),p(58,176),p(58,189),p(58,202));
-  walk(6,p(12,152),p(12,176));
-  walk(4,p(0,176),p(12,176),p(58,176));
-  walk(4,...[58,69,84,140].map(x=>p(x,189)));
-  walk(4,p(0,202),p(58,202));
-
+  walk(6,...[0,19.5,47.5,58,84].map(x=>p(x,limeWalkZ)));
+  walk(5,p(58,limeWalkZ),p(58,flowerApronZ));
+  for(const z of [flowerApronZ,138])walk(4,...[0,12,58,65,84,140].map(x=>p(x,z)));
+  walk(4,p(65,flowerApronZ),p(65,138));
+  walk(4,p(58,138),p(58,162),p(58,lowerZ),p(58,177));
+  walk(6,p(12,138),p(12,162));
+  walk(4,p(0,162),p(12,162),p(58,162));
+  walk(4,...[58,69,84,140].map(x=>p(x,lowerZ)));
+  walk(4,p(0,177),p(58,177));
 }
-walk(5,[0,88],[0,105],[0,upperStairZ],[0,flowerApronZ],[0,152]);
-walk(5,[0,176],[0,189],[0,202],[0,204]);
+walk(5,[0,88],[0,limeWalkZ],[0,upperStairZ],[0,flowerApronZ],[0,138]);
+walk(5,[0,162],[0,lowerZ],[0,177],[0,lowerEndZ]);
 function inside(p,x,z){
   let hit=false;
   for(let i=1;i<p.length;i++){
@@ -174,23 +171,23 @@ export function terraceBlocked(x,z,mounted=false){
   if(mounted&&x< -143&&x> -182&&abs(z-limeWalkZ)<4)return true;
   if(abs(x)>136&&towerBlocked(x,z,mounted))return true;
   const a=abs(x);
-  if(z<19||z>205||a>143.3)return false;
+  if(z<19||z>lowerEndZ+1||a>143.3)return false;
   if(abs(a-sideX)<5 && hypot(a-sideX,min(abs(z-stagZ),abs(z-flowerZ),abs(z-lowerZ)))<sideRadius+(mounted?1.15:.48))return true;
   if(abs(a-48.95)<.65&&[31,45,63,78].some(v=>abs(z-v)<.65))return true;
   if(a<8 && hypot(a,z-stagZ)<stagRadius+(mounted?1.15:.48))return true;
   for(const f of flights)if(z>f.top-.36&&z<f.foot+.36)
     return mounted||!f.runs.some(([l,r])=>x>l+.46&&x<r-.46);
-  if(z>175&&a>58){
-    const d=hypot(a-69,z-189);
+  if(z>=flights[1].foot&&a>58){
+    const d=hypot(a-69,z-lowerZ);
     if(abs(d-seatRadius)<(mounted?1.35:.78) && abs(a-69)<3.75)return true;
-    return d>7.5&&d<10.4&&abs(z-189)>2.3;
+    return d>arbourRadius-1.15&&d<arbourRadius+1.25&&abs(z-lowerZ)>2.3;
   }
   return a<82&&beds.some(({p,kind})=>kind!=='green'&&inside(p,x,z));
 }
 export const terraceViews=[
-  {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:108,yaw:PI,pitch:-.25},
-  {label:'Flower parterre',slug:'water-parterre',x:0,z:131,yaw:PI,pitch:-.2},
-  {label:'Grass terraces',slug:'garden-cascade',x:0,z:182,yaw:0,pitch:.24}
+  {label:'Grand staircase of the gardens',slug:'grand-stair',x:0,z:98,yaw:PI,pitch:-.25},
+  {label:'Flower parterre',slug:'water-parterre',x:0,z:121,yaw:PI,pitch:-.2},
+  {label:'Grass terraces',slug:'garden-cascade',x:0,z:166,yaw:0,pitch:.24}
 ];
 export const terraceNames={
   'Stag fountain':['Fontanna z jeleniem','Hirschbrunnen'],
@@ -203,7 +200,7 @@ for(const sign of [-1,1]){
   const north=sign<0,side=north?'North':'South',slug=side.toLowerCase()+'-tower-';
   const walk=side+' tower walk',end=side+' tower terrace';
   terraceViews.push(
-    {label:walk,slug:slug+'walk',x:140*sign,z:104,yaw:PI,pitch:-.1,aliases:'avenue promenade octagon'},
+    {label:walk,slug:slug+'walk',x:140*sign,z:limeWalkZ,yaw:PI,pitch:-.1,aliases:'avenue promenade octagon'},
     {label:end,slug:slug+'terrace',x:156.5*sign,z:251,yaw:PI+sign*.5,pitch:-.115,aliases:'lake outlook stone seats'});
   terraceNames[walk]=north?['Aleja północnej wieży','Nördliche Turmallee']:['Aleja południowej wieży','Südliche Turmallee'];
   terraceNames[end]=north?['Taras północnej wieży','Nördliche Turmterrasse']:['Taras południowej wieży','Südliche Turmterrasse'];

@@ -6,25 +6,26 @@ import {benchBoards} from './benchBoards.js';
 import {seeSite,seePoint} from './parkroads.js';
 export const parkSeats=[
   {x:-285.2,z:109.8,angle:Math.atan2(2,1),rustic:true},
-  {x:-207.85,z:-93,angle:Math.atan2(-5,1),rustic:false}
+  // In the shade beside the new eastern drive.
+  {x:-257,z:-160,angle:Math.PI,rustic:false}
 ].map(b=>({...b,c:Math.cos(b.angle),s:Math.sin(b.angle)}));
 
 // Backs are on the outside of the walks. The two wing seats face the lake,
 // the rest look across the path towards a break in the lakeside trees.
 // Rest on the uphill side, between the two mature trees on the bend.
-export const grottoSeat=[-84.05,239.18,-1.18];
-const upperSeat=[-55.5,206.2,-.35],southSeat=[48,207.5,1.25];
+export const grottoSeat=[-56,244.6,.28];
+const upperSeat=[-66.1,185.9,-.98],southSeat=[67.1,186.9,.98];
 const recessed=[upperSeat,southSeat,grottoSeat];
-const spit=[319.3,439.45,-.03],southern=[107.2,252.7,.52];
+const spit=[319.3,439.45,-.03],southern=[111.15,312.46,.52];
 const circuitSeats=[
   [...seePoint(29.25,7.2),seeSite.angle+.208],[...seePoint(-31.4,10.3),seeSite.angle],
-  [-53,94,.23],upperSeat,southSeat,
+  [-53,92,.23],upperSeat,southSeat,
   [-231.5,532.4,-2.54],[-167.4,610,-2.32],[63.73,692.8,3.06],
   [119.3,666.4,2.32],grottoSeat,
   // Look across the carriage road towards the southern gravel spit.
   spit,southern,
-  [143.5,239,.2],[144.5,244,.2],[-23,708,-.75],
-  [222,116,0],[-32,204,0],[32,204,0],[259,246,Math.PI],[239,279,Math.PI],
+  [150,234,2.56],[144.5,244,.52],[-23,708,-.75],
+  [222,116,0],[-32,174.3,0],[32,174.3,0],[259,246,Math.PI],[239,279,Math.PI],
   [175,-53,1.4],[-165,106,0],[-242,105,-.4]
 ].map((seat,i)=>{
   const [x,z,angle]=seat;
@@ -34,7 +35,7 @@ export const allParkSeats=[...parkSeats,...circuitSeats];
 export const spitSeat=circuitSeats.find(b=>b.prospect==="spit"),southernSeat=circuitSeats.find(b=>b.prospect==="southern");
 
 export function parkSeatBlocked(x,z) {
-  if(x< -287 || x>352 || z< -95 || z>712) return false;
+  if(x< -287 || x>352 || z< -165 || z>712) return false;
   for(const b of allParkSeats) {
     const dx=x-b.x,dz=z-b.z;
     if(Math.abs(dx*b.c+dz*b.s)<1.29 && Math.abs(dz*b.c-dx*b.s)<.68) return true;
@@ -184,7 +185,7 @@ export function buildCircuitSeats(terrain) {
 // The gravel follows the slope and joins the nearest path on its centreline.
 // A rounded back behind the slats and a splayed throat replace the detached
 // discs. Draw these very same outlines in the map and both ground masks.
-export const gardenBenches=[[-68,149.8],[68.4,135.5],[-12,286.5],[6.1,269]];
+export const gardenBenches=[[-68.6,129],[68.6,129],[-12,286.1],[37,290.7]];
 function bay([x,z],X,Z){
   const a=X-x,b=Z-z,d=Math.hypot(a,b),c=a/d,s=b/d;
   const p=(u,v)=>[x+u*c-v*s,z+u*s+v*c];
@@ -197,8 +198,8 @@ function bay([x,z],X,Z){
   return outline;
 }
 export const benchBays=[
-  bay(gardenBenches[0],-65,152),bay(gardenBenches[1],65,135.5),
-  bay(gardenBenches[2],-12.04,289.28),bay(gardenBenches[3],9.62,269.89),
-  bay(upperSeat,-56.5,208.6),bay(southSeat,50.35,202),
-  bay([6,294],1.5,294),bay(grottoSeat,-80.6,239.18)
+  bay(gardenBenches[0],-65,129),bay(gardenBenches[1],65,129),
+  bay(gardenBenches[2],-12,289.15),bay(gardenBenches[3],37,294),
+  bay(upperSeat,-63,188),bay(southSeat,64,189),
+  bay([6,294],1.5,294),bay(grottoSeat,-57,248)
 ];

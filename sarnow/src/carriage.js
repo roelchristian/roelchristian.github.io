@@ -12,7 +12,8 @@ import {hillBridges} from './belwederDrainage.js';
 import {bridges} from './waterways.js';
 import {gardenTransfers} from './gardenPlaces.js';
 import {glasshouseHalt,northGardenHalt,gardenHalt,chapelHalt,lawnHalt,seeBranch,cartRoad,farmRoute} from './grounds.js';
-import {timberApproach,millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,southCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,lakeCoach,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
+import {northernCross,southernCross} from './lakeLawn.js';
+import {timberApproach,millRoad,millCourt,guestHalt,guestSweep,inlandArc,northTerraceHalt,southTerraceHalt,lakeCrossing,lakeHalt,erlenHalt,erlenSweep,prospectHalt,prospectSweep,northDrive,southDrive,lakeCoach,pleasureCircuit,southLane,farmLane,orchardLink,orchardRoad,householdLane,stableHalt} from './parkroads.js';
 import {crossingAt,villageNear,nahujStreet} from './districtLand.js';
 // The carriage follows the same survey lines as the riding surface. Round
 // the junction just east of the well, rather than doubling back to its pin.
@@ -482,9 +483,10 @@ export function roadLoad(s,dir,ground) {
   if(Math.abs(x)<8 && z>courtGateZ-64 && z<courtGateZ+17)
     scenicLimit=Math.min(scenicLimit,1.62+.075*Math.max(0,Math.abs(z-courtGateZ)-9));
   // Ease down before the pair reach either promenade in both directions.
-  if(s>=gardenBase && s<eastBase && z>190 && x<80){
-    const gap=Math.min(Math.hypot(x,z-lakeCrossing[1]),Math.hypot(x-southCrossing[0],z-southCrossing[1]));
-    scenicLimit=1.62+Math.max(0,gap-10)*.12;
+  if((onLake || (s>=gardenBase && s<eastBase)) && z>185 && z<266 && Math.abs(x)<145){
+    const gap=Math.min(Math.hypot(x,z-lakeCrossing[1]),
+      Math.hypot(x-northernCross[0],z-northernCross[1]),Math.hypot(x-southernCross[0],z-southernCross[1]));
+    scenicLimit=Math.min(scenicLimit,1.62+Math.max(0,gap-10)*.12);
   }
   // The ridge road and Sambor highway pass the same eastings as the
   // post-road bridge and Lisznia, several kilometres to their north.

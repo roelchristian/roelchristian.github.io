@@ -1,3 +1,4 @@
+import {buildBookStair} from './libraryGallery.js';
 import {levels} from './schemePlan.js';
 import {relocate} from './schemeFixtures.js';
 import {buildE2Interior,buildE2Panes} from './e2Wings.js';
@@ -224,6 +225,7 @@ export function buildInterior() {
   buildBackStairs();
   relocate(([x,y,z])=>[x+Math.sign(x)*4.4,y,z-9.5],()=>buildBackStairs(true));
   buildCellars();
+  buildBookStair();
   // Open book gallery. A solid oak curb and a low balustrade on three sides.
   surface(61,3);
   for(const [a,b,c,d] of levels[2].rails) {
@@ -294,7 +296,7 @@ uniform sampler2D iceLace;
 uniform vec2 glassWind;
 uniform float dusk,outsideTemp,wetGlass,glassTime,fromGarden;
 uniform int craftLevel;
-uniform sampler2D grain,wash,surveys,collections,berghaus;
+uniform sampler2D grain,wash,surveys,collections,berghaus,ancestors;
 in vec2 pictureUV;
 in float room;
 ${windowGlow}
@@ -485,10 +487,10 @@ void shadePalace(vec3 pos, vec3 view) {
   } else if(type==111.) {
     // The paired pier glasses look back into the court hall. Project
     // onto its floor and three elevations, softening the silvering.
-    if(!upper && !cellar && abs(pos.z+12.746)<.05 && abs(pos.x)<4.36) {
-      vec3 origin=vec3(pos.x,h,-11.-pos.z);
+    if(!upper && !cellar && abs(pos.z+31.266)<.05 && abs(pos.x)<4.36) {
+      vec3 origin=vec3(pos.x,h,-31.-pos.z);
       vec3 ray=normalize(vec3(-view.x,-view.y,max(.001,abs(view.z))));
-      vec3 t=abs(mix(vec3(-5.71,0.,0.),vec3(5.71,4.95,12.16),step(vec3(0.),ray))-origin)
+      vec3 t=abs(mix(vec3(-12.91,0.,0.),vec3(12.91,4.95,13.41),step(vec3(0.),ray))-origin)
         /max(abs(ray),vec3(.0001));
       float reach=min(t.x,min(t.y,t.z));
       vec3 hit=origin+ray*reach;
@@ -497,8 +499,8 @@ void shadePalace(vec3 pos, vec3 view) {
         if(ray.y<0.) {
           float tile=sin(3.74*(hit.x+hit.z))*sin(3.74*(hit.z-hit.x));
           c=mix(vec3(.38,.34,.31),vec3(.71,.65,.55),smoothstep(-.67,.67,tile));
-          c=mix(c,vec3(.41,.19,.13),1.-smoothstep(1.76,1.94,
-            max(abs(hit.x),abs(hit.z-6.97)*.566)));
+          c=mix(c,vec3(.41,.19,.13),1.-smoothstep(4.94,5.07,
+            max(abs(hit.x),abs(hit.z-6.75)*1.365)));
         } else c=vec3(.83,.79,.71);
       } else {
         float u=reach==t.x ? hit.z : abs(hit.x);
@@ -508,11 +510,12 @@ void shadePalace(vec3 pos, vec3 view) {
           c=mix(c,vec3(.44,.53,.46),1.-smoothstep(1.19,1.34,max(abs(panel.x),abs(panel.y))));
           c+=.19*(1.-smoothstep(.04,.16,abs(length(panel)-.98)));
           c=mix(c,vec3(.34,.23,.16),1.-smoothstep(.92,1.1,max(abs(panel.x),hit.y)));
-          float entry=hit.x<0.?5.55:5.97;
-          float opening=max(abs(u-entry)/(hit.x<0.?1.32:.955),hit.y/(hit.x<0.?3.68:3.24));
+          float entry=1.5;
+          float opening=max(abs(u-entry)/.975,hit.y/3.24);
           c*=.48+.52*smoothstep(.93,1.04,opening);
         } else {
-          vec2 q=vec2(u-4.,hit.y-1.5);
+          float bay=26./7.;
+          vec2 q=vec2(u-bay*clamp(round(u/bay),1.,3.),hit.y-1.5);
           float arch=max(abs(q.x)-.795,max(-q.y,q.y-2.39-.60*sqrt(max(0.,1.-1.58*q.x*q.x))));
           float panes=smoothstep(.008,.105,min(abs(q.x),abs(mod(q.y+.399,.798)-.399)));
           c+=vec3(.65,.79,.92)*(1.-smoothstep(-.08,.08,arch))*(.36+.64*panes)*(1.-dusk);
@@ -524,21 +527,22 @@ void shadePalace(vec3 pos, vec3 view) {
       // Shafts intervene before the plaster. Work on the illuminated
       // portion of the ray only, including views down on to the paving.
       for(int j=0;j<2;j++) {
-        float travel=((j==0?3.34:10.67)-origin.z)/max(ray.z,.001);
+        float travel=((j==0?2.5:11.)-origin.z)/max(ray.z,.001);
         vec3 col=origin+travel*ray;
         float r=col.y<.67?.41:col.y>4.32?.4:.30;
-        float sep=abs(abs(col.x)-4.72)*ray.z/max(.001,length(ray.xz));
-        float mask=(1.-smoothstep(r-.055,r+.055,sep))*step(travel,reach);
+        float sep=abs(abs(col.x)-5.57)*ray.z/max(.001,length(ray.xz));
+        float mask=(1.-smoothstep(r-.055,r+.055,sep))*step(0.,travel)*step(travel,reach);
         c=mix(c,vec3(.86,.79,.65)*(.96-.33*smoothstep(.06,.32,sep)),mask);
       }
       base=mix(c,vec3(.52,.63,.61),.32)+.036*tex;
     } else {
-      // The upper hall faces three court windows, the saloon five garden windows.
-      bool court=pos.z< -12.;
-      float span=court?pos.z+23.29:.29-pos.z;
+      // The upper hall faces seven court windows, the saloon nine garden windows.
+      bool court=pos.z< -30.;
+      float span=court?pos.z+44.41:2.41-pos.z;
       vec2 hit=pos.xy-view.xy*span/max(.1,court?-view.z:view.z);
-      float bay=abs(mod(hit.x+2.,4.)-2.);
-      float d=max(max(bay-.84,abs(hit.x)-(court?4.84:8.84)),abs(hit.y-30.31)-1.76);
+      float pitch=court?26./7.:34./9.;
+      float bay=abs(hit.x-pitch*round(hit.x/pitch));
+      float d=max(max(bay-.84,abs(hit.x)-(court?11.91:15.88)),abs(hit.y-30.31)-1.76);
       float panes=smoothstep(.015,.1,min(bay,abs(mod(hit.y-28.48,.75)-.375)));
       float gleam=(1.-smoothstep(-.1,.1,d))*(.61+.39*panes);
       base=mix(base,vec3(.55,.64,.61),.54)+.35*gleam*(1.-.8*dusk)+.04*tex;
@@ -713,17 +717,33 @@ void shadePalace(vec3 pos, vec3 view) {
   float reflected=light.b*max(0.,dot(skyDir,sun))*(.065+.12*face);
   lit+=base*daylightBeam*occlusion*(reflected+1.12*rayLight);
   ${libraryLighting}
-  if(!upper && pos.x> -10. && pos.x<28.) {
-    // Light pools under the lustres and the smaller cloakroom pendant.
-    float lamp=min(length(pos-vec3(0.,25.4,-17.97)),length(vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+5.37)));
-    lamp=min(lamp,length(vec3(abs(pos.x)-2.264,pos.y-24.45,pos.z+22.87)));
-    lamp=min(lamp,length(pos-vec3(7.99,25.5,-16.56)));
-    lamp=min(lamp,length(pos-vec3(13.591,25.23,-6.243)));
+  if(!upper && abs(pos.x)<17.) {
+    // Three entrance pendants, two over the garden hall.
+    bool entry=pos.z< -31. && abs(pos.x)<13.;
+    if(entry || pos.z> -13.) {
+      vec3 ray=entry?vec3(pos.x-9.*round(pos.x/9.),pos.y-25.4,pos.z+37.75):
+                     vec3(abs(pos.x)-5.43,pos.y-25.4,pos.z+4.12);
+      lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+dot(ray,ray)*.29);
+    }
+  }
+  if(!upper && pos.x>10. && pos.x<28.) {
+    float lamp=length(pos-vec3(13.591,25.23,-6.243));
     lamp=min(lamp,length(pos-vec3(22.6,25.23,-5.81)));
     lamp=min(lamp,length(pos-vec3(24.646,25.23,-18.47)));
     lit+=base*vec3(1.,.76,.43)*(.18+.79*dusk)/(1.+lamp*lamp*.29);
   }
-  ${southLighting}
+  // Use the closest pendant in the dining suite without looping over the house.
+  if(upper && pos.x>=13. && pos.x<57.5 && (pos.z<=-34. || (pos.x<24. && pos.z<=-31.)) && pos.z> -42.) {
+    float ds=pos.x, de=-11.-pos.z;
+    vec2 centre;
+    if(de<23. && ds<24.) centre=vec2(ds<18.5?15.4:21.6,21.5);
+    else if(ds<24.) centre=vec2(18.5,27.);
+    else if(ds<44.) centre=vec2(clamp(34.+6.*round((ds-34.)/6.),28.,40.),27.);
+    else if(ds<47.) centre=vec2(45.5,de<27.?25.:29.);
+    else centre=vec2(ds<52.?49.5:54.75,27.);
+    vec3 toLamp=vec3(vec2(ds,de)-centre,h-3.1);
+    lit+=base*vec3(1.,.74,.44)*(.18+1.10*dusk)/(1.+.23*dot(toLamp,toLamp));
+  } else { ${southLighting} }
   // The wing lamps switch at the storey line, halfway up the sconces.
   if(!landing) { ${northLighting} }
   // Regular spacing lets the two rows of pendants share one lookup.
@@ -738,19 +758,23 @@ void shadePalace(vec3 pos, vec3 view) {
   ${centralLighting}
   ${passageLighting}
   if(!landing && h<.025) lit*=1.-.46*irradiance.a;
-  bool hall=abs(pos.x)<5.93 && pos.z< -12.33 && pos.z> -24.;
-  if(upper && (hall || (abs(pos.x)<10. && pos.z> -9.75))) {
+  bool hall=abs(pos.x)<13. && pos.z< -31. && pos.z> -44.5;
+  if(upper && (hall || (abs(pos.x)<17. && pos.z> -13. && pos.z<2.5))) {
     // A single lustre in the hall, a pair over the saloon parquet stars.
-    vec3 ray=hall?pos-vec3(0.,31.16,-17.9):vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+5.37);
+    vec3 ray=hall?pos-vec3(0.,31.16,-36.45):vec3(abs(pos.x)-5.43,pos.y-31.16,pos.z+5.37);
+    if(!hall && abs(pos.x)>8. && pos.z< -9.) {
+      vec3 arm=vec3(abs(abs(pos.x)-12.98)-2.53,pos.y-30.56,pos.z+12.4);
+      lit+=base*vec3(1.,.73,.4)*(.05+.58*dusk)/(1.+1.8*dot(arm,arm));
+    }
     float pool=(.62-.38*dot(N,normalize(ray)))/(1.+.24*dot(ray,ray));
     lit+=base*vec3(1.,.78,.49)*(.22+1.52*dusk)*pool;
   }
-  if(!upper && pos.x< -10. && pos.x> -19. && pos.z< -12.33 && pos.z> -21.) {
-    vec3 ray=vec3(pos.x+12.95,pos.y-24.13,abs(pos.z+16.595)-1.34);
+  if(!upper && abs(pos.x)<5. && pos.z< -21. && pos.z> -31.) {
+    vec3 ray=vec3(abs(pos.x+.245)-1.34,pos.y-24.13,pos.z+26.85);
     lit+=base*vec3(1.,.72,.39)*(.24+1.04*dusk)/(1.+1.28*dot(ray,ray));
   }
   if(landing) {
-    float lamp=length(vec3(pos.x+20.08,pos.y-27.38,abs(pos.z+16.58)-2.72));
+    float lamp=length(vec3(abs(pos.x+.23)-2.72,pos.y-27.34,pos.z+19.712));
     lit+=base*vec3(1.,.66,.3)*(.28+.88*dusk)/(1.+lamp*lamp*2.5);
   }
   ${stairLighting}

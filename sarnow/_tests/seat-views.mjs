@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {lakeCircuit} from '../src/parkroads.js';
+import {lakeCircuit,landingJunction} from '../src/parkroads.js';
 import {terrain,lakeMargin} from '../src/estate.js';
+import {lift} from '../src/gradeField.js';
 import {roads} from '../src/grounds.js';
 import {spitSeat,southernSeat} from '../src/parkSeats.js';
 import {veteranTrees} from '../src/parkSpecimens.js';
@@ -24,7 +25,13 @@ for(const {x,z,kind} of veteranTrees){
     }
   }
 }
-for(const [station,seat] of [[2244,spitSeat],[2549,southernSeat]]){
+// Measure from the fixed landing, independent of the shifting start
+// of the southern return through the pleasure grounds.
+const origin=lakeCircuit.findIndex(([x,z])=>Math.hypot(x-landingJunction[0],z-landingJunction[1])<.01);
+assert(origin>0);
+const lead=lakeCircuit.slice(1,origin+1).reduce((s,[x,z],i)=>
+  s+Math.hypot(x-lakeCircuit[i][0],z-lakeCircuit[i][1]),0);
+for(const [station,seat] of [[2209,spitSeat],[2459,southernSeat]]){
   const {x,z,c,s}=seat;
   let nearest=Infinity,chainage=0,length=0;
   for(let j=1;j<lakeCircuit.length;j++){
@@ -33,15 +40,17 @@ for(const [station,seat] of [[2244,spitSeat],[2549,southernSeat]]){
     if(d<nearest){nearest=d;chainage=length+l*t;}
     length+=l;
   }
-  assert(Math.abs(chainage-station)<1);
+  assert(Math.abs(chainage-lead-station)<1);
   assert(nearest>(seat===spitSeat?3.8:2.45)/2+Math.hypot(1.29,.68),'Bench projects over gravel');
+  if(seat===southernSeat)for(const [line,width] of roads)for(let i=1;i<line.length;i++)
+    assert(foot(x,z,line[i-1],line[i])[0]>width/2+1.46,'Seat projects onto a parallel route');
   // Keep a continuous prospect over the brow of the lawn. A submerged
   // point behind the visible bank does not count towards the open water.
-  const eye=terrain(x,z)+1.17;
+  const eye=terrain(x,z)+lift(x,z)+1.17;
   if(seat===southernSeat)for(let d=1;d<60;d++)assert(openProspect(x-d*s,z+d*c));
   let horizon=-Infinity,reach=0,best=0;
   for(let d=1;d<390;d+=2){
-    const X=x-d*s,Z=z+d*c,y=terrain(X,Z);
+    const X=x-d*s,Z=z+d*c,y=terrain(X,Z)+lift(X,Z);
     if(-eye/d>horizon && lakeMargin(X,Z)>1)reach+=2;
     else reach=0;
     best=Math.max(best,reach);

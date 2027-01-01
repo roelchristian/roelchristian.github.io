@@ -185,7 +185,7 @@ function pathCover(x,z,walks,drive,roads,regional,hill) {
       alpha+=(path-alpha)*smooth((71-edge)/8);
     }
   }
-  if(z>=204 && z<314) {
+  if(z>=289.09 && z<314) {
     const distance=Math.abs(x);
     alpha=Math.max(alpha,smooth((lakeHalfWidth(z)+.24-distance)/.45));
   }
@@ -351,6 +351,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     };
     load('collections',[[101,3,1027,506,1018,.5],[131,1,2,2046,1019,.375],
       [104,516,1028,760,760,.625],[105,1284,1412,760,376,.625],[108,1284,1028,760,376,.5]]);
+    load('ancestors',[185,186,187].map((id,i)=>[id,i*384+2,2,380,476,.625]));
     load('berghaus',[[103,0,0,2048,1024,.5]]);
     load('surveys',[[68,5,4,1014,989,.75],[102,1029,4,1014,926,.625]]);
   }
@@ -710,8 +711,10 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           // In the WebGL mesh some colours encode atlas coordinates or a binding index.
           if(roomView && kind===67) {
             const col=bindings[b&15]??0x744331;
-            r=col>>16;g=(col>>8)&255;b=col&255;
-          } else if(roomView && (kind===68 || kind===131 || kind>=101 && kind<=108 && kind!==107)) {
+            // Alternate the light on adjacent numbered spines in matching sets.
+            const wear=(Math.min(r,255-r)&1)?.83:1;
+            r=(col>>16)*wear;g=((col>>8)&255)*wear;b=(col&255)*wear;
+          } else if(roomView && ((kind>=185 && kind<=187) || kind===68 || kind===131 || kind>=101 && kind<=108 && kind!==107)) {
             r=213;g=191;b=151;
           } else if(roomView && kind===66) {r=238;g=242;b=244;}
           else if(!roomView && !service && (kind===60 || kind>=63 && kind<=65)) {
@@ -854,6 +857,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
       }
       if(meter.enabled && total) meter.count(3*total);
     }
+    const feast=feasts.update(weather.day,minutes,false);
     drawLeaf=draw;
     if(!inPalace && parish!==vault && parish!==crypt){
       entryLeaves??=estateDoors(leaf=>leaves.set(leaf,prepare(leaf)),(leaf,m)=>drawLeaf(leaves.get(leaf),m,false,true));
@@ -867,7 +871,6 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
     hearthView.paint(camera,camera.service?roomSeen:visible,sky.hour,weather,seconds,still,
       (mesh,matrix)=>draw(mesh,matrix,false,false,inPalace));
     projectY=worldY;
-    const feast=feasts.update(weather.day,minutes,false);
     const festal=feasts.get(inPalace?'palace':parish?'church':'village');
     if(festal) draw(festal,null,false,false,inPalace);
     if(inPalace || approach) {
@@ -1138,11 +1141,22 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
         if(layer>=-3 && layer<=3) {
           const face=pixels[i],a=x+(sy*d+cy*u)/inv,b=z+(-cy*d+sy*u)/inv;
           const height=waterEye+dy/inv+(a*a+b*b)/12742000;
-          const fold=Math.sin(a*.024+b*.011)+.53*Math.sin(b*.043-height*.014);
+          // Sample oblique stands in world space, including the fall of
+          // the ground, so the eyepiece does not magnify a repeated stripe.
+          const standNoise=skyTexture(.004*a+.003*height,.004*b-.005*height);
+          const fold=2.8*standNoise+.48*Math.sin(b*.043-height*.014+a*.022);
           // The same strip may cross the edge of the Beskids. Classify
           // the actual point on the strip, independent of camera heading.
           const mountain=mountainWeight(layer,Math.atan2(a,-b));
           let red=face&255,green=(face>>8)&255,blue=(face>>16)&255;
+          if(mountain>0) {
+            const meadow=smooth((standNoise-.13)*6)*(1-smooth((height-170)/180));
+            const shade=1-.16*mountain*ridgeContrast[layer+3]*smooth((-fold-.42)*1.6)*(1-snow);
+            const part=mountain*ridgeContrast[layer+3]*meadow;
+            red=red*shade+part*(49+27*grain+36*snow)*ambient[0];
+            green=green*shade+part*(21+35*leaf+48*snow)*ambient[1];
+            blue=blue*shade+part*(52*snow-8*leaf)*ambient[2];
+          }
           if(mountain<1) {
             // Stretch the fields down the apparent slope. Use the existing
             // filtered noise table for the watercourses and field boundaries.
@@ -1296,7 +1310,7 @@ export function softwareRenderer(canvas,ctx,buildScene,meter) {
           const at=Math.floor((wx+990)*.9)+1440*Math.floor((wz+628)*.9);
           if(roads[at]) code=materials[at];
         }
-        const formal=wz>=204 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
+        const formal=wz>=289.09 && wz<314 && Math.abs(wx)<lakeHalfWidth(wz)+.24;
         let road=formal?sand:code===34?buff:code===65?flags:code===86?brick:
           code===133?stone:code===202?setts:code>214?lime:code>142?earth:code>55?gravel:footpathTint;
         if(wz>=204 && wz<314 && Math.abs(wx)<106) {

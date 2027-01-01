@@ -155,6 +155,7 @@ function cut(ch,small) {
       case '8':bowl(34,74,30,27);bowl(34,28,33,29);return 68;
       case '9':
         curve(12,3,45,7,62,35,60,67,7,13);bowl(34,69,33,32);return 68;
+      case '.':rect(2,0,15,13);return 17;
       case ' ':return 36;
       default:throw new Error('Missing inscriptional capital '+ch);
     }

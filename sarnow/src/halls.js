@@ -38,10 +38,11 @@ for(const i of sides) {
     [-10.31,4*i,1.63,.58,'E',seat],
     [-2.23,3.23*i,.77,.77,'W',table]);
 }
-export const hallFurniture=fittings.map(([e,s,w,d,face])=>{
+export const hallFurniture=fittings.map(footprint);
+function footprint([e,s,w,d,face]) {
   if(face==='E'||face==='W') [w,d]=[d,w];
   return [e-w/2,s-d/2,e+w/2,s+d/2];
-});
+}
 function fit([e,s,w,d,face,make]) {
   const [a,b]=({E:[0,1],W:[0,-1],S:[1,0],N:[-1,0]})[face];
   const p=(x,z,y)=>point(e+x*a+z*b,s+z*a-x*b,y);
@@ -121,7 +122,11 @@ function seat({B,p,w,d,e,T}) {
 
 // A red marble shelf and a gilded pier glass. Broken bands of pale
 // silver suggest the light of the opposite casements in the mercury.
-function glass({B,T,p,w,d}) {
+function glass({B,T,p,w,d,e}) {
+  if(e>19) {
+    // Oak battens carry the glass clear of the chair rail.
+    for(const i of sides) B(i*.756,-.306,1.228,.093,.089,2.237,walnut);
+  }
   const r=d/2,l=w/2-.105;
   for(const i of sides) for(const j of sides) {
     if(w>1.6) {
@@ -255,7 +260,8 @@ function palm({T,p}) {
   }
 }
 
-function cloakRail({B,T,w,p}) {
+function cloakRail({B,T,w,p,e}) {
+  if(e>19)for(const i of sides) B(i*1.229,-.245,.24,.114,.064,1.948,walnut);
   B(0,-.184,.17,w,.094,2.04,walnut);
   B(0,0,2.21,w+.054,.51,.068,chestnut);
   for(let i=-3;i<=3;i++) {
@@ -285,7 +291,7 @@ function cloakRail({B,T,w,p}) {
   }
 }
 function sticks({B,T}) {
-  T(0,0,.01,.22,.054,.22,ebony);
+  T(0,0,0,.22,.064,.22,ebony);
   T(0,0,.064,.173,.416,.204,bronze,14);
   T(0,0,.48,.213,.042,.213,gold,14);
   for(let i=-1;i<=1;i++) {
@@ -680,12 +686,12 @@ function columnDress(e,s) {
 }
 
 // Recessed olive scagliola and a raised plaster patera over each bench.
-function hallBay(side) {
-  const p=(x,y,d)=>point(8.57+x,side*(5.71-d),y);
+function hallBay(side,e=8.57,wall=5.71) {
+  const p=(x,y,d)=>point(e+x,side*(wall-d),y);
   use(16);
   for(const [w,h,d,c] of [[2.82,2.82,.042,0xb6a183],[2.74,2.74,.068,ivory],
       [2.6,2.6,.081,stone],[2.54,2.54,.089,bronze],[2.51,2.51,.093,0x899584]]) {
-    block(8.57,side*(5.71-d/2),2.77-h/2,w,d,h,c);
+    block(e,side*(wall-d/2),2.77-h/2,w,d,h,c);
   }
   use(0);
   const P=(a,r,d)=>p(r*Math.cos(a),2.77+r*Math.sin(a),d);
@@ -826,17 +832,79 @@ function stoneBand(side) {
   }
 }
 
-// The entrance range moved courtwards. Its fittings travel together,
-// independently of the palms and chairs on the garden side.
-export function hallGroups() {
-  for(const item of fittings) {
-    const [e,s,w,d,face,make]=item;
-    const east=e<0?e-.65:e+19;
-    fit([east,s,w,d,face,make]);
+// The new entrance hall spans the entire 26 m front. The old cloakroom
+// partitions have gone. Hang the glasses on the stair wall and keep the two
+// lobby doors clear. Both the collision plan and the mesh use these centres.
+const residenceFittings=fittings.filter(([e])=>e<0).map(([e,...rest])=>[e-.65,...rest]);
+residenceFittings.push(
+  [20.45,-8.92,1.23,.61,'E',clock],
+  [20.49,8.92,2.06,.72,'E',press],
+  [24.57,12.64,2.78,.54,'N',cloakRail],
+  [24.57,-12.56,2.35,.63,'S',seat],
+  [32.98,2.17,.45,.45,'W',sticks]);
+for(const i of sides) {
+  residenceFittings.push(
+    [20.43,i*3.29,1.98,.61,'E',glass],
+    [29.15,i*12.53,2.35,.63,i>0?'N':'S',seat],
+    [32.23,i*9.28,.85,.85,'W',palm]);
+  for(const e of [22.5,31])
+    residenceFittings.push([e,i*5.57,.86,.86,'S',stateColumn]);
+}
+export const residenceHallFurniture=residenceFittings.map(footprint);
+
+function stateColumn({e,s,p,B}) {
+  use(16);
+  B(0,0,0,.86,.86,.154,0x847768);
+  B(0,0,.154,.74,.74,.4,ivory);
+  B(0,0,.554,.806,.806,.097,stone);
+  turning(p,0,0,.651,[[0,.394],[.058,.395,ivory],[.086,.36,stone],
+    [.128,.329,bronze],[.166,.351,gold],[.207,.307,ivory],
+    [1.31,.301,0x647b70],[3.615,.267,0x596e63],[3.658,.29,bronze],
+    [3.694,.286,gold],[3.754,.276,ivory],[4.018,.395,stone]],16);
+  columnDress(e,s);
+  B(0,0,4.669,.852,.852,.084,ivory);
+  B(0,0,4.753,.96,.96,.197,stone);
+}
+
+function entranceOrder() {
+  // The central ceiling follows the four abaci. The flanking lustres
+  // occupy independent bays between the columns and the long side walls.
+  for(const i of sides) {
+    hallBay(i,29.15,12.91);
+    for(const [h,w,c] of [[4.79,.62,ivory],[4.755,.51,stone],[4.726,.416,bronze]]) {
+      block(26.75+i*4.25,0,h,w,10.29,4.95-h,c);
+      block(26.75,i*5.57,h,7.65,w,4.95-h,c);
+    }
+    for(const [r,w,c] of [[0,.115,0x354c43],[.16,.036,0x906235]]) {
+      const a=4.94+r,b=6.26+r;
+      block(26.75+i*a,0,.002,w,2*b-w,.003,c);
+      block(26.75,i*b,.002,2*a+w,w,.003,c);
+    }
+    // Gilt fillets on the porphyry jambs frame the vista to the staircase.
+    use(16);
+    block(20.18,i*1.868,0,.182,.452,3.785,0x764a40);
+    block(20.215,i*1.868,0,.25,.538,.305,stone);
+    block(20.214,i*1.868,3.621,.247,.55,.164,ivory);
+    use(69);
+    for(const k of sides)block(20.27,i*1.868+k*.161,.305,.022,.026,3.316,gold);
   }
-  for(const i of sides)pendant(-6.88,i*5.43,8);
-  pendant(25.97,0,10);
-  pendant(24.56,7.99,0);
-  carveShield((u,v,d)=>point(20.1+d*.00044,u*.00046,4.34+v*.00046),
+  use(16);
+  block(20.19,0,3.785,.202,4.38,.15,stone);
+  block(20.17,0,3.935,.166,4.21,.585,0x516657);
+  block(20.205,0,4.52,.236,4.474,.093,ivory);
+  use(69);
+  for(const h of [3.964,4.472])block(20.257,0,h,.023,4.183,.024,gold);
+  carveShield((u,v,d)=>point(20.252+d*.00044,u*.00046,4.231+v*.00046),
     {rim:gold,fillet:bronze,field:0x752822,antler:gold,cross:ivory});
+}
+
+export function hallGroups() {
+  residenceFittings.forEach(fit);
+  entranceOrder();
+  for(const i of sides) {
+    pendant(-6.88,i*5.43,8);
+    pendant(26.75,i*9,8);
+  }
+  pendant(26.75,0,10);
+  use(0);
 }

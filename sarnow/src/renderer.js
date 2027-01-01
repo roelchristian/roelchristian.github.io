@@ -72,6 +72,7 @@ import {house,seeSheltered} from './grounds.js';
 import {upperHouse,northCellar} from './seeLevels.js';
 import {forestMask,valleyLimit} from './forestPlan.js';
 import {buildSeeGlass} from './seehaus.js';
+import {productionGlass} from './production.js';
 import {buildGlass} from './orangery-detail.js';
 import {glassRoom,palm} from './glassPlan.js';
 import {rosePlantings} from './rose-detail.js';
@@ -147,7 +148,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       const {name}=uniform;
       u[name]=gl.getUniformLocation(p,name);
     }
-    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade'].entries()) {
+    for(const [unit,key] of ['grain','shade','reflected','lanes','canopy','weather','walks','paintings','feasts','stations','statuary','wash','parcels','tracks','surveys','woodFloor','collections','sprays','berghaus','iceLace','footMap','estateGrade','ancestors'].entries()) {
       if(u[key]) gl.uniform1i(u[key],unit);
     }
     if(u.riverImage) gl.uniform1i(u.riverImage,2);
@@ -328,6 +329,8 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
   upload(clapper);
   const glazing=localMesh(buildGlass);
   upload(glazing);
+  const forcingPanes=localMesh(productionGlass);
+  upload(forcingPanes);
   const seeGlass=localMesh(buildSeeGlass);
   upload(seeGlass);
   let portalModel;
@@ -472,7 +475,7 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     return async ()=>{
       if(requested) return;
       requested=true;
-      if(compressed && file!=='berghaus.webp'){
+      if(compressed && file!=='berghaus.webp' && file!=='ancestors.webp'){
         const size=await compressed(file,unit,panels);
         if(size){memory.image(panels,size);last='';return;}
       }
@@ -500,8 +503,9 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
     };
   }
   // WebGL 2 guarantees at least 32 combined units. The palace pass
-  // samples only five, independently of the exterior's sixteen.
+  // binds its own artwork independently of the exterior materials.
   const loadCollections=paintings(16,'collections.webp');
+  const loadAncestors=paintings(22,'ancestors.webp');
   const loadGlobe=paintings(18,'berghaus.webp');
   const loadSurveys=paintings(14,'surveys.webp');
   const loadPaintings=paintings(7,'paintings.webp');
@@ -1201,6 +1205,10 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
         if(!overlap) return;
       }
       if(showRooms && !reflect) {
+        if(camera.inPalace && camera.palaceRise>=3 && x< -17 && x> -66 && z> -14 && z<1) {
+          loadAncestors();
+          loadGlobe();
+        }
         if(camera.inPalace && camera.palaceRise<3 && Math.abs(x+23.73)<11 && Math.abs(z+3.74)<9) loadGlobe();
         if(!palace) {
           loadSurveys();
@@ -1486,14 +1494,16 @@ export async function renderer(canvas,resize,gl,lightweight,buildScene,meter,pro
       }
       // Draw the thin panes over the sky and the opaque garden. Ironwork,
       // foliage and masonry retain their own depth and cast the shadows.
-      const glasshouses=visible({x:palm.x,y:21,z:palm.z},37) || visible({x:-225,y:15,z:-23},30);
+      const glasshouses=visible({x:palm.x,y:21,z:palm.z},41) || visible({x:-249,y:24,z:50},29);
+      const forcing=visible({x:-223,y:16,z:-114},38);
       const lakeHouse=visible({x:house.x,y:house.floor+1.7,z:house.z},28);
-      if(glasshouses || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
+      if(glasshouses || forcing || lakeHouse || overlap || Math.abs(z-ZStation)<50) {
         gl.useProgram(land.p);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         if(glasshouses) draw(glazing);
+        if(forcing) draw(forcingPanes);
         if(lakeHouse) draw(seeGlass);
         if(!camera.inPalace) {
           portalModel=land.u.model;

@@ -24,7 +24,7 @@ test('Rose axis, terrace openings, sacristy and private paths',()=>{
   }
   for(let z=roseGate-approachLength;z<roseEnd+2;z+=.2)assert(canStand(roseCentre,z),'Rose axis '+z);
   for(const [x,z] of [[roseCentre,limeWalkZ],[165,124],[240.5,limeWalkZ],[222,125],[204,roseCross],
-    [115,23],[149,limeWalkZ],[149,26],[140,flowerApronZ],[140,189]]){
+    [115,23],[149,limeWalkZ],[149,26],[140,flowerApronZ],[140,169.5]]){
     const lines=roads.filter(([[[u,v]]])=>u===x&&v===z);
     assert(lines.length,'Missing walk from '+[x,z]);
     for(const [line] of lines)for(let i=1;i<line.length;i++){

@@ -186,7 +186,10 @@ export function createHusbandry(software=false){
     }
     if(work){
       for(const [x,z,tool] of tasks)offer('worker',x,z,1.22,tool==='milk'?4:8,tool);
-      if(weather.frozen&&weather.ice>.65)offer('worker',-164,560,.45,6,'ice');
+      if(weather.frozen&&weather.ice>.65){
+        offer('worker',-164,560,.45,6,'ice');
+        if(close(166,398.5))offer('worker',166,398.5,.12,7,'ice');
+      }
       if(!winter){
         const tool=cargo==='grain'?'sickle':cargo==='hay'?'rake':'hoe';
         const places=tool==='rake'?meadows:fields;

@@ -114,10 +114,12 @@ export function buildPalaceRooms(plan=groundPlan) {
   // The returns and the main block share a flat ceiling. Keep the stair
   // openings exact, including the short private flight over the old wing.
   const wells=[...stairWells,libraryWell];
+  // The enclosed hand lift pierces only the pantry ceiling and floor above.
+  const sharedWells=[mainWell,...sideWells,[23.30,52.34,24.28,53.58]];
   function pierced([l,t,r,b],y,colour) {
     // Only B and C continue below the ground floor and into the roof.
     const all=upper?y===0:y===height;
-    const holes=plan.finishes ? (attic?(y===0?sideWells:[]):all?[mainWell,...sideWells]:upper?[...sideWells,[-11,-45.8,-2.5,-23]]:sideWells.filter((_,i)=>i%2===0)) : wells;
+    const holes=plan.finishes ? (attic?(y===0?sideWells:[]):all?sharedWells:upper?[...sideWells,[-11,-45.8,-2.5,-23]]:sideWells.filter((_,i)=>i%2===0)) : wells;
     const cut=holes.find(([a,c,d,f],i)=>(plan.finishes || all || i===1 || i===2) && a<r && c<b && d>l && f>t);
     if(!cut) return slab([l,t,r,b],y,colour);
     const [a,c,d,f]=cut;
@@ -339,11 +341,11 @@ export const palaceFloorGLSL=`
     float fade=1.-smoothstep(.07,.6,max(fwidth(block.x),fwidth(block.y))*6.);
     float grain=noise(plank*vec2(2.,14.))-.5;
     base+=vec3(1.,.69,.4)*(.04*tex+fade*(.13*grain-.09*joint+.1*(noise(floor(plank)+.5)-.5)));
-    if(abs(q.y)<10. && q.x< -1.25) {
-      vec2 p=vec2(q.x+6.17,abs(q.y));
-      float border=min(4.23-abs(p.x),9.23-p.y);
+    if(upper && abs(q.y)<17. && q.x<2. && q.x> -13.5) {
+      vec2 p=vec2(q.x+5.75,abs(q.y));
+      float border=min(6.98-abs(p.x),16.23-p.y);
       if(abs(border)<.056 || abs(border-.29)<.025) base*=.55;
-      p+=vec2(.06,-5.43);
+      p+=vec2(-.12,-5.43);
       float radius=length(p);
       // Walnut stringing with pale maple inlay. Filter the fine lines
       // along the enfilade so that distant circles remain continuous.

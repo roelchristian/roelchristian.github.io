@@ -1,13 +1,15 @@
 import {recordCase,sortingTop,recordRuns,sortingStation,register} from './northGround.js';
-import {dining} from './southDining.js';
-import {hallGroups,hallFurniture} from './halls.js';
+import {hallGroups,residenceHallFurniture} from './halls.js';
+import {stateDining} from './stateDining.js';
+import {stateApproach} from './stateApproach.js';
+import {stateService} from './stateService.js';
 import {buildUpperHall,upperHallFurniture} from './upperHall.js';
 import {writingDesk,ledger,bookcase} from './southCount.js';
 import {peonies,bath} from './southCountess.js';
 import {suite,nightPot,waterCloset} from './southFittings.js';
 import * as J from './jozefEffects.js';
 import {display} from './stateApartments.js';
-import {longFurniture,buildLongRoom} from './library.js';
+import {longFurniture,buildLongRoom,libraryPress} from './library.js';
 import {buildGreatSaloon,greatSaloonFurniture} from './greatSaloon.js';
 import {quad,filterTriangles} from './mesh.js';
 import {storey} from './palaceStairs.js';
@@ -85,8 +87,8 @@ function readingRooms({place,detail,rug,lamp},name) {
       readingChair(-8.52,-55.5,'E',wine);
       place(-6.42,-55.09,'W',.6,.61,'chair',green);
       place(-10.16,-58.635,'S',3.76,.55,bookcase,0x63402a);
-      for(const e of [-6.75,-3.82])place(e,-58.635,'S',2.83,.55,bookcase,0x63402a);
-      place(-1.31,-58.61,'S',1.68,.57,J.commode);
+      for(const [e,w] of [[-6.75,2.83],[-4.69,1.16]])place(e,-58.635,'S',w,.55,bookcase,0x63402a);
+      place(-1.18,-58.61,'S',1.58,.57,J.commode);
       lampTable(-11.18,-52.62,'N');
       readingChair(-11.18,-53.71,'S',green);
       place(-5.68,-52.37,'N',3.48,.56,bookcase,0x63402a);
@@ -120,13 +122,13 @@ function readingRooms({place,detail,rug,lamp},name) {
       detail(-5.25,-24.21,'S',catalogue);
       for(const i of [-1,1])place(-5.25,-24.21+i*1.08,i>0?'N':'S',.62,.61,'chair',wine);
       lampTable(-8.42,-31.18,'N');
-      place(-8.72,-42.17,'W',1.52,.73,writingDesk,green);
-      detail(-8.72,-42.17,'W',ledger);
-      place(-9.62,-42.17,'E',.58,.58,'chair',green);
+      place(-8.72,-41.47,'W',1.52,.73,writingDesk,green);
+      detail(-8.72,-41.47,'W',ledger);
+      place(-9.62,-41.47,'E',.58,.58,'chair',green);
       // Paired presses with a common back leave a passage to the hearth.
-      for(const x of [-44.06,-40.96]) {
-        place(-4.88,x,'S',4.38,.56,bookcase,0x71442b);
-        place(-4.88,x-.63,'N',4.38,.56,bookcase,0x71442b);
+      for(const x of [-40.96]) {
+        place(-4.88,x,'S',4.38,.56,libraryPress,6);
+        place(-4.88,x-.63,'N',4.38,.56,libraryPress,6);
         // Panel the exposed ends and tie both halves to a common base.
         detail(-4.88,x-.315,'S',({B,use})=>{
           B(0,0,0,4.42,1.20,.076,0x43291e);
@@ -144,7 +146,7 @@ function readingRooms({place,detail,rug,lamp},name) {
       }
       // Stop short of the entrance and the tall run with its ladder.
       for(const x of [-45.62,-42.72,-31.46,-28.56,-25.66,-22.76])
-        place(.14,x,'W',2.76,.54,bookcase,0x71442b);
+        place(.14,x,'W',2.76,.54,libraryPress,12);
       return true;
     default:return false;
   }
@@ -170,13 +172,21 @@ function upperReadingRooms({place,detail,rug},name) {
   }
   if(name==='Library gallery') {
     const centres=[-44,-40.9,-37.8,-31,-27.9,-24.8];
-    for(const s of centres)press(.185,s,'W',3);
+    for(const s of centres)place(.185,s,'W',3,.45,libraryPress,8);
     for(const s of [-40.9,-27.9]) {
       place(-2.035,s,'E',1.16,.62,J.table);
       detail(-2.035,s,'E',J.reading);
       detail(-2.035,s-.34,'E',f=>J.bound(f,0,0,.8,.224,.319,.052,wine));
     }
     rug(-.91,-34.4,1.17,21.72,wine);
+    // The shallow returns overlook the well. Keep the cross-aisles and
+    // the turn to Theology clear of tables and cupboard doors.
+    for(const s of [-46.9,-21.9]) {
+      rug(-4.42,s,6.15,1.19,wine);
+      place(-9.23,s,'S',1.32,.62,J.table);
+      detail(-9.23,s,'S',s< -30?ledger:J.reading);
+      place(-10.36,s,'E',.6,.61,'chair',green);
+    }
     return true;
   }
   if(name==='Theology') {
@@ -191,8 +201,11 @@ function upperReadingRooms({place,detail,rug},name) {
   // In Law the two north lights leave a pier between the windows.
   if(law)press(-8.5,-65.685,'S',2.53);
   else for(const e of [-10.18,-6.27])press(e,-58.685,'S',3.78);
-  press(-2.06,s-3.185,'S',3.66);
-  for(const e of [-10.18,-6.27,-2.36])press(e,s+3.185,'N',3.78);
+  // Leave a common line of sight through History and Law.
+  if(law)press(-2.06,s-3.185,'S',3.66);
+  else press(-1.11,s-3.185,'S',1.75);
+  for(const e of [-10.18,-6.27])press(e,s+3.185,'N',3.78);
+  press(-1.11,s+3.185,'N',1.75);
   rug(-7.5,s,4.86,3.7,law?wine:green);
   place(-7.05,s,'E',1.86,.84,writingDesk,green);
   detail(-7.05,s,'E',law?ledger:correspondence);
@@ -471,7 +484,8 @@ export function furnish(rooms,level) {
     const e=(t+b)/2-11,s=(l+r)/2,w=r-l,d=b-t,a=t-11;
     const colour=k==='B'?0x35594b:k==='F'?0x536976:0x843e38;
     if(k==='J'||name==='Great saloon'||k==='T'||!name)continue;
-    if(name==='Great dining room'||name==='Upper hall')continue;
+    if(name==='Upper hall'||(level<2&&name==='Serving pantry'))continue;
+    if(level===1&&['Great dining room','Anteroom','South lobby','Service lobby','Return lobby','Servery','China'].includes(name))continue;
     if(name==='Garden hall'||name==='Entrance hall') {
       rug(e,s,d*.55,w*.39,0x774539,true);
       continue;
@@ -527,12 +541,25 @@ export function furnish(rooms,level) {
       if(w>4&&d>5)place(b-12.33,r-.64,'N',1.64,.77,'table');
     }
   }
-  if(level===0)for(const [a,b,c,d] of hallFurniture) {
-    const offset=a+c<0?-.65:19;
-    furniture.push([a+offset,b,c+offset,d]);
+  // The inherited casework starts 72 mm above the boards. Fit a recessed
+  // plinth under the new buffets, presses and china shelves.
+  const diningKit={...kit,place(e,s,face,w,d,kind,...args){
+    place(e,s,face,w,d,kind,...args);
+    if(kind==='chest'||kind==='press'||kind==='shelf')
+      kit.detail(e,s,face,({B})=>B(0,0,0,w-.08,d-.06,.072,0x462d24));
+  }};
+  if(level<2)stateService(diningKit,level);
+  if(level===0)furniture.push(...residenceHallFurniture);
+  if(level===1 || level===2) {
+    // North vestibule between the reading rooms and the loggia.
+    rug(-3.95,-50,1.48,3.62,0x754035);
+    place(-8.8,-50,'E',2.12,.78,'sofa',0x385147);
+    place(-8.8,-48.56,'E',.62,.62,J.table);
+    kit.detail(-8.8,-48.56,'E',J.oilLamp);
   }
   if(level===1) {
-    for(const [a,b,c,d] of dining.furniture)furniture.push([a+21.69,b+18.325,c+21.69,d+18.325]);
+    stateDining(diningKit);
+    stateApproach(kit);
     for(const [a,b,c,d] of upperHallFurniture)furniture.push([a+18.55,b,c+18.55,d]);
     privateSuite(kit);
     furniture.push(...greatSaloonFurniture,...longFurniture);
@@ -542,7 +569,6 @@ export function furnish(rooms,level) {
     else kit.build();
     if(level===0)hallGroups();
     if(level===1){
-      relocate(([x,y,z])=>[x+18.325,y,z-21.69],dining.build);
       relocate(([x,y,z])=>[x,y,z-18.55],buildUpperHall);
       buildGreatSaloon();
       relocate(([x,y,z])=>[x,y+storey,z],()=>buildLongRoom(relocate));

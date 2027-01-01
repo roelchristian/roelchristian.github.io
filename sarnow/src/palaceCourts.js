@@ -510,7 +510,8 @@ function innerCourt(face,x,s){
   stair(s);
 }
 export function buildCourtyards(face){
-  vault(0,-44.5,-24,2.55,Y);
+  // The central doors now open directly into the furnished entrance hall.
+  // Only the two side passages retain carriage vaults.
   for(const s of [-1,1]){
     const x=31*s;
     courtPassage(x,s);

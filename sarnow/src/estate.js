@@ -9,6 +9,8 @@ import {lawnAxes} from './parkPlanting.js';
 import {setParkGrades,parkGrade} from './parkGrade.js';
 import {formalGrade,terraceStep,terraceBlocked,terraceViews,stagView} from './terracePlan.js';
 import {bosquetBlocked,bosquetViews} from './bosquetsPlan.js';
+import {cartBed,iceCart} from './parkroads.js';
+import {iceLandingView,iceLandingFloor,iceLandingBlocked} from './iceLanding.js';
 import {gardenGrade} from './gardenGrade.js';
 import {esplanadeFloor,esplanadeRail} from './esplanadePlan.js';
 import {loggiaBounds,loggiaStair,loggiaHeight,loggiaWalls,arcadeBlocked} from './loggiaPlan.js';
@@ -87,6 +89,8 @@ import {gateBlocked,gateX,gateZ} from './parkGate.js';
 
 import {hall,hallAccess,hallFloor} from './seehalle.js';
 import {blockedFolly,follyHeight,onLanding} from './follies.js';
+import {orangeBlocked} from './orangeGarden.js';
+import {productionBlocked} from './productionPlan.js';
 import {gardenViews,gardenSummer,gardenBlocked,gardenRise,yardKinds} from './glassPlan.js';
 import {inBorder,peonyView} from './peonies.js';
 import {inParterreBed,esplanadeBlocked} from './garden-detail.js';
@@ -291,6 +295,7 @@ export function terrain(x,z) {
   // section. The garden, mill, park and foothill adjustments end earlier.
   if(z<=-2660)return baseTerrain(x,z);
   const h=gardenBench(x,z,estateLand(x,z),estateLand);
+  if(x>119&&x<168&&z> -18&&z<115)return cartBed(x,z,h);
   return z>640 && z<1600 ? westGrade(x,z,westLandGrade(x,z,h)) : h;
 }
 function estateLand(x,z) {
@@ -308,11 +313,11 @@ function estateLand(x,z) {
     const edge=Math.max(Math.abs(u)-25.7,-v-(u>12?10.4:11.75),v-10);
     if(edge<2)h+=(house.floor-.81-h)*(1-fall(0,2,edge));
   }
-  // Keep the last few metres of the coal lane and the stokehouse
-  // thresholds level even where the carriage drive bank overlaps.
-  if(x> -248 && x< -198 && z> -98 && z< -50) {
-    const edge=Math.max(-242-x,x+204,Math.max(-91.5,-85-6.5*fall(-205,-213,x))-z,z+61);
-    if(edge<5)h+=(12.5-h)*(1-fall(0,5,edge));
+  // Final trim after the neighbouring lime walks have been graded.
+  if(x> -301 && x< -153 && z> -165 && z<75) {
+    const edge=Math.min(Math.max(-292-x,x+201,-69-z,z-19),
+      Math.max(-280-x,x+223,36-z,z-64),Math.max(-287-x,x+163,-156-z,z+70));
+    h+=(11.4-h)*(1-fall(0,8,edge));
   }
   // The octagons stand on two low, level banks. Taper each towards
   // the natural contours, leaving the central garden untouched.
@@ -417,7 +422,9 @@ function estateLand(x,z) {
     const d=Math.min(arena,hall,link,Math.max(110-x,x-129,Math.abs(z+355)-4));
     h+=(22.96-h)*(1-fall(4,14,d));
   }
-  const finished=formalGrade(x,z,foothillBed(x,z,h));
+  let finished=formalGrade(x,z,gardenGrade(x,z,foothillBed(x,z,h)));
+  // Keep the graded carriage camber across the new terrace shoulders.
+  if(x< -110 && x> -358 && z> -200 && z<140)finished=parkGrade(x,z,finished,true);
   return x< -110 && x> -159 && z> -2 && z<30 ? glassWalkTerrain(x,z,finished) : finished;
 }
 function roadSurface(x,z) {
@@ -479,7 +486,7 @@ function baseTerrain(x,z) {
     const ramp=Math.min(flight,depth*.087);
     const target=20.3-flight+(flight-ramp)*fall(11,32,side);
     const blend=1-fall(0,1,Math.max((side-49)/2,(z-147)/25));
-    return gardenGrade(x,z,land+(target-land)*blend);
+    return land+(target-land)*blend;
   }
   if(z>707 && z<733 && Math.abs(x+7)<13)
     return 3.5+(land-3.5)*fall(8.5,12,Math.max(Math.hypot(x+7,z-720),z-713));
@@ -490,7 +497,7 @@ function baseTerrain(x,z) {
     const w=(1-fall(3,11,Math.abs(d)))*(1-fall(2.5,7,Math.abs(z-734)));
     return land+w*(2.13+.025*d-.012*Math.abs(z-734)-land);
   }
-  return gardenGrade(x,z,land);
+  return land;
 }
 function seeBank(x,z,h) {
   const [u,v]=fromHill(x,z),a=Math.abs(u),grade=house.floor-.81;
@@ -678,6 +685,10 @@ export function onIsland(x,z) {
 import {northDeck,northShelterBlocked,northShelterView} from './northShelter.js';
 import {inletDeck,inletView} from './inletWalk.js';
 export function ground(x,z,previousFloor) {
+  if(x>164&&x<168&&z>399&&z<402){
+    const deck=iceLandingFloor(x,z);
+    if(deck!==null)return deck;
+  }
   if(z>640 && z<1600){
     const y=westFloor(x,z)??westDeck(x,z)??westLandFloor(x,z);
     if(y!=null)return y;
@@ -847,6 +858,7 @@ export function wadeDepth(x,z) {
 }
 
 export function canStand(x,z,mounted=false,previousFloor) {
+  if(x>161&&x<169&&z>396&&z<403&&iceLandingBlocked(x,z,mounted))return false;
   if(z>640 && z<1885){
     if(westBridgeBlocked(x,z,mounted)||westLandBlocked(x,z,mounted))return false;
     if(westDeck(x,z)!=null || westLandFloor(x,z)!=null)return !mounted;
@@ -926,7 +938,7 @@ export function canStand(x,z,mounted=false,previousFloor) {
     if(Math.hypot(x+468.61,z-202.98)<1.9 || raceBlocked(x,z)) return false;
   }
   if(boundaryBlocked(x,z,mounted) || marketBlocked(x,z) || gateBlocked(x,z,mounted) || (x> -633 && x< -450 && z> -164 && z< -8 && approachBlocked(x,z,mounted)) || parkAmenityBlocked(x,z,mounted) || parkSeatBlocked(x,z) || gardenSeatBlocked(x,z)) return false;
-  if(gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
+  if(orangeBlocked(x,z) || productionBlocked(x,z,mounted) || gardenBlocked(x,z,mounted) || privyBlocked(x,z,mounted)) return false;
   if(inParterreBed(x,z) || esplanadeBlocked(x,z) || inBorder(x,z)) return false;
   if(Math.abs(x-house.x)<35 && Math.abs(z-house.z)<34) {
     const [u,v]=fromHill(x,z);
@@ -963,7 +975,7 @@ export function canStand(x,z,mounted=false,previousFloor) {
   for(const [a,b,r,tub] of nearTrees(x,z)) if((tub!==true || gardenSummer!==false) && Math.abs(x-a)<r && (x-a)**2+(z-b)**2<r*r) return false;
   return true;
 }
-import {gardenPlaces,gardenAdditions,flowerView,westernViews} from './gardenPlaces.js';
+import {lakeLawnViews,gardenPlaces,gardenAdditions,flowerView,westernViews} from './gardenPlaces.js';
 export const retreatViews=retreatSites.map(({x,z,yaw,c,s},i)=>{
   const d=i===1?1.6:1.25;
   return {label:['Oak seat','Swiss shelter','Rock seat'][i],slug:['oak-seat','swiss-shelter','rock-seat'][i],
@@ -1009,13 +1021,14 @@ export const views=[
   peonyView,
   {label:'Kitchen',x:94.35,z:-45,yaw:Math.PI/2,pitch:.01},
   {label:'Servants’ annexe',x:105.125,z:-90.8,yaw:0,pitch:.01},
+  {label:'Orange garden',slug:'orange-garden',x:-212,z:-24,yaw:-Math.PI/2,pitch:.02,aliases:'orange trees citrus reflecting basin'},
   ...gardenViews,funeralView,...hillViews,...retreatViews,lowerView,
-  ...villageViews.filter(v=>v.slug!=='smith'),
+  ...villageViews.filter(v=>v.slug!=='smith' && v.slug!=='post-office'),
   {label:'Hryniuks’ former cottage',slug:'hryniuk',aliases:'Petro Mykola Hryniuk family farm cottage 1',x:241,z:-322,yaw:Math.PI/2,pitch:.04},
   {label:'Family orchard',slug:'family-orchard',aliases:'apple trees pears sad jabłonie Birnen',x:239,z:-218,yaw:1.76,pitch:.035},
   ...lowerViews,...eastViews,...townViews,...stationViews,...railViews,...districtViews.slice(0,-luzekViews.length),...northStationViews,
   {label:'Garden pump',slug:'garden-pump',aliases:'cistern potting shed watering Gartenschuppen inspekty',
-    x:-233.1,z:-53,yaw:-1.29,pitch:-.19},paddockView
+    x:-260.3,z:-102.04,yaw:-Math.PI/2,pitch:-.19},paddockView
 ];
 
 surveyDistrict(roadSurface,[...districtBuildings,...medLots,...forestLots]);
@@ -1111,7 +1124,7 @@ views.push(seePier,{label:'Covered walk',slug:'seehaus-walk',x:walkX,z:walkZ,
   yaw:Math.atan2(porchX-walkX,walkZ-porchZ),pitch:-.065,aliases:'Seehaus Erlenloggia arcade kryte przejście Laubengang'});
 
 // Append the new walks without renumbering earlier saved viewpoints.
-views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:152,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-115,
+views.push(...outerVisits,{label:'South summer house',slug:'summer-house',x:103,z:138,yaw:0,pitch:.08},{label:'Household court',slug:'household-court',x:98,z:-115,
   yaw:Math.PI,pitch:.06,aliases:'stores service yard kitchen courtyard officyna Wirtschaftshof'});
 
 views.push(
@@ -1161,4 +1174,9 @@ views.push(
   {label:'Orchard shrine',slug:'orchard-shrine',x:-1330,z:1219.75,yaw:-.55,pitch:.09,aliases:'kapliczka sad Bildstock'},
   {label:'Forest crofts',slug:'forest-crofts',x:-1651,z:1451,yaw:-1.1,pitch:.02,aliases:'zagrody leśne Waldhöfe'}
 );
-views.push(...westVisits);
+views.push(...westVisits,iceLandingView,
+  {label:'Daily ice store',slug:'kitchen-ice',x:105.125,z:-62.4,yaw:Math.PI,pitch:.05,
+    aliases:'cold larder kitchen receiving room ice delivery spiżarnia Kühlkammer',promenade:iceCart});
+
+views.push(villageViews.find(v=>v.slug==='post-office'));
+views.push(...lakeLawnViews);

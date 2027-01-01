@@ -54,7 +54,7 @@ export const valleyFields=[
   '-1724,-1732 -931,-1087 -1238,-1011 -1350,-905 -2010,-1077',
   '-680,-1190 -183,-1210 264,-1050 444,-895 310,-808 -12,-785 -370,-942',
   '533,-1316 1230,-2010 1086,-1250 756,-1060 555,-953',
-  '421,-749 913,-1089 1102,-945 925,-708 690,-702 512,-623',
+  '421,-749 913,-1089 976,-976 944,-845 925,-708 690,-702 512,-623',
   '990,-970 1466,-693 1809,-881 2100,-777 2113,-478 1710,-564 1077,-649',
   '574,-523 851,-563 1213,-411 1536,-315 1870,-327 2188,30 1756,-63 1342,-127 932,-287',
   // Keep a working field south of the relocated farm, beyond the outer road.
@@ -79,7 +79,7 @@ export const ridgeFields=[
 // lower bank. Leave the eroded gullies and their hay meadows intact.
 // Append independently of valleyFields so planting beside the other
 // parcels and the distant silhouette retain their old random stream.
-export const fields=[...valleyFields,
+const survey=[...valleyFields,
   [[-1252,981],[-1476,968],[-1584,1149],[-1682,1408],[-1578,1397],[-1446,1246],[-1289,1082]],
   [[-1062,997],[-1110,1070],[-1216,1186],[-1310,1319],[-1144,1242]],
   [[-1260,844],[-1306,692],[-1203,370],[-1207,635],[-1174,800]],
@@ -87,28 +87,59 @@ export const fields=[...valleyFields,
   [[-173,-1195],[-113,-1124],[-154,-982],[-220,-864],[-265,-899],[-217,-1061]]
 ];
 slopes.push(.35,-.28,-.44,.24,-.49);
-// Keep the old parcel's seed and extent for the rotation. Cut the
-// demesne out of the village strips only after computing those strips.
+// The north-west farm has its own broad arable strips.
 const demesne=[
   [[-940,592],[-844,457],[-767,420],[-741,516],[-829,536],[-886,525]],
   [[-965,598],[-941,571],[-888,547],[-835,558],[-863,624],[-906,649]],
   [[-1010,732],[-977,644],[-917,703],[-936,732],[-978,759]],
   [[-972,791],[-919,749],[-873,775],[-890,907],[-964,924],[-1006,847]]
 ];
-fields.push(...demesne);
+survey.push(...demesne);
 slopes.push(.32,-.36,.48,-.24);
+
+// Keep the original survey for the rotation and seeded tree sequence.
+// Draw the occupied settlement as continuous closes, including back lanes,
+// kitchen gardens and the common between the two rows of czworaki.
+const revised=new Map([
+  // Upper road. The two banks are worked separately below the crofts.
+  [0,plot('-1640,-1550 -1400,-1320 -1260,-1150 -1085,-1080 -1350,-1010 -1590,-1110')],
+  [1,plot('-680,-1190 -183,-1210 264,-1050 349,-975 272,-968 172,-986 62,-989 -18,-936 -164,-937 -285,-975 -405,-1002')],
+  [2,plot('533,-1316 1230,-2010 1086,-1450 892,-1408 844,-1426 688,-1420 680,-1280 903,-1272 941,-1196 756,-1060 555,-953')],
+  [3,plot('505,-781 913,-1089 976,-976 944,-845 925,-708 690,-702 548,-642')],
+  // The Drohobycz ribbon and the distillery break up the old east field.
+  [5,plot('1500,-312 1572,-314 1870,-327 2188,30 1756,-63 1526,-110 1490,-186')],
+  // Home farm. The inner close supplies fodder. Long arable lands begin
+  // across the outer cart road, south of the village allotments.
+  [6,plot('526,17 606,10 707,7 704,98 598,105 520,96')],
+  [7,plot('789,-144 834,-138 899,-143 984,-130 1141,-94 1230,315 1085,398 824,141 792,88')],
+  // Zalesie: leave a cart apron outside the four ranges and a headland
+  // beside the hill track, keeping the long southern run of grain.
+  [8,plot('565,224 718,172 1000,503 1140,1084 855,941 839,805 808,681 752,622 684,561 523,506 525,483 714,477 711,336 558,337')],
+  [9,plot('419,650 640,868 730,925 734,955 695,977 710,1018 740,1036 765,1019 1130,1154 1219,1500 742,1362 678,1207 668,1166 644,1164 540,1133 428,1077')],
+  [10,plot('164,1196 393,951 400,1102 370,1191 374,1262')],
+  [11,plot('-1630,-976 -1054,-1017 -974,-968 -937,-956 -937,-884 -949,-815 -1118,-785 -1327,-801')],
+  // Beyond the last gardens on the upper lane.
+  [15,plot('-981,-1252 -968,-1476 -1149,-1584 -1408,-1682 -1397,-1578 -1234,-1474 -1093,-1490 -1095,-1380 -1058,-1294')],
+  [19,plot('846,-252 1030,-208 1158,-173 1113,-130 980,-166 876,-197 805,-226')],
+  [20,plot('-570,-896 -457,-844 -420,-767 -516,-741 -536,-829')],
+  [21,plot('-598,-918 -558,-835 -624,-863 -649,-906 -617,-952')]
+]);
+// The park and orchard have absorbed three strips. The fourth is
+// occupied by the upper hamlet. Retain their seed positions, never their ploughed outlines.
+const retired=new Set([12,13,14,22]);
+export const fields=survey.flatMap((points,i)=>retired.has(i)?[]:[revised.get(i)??points]);
 
 export const hayParcels=[
   '-2150,1050 -1480,629 -966,529 -715,561 -1176,779 -1490,1040 -2120,1552',
-  '-916,-344 -539,-521 -255,-760 -171,-673 -244,-514 -539,-391',
-  '413,-597 699,-677 1010,-646 1247,-510 1100,-469 760,-532 450,-489',
+  '-916,-344 -539,-521 -358,-650 -307,-606 -366,-509 -539,-391',
+  '460,-597 699,-677 1010,-646 1247,-510 1100,-469 960,-504 878,-580 760,-622 625,-577 510,-551',
   '-195,-487 -42,-544 94,-603 151,-527 140,-415 -1,-469',
-  '129,186 358,229 284,374 142,301 -3,367'
+  '1062,-463 1160,-433 1210,-405 1178,-395 1066,-430'
 ].map(plot);
 export const meadows=[...hayParcels,...ridgeFields,
   [[-844,548],[-745,524],[-711,552],[-690,636],[-736,619],[-773,589]],
-  [[-939,759],[-897,698],[-864,751],[-885,765],[-924,746]],
-  [[-1080,842],[-1045,758],[-1029,794],[-1012,844],[-1052,863]]
+  [[-858,756],[-845,784],[-851,819],[-869,799]],
+  [[-1012,890],[-995,902],[-982,932],[-1018,947]]
 ];
 
 // Use the unsplit line through the two gate openings for the crop
@@ -183,20 +214,30 @@ export function cropStrips(rng=randomStream(189501)) {
     ['potatoes','#798845'],['flax','#84985b'],['clover','#738d50'],
     ['cabbages','#748b62'],['buckwheat','#a68a55'],['beans','#809755']];
   const crops=['#b1a258','#989a4e','#bcac65','#858f43','#b49d55','#a68a55','#989e54'];
-  for(const [i,points] of fields.entries()) {
-    const [x,z]=points[0];
+  for(const [i,original] of survey.entries()) {
+    const points=revised.get(i)??original;
+    // Keep the standing rye aligned with the Belweder harvest view.
+    const rotationPlot=i===9?original:points;
+    const [x,z]=rotationPlot[0];
     const angle=Math.atan(slopes[i]), c=Math.cos(angle), s=Math.sin(angle);
-    const xx=points.map(([u,v])=>(u-x)*c+(v-z)*s);
+    const xx=rotationPlot.map(([u,v])=>(u-x)*c+(v-z)*s);
     const zz=points.map(([u,v])=>(v-z)*c-(u-x)*s);
-    // Measure the surviving strips from the old northern headland.
-    // This also keeps the crop rotation of the other parcels unchanged.
-    if(i===6)xx.push((-427-x)*c+(-373-z)*s);
+    // Consume the original rotation for re-surveyed valley lands so
+    // unaffected holdings retain their crops, even after a subdivision.
+    if(i<valleyFields.length && rotationPlot!==original){
+      const old=original.map(([u,v])=>u*c+v*s);
+      if(i===6)old.push(-427*c-373*s);
+      for(let a=Math.min(...old),end=Math.max(...old);a<end;){
+        a+=32+Math.floor(40*rng());
+        rng();
+      }
+    }
     const x1=Math.max(...xx),z0=Math.min(...zz),depth=Math.max(...zz)-z0;
     const strips=[],split=randomStream(188503+i),tenure=village.has(i)?'village':'estate';
     for(let a=Math.min(...xx);a<x1;) {
-      const rotation=i<valleyFields.length?rng:split;
+      const rotation=i<valleyFields.length && rotationPlot===original?rng:split;
       const w=32+Math.floor(40*rotation());
-      const colour=crops[Math.floor(rotation()*crops.length)];
+      const colour=i===6?crops[[6,1,0][strips.length%3]]:crops[Math.floor(rotation()*crops.length)];
       if(tenure==='estate') strips.push({a,w,colour,baulk:2.4,
         crop:['oats','clover','rye','potatoes','wheat','barley','fodder'][crops.indexOf(colour)]});
       else {
@@ -211,9 +252,7 @@ export function cropStrips(rng=randomStream(189501)) {
       }
       a+=w;
     }
-    const boundary=i===11 ? [[-976,1630],[-1048,901],[-1039,794],[-1008,857],
-      [-966,933],[-884,916],[-815,949],[-785,1118],[-801,1327]] : points;
-    plots.push({points:boundary,x,z,angle,z0,depth,strips,tenure});
+    if(!retired.has(i))plots.push({points,x,z,angle,z0,depth,strips,tenure});
   }
   return plots;
 }

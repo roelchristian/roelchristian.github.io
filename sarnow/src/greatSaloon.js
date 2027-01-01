@@ -127,12 +127,55 @@ function panel({B,oval}) {
     }
     for(const y of [h,h+k-.053]) {
       B(0,.038,y,1.79,.05,.052,plaster);
-      B(0,.069,y+.014,1.74,.022,.021,gilt);
+      B(0,.072,y+.014,1.74,.022,.021,gilt);
     }
   }
   oval(0,.068,4.36,.245,.235,gilt);
   oval(0,.073,4.36,.202,.19,plaster);
   for(let i=0;i<8;i++) oval(.12*Math.cos(i*TAU/8),.081,4.36+.12*Math.sin(i*TAU/8),.044,.044,gilt,6);
+}
+
+// Two pairs of bronze wall lights flank the long settees. The arms
+// spring from a single cast shell and stay above the visitor's head.
+function applique({p,oval,R,B}) {
+  use(69);
+  B(0,.04,2.54,.198,.112,.6,shade);
+  for(let j=0;j<24;j++) {
+    const at=(i,d)=>p(.216*Math.cos(i*TAU/24),d,2.84+.526*Math.sin(i*TAU/24));
+    quad(at(j,.028),at(j+1,.028),at(j+1,.09),at(j,.09),gilt);
+  }
+  oval(0,.09,2.84,.216,.526,shade,24);
+  oval(0,.104,2.84,.191,.497,gilt,24);
+  oval(0,.119,2.84,.144,.435,0x405c6a,24);
+  for(const k of both) {
+    for(let j=0;j<5;j++) {
+      const y=2.56+j*.133;
+      tri(p(0,.124,y-.036),p(k*.108,.127,y+.089),p(0,.14,y+.032),light);
+    }
+  }
+  oval(0,.15,2.69,.136,.123,gilt);
+  B(0,.119,2.64,.10,.067,.096,gilt);
+  for(const k of [-1,0,1]) {
+    const x=.39*k,z=k?.376:.511,y=k?2.89:3.074;
+    const arm=(j,u,v)=>{
+      const t=j/10;
+      return p(x*Math.sin(t*Math.PI/2)+u*k,z-(z-.108)*(1-t)-u*(1-Math.abs(k)),
+        2.69+(y-2.69)*t-.195*Math.sin(t*Math.PI)+v);
+    };
+    for(let j=0;j<10;j++) {
+      const a=(l)=>arm(l,0,-.024),b=(l)=>arm(l,.024,0),c=(l)=>arm(l,0,.024);
+      quad(a(j),a(j+1),b(j+1),b(j),shade);
+      quad(b(j),b(j+1),c(j+1),c(j),light);
+    }
+    R(x,z,y-.017,.028,.057,.109,gilt,10);
+    R(x,z,y+.04,.109,.012,.105,light,10);
+    R(x,z,y+.052,.061,.082,.047,shade);
+    use(0);
+    R(x,z,y+.134,.033,.229,.031,plaster);
+    use(100);
+    R(x,z,y+.363,.032,.086,.001,0xffe7ae,5);
+    use(69);
+  }
 }
 
 function pier({B,R,oval,p},w,d) {
@@ -262,6 +305,7 @@ function fauteuil({p,B,R,oval},w,d) {
   for(let i=0;i<28;i++) quad(edge(i,-.033),edge(i,.033),edge(i+1,.033),edge(i+1,-.033),i%2?walnut:shade);
   B(0,-b,.62,w-.14,.06,.32,shade);
   B(0,-b,.477,w*.57,.052,.16,velvet);
+  B(0,-b,1.126,.078,.114,.068,walnut);
   for(const i of both) {
     oval(0,-b+.033*i,.839,w*.49,.337,walnut,28);
     oval(0,-b+.04*i,.839,w*.454,.306,gilt,28);
@@ -286,7 +330,9 @@ function table({B,R}) {
     [.245,.34,.089,.056,walnut],[.585,.091,.056,.19,gilt],[.676,.068,.462,.462,walnut],
     [.744,.018,.482,.482,gilt],[.762,.028,.474,.474,walnut]]) R(0,0,h,r,k,q,c,18);
   use(0);
-  B(.07,.04,.79,.19,.275,.039,velvet);
+  B(.07,.04,.79,.19,.275,.006,velvet);
+  B(-.021,.04,.796,.008,.275,.026,velvet);
+  B(.07,.04,.822,.19,.275,.007,velvet);
   B(.07,.04,.796,.184,.27,.026,plaster);
   B(.07,.04,.829,.148,.23,.003,gilt);
   B(.07,.04,.832,.14,.222,.003,velvet);
@@ -314,15 +360,17 @@ function grand({B,R,p}) {
     const [x,z]=rim[j],[u,v]=rim[(j+1)%rim.length];
     for(const [y,h,c] of [[.68,.71,black],[.71,.878,wood],[.878,.886,gilt],[.886,.92,black]]) {
       if(!j&&y>.7)continue;
-      quad(p(x,z,y),p(u,v,y),p(u,v,h),p(x,z,h),c);
+      // Trim the upper rim to the lid. The cheeks enclose the keys below.
+      const end=t=>y>.7?Math.min(t,.824):t;
+      quad(p(x,end(z),y),p(u,end(v),y),p(u,end(v),h),p(x,end(z),h),c);
     }
     const top=(a,b)=>p(a,Math.min(b,.824),.92);
     if(j!==0)tri(top(x,z),top(u,v),top(-.45,.824),wood);
     tri(p(x,z,.68),p(u,v,.68),p(-.45,.8,.68),black);
   }
-  B(0,.826,.71,1.5,.041,.21,wood);
+  B(0,.836,.71,1.496,.024,.21,wood);
   B(0,.855,.814,.232,.02,.021,gilt);
-  for(const i of both) B(i*.707,.966,.71,.086,.248,.173,wood);
+  for(const i of both) B(i*.707,.967,.71,.086,.246,.173,wood);
   use(0);
   B(0,.967,.71,1.32,.235,.046,black);
   for(let k=0;k<49;k++) {
@@ -334,9 +382,9 @@ function grand({B,R,p}) {
   for(const i of both) {
     R(i*.117,.688,.166,.024,.514,.033,wood);
     B(i*.056,.778,.118,.038,.19,.017,gilt);
-    B(i*.23,.51,.924,.42,.57,.028,i<0?velvet:0x36514d);
+    B(i*.23,.51,.92,.42,.57,.033,i<0?velvet:0x36514d);
     B(i*.23,.51,.953,.405,.555,.009,plaster);
-    B(i*.23,.51,.963,.42,.57,.005,i<0?velvet:0x36514d);
+    B(i*.23,.51,.962,.42,.57,.007,i<0?velvet:0x36514d);
     B(i*.23,.51,.969,.16,.103,.003,gilt);
   }
 }
@@ -396,6 +444,7 @@ for(const i of both) {
   });
   piece(1.47,i*5.43,'W',pier,2.21,.62);
   for(const s of [2.97,7.92,10.45,12.98,15.51]) piece(1.82,i*s,'W',panel);
+  for(const s of [10.45,15.51]) piece(1.82,i*s,'W',applique);
   piece(-4.62,i*16.25,face,stove,1.12,1.01);
   piece(-11.69,i*16.82,face,panel);
   piece(-4.62,i*16.82,face,panel);

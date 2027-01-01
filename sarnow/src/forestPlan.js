@@ -6,13 +6,12 @@ import {inCzertyz,workingGlade} from './czertyz.js';
 import {districtInside,districtEdge,districtClearance,villageNear} from './districtLand.js';
 import {estateMargin, regionalCover, regionalPatch} from './landUse.js';
 import {roadX as regionAxis} from './regionPlan.js';
-import {randomStream} from './mesh.js';
+
 import {fields,meadows,landLots} from './landPlan.js';
 import {outCentres} from './outfarmPlan.js';
 
-// Southings and westings, in metres. The inner line follows the ends of
-// the strips, rising into the older woods above the farms. The outer line
-// takes a separate course along the ridges beyond the valley survey.
+// Southings and westings in metres. Retain the former survey outlines
+// for atlas framing, stable field placement and regression measurements.
 export const valleyLimit=4900;
 // Conservative central clearance for skipping distant tree queries.
 export const clearCentre=1220;
@@ -67,42 +66,37 @@ export const treeLine=trace(inner),boundary=trace(outer.map(([x,z])=>[x*1.054,z*
 
 // Bucket the segments by westing so a trunk collision needs only a
 // handful of ray crossings, even where the wood turns back on itself.
-function contour(points) {
+function contour(points,pad=5) {
   const rows=new Map();
-  const segments=points.map(([x,z],i)=>{
+  points.forEach(([x,z],i)=>{
     const [u,v]=points[(i+1)%points.length],dx=u-x,dz=v-z;
     const s={x,z,v,dx,dz,len:dx*dx+dz*dz};
-    for(let j=Math.floor(Math.min(z,v)/64);j<=Math.floor(Math.max(z,v)/64);j++) {
+    for(let j=Math.floor((Math.min(z,v)-pad)/64);j<=Math.floor((Math.max(z,v)+pad)/64);j++) {
       if(!rows.has(j)) rows.set(j,[]);
       rows.get(j).push(s);
     }
-    return s;
   });
   function contains(x,z) {
     let inside=false;
-    for(const s of rows.get(Math.floor(z/64))||[])
+    for(const s of rows.get(Math.floor(z/64))||[]){
+      const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)/(s.len||1)));
+      if(pad && (a-t*s.dx)**2+(b-t*s.dz)**2<=pad*pad)return true;
       if((s.z>z)!==(s.v>z) && x<s.x+(z-s.z)*s.dx/s.dz) inside=!inside;
+    }
     return inside;
   }
-  function distance(x,z) {
-    let best=Infinity;
-    for(const s of segments) {
-      const u=x-s.x,v=z-s.z;
-      const t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)/s.len));
-      best=Math.min(best,(u-t*s.dx)**2+(v-t*s.dz)**2);
-    }
-    return Math.sqrt(best);
-  }
-  return {contains,distance};
+  return {contains};
 }
-const verge=contour(treeLine);
 // Beyond the old timber line the valley is open on both banks.
 export const eastLimit=17340, northLimit=12450, southLimit=6800;
 export const insideBoundary=(x,z)=>districtInside(x,z) || (z< -13050 && railNear(x,z)?.d<=95);
 // One land-use query for the floor, map, collisions and streamed stands.
-// Preserve the surveyed district field sequence when opening the glade.
-export const originalStand=(x,z)=>stand(x,z)===255;
-function stand(x,z) {
+// The district parcel generator consumes a shared random stream. Its
+// historic eligibility test must remain stable or distant orchards and
+// homesteads move. No tree, map pixel or collision uses this outline.
+const parcelLimit=contour(treeLine,0);
+export const originalStand=(x,z)=>stand(x,z,true)===255;
+function stand(x,z,parcel=false) {
   // Old open fields reach back from the Zbór and taper towards the
   // woods. The gap between the two village groups remains pasture.
   if(x>2370&&z> -160){
@@ -130,12 +124,11 @@ function stand(x,z) {
     return density>.95?255:0;
   }
   if(z<=-3314)return regionalCover(x,z);
-  const beyond=z< -2990?regionalCover(x,z):0;
-  if(verge.contains(x,z))return beyond;
-  const depth=estateMargin(x,z);
-  return depth>=0?255:Math.max(beyond,depth<=-64?0:Math.floor(155*(1+depth/64)**2));
+  const remote=z< -2990?regionalCover(x,z):0;
+  if(parcel)return !parcelLimit.contains(x,z)&&estateMargin(x,z)>=0?255:remote;
+  return Math.max(remote,localCover(x,z));
 }
-export const inWoods=(x,z)=>!pondClearing(x,z) && originalStand(x,z);
+export const inWoods=(x,z)=>fringeCover(x,z)===255;
 // All calls for one frame (including both map captions) share the measurement.
 let lastX,lastZ,remaining;
 export function toEdge(x,z) {
@@ -148,105 +141,88 @@ export function toEdge(x,z) {
   return remaining;
 }
 
-// The survey line still defines the dense wood. Project irregular tongues
-// of undergrowth into open country, with separate little stands beyond.
-// Cache the probabilities so a moving horse never scans the whole contour.
-const step=7,half=384,stride=2*half;
-const cover=new Uint8Array(stride*stride);
-function thicket(x,z,r,strength) {
-  const a=x/step+half-.5,b=z/step+half-.5,d=r/step;
-  for(let j=Math.max(0,Math.ceil(b-d));j<=b+d && j<stride;j++)
-    for(let i=Math.max(0,Math.ceil(a-d));i<=a+d && i<stride;i++) {
-      const w=1-((i-a)**2+(j-b)**2)/(d*d);
-      if(w<=0) continue;
-      const k=j*stride+i;
-      cover[k]=Math.max(cover[k],Math.round(255*strength*w*w));
-    }
-}
-const rand=randomStream(189512);
-for(let i=0;i<treeLine.length;i++) {
-  const [x,z]=treeLine[i];
-  const width=54+24*Math.sin(x/129-z/91)+12*Math.sin(z/36+x/72);
-  thicket(x,z,Math.max(29,width),.94);
-  // The trace winds clockwise in map coordinates. Its right normal
-  // points into the valley, including on the long concave stretches.
-  const [a,b]=treeLine[(i+1)%treeLine.length],len=Math.hypot(a-x,b-z);
-  if(!len) continue;
-  const u=(z-b)/len,v=(a-x)/len;
-  if(rand()<.32) {
-    const reach=25+rand()*108;
-    for(let j=0;j<3;j++) {
-      const d=reach*(.43+j*.3),drift=(rand()-.5)*46;
-      thicket(x+d*u-drift*v,z+d*v+drift*u,23+rand()*46,.25+rand()*.53);
-    }
-  }
-  // Thin scatter between the clumps and an occasional detached copse.
-  thicket(x+68*u,z+68*v,64+rand()*64,.024);
-  if(rand()<.16) {
-    const d=104+rand()*94;
-    thicket(x+d*u,z+d*v,16+rand()*27,.14+rand()*.4);
+// Interpretive compartments between the surveyed Czertyż sections and
+// the Zbór valley. See Spezialkarte 8 XXVIII–XXIX (1880) and SGKP VI
+// (1885), Nahujowice, pp. 880–882. The adjoining holdings had 1,725
+// morgs of government forest and only two of peasant forest. Keep broad
+// continuous blocks above the strips and leave whole valleys open.
+// [south, west, half-width, half-length, southward drift per metre west]
+const lots=[
+  // Górny Las and a detached wood above the northern tenancies.
+  [-1940,-105,183,395,-.31],[-2040,289,116,267,-.38],[-2500,574,218,302,.12],
+  // The head of the Krasny Las extraction track and Hryniowiec.
+  [-1195,-1845,138,217,.39],[-1470,-2150,264,462,.59],
+  [-1740,-2510,323,572,.23],[-2070,-1640,252,488,-.34],
+  // Western divide, the forest ride and its separate coppice cut.
+  [-2400,2530,476,904,-.54],[-1810,2730,332,829,-.29],
+  [-1510,2120,234,367,-.67],[-552,2650,328,956,-.13],
+  [-694,2140,193,467,-.37],[584,2790,349,823,.18],
+  [802,2010,242,447,-.51],[319,1860,136,295,.24],
+  // Shoulder above the upper village. The Zbór meadows interrupt it.
+  [1910,2020,536,1480,-.27],[2230,1510,282,608,.49],
+  [1680,1045,278,686,.29],[2030,191,181,391,-.48],
+  // Southern folds, with an open saddle before the east road.
+  [2560,-1810,716,1490,-.46],[1910,-1620,328,639,-.39],
+  [2990,-930,423,849,.15],[165,-2650,237,570,.12],
+  [-751,-2890,265,549,.31],[-1038,-2410,144,230,.53],
+  [1258,-2840,353,642,-.38],[1510,-2090,145,342,-.47]
+];
+const rows=new Map();
+for(const lot of lots){
+  const z=lot[1],r=lot[3]+104;
+  for(let j=(z-r)>>7;j<=((z+r)>>7);j++){
+    if(!rows.has(j))rows.set(j,[]);
+    rows.get(j).push(lot);
   }
 }
-// Two irregular lobes of Krasny Las above the extraction track.
-// The same sparse edge mask feeds streamed trees, ground and maps.
-for(const [a,b,r] of [[-1180,-1790,102],[-1126,-1838,96],[-1234,-1788,77],
-                         [-1288,-1840,78],[-1140,-1902,119],[-1100,-1950,96]])
-  thicket(a,b,r,1.62);
-// Only parcels whose bounds reach this far out can interrupt a stand.
+const empty=[];
 const openGround=[...fields,...meadows]
   .filter(poly=>poly.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>=clearCentre))
-  .map(contour);
-export function fringeCover(x,z) {
-  if(pondClearing(x,z)||fieldTint(x,z))return 0;
-  if(x< -1700&&inCzertyz(x,z))return stand(x,z);
-  if(z<=-3314 || !verge.contains(x,z)) return stand(x,z);
-  const i=Math.floor(x/step)+half,j=Math.floor(z/step)+half;
-  if(i<0 || j<0 || i>=stride || j>=stride) return 0;
-  const value=cover[j*stride+i];
-  if(!value || estateMargin(x,z)<-12 || openGround.some(p=>p.contains(x,z)) ||
-     outCentres.some(([a,b])=>Math.abs(a-x)<62 && Math.abs(b-z)<82) ||
-     landLots.some(([a,b])=>(a-x)**2+(b-z)**2<28**2)) return 0;
-  return value;
+  .map(poly=>contour(poly));
+function localCover(x,z){
+  if(Math.max(Math.abs(x),Math.abs(z))<clearCentre)return 0;
+  // Displace both axes before testing the tract, so regeneration follows
+  // the same ragged boundaries as the high wood. No estate-wide setback.
+  const u=x+44*Math.sin(z/104+x/175)+21*Math.cos(x/53-z/41)+8*Math.sin(z/13);
+  const v=z+33*Math.sin(x/87-z/151)+16*Math.cos(x/38+z/29)+7*Math.sin(x/11);
+  let depth=-Infinity;
+  for(const [a,b,r,h,drift] of rows.get(z>>7)||empty){
+    const dz=v-b,dx=u-a-drift*dz;
+    if(Math.abs(dz)>h+48||Math.abs(dx)>r+48)continue;
+    depth=Math.max(depth,(1-(dx/r)**2-(dz/h)**2)*Math.min(r,h)*.5);
+  }
+  if(depth<=-48)return 0;
+  // Headlands behind Słoboda and the strip fields along the lower Zbór.
+  if(x<3100&&x>2267&&x>2310+43*Math.sin(z/155)&&z> -1150+45*Math.cos(x/97)&&z<1040+80*Math.sin(x/183))return 0;
+  // Preserve the cultivated bays and farmyards. The old estate margin
+  // only bounds the northern strips, never the extent of the forest.
+  if((x< -2220&&Math.abs(z)<1330&&estateMargin(x,z)<0)||
+     openGround.some(p=>p.contains(x,z))||
+     outCentres.some(([a,b])=>Math.abs(a-x)<62&&Math.abs(b-z)<82)||
+     landLots.some(([a,b])=>(x-a)**2+(z-b)**2<28**2))return 0;
+  // End the local spurs before the eastern sheet takes over.
+  depth=Math.min(depth,z+3230+29*Math.sin(x/105));
+  return depth>=0?255:Math.floor(178*(1+depth/48)**2);
+}
+export function fringeCover(x,z){
+  return pondClearing(x,z)||fieldTint(x,z)?0:stand(x,z);
 }
 
-// A 112 m patch can straddle a bend even when its centre is in a field.
+// Conservative bounds include displacement, saplings and the patch corners.
 export function woodedPatch(x,z,radius) {
-  if(Math.max(Math.abs(x),Math.abs(z))<clearCentre-radius) return false;
-  if(z< -12400&&x>5100||x< -2280||x>3100&&z> -5800||z< -4900&&Math.abs(x-regionAxis(z))>900)return true;
+  if(Math.max(Math.abs(x),Math.abs(z))<clearCentre-radius)return false;
+  if(z< -12400&&x>5100||x-radius< -2340||x+radius>3080&&z+radius> -5800||z< -4900&&Math.abs(x-regionAxis(z))>900)return true;
   if(z+radius<=-3314)return regionalPatch(x,z,radius);
-  if(z-radius<=-3314)return true;
-  if(!verge.contains(x,z)) return true;
-  const left=Math.max(0,Math.floor((x-radius)/step)+half);
-  const right=Math.min(stride-1,Math.floor((x+radius)/step)+half);
-  const start=Math.max(0,Math.floor((z-radius)/step)+half);
-  const end=Math.min(stride-1,Math.floor((z+radius)/step)+half);
-  for(let j=start;j<=end;j++) for(let i=left;i<=right;i++)
-    if(cover[j*stride+i]) return true;
-  return verge.distance(x,z)<=radius;
+  if(z-radius<=-2990||x-radius< -1700&&z-radius< -740)return true;
+  return lots.some(([a,b,r,h,d])=>Math.abs(z-b)<=h+104+radius &&
+    Math.abs(x-a)<=r+121+radius+Math.abs(d)*(h+48));
 }
 
 export function forestMask(size) {
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=size;
-  const g=canvas.getContext('2d',{willReadFrequently:true}),k=size/(2*valleyLimit);
-  g.setTransform(k,0,0,k,size/2,size/2);
-  g.beginPath();
-  g.rect(-valleyLimit,-valleyLimit,2*valleyLimit,2*valleyLimit);
-  g.moveTo(...treeLine[0]);
-  for(const [x,z] of treeLine) g.lineTo(x,z);
-  g.closePath();
-  g.fill('evenodd');
-  const rgba=g.getImageData(0,0,size,size).data;
-  canvas.width=0;
-  // Leaf litter fades into grass with the same clumps as the canopy.
-  const mask=new Uint8Array(size*size);
-  for(let j=0;j<size;j++) for(let i=0;i<size;i++) {
-    const p=j*size+i,alpha=rgba[4*p+3];
-    const x=(i+.5)/k-valleyLimit,z=(j+.5)/k-valleyLimit;
-    if(pondClearing(x,z))continue;
-    if(alpha===255)mask[p]=stand(x,z);
-    else if(Math.max(Math.abs(x),Math.abs(z))>=clearCentre)
-      mask[p]=Math.max(alpha,fringeCover(x,z));
+  const step=2*valleyLimit/size,mask=new Uint8Array(size*size);
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const x=(i+.5)*step-valleyLimit,z=(j+.5)*step-valleyLimit;
+    if(Math.max(Math.abs(x),Math.abs(z))>=clearCentre)mask[j*size+i]=fringeCover(x,z);
   }
   return mask;
 }

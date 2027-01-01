@@ -7,7 +7,8 @@ import {palaceFloor as floor} from './palaceThresholds.js';
 import {palette} from './palacePalette.js';
 
 const gold=0xeac064, silver=0xfff3da, crimson=0xad2334, iron=palette.iron;
-const foot=floor+summerTower.crown, ridge=floor+25.6, mastZ=-21;
+const foot=floor+summerTower.crown;
+export const ridge=floor+28.6, mastZ=-14, lanternZ=-22, spindle=ridge+5.63;
 
 // The right half of Herb Sarn in centimetres. The cross pattée, roebuck
 // and field share edges so the same design reads on both sides of a
@@ -72,11 +73,11 @@ export function buildFinials() {
     quad(edge(i,-.045),edge(i,.045),edge(i+1,.045),edge(i+1,-.045),gold);
   }
 
-  // The mast sits on the central ridge. Its enclosed halyard returns
+  // The mast stands on the lake end of the ridge, clear of the lantern. Its enclosed halyard returns
   // to a cleat on the rear wall of the covered part of the promenade.
   ring(0,ridge,mastZ,.19,.93,.12,iron,8);
-  ring(0,ridge+.92,mastZ,.102,5.38,.062,0x775336,8);
-  ball(0,ridge+6.26,mastZ,.14);
+  ring(0,ridge+.92,mastZ,.102,4.78,.062,0x775336,8);
+  ball(0,ridge+5.66,mastZ,.14);
   const deck=floor+lakeWalk.height+.055, wall=lakeWalk.back+.09;
   box(1.2,deck+.96,wall,.07,.32,.09,iron);
   for(const s of [-1,1]) {
@@ -100,11 +101,12 @@ function vane(p) {
 }
 
 // Downwind in the horizontal plane, in radians from +x towards +z.
-// A bare mast leaves just the vane in the moving mesh.
+// A bare mast leaves both vanes in the moving mesh.
 export function buildStandard(bearingRadians,speedKph,phaseRadians,hoisted) {
   surface(16);
   const c=Math.cos(bearingRadians),s=Math.sin(bearingRadians);
   vane((u,h)=>[140+u*c,foot+1.14+h,summerTower.z+u*s]);
+  vane((u,h)=>[u*c*.73,spindle+h*.73,lanternZ+u*s*.73]);
   if(!hoisted) return;
   surface(0);
   const wind=Math.max(0,Math.min(1,speedKph/26));
@@ -114,7 +116,7 @@ export function buildStandard(bearingRadians,speedKph,phaseRadians,hoisted) {
     const wave=Math.sin(phaseRadians-3.4*u);
     const cross=u*(.026+.048*wind)*wave;
     const run=.057+u*stretch;
-    return [run*c-cross*s,ridge+5.2-u*(sag*.83-.038*wind*wave),mastZ+run*s+cross*c];
+    return [run*c-cross*s,ridge+4.6-u*(sag*.83-.038*wind*wave),mastZ+run*s+cross*c];
   }
   // Two folds through the arms, six more in the freer cloth at the fly.
   const start=section(0),centre=section(.79),end=section(1.58);

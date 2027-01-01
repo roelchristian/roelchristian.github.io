@@ -121,7 +121,7 @@ export function travel(camera,dt,{f=0,r=0,maxStep=Infinity,cornerSpeed=Infinity,
         if(passage!==null) return passage;
         if(camera.inSee) return seeStep(camera,x,z);
       }
-      if(camera.gallery) return clearFloor(x,z,true);
+      if(camera.gallery && !camera.inPalace) return clearFloor(x,z,true);
       if(camera.inChurch) return inNave(x,z,camera.parish);
       // Test each axis of the same small step. Crossing changes the floor
       // and map, leaving the remaining stride and viewing direction intact.

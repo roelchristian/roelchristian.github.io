@@ -143,6 +143,7 @@ function shell(plan,y,floor,index) {
     }
   }
   if(doctor) garden(f);
+  if(plan.id==='post-office') postalHouse(f);
   surface(61);
   if(!index && plan.levels.length===1) for(let i=-Math.floor((W-.3)/2);i<=Math.floor((W-.3)/2);i++)
     b(2*i,H-.185,0,.158,.186,plan.d-.42,smith?beam:walnut);
@@ -158,6 +159,56 @@ function shell(plan,y,floor,index) {
   for(const {u,v,w,d} of items) {
     surface(0);b(u,.001,v,w*.995,.003,d*.986,smith?0x564738:0x785335);
   }
+}
+function postalHouse({b,r,p}) {
+  // Wool runner in the passage. Keep its edges clear of both thresholds.
+  surface(0);
+  b(0,.003,0,1.14,.009,6.78,0x854435);
+  for(const side of both){
+    for(const off of [.41,.49])b(side*off,.012,0,.029,.005,6.77,cream);
+    for(let j=0;j<6;j++)b(0,.012,side*(3.02+j*.059),.8,.005,.028,j%2?green:cream);
+  }
+  // A folded towel on the rail, two copper pans and a shelf of pots
+  // on the solid partition beside the range.
+  surface(61);
+  b(5.98,1.94,.216,1.55,.065,.248,oak);
+  b(5.98,1.78,.204,1.49,.038,.039,iron);
+  for(const x of [5.44,6.57])b(x,1.73,.147,.059,.211,.127,walnut);
+  surface(0);
+  for(let j=0;j<4;j++){
+    const x=5.46+j*.339,h=.183+.026*(j%3);
+    r(x,2.005,.222,.086,h,.104,j%2?green:cream);
+    r(x,2.005+h,.222,.115,.032,.087,walnut);
+  }
+  for(const x of [5.48,5.9]){
+    b(x,1.42,.228,.042,.372,.047,iron);
+    for(let i=0;i<16;i++){
+      const rim=j=>p(x+.18*Math.cos(j*TAU/16),1.346+.18*Math.sin(j*TAU/16),.277);
+      tri(p(x,1.346,.34),rim(i),rim(i+1),i<8?0xb56a42:0x834126);
+    }
+  }
+  b(6.39,1.21,.244,.317,.605,.022,linen);
+  for(const h of [1.26,1.31])b(6.39,h,.258,.317,.014,.009,blue);
+  // A modest crucifix on the solid pier between the bedroom windows.
+  b(4.5,1.58,-3.94,.057,.57,.044,beam);
+  b(4.5,1.96,-3.934,.338,.049,.045,beam);
+  b(4.5,1.71,-3.906,.041,.268,.025,brass);
+  b(4.5,1.955,-3.905,.25,.022,.023,brass);
+  r(4.5,1.984,-3.901,.031,.054,.027,brass);
+  for(const x of [3,6]){
+    b(x,2.483,-3.821,1.69,.038,.042,walnut);
+    for(const side of both)for(let i=0;i<5;i++){
+      const u=x+side*(.472+i*.069),v=-3.805+(i%2)*.034;
+      b(u,.836,v,.074,1.654,.034,i%2?0xcac0a6:linen);
+      b(u,.892,v+.022,.074,.026,.012,blue);
+    }
+  }
+  // A folded quilt and mending basket sit on the chest lid.
+  for(let i=0;i<3;i++)b(5.1,.57+.067*i,-.57,.87,.067,.522,i%2?cream:0x7e5142);
+  r(6,.57,-.57,.153,.177,.222,pine,14);
+  r(6,.747,-.57,.228,.027,.228,oak,14);
+  r(6,.774,-.57,.201,.012,.2,beam,14);
+  for(let i=0;i<3;i++)r(5.92+i*.083,.786,-.57,.036,.082,.036,[linen,blue,brown][i]);
 }
 function garden({b,r,p}) {
   surface(41);
@@ -204,7 +255,102 @@ function fit(plan,y,item) {
     b(x,h,z,.045,.044,.535,pine);b(x,h+.012,z-.24,.23,.097,.085,iron);
   };
   surface(61);
-  if(kind==='schooldesk') {
+  if(kind==='mailbags') {
+    // Slatted stand keeps the canvas clear of wet boards. A lead seal
+    // and a destination ticket are tied into each gathered mouth.
+    for(const x of both)b(x*.39,0,0,.1,.12,d,beam);
+    for(let i=-3;i<=3;i++)b(0,.12,i*.17,w,.054,.15,oak);
+    surface(0);
+    for(const s of both){
+      const x=s*.156,z=s*.266,h=s>0?.7:.51;
+      r(x,.174,z,.21,h,.286,0xab9672,12);
+      r(x,.174+h,z,.286,.14,.065,0xc3ab84,12);
+      r(x,.314+h,z,.07,.11,.115,0xb79c72,12);
+      r(x,.306+h,z,.084,.033,.076,walnut);
+      b(x+.099,h+.232,z,.017,.19,.013,beam);
+      b(x+.112,h+.191,z,.015,.116,.145,cream);
+      b(x+.126,h+.231,z,.014,.018,.088,ink);
+      r(x+.102,h+.158,z,.029,.039,.03,iron);
+    }
+  } else if(kind==='writing-slope'){
+    const h=table();
+    // All papers lie on the sloping baize, towards the seated writer.
+    const at=(x,z,lift=0)=>p(x,h+.051-.15*z+lift,z);
+    function sheet(x,z,w,d,lift,col){
+      quad(at(x-w,z-d,lift),at(x+w,z-d,lift),at(x+w,z+d,lift),at(x-w,z+d,lift),col);
+    }
+    b(0,h,-.285,1.19,.094,.041,oak);
+    for(const side of both)tri(p(side*.595,h,-.305),at(side*.595,-.305),at(side*.595,.305),oak);
+    sheet(0,0,.595,.305,0,walnut);
+    surface(0);
+    sheet(0,0,.55,.259,.004,green);
+    sheet(-.087,0,.145,.211,.008,linen);
+    for(let j=0;j<6;j++)sheet(-.101,-.166+j*.034,j===5?.067:.104,.003,.011,ink);
+    b(0,h+.005,.307,1.19,.032,.026,brass);
+    for(let j=0;j<5;j++)b(-.868,h+.012*j,.044,.31,.012,.392,cream,.027*j);
+    b(.837,h,-.08,.359,.042,.21,walnut);
+    for(const x of [.77,.91])r(x,h+.042,-.08,.061,.091,.046,x<.8?ink:brass);
+    b(.77,h+.127,-.08,.011,.182,.013,oak);
+    b(.829,h,.172,.29,.013,.016,beam,-.13);
+  } else if(kind==='postal-counter') {
+    const h=table(1.01,walnut);
+    b(0,0,.34,w-.12,.94,.086,beam);
+    for(let i=-3;i<=3;i++){
+      b(i*.83,.1,.39,.771,.72,.043,oak);
+      b(i*.83,.17,.415,.641,.58,.027,walnut);
+    }
+    // A low oak grille separates the cash and parcel bays. The centre
+    // stays open for conversation, payment and passing a letter across.
+    for(const side of both){
+      const x=side*1.91;
+      for(const dx of [-1.05,1.05])b(x+dx,h,.34,.084,1.13,.082,walnut);
+      for(const y of [h,h+.98])b(x,y,.34,2.1,.074,.08,oak);
+      for(let j=-5;j<=5;j++)b(x+j*.18,h+.074,.34,.021,.906,.022,brass);
+      b(x,h+1.054,.34,2.23,.049,.125,beam);
+    }
+    b(0,h+1.054,.34,1.74,.049,.125,beam);
+    b(0,h+.966,.447,1.36,.229,.087,green);
+    inscription('POCZTA',(x,y)=>p(x*.018,h+1.024+y*.013,.501),cream);
+    // A double-pan letter balance, its weights, ledger and handstamp.
+    surface(0);
+    b(-1.48,h,0,.87,.065,.39,green);
+    r(-1.48,h+.065,0,.058,.33,.036,brass);
+    b(-1.48,h+.395,0,.63,.033,.047,brass);
+    for(const s of both){
+      r(-1.48+s*.31,h+.428,0,.022,.047,.022,brass);
+      r(-1.48+s*.31,h+.475,0,.082,.044,.149,brass,14);
+    }
+    for(let j=0;j<4;j++)r(-.86+j*.11,h,.11,.044,.12-j*.019,.04,brass);
+    book(f,.32,h,0,1.27);
+    b(-.207,h,0,.403,.044,.301,walnut);
+    b(-.207,h+.044,0,.379,.01,.279,linen);
+    for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+      const x=-.351+i*.072,z=-.088+j*.088;
+      b(x,h+.054,z,.061,.004,.077,j===2?blue:0x954431);
+      b(x,h+.058,z,.032,.003,.042,cream);
+    }
+    b(.96,h,.04,.21,.034,.15,ink);
+    r(.96,h+.034,.04,.062,.091,.027,walnut);
+    r(.96,h+.125,.04,.047,.046,.04,walnut);
+    for(let i=0;i<3;i++){
+      const x=1.81+i*.09,z=.025*i;
+      b(x,h+i*.124,z,.68,.116,.43,i===2?pine:cream);
+      b(x,h+i*.124,z,.017,.124,.439,brown);
+      b(x,h+i*.124,z,.69,.124,.016,brown);
+    }
+  } else if(kind==='pigeonholes'){
+    b(0,0,-d/2+.03,w,2.36,.06,beam);
+    b(0,0,0,w,.73,d,walnut);
+    for(let j=0;j<=5;j++)b(0,.73+j*.32,0,w,.04,d,oak);
+    for(let i=0;i<=7;i++)b(w*(i/7-.5),.73,0,.035,1.63,d,oak);
+    surface(0);
+    for(let j=0;j<5;j++)for(let i=0;i<7;i++){
+      const x=w*((i+.5)/7-.5),h=.77+j*.32;
+      b(x,h-.04,d/2,.143,.035,.009,brass);
+      const n=Math.floor(rand()*5);
+      for(let k=0;k<n;k++)b(x,h+k*.033,.083+rand()*.037,.32,.032,.32,k%2?linen:cream);
+    }
+  } else if(kind==='schooldesk') {
     for(const s of both) {
       b(s*.818,0,0,.083,.082,d,walnut);
       b(s*.818,0,-.22,.088,.698,.233,oak);

@@ -51,8 +51,16 @@ for(const s of [-1,1]) for(const t of [-1,1]) {
   }
 }
 assert.ok(dense>=3 && meadow>=2,JSON.stringify({dense,meadow}));
-// Follow the inner edge at several setbacks. A uniform second ring or
-// missing patches would leave the new outliers detached from the woods.
+// The former perimeter must cut across open country for long stretches.
+// A thin line of saplings still counts as cover here.
+let open=0,run=0,longest=0;
+for(const p of treeLine){
+  if(fringeCover(...p))run=0;
+  else {open++;longest=Math.max(longest,++run);}
+}
+assert.ok(open>treeLine.length*.3 && longest>40,JSON.stringify({open,longest}));
+// Sample both detached stems and close groups without requiring
+// density to decrease with distance from the obsolete perimeter.
 const bands=[0,0,0,0];
 let isolated=0,groups=0;
 for(let k=0;k<treeLine.length;k+=3) {
@@ -75,7 +83,7 @@ for(let k=0;k<treeLine.length;k+=3) {
     if(others>=4) groups++;
   }
 }
-assert.ok(bands[0]>bands[1] && bands[1]>bands[2] && bands[3]>0,bands.join(','));
+assert.ok(bands.every(n=>n>0),bands.join(','));
 assert.ok(isolated && groups,'Expected solitary stems and close groups');
 assert.equal(warning(451),0);
 assert.equal(warning(450),0);

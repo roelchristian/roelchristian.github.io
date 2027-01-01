@@ -1,20 +1,22 @@
 import {westNames} from './westVisits.js';
 import {workerNames} from './villageWorkersPlan.js';
 import {loggiaStair} from './loggiaPlan.js';
-import {flowerApronZ} from './towerWalkPlan.js';
+import {northLawnWalk,southLawnWalk} from './lakeLawn.js';
+import {lowerZ,lowerEndZ,flights} from './terracePlan.js';
+import {flowerApronZ,limeWalkZ} from './towerWalkPlan.js';
 // Appended after the existing viewpoints so saved route indices stay stable.
 export const gardenPlaces=[
   {label:'Palace prospect',slug:'western-terrace',x:-7,z:719,yaw:.0097,pitch:-.004,aliases:'woodland walks western bank viewing terrace meadow promenada Waldweg'},
   {label:'Breakfast garden',slug:'breakfast-garden',x:136,z:34,yaw:0,pitch:-.17,aliases:'southern lawn coffee'},
-  {label:'North lawn',slug:'carpet-bed',x:-102,z:152,yaw:0,pitch:-.14},
-  {label:'Tree nursery trials',slug:'tree-nursery',x:-241.76,z:-37,yaw:Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},
+  {label:'North lawn',slug:'carpet-bed',x:-102,z:flights[1].top-2,yaw:0,pitch:-.14},
+  {label:'Tree nursery trials',slug:'tree-nursery',x:-249,z:-98,yaw:-Math.PI/2,pitch:-.21,aliases:'botanical collection specimens arboretum'},
   {label:'Croquet lawn',slug:'croquet',x:246,z:242,yaw:0,pitch:-.14},
   {label:'North terrace prospect',slug:'terrace-north',x:-4.65,z:8.15,yaw:Math.PI+.026,pitch:-.057},
   {label:'South terrace prospect',slug:'terrace-south',x:4.65,z:8.15,yaw:Math.PI-.026,pitch:-.057},
 ];
 export const gardenAdditions=[
   {label:'Lime lawn',slug:'lime-lawn',x:-130,z:flowerApronZ+7,yaw:Math.PI-.15,pitch:-.035,aliases:'north terrace'},
-  {label:'Lower lawns',slug:'lower-lawns',x:0,z:189,yaw:Math.PI,pitch:.04},
+  {label:'Lower lawns',slug:'lower-lawns',x:0,z:lowerZ,yaw:Math.PI,pitch:-.085},
   {label:'Reading arbour',slug:'reading-arbour',x:122,z:23,yaw:-Math.PI/2,pitch:.06,aliases:'reading pergola Pergola'},
   {label:'South loggia steps',slug:'chapel-rectory',x:loggiaStair.axis,z:loggiaStair.foot+4,yaw:0,pitch:.08}
 ];
@@ -36,6 +38,7 @@ export const gardenTransfers={
 };
 const gardenTargets=new Set(['Rose garden','Flower promenade','Reading arbour','Breakfast garden','Croquet lawn']);
 export function gardenTransfer(target){
+  if(target.slug && ['orange-garden','palm-halt','garden-saloon','cool-house','orchid-house','vinery','nectarine-house','pineapple-house','cut-flowers','propagation-house','warm-house','south-vinery','garden-lodgings','potting-shed'].includes(target.slug)) return 'glasshouse-halt';
   switch(target.slug) {
     case 'swiss-cottage': case 'upper-meadow': return 'chalet-halt';
     case 'foresters-shelter': case 'north-wood': return 'wood-halt';
@@ -52,6 +55,7 @@ export function gardenTransfer(target){
     case 'north-fountain-garden': case 'north-stair': case 'hornbeam-labyrinth':
     case 'great-lime-walk': return 'north-garden';
     case 'south-fountain-garden': case 'south-stair': case 'green-theatre': return 'south-garden';
+    case 'lake-lawn': case 'north-hollow': case 'south-lawn-walk':
     case 'lower-lawns': case 'garden-cascade': return 'lake-halt';
   }
   switch(target.label){
@@ -62,7 +66,7 @@ export function gardenTransfer(target){
     case 'Farm cottages': return 'cottages-halt';
     case 'Garden pump': case 'Orangery': case 'Palm house': case 'Winter galleries': case 'Peach house':
     case 'Tree nursery trials': case 'Gardener’s house': case 'Stokehouse': case 'Coal store': return 'glasshouse-halt';
-    case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': return 'hall-halt';
+    case 'Shore walk': case 'Landing': case 'Lake promenade': case 'Seehalle': case 'Boathouse': return 'hall-halt';
     case 'Marian grotto': return 'lake-halt';
     case 'Fruit walk': case 'Pony meadow': case 'Eastern park': case 'Counting room': return 'east-halt';
     case 'Lower mill': case 'Mill yard': case 'Linseed press': return 'mill-halt';
@@ -123,9 +127,9 @@ export const gardenNames={
 
 // New walks are appended after all previously saved destinations.
 export const westernViews=[
-  {label:'Lime stair',slug:'lime-stair',x:-58,z:95,yaw:Math.PI,pitch:-.33,aliases:'west garden steps'},
+  {label:'Lime stair',slug:'lime-stair',x:-58,z:limeWalkZ,yaw:Math.PI,pitch:-.33,aliases:'west garden steps'},
   {label:'North promenade',slug:'beech-walk',x:-84,z:flowerApronZ,yaw:-.515,pitch:-.145,aliases:'terrace lawn'},
-  {label:'South promenade',slug:'chapel-promenade',x:84,z:152,yaw:2.18,pitch:-.14,aliases:'terrace lawn'},
+  {label:'South promenade',slug:'chapel-promenade',x:84,z:flights[1].top-2,yaw:2.18,pitch:-.14,aliases:'terrace lawn'},
   {label:'Lake promenade',slug:'lake-promenade',x:0,z:299.65,yaw:Math.PI,pitch:-.14,aliases:'landing lanterns shore'}
 ];
 Object.assign(gardenNames,{
@@ -133,4 +137,26 @@ Object.assign(gardenNames,{
   'North promenade':['Promenada północna','Nordpromenade'],
   'South promenade':['Promenada południowa','Südpromenade'],
   'Lake promenade':['Promenada nad jeziorem','Seepromenade']
+});
+
+// Keep the two bend viewpoints on the gravel as the underlying sections
+// change. Store the sampled stations once, outside the minimap paint loop.
+function lawnBend(line,x,z,label,slug,aliases){
+  const distance=([u,v])=>(x-u)**2+(z-v)**2;
+  const [u,v]=line.reduce((best,p)=>distance(p)<distance(best)?p:best);
+  return {label,slug,aliases,x:u,z:v,yaw:Math.atan2(-u,v-315),pitch:-.11};
+}
+const [shoreX,shoreZ]=northLawnWalk.at(-1);
+export const lakeLawnViews=[
+  {label:'Great Lake Lawn',slug:'lake-lawn',x:0,z:lowerEndZ-2,yaw:Math.PI,pitch:-.08,
+    aliases:'pleasure grounds lake lawn brow park krajobrazowy Landschaftspark'},
+  lawnBend(northLawnWalk,-65,248,'Northern hollow','north-hollow','north walk wąwóz północny Nordweg'),
+  lawnBend(southLawnWalk,55,251,'South lawn walk','south-lawn-walk','southern descent aleja południowa Südweg'),
+  {label:'Shore walk',slug:'lawn-shore',x:shoreX,z:shoreZ,yaw:0,pitch:.1,aliases:'return view widok na pałac Schlossblick'}
+];
+Object.assign(gardenNames,{
+  'Great Lake Lawn':['Wielka Polana nad Jeziorem','Große Seewiese'],
+  'Northern hollow':['Północna kotlina','Nördliche Mulde'],
+  'South lawn walk':['Ścieżka po południowym stoku','Südlicher Wiesenweg'],
+  'Shore walk':['Aleja nadbrzeżna','Uferweg']
 });

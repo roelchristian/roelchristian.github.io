@@ -15,7 +15,7 @@ import {seeSite} from './seeWalk.js';
 import {lift} from './gradeField.js';
 import {courtGateZ,courtGrade} from './palaceThresholds.js';
 import {towerWalks} from './towerWalkPlan.js';
-import {pleasureCircuit,orchardLink,lakeCircuit,lakeCoach,woodlandPromenades,lowerWalk,limeDrive,inlandArc,terraceLinks,grottoWalk,southWalk,southCrossing,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
+import {pleasureCircuit,orchardLink,lakeCircuit,lakeCoach,woodlandPromenades,lowerWalk,limeDrive,inlandArc,terraceLinks,northDrive,southDrive,millRoad,millLink,guestHalt,guestSweep,erlenSweep,prospectSweep} from './parkroads.js';
 import {arrivalBend,eastDrive,northEastDrive,northWoodDrive} from './eastPark.js';
 import {roads,seeBranch,stableApproach} from './grounds.js';
 import {outerWalks,highSeat,woodSeat,highWalk,woodReturn,fruitWalk,meadowWalk,alderLink,exedraWalk,returnSweep,ponyRide} from './parkWalks.js';
@@ -138,9 +138,6 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017,farm
       p.h=Math.max(y-limit,Math.min(y+limit,p.h));
     }
   }
-  // Let walkers reach level gravel before turning along the lake.
-  if(line===grottoWalk)for(const p of points)
-    p.h=Math.min(p.h,b.y+.094*Math.max(0,b.s-p.s-2));
   // Fit the axial and oblique seats to a gently graded shoulder. The
   // path runs behind the two benches, three metres uphill of the seats.
   if(line===highWalk){
@@ -168,23 +165,6 @@ function form(line,width,bank,grade,at,from=0,to=Infinity,fade=8,crown=.017,farm
   // would reinstate the underlying bank at the ends of the new paths.
   if(westernLines.has(line)||outerWalks.some(([walk])=>line===walk) || line===southDrive || gardenRounds.includes(line) || line===hallSweep)
     for(const p of points)if(line!==southDrive || b.s-p.s<12)p.weight=1;
-  // A single tangent joins the downhill edge of the carriageway to
-  // the shore path. Keep the turn out of the formal avenue level.
-  if(line===southWalk){
-    const crossing=points.find(p=>Math.hypot(p.x-southCrossing[0],p.z-southCrossing[1])<.01);
-    for(const p of points) {
-      // The upper end meets the 15.5 m terrace at the end of its lawn.
-      // Keep the approach on the same grade as the crossing, without
-      // borrowing the elevation of the old shoulder under the garden.
-      if(p.s<=crossing.s){
-        p.h=15.5+(crossing.y-15.5)*p.s/crossing.s;
-        p.weight=1;
-      }else{
-        const fraction=(p.s-crossing.s)/(b.s-crossing.s);
-        p.h=b.y+(crossing.y-b.y)*(1-fraction);
-      }
-    }
-  }
   // Join each last tread to the carriage halt at an even gradient.
   // Relieve the bank clear of the wheel tracks.
   const terrace=terraceLinks.indexOf(line);
@@ -250,7 +230,7 @@ export function setParkGrades(base){
   // its own profile, independent of the length of the northern loop.
   const arrival=roads[0][0];
   const head=arrival.indexOf(arrivalBend.at(-1));
-  form([...limeDrive,...arrival.slice(1,head+1)],6,22,.073,at,66,Infinity,15);
+  form([...limeDrive,...arrival.slice(1,head+1)],6,22,.071,at,66,Infinity,15);
   form(seeBranch,4.5,54,.068,at,0,Infinity,10);
   form(stableApproach,5,10,.07,at,0,Infinity,6);
   form(orchardLink,4.4,12,.059,at,0,Infinity,2);
@@ -272,17 +252,6 @@ export function setParkGrades(base){
   for(const link of terraceLinks) form(link,2.35,5,.09,at,0,Infinity,3,.008);
   form(lowerWalk,2.4,9,.076,at,0,Infinity,5,.007);
   form(millRoad,4.4,10,.077,at,0,208,10);
-  // Take the steepest pitches out of the long return, grading in
-  // finished metres before tying the mill path to the common bend.
-  form(grottoWalk,2,6,.088,at,0,Infinity,6,.014);
-
-
-
-  form(southWalk,2.1,9,.072,at,0,Infinity,4,.014);
-  // Where the two footpaths skirt the drive below the grotto, retain
-  // a gentle continuous grade for the full width of the carriage.
-  const shoulder=inlandArc.filter(([x,z])=>x< -47&&x> -109&&z<250);
-  form(shoulder,3.8,5,.075,at,0,Infinity,7);
   form(millLink,1.8,4,.075,at,0,Infinity,.5);
   form(highWalk,1.85,21,.068,at,0,Infinity,.5);
   form(woodReturn,1.6,14,.064,at,0,Infinity,3,.009);
@@ -320,7 +289,7 @@ export function setParkGrades(base){
     const average=Math.abs(at(...line[0])-at(...line.at(-1)))/length;
     form(line,1.9,i===12||line===contourRound?13:6,Math.max(.053,average+.004),at,0,Infinity,3,.006);
   }
-  form(grottoWalk,2,5,.088,at,0,Infinity,1,.009);
+
   // Ease the mown paths after the broad turf shoulders of the drives.
   for(const [line,width] of northernTrails)form(line,width,5,.075,at,0,Infinity,5,.006);
   // Regrade the five stretches where the new walks cut across the coach road.
@@ -360,21 +329,23 @@ export function setParkGrades(base){
   }
 }
 
-export function parkGrade(x,z,h){
+export function parkGrade(x,z,h,gardenDrive=false){
   if(x< -695 || x>700 || (x>635 && (z<460||z>550)) || z< -453 || z>1960)return h;
-  h=limeRise(x,z,meadow(x,z,h));
+  if(!gardenDrive)h=limeRise(x,z,meadow(x,z,h));
   const layers=grid.get(cell(x,z));
   if(!layers)return h;
   const liftY=lift(x,z);
   let shoulder=1,protect=1;
   for(const {line,radius,bank,segments,crown,farm} of layers){
-    let nearest=(radius+bank)**2,weight=0,y=0;
+    if(gardenDrive && line!==seeBranch)continue;
+    let nearest=(radius+(gardenDrive?5:bank))**2,weight=0,y=0;
     for(const {p,q,u,v,k} of segments){
       const a=x-p.x,b=z-p.z,t=Math.max(0,Math.min(1,(a*u+b*v)*k));
       const d=(a-t*u)**2+(b-t*v)**2;
       if(d>=nearest)continue;
       nearest=d;
       weight=p.weight+t*(q.weight-p.weight);
+      if(gardenDrive)weight=ease((p.s+t*(q.s-p.s)-5)/10);
       y=p.h+t*(q.h-p.h);
     }
     // Let the existing bank promenade retain its own camber below the fork.
@@ -382,7 +353,6 @@ export function parkGrade(x,z,h){
     if(line===contourRound)weight*=ease((hillDistance(x,z)-1.8)/4);
     if(line===highWalk && z<644)weight*=ease((z-641)/3);
     if(line===southDrive && x>325 && z>0 && z<100)weight*=ease((354.7-x)/8.8);
-    if(line===southWalk)weight*=ease((Math.abs(z-southCrossing[1])-1.8)/1.7)*ease((x-3)/7);
     // Keep the crossing level, feathering the bank towards the two turns.
     if(line===pavilionBank)weight*=.92-.46*ease((72-x)/8)-.35*ease((x-85)/17);
     if(!weight)continue;
@@ -407,7 +377,7 @@ export function parkGrade(x,z,h){
     // section over the two slopes and forcing a steeper ramp beyond.
     // Carry the Seehaus bank down the leat walk. Its former short
     // verge put a steep lip just below the northern carriage halt.
-    const verge=line===returnSweep?2+7*ease((39-x)/15):line===seeBranch ? 14+40*ease((z-120)/7)*ease((x+346)/28)*ease((-247-x)/28) :
+    const verge=gardenDrive?5:line===returnSweep?2+7*ease((39-x)/15):line===seeBranch ? 14+40*ease((z-120)/7)*ease((x+346)/28)*ease((-247-x)/28) :
       line===inlandArc && z<243 ? bank-13*ease((15-Math.abs(x))/10) : bank;
     h+=(y-liftY-cross-h)*weight*ease((radius+verge-d)/verge);
   }

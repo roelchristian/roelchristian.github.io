@@ -1,27 +1,22 @@
+import {productionWalls,coldFrames,kitchenBeds} from './productionPlan.js';
 import {gardenSurface} from './gardenYear.js';
 // The forcing yard between the gardener's west beds and the first
 // vineries. Gardeners can still bring a barrow through either door.
-import {terrain,trees} from './estate.js';
+import {terrain} from './estate.js';
 import {box,ring,quad,tri,surface,tint,randomStream} from './mesh.js';
 import {register} from './exteriorDetail.js';
 
 const fir=0x946e48,green=0x496056,slate=0x495253,iron=0x524c40;
-function obstacle(x,z,length,r) {
-  for(let i=0,n=Math.ceil(length/r);i<=n;i++)
-    trees.push([x,z+length*(i/n-.5),r,'fixture']);
-}
 
 // Hinged lights face south. On warm dry days the gardeners prop up two
 // and remove a third to harden the plants. Glazing shares the transparent
 // pass of the forcing houses. Solid bars survive in the software view.
-const coldFrames=[[-219.45,-37.52,0],[-228.55,-37.52,1]];
 export function frameGlass() {
   for(const bed of coldFrames) frames(...bed,true);
 }
 function frames(x,z,offset,glass=false) {
   const y=terrain(x,z);
   if(!glass) {
-    obstacle(x,z,2.8,.93);
     surface(61);
     for(const s of [-1,1]) {
       box(x+s*.76,y-.075,z,.075,.54-s*.094,3.78,fir);
@@ -105,7 +100,6 @@ function tub(x,z,r,water,truck=false) {
       box(x+s*.47,y-.09,z,.093,.066,.13,iron);
     }
   }
-  trees.push([x,z,r+.27,'fixture']);
   surface(61);
   ring(x,y-.056,z,r*.88,h,r,fir);
   ring(x,y+h-.056,z,r*.9,.009,r*.9,water?0x38514e:0x54402e);
@@ -118,9 +112,8 @@ function tub(x,z,r,water,truck=false) {
 // A pressure line is needed for the jets. The little hand pump serves
 // the water butt from the separate covered soft-water cistern alone.
 function waterBay() {
-  const x=-237.74,z=-54.89,y=terrain(x,z),brass=0xb18a48;
+  const x=-262.64,z=-102.04,y=terrain(x,z),brass=0xb18a48;
   // Masonry cap, removable inspection cover and a timber pump platform.
-  trees.push([x,z,.66,'fixture'],[x-.76,z,.77,'fixture']);
   surface(16);
   box(x-.4,y-.21,z,1.61,.34,1.13,0x978d78);
   surface(0);
@@ -138,18 +131,18 @@ function waterBay() {
   box(x-.802,y+1.632,z,.274,.09,.087,fir);
   for(const s of [-1,1]) box(x-.175,y+1.334,z+s*.05,.05,.418,.027,green);
   // Tap the buried pressure main at a pair of recessed valve boxes.
-  for(const [u,v] of [[-237.46,-56.2],[-213.28,-66.36]]) {
+  for(const [u,v] of [[-262.36,-103.35],[-253.2,-137.8]]) {
     const level=terrain(u,v);
     box(u,level-.05,v,.537,.083,.474,0x948d7e);
     box(u,level+.033,v,.463,.018,.409,iron);
     for(let j=-2;j<=2;j++) box(u+j*.067,level+.051,v,.019,.009,.23,0x63655d);
   }
   // The low eaves of the potting shed collect rain in the butt.
-  const X=-236.59;
-  box(X,y+2.193,-51.85,.151,.074,5.32,0x666e69);
-  ring(X,y+1.09,-54.392,.047,1.14,.047,0x586362,8);
-  box(X,y+1.044,-54.594,.092,.1,.479,0x586362);
-  ring(X,y+.981,-54.79,.053,.098,.053,iron,8);
+  const X=-261.49;
+  box(X,y+2.193,-99,.151,.074,5.32,0x666e69);
+  ring(X,y+1.09,-101.542,.047,1.14,.047,0x586362,8);
+  box(X,y+1.044,-101.744,.092,.1,.479,0x586362);
+  ring(X,y+.981,-101.94,.053,.098,.053,iron,8);
 }
 
 // A second use for the dry part of the potting bay. The tray rack
@@ -188,16 +181,13 @@ function toolRack(x,y,z) {
 }
 
 function pottingBay() {
-  const x=-238.1,z=-51.85,y=terrain(x,z);
+  const x=-263,z=-99,y=terrain(x,z);
   // The open south side looks into the yard. A walkable strip runs
   // between the bench and the eaves posts, with no door to negotiate.
-  obstacle(x-.69,z,4.2,.62);
-  obstacle(x-1.16,z,4.96,.34);
   surface(61);
   box(x-1.16,y-.186,z,.11,2.893,4.96,0x745337);
   for(const s of [-1,1]) {
     box(x+1.14,y-.174,z+s*2.39,.12,2.423,.12,fir);
-    trees.push([x+1.14,z+s*2.39,.34,'fixture']);
     box(x-.69,y-.19,z+s*2.05,.68,1.01,.115,fir);
   }
   box(x+1.14,y+2.17,z,.128,.14,5.17,0x674d34);
@@ -259,45 +249,90 @@ function pottingBay() {
 
 export function buildWorkGardens() {
   pottingBay();
+  for(const [i,bed] of kitchenBeds.entries())growRows(bed,i);
   for(const bed of coldFrames) frames(...bed);
   surface(0);
 }
 
-// Behind the trial beds the fruit wall faces south. Keeping the trunks
-// and leaders flat to it leaves the full width of the barrow walk clear.
-export function buildFruitWall() {
-  const x=-246,y=terrain(x,-12);
-  surface(37);
-  box(x,y-.29,-12,.48,3.06,42,0x9b644d);
-  surface(16);
-  box(x,y+2.76,-12,.61,.13,42.2,0xb6aa8b);
-  obstacle(x,-12,42,.53);
-  for(let i=0;i<=7;i++){
-    const z=-33+6*i;
-    box(x,y-.12,z,.72,3.05,.57,0x995e45);
-    box(x,y+2.93,z,.83,.15,.69,0xbdb294);
-    if(i===7)break;
-    const a=x+.37,b=z+3;
-    box(a,y,b,.09,2.38,.095,0x67523c);
-    for(let j=0;j<3;j++){
-      const h=y+.55+j*.71;
-      box(a,h,b,.094,.068,4.57-j*.38,0x725239);
-      gardenSurface(3,'summer');
-      const p=(d,t)=>[a+.07,h+t,b+d];
-      for(let k=-4;k<=4;k++){
-        const d=k*(.49-.04*j);
-        tri(p(d-.22,.02),p(d+.19,-.05),p(d+(k%2?.13:-.14),.37),k%2?0x63753d:0x788746);
+// Kitchen vegetables and succession beds. Low ridges carry the distant
+// silhouette. Leaves, seed stakes and the second sowing use local detail.
+function growRows({x,z,w,d},i) {
+  const y=terrain(x,z);
+  surface(36);
+  box(x,y-.11,z,w,.23,d,i%3===1?0x735138:0x674834);
+  const n=w>3?5:3,kind=i%4;
+  const leaf=[0x597f47,0x778343,0x597156,0x8b974e][kind];
+  for(let k=0;k<n;k++){
+    const a=x+w*((k+.5)/n-.5),b=z-d/2+.16,c=z+d/2-.16;
+    const h=y+.126;
+    surface(36);
+    for(const s of [-1,1])
+      quad([a,h+.056,b],[a,h+.056,c],[a+s*.25,h,c],[a+s*.25,h,b],0x7b5e41);
+    gardenSurface(3,kind===2?'lateCrop':kind===1?'earlyCrop':'summer');
+    for(const s of [-1,1])
+      quad([a,h+.05,b],[a,h+.05,c],[a+s*.17,h+.28,c],[a+s*.17,h+.28,b],leaf);
+  }
+  register([x,y+.4,z],d*.55,()=>{
+    surface(61);
+    box(x-w/2+.19,y+.125,z+d/2-.23,.045,.43,.04,fir);
+    box(x-w/2+.19,y+.46,z+d/2-.23,.051,.096,.26,0xd9ccaa);
+    gardenSurface(3,kind===2?'lateCrop':kind===1?'earlyCrop':'summer');
+    const rand=randomStream(7246+i);
+    for(let k=0;k<n;k++)for(let j=-d/2+.4;j<d/2-.18;j+=.46){
+      const a=x+w*((k+.5)/n-.5),b=z+j+.06*rand();
+      for(const s of [-1,1]){
+        const h=y+.31+rand()*.23;
+        tri([a,y+.17,b],[a+s*.22,h,b-.16],[a+s*.19,h-.03,b+.12],tint(leaf,.8+rand()*.5));
       }
+    }
+  });
+  surface(0);
+}
+
+// The warmer inner face of the north wall carries trained fruit. The
+// openings are shared with the barrow routes and the garden navigator.
+export function buildFruitWall() {
+  for(const {x,z,w,d} of productionWalls){
+    const y=terrain(x,z),along=w>d,length=Math.max(w,d),n=Math.ceil(length/6);
+    const north=x===-285, h=north?2.76:2.24;
+    surface(37);
+    box(x,y-.29,z,w,h+.29,d,0x9b644d);
+    surface(16);
+    box(x,y+h,z,w+.11,.13,d+.11,0xb6aa8b);
+    for(let i=0;i<=n;i++){
+      const u=length*(i/n-.5),a=x+(along?u:0),b=z+(along?0:u);
+      if(along && (a===-285||a===-165))continue;
+      const jamb=(i===0||i===n)&&a!==-285&&a!==-165 || (x===-165&&b!==-155&&b!==-72&&(i===0||i===n));
+      const top=y+h+(jamb?.53:.18);
+      surface(37);
+      box(a,y-.12,b,.68,top-y+.12,.68,0x995e45);
       surface(16);
+      box(a,top,b,.82,.15,.82,0xbdb294);
+      if(jamb)box(a,top+.15,b,.57,.13,.57,0xa69b80);
+      if(!north||i===n)continue;
+      const A=a+.37,B=b+length/(2*n);
+      surface(61);
+      box(A,y,B,.09,2.38,.095,0x67523c);
+      for(let j=0;j<3;j++){
+        const level=y+.55+j*.71;
+        surface(61);
+        box(A,level,B,.094,.068,4.57-j*.38,0x725239);
+        gardenSurface(3,'summer');
+        const p=(v,t)=>[A+.07,level+t,B+v];
+        for(let k=-4;k<=4;k++){
+          const v=k*(.49-.04*j);
+          tri(p(v-.22,.02),p(v+.19,-.05),p(v+(k%2?.13:-.14),.37),k%2?0x63753d:0x788746);
+        }
+      }
     }
   }
+  surface(16);
   // Stone-lined cistern by the potting shed, supplied from the pump.
-  const r=-238,s=-66,h=terrain(r,s);
+  const r=-257,s=-101,h=terrain(r,s);
   for(const k of [-1,1]){
     box(r+k*2.2,h-.18,s,.32,.9,6.5,0xada484);
     box(r,h-.18,s+k*3.11,4.25,.9,.28,0xbfb498);
   }
   quad([r-2.1,h+.56,s-3],[r-2.1,h+.56,s+3],[r+2.1,h+.56,s+3],[r+2.1,h+.56,s-3],0x709592);
-  for(const v of [-1.54,0,1.54])obstacle(r+v,s,5.1,1.1);
   surface(0);
 }

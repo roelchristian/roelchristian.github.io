@@ -34,7 +34,7 @@ export function estateEntrances(){
   for(const {site,axis,side,x,z,opening,inside} of doors) {
     if(inside) continue;
     const service=yardKinds.includes(site.key);
-    const head=service?2.71:site.h<2?2.46:site===palm?5.16:3.6;
+    const head=service?2.71:site.h<2?2.46:site===palm||site.key==='palm'?5.16:3.6;
     sites.push({x,z,dx:axis==='x'?side:0,dz:axis==='z'?side:0,
       y:terrain(site.x,site.z)+site.lift,width:opening-.1,height:head-site.lift-.1,
       style:service?'painted':'garden',single:opening<1.36});

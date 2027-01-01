@@ -2,7 +2,7 @@
 // Long masonry edges need intermediate samples of the displacement field.
 import {filterTriangles,box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
 import {lift} from './gradeField.js';
-import {limeFlights,limeLevel} from './terracePlan.js';
+import {limeFlights,limeLevel,lowerEndZ,ovalDepth,arbourRadius} from './terracePlan.js';
 import {gardenSurface} from './gardenYear.js';
 import {towerWalks,limeWalkZ} from './towerWalkPlan.js';
 import {beds,flights,firstKnots,firstYews,grassSteps,sideBasins,sideRadius,sideApron,sideX,lowerZ,stagZ,stagApron,crossHalf,seats,seatRadius,seatArc} from './terracePlan.js';
@@ -301,7 +301,7 @@ function crossing(){
 
 // Pendant oval beds complete the view from the head of the stairs.
 function oval(x,z,h){
-  const at=(i,r,y)=>point(x+8.65*r*cos(i*TAU/48),z+4.18*r*sin(i*TAU/48),h+y);
+  const at=(i,r,y)=>point(x+8.65*r*cos(i*TAU/48),z+ovalDepth*r*sin(i*TAU/48),h+y);
   for(const [mat,a,b,y,v,col] of [[5,1,.93,.15,.15,0xe7d5b3],
     [34,.92,.92,.13,.32,boxwood],[34,.92,.85,.32,.32,0x617c43],
     [34,.85,.85,.32,.13,boxwood],[36,.81,.62,.15,.15,0x674838],
@@ -309,7 +309,7 @@ function oval(x,z,h){
     surface(mat);
     for(let i=0;i<48;i++)quad(at(i,a,y),at(i+1,a,y),at(i+1,b,v),at(i,b,v),col);
   }
-  rosette(x,z,h,2.23,4,0x9a5160,Math.PI);
+  rosette(x,z,h,1.44,4,0x9a5160,Math.PI);
 }
 
 // Curved limestone seats occupy the sheltered sides of each hornbeam room.
@@ -346,11 +346,11 @@ function panel({p,kind}){
   const m=p.length-1;
   let x=0,z=0;
   for(let i=0;i<m;i++){x+=p[i][0]/m;z+=p[i][1]/m}
-  const h=z<flights[0].top?26.3:z<154?21.5:15.5;
+  const h=z<flights[0].top?26.3:z<flights[1].top?21.5:15.5;
   if(kind==='ribbon')ribbon(x,z,h);
   if(kind==='oval')oval(x,z,h);
   if(kind==='rose'){
-    rosette(x,z,h,3.85,4,x<0?(abs(x)<sideX?0xece4d0:0xb69abb):(abs(x)<sideX?0xc34a56:0xe5b565));
+    rosette(x,z,h,3.65,4,x<0?(abs(x)<sideX?0xece4d0:0xb69abb):(abs(x)<sideX?0xc34a56:0xe5b565));
     for(const s of [-1,1]){
       const u=x+s*5.05;
       const petal=(i,r,y)=>point(u+.88*r*cos(i*TAU/16),z+2.21*r*sin(i*TAU/16),h+y);
@@ -367,7 +367,7 @@ function panel({p,kind}){
   // hedges a metre thick and the sides barely a hand's breadth.
   const v=(i,t,d)=>{
     const inset=kind==='ribbon'?(1-t)*4.8:0;
-    const tx=kind==='ribbon'?1-inset/24:t,tz=kind==='ribbon'?1-inset/1.5:t;
+    const tx=kind==='ribbon'?1-inset/22:t,tz=kind==='ribbon'?1-inset/1.5:t;
     return point(x+(p[i][0]-x)*tx,z+(p[i][1]-z)*tz,h+d);
   };
   for(let i=0;i<m;i++){
@@ -382,12 +382,12 @@ function panel({p,kind}){
 function arbour(x){
   for(let i=0;i<32;i++){
     const t=(i+.5)*TAU/32;
-    if(abs(sin(t))<.26)continue;
-    const u=x+8.92*cos(t),v=189+8.92*sin(t),y=15.5-lift(u,v);
+    if(abs(sin(t))<.31)continue;
+    const u=x+arbourRadius*cos(t),v=lowerZ+arbourRadius*sin(t),y=15.5-lift(u,v);
     surface(39);
     ring(u,y-.18,v,.19,2.6,.12,0x69543a,6);
     surface(34);
-    ring(u,y+.02,v,1.1,1.17,1.0,boxwood,7);
+    ring(u,y+.02,v,.94,1.17,.87,boxwood,7);
     ring(u,y+2.18,v,1.7,2.65,1.56,0x53703b,7);
     ring(u,y+4.83,v,1.56,.65,.88,0x739048,7);
   }
@@ -435,8 +435,8 @@ export function buildTerraces(){
     for(let i=49;i<84;i+=2)apron(i*s>0?i:-i-2,s>0?i+2:-i,i-29,flights[0].top,26.3);
     arbour(s*69);
   }
-  apron(-67,67,flights[0].foot,154,21.5);
-  apron(-84,84,174,204,15.5);
+  apron(-67,67,flights[0].foot,flights[1].top,21.5);
+  apron(-84,84,flights[1].foot,lowerEndZ,15.5);
   for(const f of flights){
     for(const [l,r] of f.runs)stair(f,l,r);
     for(const s of [-1,1])for(const [a,b] of [[f===flights[0]?16:17,55],[61,67]]){
@@ -461,9 +461,9 @@ export function buildTerraces(){
   for(const bed of beds)panel(bed);
   firstParterre();
   for(const item of seats)seat(item);
-  for(const {s,flights:[entry]} of towerWalks)for(const [z,b,h] of [[entry.foot,flights[0].top,26.3],[flights[0].foot,154,21.5],[174,204,15.5]]){
+  for(const {s,flights:[entry]} of towerWalks)for(const [z,b,h] of [[entry.foot,flights[0].top,26.3],[flights[0].foot,flights[1].top,21.5],[flights[1].foot,lowerEndZ,15.5]]){
     apron(s<0?-143:137,s<0?-137:143,z,b,h);
-    if(z===flights[0].foot)for(const v of [z+2,152])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
+    if(z===flights[0].foot)for(const v of [z+2,flights[1].top-2])apron(s<0?-137:67,s<0?-67:137,v-2,v+2,h);
   }
   for(const basin of sideBasins)sideBasin(basin);
   grassDescent();surface(0);

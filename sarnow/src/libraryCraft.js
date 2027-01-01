@@ -290,3 +290,129 @@ export function dispatch({p,block:B,turn:R}) {
   R(.014,0,1.135,.017,.005,.016,0x82382e,11);
   use(61);
 }
+
+// The medal cabinet stands between the western lights. The instrument feet
+// and the removable tray all rest on the same slab, inside its brass stringing.
+export function medalCabinet({p,block:B,turn:R}) {
+  use(61);
+  B(0,0,0,2.23,.69,.109,dark);
+  B(0,0,.109,2.26,.71,.036,edge);
+  B(0,-.027,.145,2.18,.636,.709,walnut);
+  for(let i=-1;i<=1;i++) {
+    const x=i*.706;
+    for(let j=0;j<7;j++){
+      const h=.163+.097*j;
+      B(x,.308,h,.663,.046,.091,j%2?walnut:0x764730);
+      use(69);
+      for(const k of sides) B(x+.208*k,.345,h+.035,.039,.028,.025,gold);
+      B(x,.334,h+.024,.115,.009,.049,brass);
+      use(0);
+      B(x,.339,h+.031,.098,.002,.035,page);
+      use(61);
+    }
+  }
+  B(0,0,.854,2.24,.69,.041,dark);
+  B(0,0,.895,2.27,.71,.008,gold);
+  B(0,0,.903,2.30,.74,.037,0x453b34);
+  const slab=.94;
+  const bright=0xe1b766, patina=0x806032;
+  const ax=-.702;
+  B(ax,0,slab,.51,.275,.031,dark);
+  B(ax,0,slab+.031,.483,.255,.016,edge);
+  use(69);
+  B(ax,-.071,slab+.047,.03,.031,.549,patina);
+  B(ax,.002,slab+.586,.023,.172,.022,gold);
+  // Planispheric astrolabe hung by its shackle. The fixed plate carries
+  // altitude arcs under the eccentric zodiac ring and its star pointers.
+  const dial=(u,v,z)=>p(ax+u,z,slab+.30+v);
+  const radial=(a,r,z,offset=0)=>dial(r*cos(a),r*sin(a)+offset,z);
+  function band(r,w,z,offset,c,n=36) {
+    const pt=(i,d)=>radial(i*TAU/n,d,z,offset);
+    for(let i=0;i<n;i++)quad(pt(i,r),pt(i+1,r),pt(i+1,r-w),pt(i,r-w),c);
+  }
+  B(ax,0,slab+.501,.061,.024,.046,gold);
+  band(.042,.009,.002,.264,bright,16);
+  for(let i=0;i<48;i++){
+    const a=i*TAU/48,b=(i+1)*TAU/48;
+    quad(radial(a,.216,-.011),radial(b,.216,-.011),radial(b,.216,.011),radial(a,.216,.011),patina);
+    for(const side of sides){
+      const z=.011*side;
+      tri(dial(0,0,z),radial(a,.216,z),radial(b,.216,z),gold);
+    }
+  }
+  band(.216,.021,.012,0,bright,48);
+  band(.195,.003,.013,0,dark,48);
+  for(let i=0;i<72;i++){
+    const a=i*TAU/72,r=i%3?.206:.197;
+    quad(radial(a,r,.014),radial(a,.214,.014),radial(a+.01,.214,.014),radial(a+.01,r,.014),dark);
+  }
+  for(let j=0;j<5;j++)band(.131-.026*j,.002,.012,-.047+.022*j,patina,24);
+  band(.18,.008,.015,0,bright);
+  band(.122,.015,.016,.057,bright);
+  for(let i=0;i<12;i++){
+    const a=i*TAU/12;
+    quad(radial(a,.108,.017,.057),radial(a,.121,.017,.057),
+      radial(a+.022,.121,.017,.057),radial(a+.022,.108,.017,.057),dark);
+    tri(radial(a,.177,.016),radial(a+.12,.177,.016),radial(a+.24,.122+.017*sin(i*5),.016),bright);
+  }
+  B(ax,.016,slab+.122,.012,.004,.356,bright);
+  B(ax,.016,slab+.294,.356,.004,.012,bright);
+  quad(radial(.31,.187,.019),radial(.39,.187,.019),radial(.31+PI,.187,.019),radial(.39+PI,.187,.019),dark);
+  B(ax,.022,slab+.287,.026,.012,.026,bright);
+
+  // Tilted polar axis through a small verdigris Earth. Rotate latitude
+  // circles and both colures together, leaving the horizon level.
+  const cx=.67;
+  use(61);
+  lathe(p,cx,0,slab,[[0,.194],[.032,.19,dark],[.038,.176,edge],[.052,.146,walnut],
+    [.092,.052,dark],[.145,.034,walnut],[.166,.066,gold],[.18,.049,dark]],16);
+  use(69);
+  R(cx,0,slab+.18,.05,.059,.018,brass);
+  const centre=slab+.522;
+  const sky=(x,z,h,t=.71)=>p(cx+x*cos(t)+h*sin(t),z,centre+h*cos(t)-x*sin(t));
+  function hoop(pt,w,c) {
+    for(let i=0;i<36;i++){
+      const a=i*TAU/36,b=(i+1)*TAU/36;
+      quad(pt(a,-w),pt(a,w),pt(b,w),pt(b,-w),i%3?c:gold);
+    }
+  }
+  hoop((a,w)=>sky(.291*cos(a),w,.291*sin(a)),.011,bright);
+  hoop((a,w)=>sky(w,.282*cos(a),.282*sin(a)),.008,bright);
+  hoop((a,w)=>sky(.302*cos(a),.302*sin(a),w,0),.016,patina);
+  for(const side of sides) B(cx+side*.295,0,centre-.008,.026,.026,.016,bright);
+  const zodiac=(a,w,r=.258)=>sky(r*cos(a),r*sin(a),w,1.119);
+  hoop(zodiac,.022,0xd89a4b);
+  for(let i=0;i<72;i++) {
+    const a=i*TAU/72,b=a+.009,h=i%6?.012:-.022;
+    quad(zodiac(a,h,.259),zodiac(b,h,.259),zodiac(b,.022,.259),zodiac(a,.022,.259),dark);
+  }
+  for(const side of sides) B(cx,side*.27,centre-.006,.016,.03,.012,bright);
+  for(const h of [-.11,0,.11]){
+    const r=Math.sqrt(.282**2-h*h);
+    hoop((a,w)=>sky(r*cos(a),r*sin(a),h+w),.009,bright);
+  }
+  for(let j=0;j<6;j++){
+    const pole=(i,h)=>sky(.007*cos(i*TAU/6),.007*sin(i*TAU/6),h);
+    quad(pole(j,-.31),pole(j,.31),pole(j+1,.31),pole(j+1,-.31),gold);
+  }
+  lathe(p,cx,0,centre,[[-.06,.006],[-.045,.041,patina],[0,.06,0x35564c],
+    [.045,.041,0x54816a],[.06,0,gold]],14);
+
+  // A half-filled velvet-lined tray of struck medals, some slots vacant.
+  use(61);
+  B(0,.032,slab,.65,.451,.032,walnut);
+  use(109);
+  B(0,.032,slab+.032,.623,.424,.004,0x672533);
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+    const x=(i-2)*.123,z=.032+(j-1)*.134;
+    use(0);
+    R(x,z,slab+.036,.052,.002,.052,0x351921,12);
+    if((i+j*3)%4===0)continue;
+    use(69);
+    const c=[steel,gold,0xb27043][(2*i+j)%3];
+    R(x,z,slab+.038,.045,.007,.044,c,14);
+    R(x,z,slab+.045,.037,.001,.037,tint(c,.77),14);
+    R(x,z,slab+.046,.019,.004,.016,c,9);
+  }
+  use(61);
+}

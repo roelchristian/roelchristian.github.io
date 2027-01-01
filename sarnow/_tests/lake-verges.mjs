@@ -5,6 +5,7 @@ import {allParkSeats,gardenBenches,benchBays,grottoSeat} from '../src/parkSeats.
 import {roads} from '../src/grounds.js';
 import {grottoWalk} from '../src/parkroads.js';
 import {lift} from '../src/gradeField.js';
+import {lawnEdge,lawnOpening} from '../src/parkPlanting.js';
 
 function distance(x,z,line){
   let best=Infinity;
@@ -41,4 +42,14 @@ const y=ground(x,z)+lift(x,z);
 for(const u of [-.81,.81])for(const v of [-.195,.195]){
   const X=x+seat.c*u-seat.s*v,Z=z+seat.s*u+seat.c*v;
   assert(Math.abs(y-ground(X,Z)-lift(X,Z))<.23,'Too steep for a seated visitor');
+}
+// Both sides of the newly opened lawn must be cut, and neither the
+// island nor the return view to the stag should be lost beneath a crown.
+for(let z=179;z<=312;z++){
+  for(const side of [-1,1]){
+    const x=side*(lawnEdge(z)-.2);
+    assert(kept(x,z) && lawnOpening(x,z));
+  }
+  if(z<=236)assert(lawnOpening(140*(z-54)/182,z));
+  if(z>=236)assert(lawnOpening(140*(490-z)/254,z));
 }

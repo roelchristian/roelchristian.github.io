@@ -69,15 +69,16 @@ export function makeNorthTrails({lowerWalk,leatWalk,millRoad}){
 
   // A short turn on the dry shoulder above the nursery. Stay outside
   // the northern bosquets and the glasshouse service enclosure.
-  const elbow=nearest(lowerWalk,-271,-102),avenue=lowerWalk.at(-1);
+  const elbow=nearest(lowerWalk,-292,-110),avenue=lowerWalk.at(-1);
   const wicket=northPaths[0][0].slice(0,5);
   const lawn=trace(2.05,false,avenue,
-    [[-245,-174],[-231,-119],[-203,-102]],
-    [[-197,-93],[-193,-88],[-186,-83]],
-    [[-178,-60],[-180,-49],[-153,-56]],
+    [[-252,-187],[-222,-177],[-203,-177]],
+    [[-172,-177],[-154,-155],[-154,-121]],
+    [[-154,-93],[-163,-70],[-153,-56]],
     [[-113,-73],[-118,-48],wicket.at(-1)]);
-  const nursery=trace(1.8,true,nearest(lawn,-203,-102),
-    [[-207,-130],[-239,-129],elbow]);
+  const nursery=trace(1.8,true,nearest(lawn,-203,-177),
+    [[-242,-173],[-289,-173],[-290,-153]],
+    [[-291,-139],[-292,-120],elbow]);
   const west=nearest(millRoad,-423,62),east=nearest(millRoad,-368,215);
   const water=trace(1.7,true,west,
     [[-403,71],[-398,85],[-390,102]],

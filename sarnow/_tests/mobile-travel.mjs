@@ -61,3 +61,19 @@ test('district preparation retains foreground, respects camera turns and drains 
     assert(pending.advance(c,1) && far.done);
   }
 });
+test('distant approach prepares the nearest block without exposing a partial destination',()=>{
+  for(const software of [true,false]){
+    const eye={x:0,y:2,z:0,yaw:0,pitch:0,mobile:true};
+    const loaded=[];
+    const queue=districtLoad(eye,b=>loaded.push(b.x),software);
+    const far=software?4100:6200*Math.hypot(1,Math.tan(57*Math.PI/360),Math.tan(57*Math.PI/360));
+    for(const x of [far+300,far+100,far+200]) {
+      assert(queue.defer({x,z:0,radius:0,data:{count:100}},1));
+    }
+    assert(queue.advance(eye,1,{x:150,z:0}));
+    assert.deepEqual(loaded,[far+100]);
+    assert(queue.advance({...eye,x:far},1));
+    assert.deepEqual(loaded,[far+100,far+300,far+200]);
+    assert.equal(queue.bytes,0);
+  }
+});

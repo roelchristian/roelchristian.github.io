@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {villageRooms,stair,upper} from '../src/villageRoomsPlan.js';
 import {buildVillageRooms} from '../src/villageRooms.js';
 import {localMesh} from '../src/mesh.js';
-import {views,terrain} from '../src/estate.js';
+import {views,terrain,canStand} from '../src/estate.js';
 import {crossService,serviceRoom,serviceStep,serviceDoor} from '../src/servicePlan.js';
 import {mapFloors,indoorBounds} from '../src/indoorMap.js';
 import {resumePosition,position} from '../src/tourState.js';
 
-assert.equal(villageRooms.size,17);
+assert.equal(villageRooms.size,19);
 for(const p of villageRooms.values()) {
   const view=views.find(v=>p.id==='smith'?v.label==='Forge':v.slug===p.id);
   const first=crossService({},p.doors[0]);
@@ -40,6 +40,14 @@ for(const p of villageRooms.values()) {
     const [x,z]=p.world(...look);
     assert.ok(serviceStep({...first},x,z),p.id+look);
     assert.ok(queue.some(q=>!upper(q)&&Math.hypot(q.x-x,q.z-z)<.12),p.id);
+  }
+  if(p.id==='post-office'){
+    const clear=(u,v)=>serviceStep({...first},...p.world(u,v));
+    // The counter and the bedroom partition must not be shortcuts.
+    assert.ok(!clear(-4,.22) && !clear(1.06,-2.31));
+    assert.ok(clear(1.06,2.36) && clear(2.31,0) && clear(-1.06,-2.31));
+    assert.ok(!canStand(...p.world(4.55,-4.69)));
+    for(let u=0;u<=10;u+=.2)assert.ok(canStand(...p.world(u,-6.6)),'Rear wicket');
   }
   if(p.id==='school') assert.equal(p.levels[0].items.filter(x=>x.kind==='schooldesk').length,15);
   if(p.id==='apothecary') {
