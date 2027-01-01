@@ -39,7 +39,13 @@ export const stageY=spill+.54;
 // The head ditch and the dry tail of the spillway are local cuts in
 // the banks. The dam carries the drive, with the culvert below it.
 export function groundworks(x,z,h) {
-  if(x>2050 && x<2104) return dam(x,z,h);
+  if(x>2050 && x<2104) h=dam(x,z,h);
+  // A level gravel apron keeps both wheel tracks at the same height
+  // where the circuit turns off the through road below the dam.
+  if(x>2065 && x<2141 && z> -438 && z< -362) {
+    const t=Math.max(0,Math.min(1,(38-Math.hypot(x-2103,z+400))/23));
+    return h+(55.36-h)*t*t*(3-2*t);
+  }
   if(x<1737 || x>1762 || z< -398 || z> -377) return h;
   const d=Math.abs(z+388+2.3*Math.sin((x-1746)*.22));
   return h-.24*Math.max(0,1-d/1.55)*Math.min(1,(x-1737)/5,(1762-x)/4);
