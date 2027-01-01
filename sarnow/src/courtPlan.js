@@ -11,6 +11,9 @@ export const courtStairPath=[
 export function courtGround(x,z) {
   const u=Math.abs(x);
   if(z< -42.7 || z> -15.55 || u<17.55 || u>47.76) return false;
+  if(x<0 && z> -16.23 && Math.abs(u-31)<1.68 ||
+     x<0 && Math.hypot(Math.abs(u-31)-3.2,z+15.68)<.78 ||
+     x>0 && z> -16.58 && Math.abs(u-33)<1.59) return false;
   return Math.abs(u-courtWell.gate)<1.4 && z<=-29 ||
     u<44.55 && z> -30.55 ||
     u>=44.55 && z> -30.32 && z<= (u<45.55?-28.5:-28);

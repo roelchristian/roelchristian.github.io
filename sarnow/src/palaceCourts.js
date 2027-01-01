@@ -3,7 +3,7 @@ import {lantern,palaceLight} from './illumination.js';
 import {register} from './exteriorDetail.js';
 // Scheme B. Both courts are reached independently from the carriage court.
 // No furniture or room loading is needed for the two exterior staircases.
-import {box,quad,surface,tri,sceneLayer} from './mesh.js';
+import {ring,box,quad,surface,tri,sceneLayer} from './mesh.js';
 import {palette as C} from './palacePalette.js';
 import {palaceFloor as Y} from './palaceThresholds.js';
 import {lakeWalk,courtLayer} from './courtPlan.js';
@@ -113,7 +113,7 @@ function boarding(l,r,b,f,along,covered=false){
   }
 }
 
-const lead=0x747c7d,bronze=0x977242,gunmetal=0x373d3c;
+const oxide=0x46615a,lead=0x747c7d,bronze=0x977242,gunmetal=0x373d3c;
 
 function railing(s,z,length){
   const mid=s*(17+length/2);
@@ -365,6 +365,104 @@ function promenade(){
     box(50.98*s,deck+1.07,-4.06,2.03,.08,.27,C.ivory);
   }
 }
+function courtPassage(x,s){
+  const level=z=>Y+.055+.295*(z+31)/11;
+  surface(16);
+  // The door leaves fold back into the passage. The stone skirting and
+  // iron straps stay outside the 2.8 m clear walking strip.
+  for(const side of [-1,1]){
+    const at=(u,y,z,w,h,d,c)=>box(x+side*u,level(z)+y,z,w,h,d,c);
+    for(let i=0;i<11;i++)at(1.69,-.02,-41.5+i,.15,.36,.993,C.plinth);
+    at(1.64,-.03,-41.72,.21,.56,.36,C.iron);
+    at(1.665,.075,-40.79,.104,2.81,1.68,C.oak);
+    for(const y of [.32,1.52,2.65])at(1.59,y,-40.79,.046,.085,1.66,C.iron);
+    register([x+side*1.65,Y+1.3,-40.79],1.95,()=>{
+      surface(16);
+      for(let i=0;i<8;i++)at(1.609,.14,-41.5+i*.2,.012,2.71,.014,C.recess);
+      for(const y of [.32,1.52,2.65])for(let k=0;k<5;k++)
+        at(1.555,y+.019,-41.46+.33*k,.034,.045,.045,bronze);
+    });
+  }
+  for(const z of [-40.1,-33]){
+    box(x,Y+3.27,z,.041,.69,.041,C.iron);
+    watchLamp([x,Y+2.91,z]);
+  }
+  // Flag courses follow the fall to the carriage court.
+  for(let j=0;j<13;j++){
+    const z=-41.96+.906*j;
+    box(x,level(z)+.002,z,3.46,.004,.024,C.plinth);
+  }
+  for(const a of [-1,1]){
+    const line=z=>[x+a*1.12,level(z)+.007,z];
+    const edge=z=>[x+a*1.22,level(z)+.007,z];
+    quad(line(-42),edge(-42),edge(-31),line(-31),C.plinth);
+  }
+  // A continuous inset leads round the corner to the first flight.
+  box(x+7*s,Y+.063,-29.5,13.96,.006,.14,C.plinth);
+  for(let i=0;i<4;i++){
+    const u=x+s*(.5+i*.29);
+    box(u,Y+.064,-30.55,.24,.008,.36,C.iron);
+    for(let j=0;j<4;j++)box(u,Y+.072,-30.68+j*.086,.234,.006,.026,shade);
+  }
+}
+
+function courtFinish(x,s){
+  const y=Y+.055;
+  surface(16);
+  // A flush border, with small stone lozenges at the mitres.
+  for(const a of [-1,1]){
+    box(x,y+.016,-23+a*5.13,22.52,.006,.19,C.plinth);
+    box(x+a*11.13,y+.016,-23,.19,.006,10.16,C.plinth);
+    for(const b of [-1,1]){
+      const u=x+a*11.13,z=-23+b*5.13;
+      box(u,y+.023,z,.49,.008,.49,C.ivory,Math.PI/4);
+      box(u,y+.032,z,.28,.005,.28,C.recess,Math.PI/4);
+    }
+    const pipe=x+a*11.94;
+    ring(pipe,y,-15.25,.083,11.33,.083,oxide,8);
+    for(const h of [.42,5.09,10.8])ring(pipe,y+h,-15.25,.113,.085,.113,bronze,8);
+    box(pipe,y+.01,-15.42,.51,.065,.54,C.plinth);
+    box(pipe,y+.075,-15.48,.36,.008,.33,C.iron);
+  }
+  const part=(u,h,d,w,t,l,c)=>box(x+u,y+h,-15-d,w,t,l,c);
+  if(s<0){
+    for(const a of [-1,1]){
+      part(a*.92,.015,.58,.27,.4,.47,C.stone);
+      part(a*.92,.39,.35,.09,.57,.09,C.iron);
+      const u=x+a*3.2;
+      ring(u,y,-15.68,.32,.57,.435,0x985a40,10);
+      ring(u,y+.5,-15.68,.47,.106,.47,0xbb7754,10);
+      ring(u,y+.6,-15.68,.405,.022,.405,C.recess,10);
+      ring(u,y+.62,-15.68,.069,.34,.063,C.oak,6);
+      ring(u,y+.86,-15.68,.28,.27,.49,0x34482b,10);
+      ring(u,y+1.13,-15.68,.49,.66,.23,0x435733,10);
+      ring(u,y+1.79,-15.68,.23,.16,.06,0x576944,10);
+    }
+    for(let j=0;j<5;j++)part(0,.418,.38+j*.111,2.74,.067,.101,0x835235);
+    for(let j=0;j<3;j++)part(0,.59+j*.144,.423,2.74,.12,.045,C.oak);
+  }else{
+    // The cistern fits the pier between two casements.
+    part(2,.01,.16,1.36,1.78,.27,C.plinth);
+    part(2,.74,.314,1.1,.92,.074,C.stone);
+    part(2,1.78,.2,1.54,.12,.39,C.ivory);
+    part(2,1.15,.38,.34,.34,.09,oxide);
+    part(2,1.28,.61,.096,.098,.48,bronze);
+    part(2,1.17,.817,.105,.12,.1,bronze);
+    part(2,.03,.71,2.44,.5,1.04,C.plinth);
+    part(2,.53,.71,2.54,.14,1.12,C.stone);
+    part(2,.67,.71,2.28,.006,.87,0x536d67);
+    for(const a of [-1,1]){
+      part(2+a*1.21,.67,.71,.15,.085,1.12,C.ivory);
+      part(2,.67,.71+a*.497,2.27,.085,.126,C.ivory);
+    }
+    register([x+2,y+.95,-15.8],1.5,()=>{
+      surface(16);
+      ring(x+2,y+.675,-15.817,.018,.51,.011,0xa0bcb0,5);
+      for(const r of [.074,.16,.256])ring(x+2,y+.677,-15.817,r,.005,r+.014,0x9cb3a3,14,.84,false);
+    });
+  }
+}
+
 function innerCourt(face,x,s){
   surface(14);
   box(x,Y-.13,-23,28,.185,16,0xd9c7ab);
@@ -373,6 +471,7 @@ function innerCourt(face,x,s){
     const joint=(d,v)=>[x-14+i+d,Y+.061,z+v];
     quad(joint(-.009,-1.5),joint(.009,-1.5),joint(.009,1.5),joint(-.009,1.5),shade);
   }
+  courtFinish(x,s);
   const gate=face(x,-31,0);
   colonnade(gate,28,7,3);
   for(const t of [-1,1]){
@@ -398,6 +497,9 @@ function innerCourt(face,x,s){
     quad(arch(j,.29),arch(j+1,.29),top(j+1),top(j),C.ground);
     quad(arch(j,0),arch(j+1,0),arch(j+1,.29),arch(j,.29),j%2?C.ivory:C.stone);
   }
+  tower.block(axis+s*1.68,1.66,.23,.18,.56,.14,C.iron);
+  tower.block(axis+s*1.68,1.8,.34,.08,.07,.30,bronze);
+  watchLamp(tower.p(axis+s*1.68,2.07,.46));
   tower.block(axis,3.36,.34,.29,.5,.24,C.ivory);
   for(const u of [-6.4,-3.2,0,3.2,6.4]){
     tower.panel(u,12.36,.02,1.86,2.48,C.ivory);
@@ -411,6 +513,7 @@ export function buildCourtyards(face){
   vault(0,-44.5,-24,2.55,Y);
   for(const s of [-1,1]){
     const x=31*s;
+    courtPassage(x,s);
     vault(x,-42,-31,3.5,Y+.055,.295);
     sceneLayer(courtLayer,s*34,-23,()=>innerCourt(face,x,s));
     surface(16);
@@ -419,6 +522,16 @@ export function buildCourtyards(face){
       east.block(t*1.89,-.28,.21,.28,3.85,.42,C.ivory);
       east.block(t*1.89,3.48,.24,.47,.15,.52,C.stone);
     }
+    // Rusticated surrounds and a projecting, weathered hood at the mouth.
+    for(const t of [-1,1]){
+      east.block(t*1.99,-.275,.23,.49,.52,.49,C.plinth);
+      for(let j=0;j<7;j++)east.block(t*1.95,.26+j*.455,.39,.39,.427,.17,j%2?C.ivory:C.stone);
+      east.block(t*2.42,1.84,.19,.25,.69,.21,C.iron);
+      east.block(t*2.42,2.015,.44,.08,.072,.53,bronze);
+      watchLamp(east.p(t*2.42,2.29,.65));
+    }
+    east.block(0,3.87,.29,4.72,.13,.65,C.ivory);
+    east.block(0,4,.29,4.76,.04,.68,lead);
     east.block(0,3.51,.22,4.4,.36,.49,C.stone);
     roofSlab(s*15,Y+11.6,-23,4,.19,16,C.slate);
   }
