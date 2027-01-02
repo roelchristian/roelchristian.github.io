@@ -10,7 +10,7 @@ import {suite,pieces,waterCloset} from './southFittings.js';
 import {palette as C} from './palacePalette.js';
 import {box,quad,tri,ring,hip,surface,tint} from './mesh.js';
 import {bayCraft,limewash} from './palaceBays.js';
-import {register,palaceWindow,cornice} from './exteriorDetail.js';
+import {register,palaceWindow,cornice,capital,patera} from './exteriorDetail.js';
 
 const gilt=0xc7a35c,oak=0x7d5132,ebony=0x382721,porcelain=0xf9eedc,blue=0x385b80;
 const levels=[false,true], sides=[-1,1];
@@ -101,8 +101,6 @@ function sash([e,s,face,w],upper,mode,panes) {
     for(const side of sides){
       // A jamb is bedded in the wall. Only the face and returns show.
       panel(side*(r+.08),1.05,.16,top-1.05,.131,C.ivory);
-      panel(side*(r+.17),1.05,.08,top-1.05,.202,C.stone);
-      panel(side*(r+.225),1.05,.045,top-1.05,.229,C.ivory);
     }
     if(!upper) {
       // A glazed fan above the operable rectangular light. Keep the
@@ -132,6 +130,11 @@ function sash([e,s,face,w],upper,mode,panes) {
     }
     register(p(0,2.6,0),3,()=>{
       surface(16);
+      for(const side of sides){
+        panel(side*(r+.17),1.05,.08,top-1.05,.202,C.stone);
+        panel(side*(r+.225),1.05,.045,top-1.05,.229,C.ivory);
+      }
+      for(const a of sides)panel(a*w/4,1.05,.036,top-1.05,-.12,C.frame);
       for(const u of [-end,end])quad(p(u,.87,0),p(u,1.05,0),p(u,1.05,.26),p(u,.87,.26),C.stone);
       for(const side of sides)for(const u of [side*r,side*(r+.247)])
         quad(p(u,1.05,0),p(u,top,0),p(u,top,.229),p(u,1.05,.229),C.stone);
@@ -187,7 +190,8 @@ function sash([e,s,face,w],upper,mode,panes) {
   }
   const depth=mode==='outside'?-.12:-.25;
   for(const a of sides)panel(a*(r-.034),1.05,.068,top-1.05,depth,C.frame);
-  for(const a of [-1,0,1]) panel(a*w/4,1.05,a?.036:.075,top-1.05,depth,C.frame);
+  panel(0,1.05,.075,top-1.05,depth,C.frame);
+  if(mode!=='outside')for(const a of sides)panel(a*w/4,1.05,.036,top-1.05,depth,C.frame);
   for(let i=1;i<4;i++)panel(0,1.05+i*(top-1.05)/4,w,.05,depth,C.frame);
 }
 export function buildE2Panes(panes) {
@@ -209,15 +213,66 @@ function pavilionOrder(x,z,dx,dz,axes,length){
     p(u+w/2,y+h,t),p(u-w/2,y+h,t),col);
   const {pilaster}=bayCraft({p,block,panel},false,true);
   surface(16);
-  for(const u of axes)pilaster(u);
+  for(const u of axes){
+    // A continuous shaft remains even when the close carved order is absent.
+    panel(u,.055,.095,.62,10.98,C.ivory);
+    panel(u,10.69,.149,.94,.37,C.stone);
+    capital(p,u);
+    register(p(u,5.53,0),5.75,()=>{
+      surface(16);
+      pilaster(u);
+    });
+  }
   const eaves=(u,h,t)=>p(u,(h-.285)/scale,t*.78);
   cornice(eaves,length,Math.round(length/.475));
+}
+// Break the exposed stone base into alternating headers and stretchers.
+// Use face coordinates so the same courses turn onto the narrow returns.
+function ashlar(x,z,dx,dz,len,depth){
+  const p=(u,y,d)=>[x+dz*u+dx*d,Y+y,z-dx*u+dz*d];
+  const n=Math.ceil(len/7);
+  for(let i=0;i<n;i++){
+    const a=len*(i/n-.5),b=len*((i+1)/n-.5);
+    register(p((a+b)/2,-depth/2,0),4.7,()=>{
+      surface(13);
+      const bed=(l,r,h,t,c)=>quad(p(l,h,.072),p(r,h,.072),p(r,t,.072),p(l,t,.072),c);
+      for(let j=0;j<Math.ceil(depth/.465);j++){
+        const h=-.051-j*.465,t=Math.max(-depth,h-.465);
+        const pitch=j%3===0?.78:1.21;
+        for(let u=a-(j%2)*pitch/2;u<b;u+=pitch){
+          const l=Math.max(a,u),r=Math.min(b,u+pitch);
+          if(r-l>.025)bed(l+.008,r-.008,t+.009,h-.009,tint(C.plinth,.91+.06*Math.sin(13*u+j*7)));
+        }
+      }
+    });
+  }
+}
+function gardenHood(x,y,z){
+  const p=(u,h,d)=>[x+u,Y+y+h,z+d];
+  register(p(0,3.6,.25),2.3,()=>{
+    surface(16);
+    for(const a of sides){
+      box(...p(a*1.49,.016,.125),.105,3.24,.275,C.stone);
+      box(...p(a*1.36,.035,.16),.31,.39,.35,C.stone);
+      box(...p(a*1.37,3.035,.173),.34,.174,.376,C.ivory);
+      const end=a*1.65;
+      quad(p(end,3.64,.28),p(0,4.26,.28),p(0,4.39,.28),p(end,3.77,.28),C.ivory);
+      quad(p(end,3.77,.28),p(0,4.39,.28),p(0,4.39,0),p(end,3.77,0),C.slate);
+    }
+    box(...p(0,3.585,.17),3.35,.087,.38,C.plinth);
+    tri(p(-1.63,3.65,.17),p(1.63,3.65,.17),p(0,4.267,.17),C.ground);
+    patera(p,0,3.91,.18,.19,C.ivory);
+  });
 }
 function facade(x,sign) {
   const centre=sign*(galleryStart+galleryEnd)/2;
   surface(16);
   for(const end of sides) {
     const z=midZ+end*depth/2;
+    const drop=sign<0?4.6:3;
+    ashlar(x,z,0,end,width,drop);
+    const start=end===sign?endZ:-11-galleryWest;
+    ashlar(x+end*width/2,(start+lakeZ)/2,end,0,lakeZ-start,drop);
     pavilionOrder(x,z,0,end,[-6.6,-2.2,2.2,6.6],width);
     pavilionOrder(x+end*width/2,midZ,end,0,[-1,9,19,23,27,31,35].map(z=>end*(midZ-z)),depth);
     for(const [h,d,t,c] of [[.02,.21,.15,C.plinth],[.23,.085,.17,C.stone],[5.4,.1,.22,C.stone]]){
@@ -232,6 +287,13 @@ function facade(x,sign) {
       const a=x+j*(width/2-.13),b=z-end*.13;
       box(a,Y,b,.39,10.99,.39,C.ivory);
       box(a,Y+10.75,b,.6,.23,.6,C.stone);
+      register([a,Y+8.1,b],3,()=>{
+        surface(16);
+        for(let i=0;i<9;i++){
+          const h=Y+5.52+i*.575;
+          box(a,h,b,i%2?.51:.62,.545,i%2?.62:.51,i%2?C.stone:C.ivory);
+        }
+      });
       register([a,Y+2.6,b],3,()=>{
         surface(16);
         for(let i=0;i<8;i++)box(a,Y+.32+i*.59,b,i%2?.51:.6,.55,i%2?.6:.51,C.stone);
@@ -243,6 +305,13 @@ function facade(x,sign) {
       box(sign*(a+b)/2,Y+.035,v,b-a,.25,.25,C.plinth);
       box(sign*(a+b)/2,Y+.285,v,b-a,.085,.315,C.ivory);
       box(sign*(a+b)/2,Y+5.09,v,b-a,.25,.43,C.ivory);
+    }
+    const spans=end>0?[[outerGalleryStart,salonLeft,edge],[salonLeft,salonRight,salonZ],
+      [salonRight,galleryEnd,edge]]:[[returnEnd,galleryEnd,edge]];
+    for(const [l,r,z] of spans){
+      const mid=(l+r)*sign/2;
+      ashlar(mid,z,0,end,r-l,drop);
+      cornice((u,h,t)=>[mid+u,Y+9.41+(h-11.245)*.68,z+end*(t*.64-setback)],r-l,Math.round((r-l)/.475));
     }
     for(let j=1;j<galleryBays;j++){
       const u=sign*(galleryStart+j*galleryLength/galleryBays);
@@ -257,6 +326,9 @@ function facade(x,sign) {
         register([u,Y+v+2.6,face],2.6,()=>{
           surface(16);
           box(u,Y+v+.78,face,.255,h-.78,.235,C.ground);
+          for(const a of sides)box(u+a*.153,Y+v+.78,face,.038,h-.78,.27,C.stone);
+          const local=(a,b,t)=>[u+a,Y+v+b,face+end*t];
+          patera(local,0,h+.217,.19,.107,C.ivory);
           for(const ht of [.68,h+.04])box(u,Y+v+ht,face,.52,.082,.34,C.ivory);
         });
       }
@@ -272,6 +344,21 @@ function facade(x,sign) {
       // Empty reveal for the paired moving garden doors.
       for(const a of sides)box(centre+a*1.09,Y,edge+.04,.18,3.26,.32,C.ivory);
       box(centre,Y+3.26,edge+.06,2.47,.19,.35,C.stone);
+      register([centre,Y+3.48,edge],2.2,()=>{
+        surface(16);
+        const fan=(a,r,t)=>[centre+r*Math.cos(a),Y+3.45+r*Math.sin(a),edge+t];
+        for(let k=1;k<6;k++){
+          const a=k*Math.PI/6;
+          tri(fan(0,.028,.155),fan(Math.PI,.028,.155),fan(a,.983,.155),C.frame);
+        }
+        for(let k=0;k<12;k++){
+          const a=k*Math.PI/12,b=(k+1)*Math.PI/12;
+          quad(fan(a,.445,.157),fan(b,.445,.157),fan(b,.475,.157),fan(a,.475,.157),C.frame);
+          quad(fan(a,1.16,.145),fan(b,1.16,.145),fan(b,1.235,.22),fan(a,1.235,.22),C.ivory);
+        }
+        box(centre,Y+4.435,edge+.123,.275,.41,.262,C.ivory);
+        patera((u,h,t)=>[centre+u,Y+h,edge+t],0,4.638,.26,.111,C.stone);
+      });
       const arch=(t,r)=>[centre+r*Math.cos(t),Y+3.45+r*Math.sin(t),edge+.13];
       for(let i=0;i<12;i++){
         const a=Math.PI*i/12,b=Math.PI*(i+1)/12;
@@ -312,6 +399,19 @@ function galleryRoof(side) {
   hip(x,Y+9.8,z0-salonDepth*.65,salonWidth+.26,salonDepth*1.3+.15,1.7,8,.6,C.slate);
   surface(16);
   tri([x-6.13,Y+9.8,z0+.17],[x+6.13,Y+9.8,z0+.17],[x,Y+11.76,z0+.17],C.ground);
+  register([x,Y+10.66,z0],6.55,()=>{
+    surface(16);
+    const tympanum=(u,h,t)=>[x+u,Y+h,z0+.17+t];
+    patera(tympanum,0,10.58,.016,.475,C.ivory);
+    for(const a of sides){
+      for(const [u,h,r] of [[.98,10.54,.186],[1.62,10.4,.138],[2.22,10.27,.092]]){
+        patera(tympanum,a*u,h,.011,r,C.stone);
+      }
+      const at=(u,v,t)=>tympanum(a*u,11.76-u*1.96/6.18+v,t);
+      quad(at(0,-.135,.026),at(6.03,-.135,.026),at(6.03,-.07,.026),at(0,-.07,.026),C.stone);
+      quad(at(0,.13,.035),at(6.14,.13,.035),at(6.14,.19,.105),at(0,.19,.105),C.ivory);
+    }
+  });
   for(const k of sides){
     const pt=(f,y)=>[x+6.18*k*f,Y+11.76-1.96*f+y,z0+.2];
     quad(pt(0,0),pt(1,0),pt(1,.19),pt(0,.19),C.ivory);
@@ -367,6 +467,17 @@ function pavilionRoof(x) {
     const B=(u,h,v,w,t,d,c)=>box(...p(u,h,v),dx?d:w,t,dx?w:d,c);
     surface(16);
     B(0,12,-1.8,1.88,1.77,3,C.stone);
+    register(p(0,13,-.2),2,()=>{
+      surface(16);
+      B(0,11.99,-.18,2.04,.14,.34,C.ivory);
+      B(0,13.62,-.15,2.11,.096,.34,C.stone);
+      for(const side of sides){
+        B(side*.71,12.14,-.215,.126,1.43,.19,C.ivory);
+        const u=side*1.29;
+        quad(p(u,13.73,-.11),p(0,14.5,-.11),p(0,14.62,-.11),p(u,13.85,-.11),C.stone);
+      }
+      patera(p,0,14.02,-.13,.14,C.stone);
+    });
     surface(15,121);
     const face=(u,y,v,w,h,c)=>quad(p(u-w/2,y,v),p(u+w/2,y,v),p(u+w/2,y+h,v),p(u-w/2,y+h,v),c);
     face(0,12.14,-.255,1.26,1.43,C.glass);
@@ -414,6 +525,7 @@ export function buildE2Exterior() {
     // threshold, while the terrace has an unobstructed upper doorway.
     surface(16);
     for(const y of [0,storey]){
+      gardenHood(x,y,lakeZ);
       const height=y?5.6:storey;
       for(const k of sides)box(x+k*1.32,Y+y,lakeZ+.04,.24,3.26,.26,C.ivory);
       box(x,Y+y+3.26,lakeZ-.275,2.4,height-3.26,.55,C.plaster);
@@ -708,8 +820,18 @@ function stairs(sign) {
       quad([x-a,b,u],[x+a,b,u],[x+a,b,u+d],[x-a,b,u+d],c);
       quad([x-a,b,u],[x+a,b,u],[x+a,b-h,u],[x-a,b-h,u],c);
     }
+    // Bind each side of the runner over the nosing and down the riser.
+    for(const side of sides){
+      const a=x+side*.58,b=a+side*.042;
+      quad([a,v+.007,u],[b,v+.007,u],[b,v+.007,u+d],[a,v+.007,u+d],gilt);
+      quad([a,v,u-.004],[b,v,u-.004],[b,v-h,u-.004],[a,v-h,u-.004],gilt);
+    }
     for(const s of [inner,outer]){
       const a=sign*s,b=u+d/2;
+      if(i%4===0||i===n-1){
+        box(a,v,b,.105,.9,.105,oak);
+        box(a,v+.74,b,.124,.056,.124,gilt);
+      }
       for(const k of [-.024,.024]){
         quad([a+k,v,b-.024],[a+k,v,b+.024],[a+k,v+.93,b+.024],[a+k,v+.93,b-.024],ebony);
         quad([a-.024,v,b+k],[a+.024,v,b+k],[a+.024,v+.93,b+k],[a-.024,v+.93,b+k],ebony);

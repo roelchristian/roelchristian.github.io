@@ -1,5 +1,6 @@
 // The court wicket falls between the first and second clipped limes.
 // A short private stair takes up the bank behind the north wing.
+import {register} from './exteriorDetail.js';
 import {quad,box,ring,tint,randomStream,surface} from './mesh.js';
 import {palaceFloor,courtOval,pavilionEnd,galleryEnd,gardenAxis} from './palaceThresholds.js';
 
@@ -143,6 +144,23 @@ export function buildNorthWalk(terrain) {
         ring(u,h+.902,v,.046,.066,.008,0x526052,8);
       }
     }
+    // Wrought scrolls spring from the iron crossbar. Their pitch
+    // follows the handrail, with the whole profile outboard of the steps.
+    register([u,palaceFloor-5*drop,(top+foot)/2],3.3,()=>{
+      surface(18);
+      for(let j=0;j<steps-2;j++){
+        const [z,y]=post(j);
+        const q=(a,r)=>[u,y+.593+r*Math.sin(a)-drop*(.5+r*Math.cos(a)/going),
+          z+going/2+r*Math.cos(a)];
+        for(let i=0;i<12;i++){
+          const t=i*Math.PI/6,v=(i+1)*Math.PI/6;
+          quad(q(t,.14),q(v,.14),q(v,.155),q(t,.155),iron);
+        }
+        for(const s of [-1,1])box(u,y+.593-drop/2+s*.195,z+going/2,.023,.106,.021,iron);
+        ring(u,y+.573-drop/2,z+going/2,.031,.04,.031,0xa88a57,6);
+        box(u,y+.593-drop/2,z+going/2,.019,.30,.018,iron);
+      }
+    });
     for(const [lift,w] of [[.876,.029],[.34,.013]]) {
       const point=(i,j)=>{
         const [v,h]=post(i),a=j*Math.PI/3;

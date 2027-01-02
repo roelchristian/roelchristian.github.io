@@ -53,6 +53,20 @@ function buildWell({side,east,length,run,lanes,inner,outer},short=false) {
     block(mid,centre,landing-.259,length-run,width,.201,timber?walnut:plaster);
     block(mid,centre,landing-.058,length-run,width,.058,tread);
     block(run+.078,centre,landing-.321,.152,width,.098,timber?oak:stone);
+    // Stone landings between the two principal floors have a narrow
+    // contrasting border. Leave the cellar and attic timberwork plain.
+    if(low===0){
+      const dye=side<0?0x47645e:0x874f41;
+      for(const d of [.12,.199]){
+        for(const u of [run+d,length-d])block(u,centre,landing+.001,.024,width-2*d,.003,dye);
+        for(const v of [inner+d,outer-d])block(mid,v,landing+.001,length-run-2*d,.024,.003,dye);
+      }
+      for(const a of [-1,0,1]){
+        const v=centre+a*.84;
+        quad(p(mid-.18,v,landing+.005),p(mid,v+.18,landing+.005),
+          p(mid+.18,v,landing+.005),p(mid,v-.18,landing+.005),dye);
+      }
+    }
     // A hooded oil lamp on the west wall marks the turn in the stair.
     const v=(lanes[0][1]+lanes[1][0])/2;
     block(length,v,landing+1.94,.18,.133,.374,iron);
@@ -92,10 +106,20 @@ function buildWell({side,east,length,run,lanes,inner,outer},short=false) {
       slope(edge,-.107,.117,.31,riser);
       slope(edge,.914,.092,.076,walnut);
       slope(edge,.99,.063,.019,oak);
+      if(low===0){
+        slope(edge,.896,.064,.018,brass);
+        slope(edge,.102,.126,.035,limestone);
+      }
       for(let i=0;i<count;i++) {
         const t=(i+.5)*going, u=at(t), y=base+i*rise;
         block(u,c,y-.069,going,w,rise+.021,riser);
         block(at(t-.014),c,y+rise-.048,going+.028,w+.01,.048,tread);
+        if(low===0){
+          const face=at(t-going/2-.015);
+          quad(p(face,a,y+rise-.04),p(face,b,y+rise-.04),
+            p(face,b,y+rise-.026),p(face,a,y+rise-.026),stone);
+          if(i%2===0)ring(...p(u,edge,y+rise+.387),.039,.029,.037,brass,6,1,false);
+        }
         block(u,edge,y+rise,.036,.036,.881,timber?walnut:iron);
         block(u,edge,y+rise+.416,.053,.053,.091,timber?oak:iron);
       }
