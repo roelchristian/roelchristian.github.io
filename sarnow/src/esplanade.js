@@ -1,10 +1,12 @@
 import {gardenCap,gardenWalk} from './terracePlan.js';
 import {register} from './exteriorDetail.js';
 import {box,quad,tri,ring,surface,tint} from './mesh.js';
-import {palaceFloor as Y,westTop,thresholds,gardenAxis,salonTerrace} from './palaceThresholds.js';
+import {palaceFloor,westTop,thresholds,gardenAxis,salonTerrace} from './palaceThresholds.js';
 import {palette as C} from './palacePalette.js';
 import {seatBays,seatZ,tubOffset,coping,inner,turn,elbow,high,low,end} from './esplanadePlan.js';
 
+
+const Y=palaceFloor;
 
 // The cast ends carry oiled slats. Keep the gap below the seat open.
 function gardenSeat(x){
@@ -42,7 +44,7 @@ function bayTree(x){
 
 // The joints follow the surveyed edges, including the two splayed walks.
 // Keep material 14 for snow. The shader recognises the deck by elevation.
-function flag(points,col,inlay){
+export function flag(points,col,inlay){
   const edge=tint(col,.72);
   const inset=points.map(([x,y,z],i)=>{
     const toward=j=>{
@@ -111,7 +113,7 @@ const turning=[
   [.26,.164],[.32,.164],[.37,.115],[.495,.155],
   [.795,.071],[.925,.151],[.98,.151]
 ];
-function baluster(x,z,tone){
+function baluster(x,z,tone,Y){
   for(let i=1;i<turning.length;i++){
     const [y,r]=turning[i-1],[top,radius]=turning[i];
     const col=i===2?C.plinth:i===5||i===1?C.stone:C.ivory;
@@ -120,7 +122,7 @@ function baluster(x,z,tone){
 }
 
 // Small reliefs share the pier cell. The arrises catch light on both faces.
-function rose(a,b,angle,side){
+function rose(a,b,angle,side,Y){
   const c=Math.cos(angle),s=Math.sin(angle);
   const p=(i,r,d)=>{
     const x=r*Math.cos(i*Math.PI/4);
@@ -136,7 +138,8 @@ function rose(a,b,angle,side){
     tri(ridge,next,p(0,0,.432),C.stone);
   }
 }
-function rail(sign,[x,z],[u,v],bays,urns,omitStart=false) {
+export function rail(sign,[x,z],[u,v],bays,urns,omitStart=false,garden=null) {
+  const Y=garden?.level??palaceFloor;
   surface(16,gardenCap);
   const angle=Math.atan2(v-z,(u-x)*sign),span=Math.hypot(v-z,u-x);
   const at=t=>[(x+(u-x)*t)*sign,z+(v-z)*t];
@@ -176,12 +179,12 @@ function rail(sign,[x,z],[u,v],bays,urns,omitStart=false) {
     if(j<bays){
       for(let i=0;i<count;i++){
         const [a,b]=at((j+(.37+(i+.5)*(bay-.74)/count)/bay)/bays);
-        baluster(a,b,.96+.009*((j*3+i*7+sign+5)%6));
+        baluster(a,b,.96+.009*((j*3+i*7+sign+5)%6),Y);
       }
     }
     const [a,b]=at(j/bays);
     // Each corner has one pier shared by the two adjoining runs.
-    if((j===0 && omitStart) || (j===bays && u!==end))continue;
+    if((j===0 && omitStart) || (j===bays && !garden && u!==end))continue;
     box(a,Y,b,.73,1.32,.73,C.stone,angle);
     for(const [h,k,w,col] of [[.18,.102,.88,C.ivory],[.282,.048,.79,C.stone],
       [1.18,.056,.79,C.stone],[1.236,.034,.82,C.plinth],[1.27,.096,.88,C.ivory],
@@ -198,7 +201,8 @@ function rail(sign,[x,z],[u,v],bays,urns,omitStart=false) {
         quad(lip[k],lip[m],field[m],field[k],k===2?C.plinth:C.stone);
       }
       quad(...field,tint(C.stone,.955));
-      register([a,Y+.695,b],.55,()=>rose(a,b,angle,side),()=>{
+      // Deferred triangles inherit the grade filter. Cell bounds need the same offset.
+      register([a,Y+.695-(garden?.lift(a,b)??0),b],.55,()=>rose(a,b,angle,side,Y),()=>{
         surface(16,gardenCap);
         const line=frame(.258,.372),bead=frame(.25,.407),foot=frame(.24,.394);
         for(let k=0;k<4;k++){
@@ -282,4 +286,3 @@ export function buildEsplanade(){
   for(const x of seatBays)for(const sign of [-1,1])gardenSeat(sign*x);
   surface(0);
 }
-

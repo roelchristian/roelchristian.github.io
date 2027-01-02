@@ -1,6 +1,8 @@
 // The terrace planes, the stairs and the masked paths share one survey.
 // Long masonry edges need intermediate samples of the displacement field.
 import {filterTriangles,box,ring,quad,tri,surface,tint,TAU} from './mesh.js';
+import {flag,rail} from './esplanade.js';
+import {palette as C} from './palacePalette.js';
 import {lift} from './gradeField.js';
 import {limeFlights,limeLevel,lowerEndZ,ovalDepth,arbourRadius} from './terracePlan.js';
 import {gardenSurface} from './gardenYear.js';
@@ -14,6 +16,9 @@ function urn(x,z,h){
   const y=h-lift(x,z);
   surface(16,gardenCap);
   box(x,y-.32,z,.76,1.31,.76,stone);box(x,y+.99,z,.92,.13,.92,cream);
+  vase(x,y,z);
+}
+function vase(x,y,z){
   ring(x,y+1.12,z,.27,.26,.17,shade,6,1,false);
   ring(x,y+1.38,z,.21,.46,.49,cream,7,1,false);
   ring(x,y+1.84,z,.52,.08,.52,shade,7,1,false);
@@ -25,40 +30,26 @@ function urn(x,z,h){
   });
 }
 function ledge(l,r,z,h){
-  const n=Math.ceil((r-l)/2);
-  for(let i=0;i<n;i++){
-    const a=l+i*(r-l)/n,b=l+(i+1)*(r-l)/n;
-    const p=(x,v,y)=>point(x,z+v,h+y);
-    surface(16,gardenCap);
-    quad(p(a,.35,-.7),p(b,.35,-.7),p(b,.35,.19),p(a,.35,.19),shade);
-    for(const y of [.19,.93]){
-      quad(p(a,-.32,y),p(a,.38,y),p(b,.38,y),p(b,-.32,y),cream);
-      for(const d of [-.32,.38])quad(p(a,d,y-.13),p(a,d,y),p(b,d,y),p(b,d,y-.13),stone);
-    }
+  const level=h+.064,bays=Math.ceil((r-l)/6),span=(r-l)/bays;
+  // Split at each pier so no long stone bridges the curved survey.
+  const graded=([x,y,z])=>point(x,z,y);
+  for(let i=0;i<bays;i++){
+    const a=l+i*span,b=l+(i+1)*span;
+    filterTriangles(write=>(p,q,r,...args)=>write(graded(p),graded(q),graded(r),...args),
+      ()=>rail(1,[a,z],[b,z],1,false,i>0,{level,lift}));
     for(let j=0;j<4;j++){
-      const x=a+(b-a)*(j+.5)/4;
-      // Skip positions occupied by the urn plinths. The square-cut
-      // balusters meet the underside of the coping at .80 m.
-      if((i%6===0&&x-a<.38)||(((i+1)%6===0||i===n-1)&&b-x<.38))continue;
-      const y=h-lift(x,z);
-      ring(x,y+.185,z,.135,.18,.166,stone,4,1,false);
-      ring(x,y+.365,z,.166,.315,.071,cream,4,1,false);
-      ring(x,y+.68,z,.071,.125,.14,stone,4,1,false);
+      const x=a+j*span/4,u=x+span/4;
+      const face=(x,y)=>point(x,z+.29,level+y);
+      quad(face(x,-.72),face(u,-.72),face(u,-.24),face(x,-.24),C.plinth);
     }
-    register([(a+b)/2,h+.53-lift((a+b)/2,z),z],1.3,()=>{
-      surface(16,gardenCap);
-      for(const d of [-.32,.38]){
-        const edge=d+Math.sign(d)*.034;
-        quad(p(a,d,.88),p(a,edge,.91),p(b,edge,.91),p(b,d,.88),stone);
-        quad(p(a,edge,.91),p(a,d,.93),p(b,d,.93),p(b,edge,.91),cream);
-      }
-    });
-    if(i%6===0)urn(a,z,h);
   }
-  urn(r,z,h);
+  for(let i=0;i<=bays;i++)if(i%2===0||i===bays){
+    const x=l+i*span;
+    vase(x,level-lift(x,z)+1.402-1.12,z);
+  }
 }
 function stair(f,l,r){
-  const n=Math.ceil((r-l)/4);
+  const n=Math.ceil((r-l)/1.45);
   function course(a,b,h,step) {
     surface(16,gardenWalk);
     for(let i=0;i<n;i++){
@@ -67,9 +58,12 @@ function stair(f,l,r){
       // Dressed nosings and narrow mortar joints replace the plain tread.
       const edge=step?b-.047:b;
       const col=tint(i%2?cream:0xdecfb2,.984+.024*sin(17*i+31*a));
-      quad(p(x,a),p(x+.016,a),p(x+.016,edge),p(x,edge),shade);
-      quad(p(x+.016,a),p(u,a),p(u,edge),p(x+.016,edge),col);
+      // The nosing already dresses the front edge of each tread.
+      if(!step)flag([p(x,a),p(x,edge),p(u,edge),p(u,a)],col,i===0||i===n-1?0x686b68:0);
       if(step){
+        const joint=x+.016;
+        quad(p(x,a,-.003),p(x,edge,-.003),p(joint,edge),p(joint,a),shade);
+        quad(p(joint,a),p(joint,edge),p(u,edge),p(u,a),col);
         quad(p(x,edge),p(u,edge),p(u,b,-.013),p(x,b,-.013),cream);
         quad(p(x,b,-.013),p(u,b,-.013),p(u,b,-.17),p(x,b,-.17),shade);
       }
@@ -469,22 +463,37 @@ function arbour(x){
     ring(u,y+4.83,v,1.56,.65,.88,0x739048,7);
   }
 }
-// The gravel is laid in short courses to follow the two-metre relief grid.
+// Cut the border into the walk itself so the two surfaces never overlap.
 function apron(l,r,z,b,h){
-  surface(5,gardenWalk);
+  // The ashlar material supplies staggered joints and bevels across the
+  // broad field. Carry the palace lozenges across each change of level.
+  function border(a){
+    surface(16,gardenWalk);
+    const n=Math.ceil((r-l)/1.45);
+    for(let i=0;i<n;i++){
+      const x=l+(r-l)*i/n,u=l+(r-l)*(i+1)/n;
+      const p=(x,z)=>point(x,z,h+.064);
+      flag([p(x,a),p(x,a+.36),p(u,a+.36),p(u,a)],0xb59e81,
+        i%2?0x946c57:0x686b68);
+    }
+  }
+  if(flights.some(f=>f.foot===z)){border(z);z+=.36;}
+  if(b===lowerEndZ||flights.some(f=>f.top===b)){b-=.36;border(b);}
+  surface(14,gardenWalk);
   for(let x=l;x<r;x+=4)for(let a=z;a<b;a+=4){
     const u=Math.min(x+4,r),v=Math.min(a+4,b);
-    quad(point(x,a,h+.064),point(u,a,h+.064),point(u,v,h+.064),point(x,v,h+.064),0xd9c5a2);
+    quad(point(x,a,h+.064),point(u,a,h+.064),point(u,v,h+.064),point(x,v,h+.064),C.stone);
   }
 }
 function limeStairs(){
-  surface(16,gardenCap);
+  surface(16,gardenWalk);
   for(const start of limeFlights)for(let j=0;j<10;j++){
     const u=start+.5*j,h=limeLevel(u)+.106;
     for(let k=-4;k<4;k++){
       const p=(a,b,c=0)=>point(-u-a,limeWalkZ+k+b,h+c);
-      quad(p(0,0),p(.5,0),p(.5,1),p(0,1),j%2?cream:stone);
-      quad(p(.5,0),p(.5,0,-.26),p(.5,1,-.26),p(.5,1),shade);
+      flag([p(0,0),p(.456,0),p(.456,1),p(0,1)],j%2?cream:stone);
+      quad(p(.456,0),p(.5,0,-.012),p(.5,1,-.012),p(.456,1),C.ivory);
+      quad(p(.5,0,-.012),p(.5,0,-.26),p(.5,1,-.26),p(.5,1,-.012),shade);
     }
   }
 }
