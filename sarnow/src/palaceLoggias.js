@@ -1,4 +1,4 @@
-import {baluster,collar,dressedCoping} from './esplanade.js';
+import {baluster,collar,dressedCoping,flag} from './esplanade.js';
 import {watchLamp} from './palaceOrnament.js';
 import {lantern} from './illumination.js';
 // Garden additions share the two existing floor datums. Use the same
@@ -161,7 +161,7 @@ function urn(x,z){
 
 // Maintain the narrower gallery footprint. The rails follow the deck
 // chords, with one shared section at each mitre and no butt caps there.
-function galleryRail(p,len,stations,stairs=false){
+function galleryRail(p,len,stations,stairs=false,privateBalcony=false){
   surface(16);
   for(const [bottom,top,w,c] of [[0,.176,.16,stone],[.176,.228,.19,ivory],
     [.228,.26,.158,stone],[.98,1.024,.16,stone],[1.024,1.052,.15,plinth],
@@ -200,7 +200,26 @@ function galleryRail(p,len,stations,stairs=false){
       collar(x,y,z);
     });
   }
-  if(!stairs)register(p(.5,.6,0),len/2+.75,()=>{
+  if(!stairs && privateBalcony){
+    // Work in short sections of the same rail, so the near-camera cache
+    // can supply the turnings without constructing the whole balcony.
+    for(let j=0;j<posts.length;j+=5){
+      const group=posts.slice(j,j+5),[x,y,z]=group[Math.floor(group.length/2)];
+      register([x,y+.6,z],1.8,()=>{
+        surface(16);
+        for(const [a,b,c] of group)privateTurning(a,b,c);
+      },()=>{
+        surface(16);
+        for(const [a,b,c] of group){
+          // Rings under the square abacus and a narrow fillet at the foot.
+          for(const [h,r,k,t,col] of [[.327,.163,.017,.158,ivory],[.344,.158,.014,.148,stone],
+            [.773,.084,.014,.088,stone],[.787,.088,.014,.083,ivory],
+            [.916,.148,.016,.159,ivory],[.932,.159,.014,.152,stone]])
+            ring(a,b+h,c,r,k,t,col,10,1,false);
+        }
+      });
+    }
+  }else if(!stairs)register(p(.5,.6,0),len/2+.75,()=>{
     surface(16);
     posts.forEach(([x,y,z],i)=>baluster(x,z,.96+.009*((i*7+posts.length)%6),y));
   },()=>{
@@ -208,7 +227,18 @@ function galleryRail(p,len,stations,stairs=false){
     for(const [x,y,z] of posts)collar(x,y,z);
   });
 }
-function rail(x,z,u,v,y,shortReturn=false){
+// Ten-sided bell-and-vase profile, derived from the esplanade order.
+// Retain the shared height and maximum width, changing no collision.
+function privateTurning(x,y,z){
+  const profile=[[.26,.164],[.32,.164],[.37,.115],[.435,.137],[.495,.155],
+    [.58,.137],[.69,.094],[.795,.071],[.853,.099],[.925,.151],[.98,.151]];
+  const shade=.955+.009*(Math.floor(x*13+z*7)%6);
+  for(let i=1;i<profile.length;i++){
+    const [h,r]=profile[i-1],[k,t]=profile[i];
+    ring(x,y+h,z,r,k-h,t,tint(i===2?plinth:i%3===0?stone:ivory,shade),10,1,false);
+  }
+}
+function rail(x,z,u,v,y,shortReturn=false,privateBalcony=false){
   const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),n=Math.ceil(len/(shortReturn?.55:.495));
   const p=(t,h,w)=>[x+t*dx-w*dz/len,y+h,z+t*dz+w*dx/len];
   const stations=Array.from({length:n},(_,i)=>(i+.5)/n);
@@ -218,7 +248,7 @@ function rail(x,z,u,v,y,shortReturn=false){
     const [a,,b]=p(t,0,0);
     return balconyPosts.every(([u,v])=>Math.hypot(Math.abs(a)-u,b-v)>.315);
   };
-  galleryRail(p,len,Math.abs(x)<66?stations.filter(clear):stations);
+  galleryRail(p,len,Math.abs(x)<66?stations.filter(clear):stations,false,privateBalcony);
 }
 function stair(sign){
   const {axis,half,steps,top,foot,lower}=loggiaStair;
@@ -372,6 +402,11 @@ function readingCorner(vase,b) {
     box(x,deck+.442,z+.018,w-.113,.057,d-.119,verde);
     box(x,deck+.92,z-r,w,.049,.056,light);
     for(let j=-3;j<=3;j++)box(x+j*.069,deck+.445,z-r,.021,.475,.019,cane);
+    for(const side of [-1,1]){
+      box(x+side*a,deck+.681,z,.067,.021,d-.044,light);
+      box(x+side*a,deck+.19,z,.025,.023,d-.105,cane);
+    }
+    box(x,deck+.18,z+r,w-.09,.027,.026,cane);
   }
   const [x,z,w]=readingGroup[1];
   ring(x,deck,z,.235,.085,.116,bronze,8);
@@ -401,11 +436,43 @@ function readingCorner(vase,b) {
       }
       for(const i of [-1,1])for(const r of [-1,1])
         box(cx+i*.284,deck+.315,cz+r*.27,.052,.046,.052,light);
+      // Hand-woven side panels below the arms and turned bindings at
+      // the joints, all within the chairs' surveyed outlines.
+      for(const side of [-1,1]){
+        for(let j=0;j<6;j++){
+          const h=deck+.49+j*.024;
+          for(let k=0;k<8;k++){
+            const at=(n,y)=>[cx+side*(.278+((n+j)%2?.009:0)),h+y,cz-d/2+.08+n*(d-.16)/8];
+            quad(at(k,0),at(k+1,0),at(k+1,.013),at(k,.013),j%2?cane:light);
+          }
+        }
+        for(const dz of [-.27,.27])for(let i=0;i<3;i++)
+          box(cx+side*.284,deck+.422+.012*i,cz+dz,.055,.006,.055,light);
+      }
     }
     ring(x,deck+.58,z,.047,.096,.175,brass,8,1,false);
     box(x,deck+.722,z,.202,.031,.282,0x5e3531);
     box(x,deck+.727,z+.004,.206,.021,.279,0xe4d2af);
     box(x,deck+.753,z,.088,.001,.061,brass);
+    // A low porcelain cup and saucer beside the closed volume.
+    ring(x+.18,deck+.722,z+.13,.071,.009,.074,ivory,12);
+    ring(x+.18,deck+.731,z+.13,.029,.056,.043,0xe7ddc5,12,1,false);
+    ring(x+.18,deck+.787,z+.13,.043,.005,.039,brass,12,1,false);
+    ring(x+.18,deck+.783,z+.13,.038,.001,.038,0x654738,10);
+  },()=>{
+    surface(16);
+    // The woven back has paired fine strands and the seat cushion a
+    // bound seam. No mesh or object extends beyond its footprint.
+    for(const [cx,cz,w,d] of [readingGroup[0],readingGroup[2]]){
+      for(let j=0;j<9;j++){
+        const a=cx+(j-4)*.056;
+        for(let k=0;k<11;k++){
+          const p=(n,dx)=>[a+dx,deck+.469+n*.04,cz-d/2+.053+((n+j)%2?.012:0)];
+          quad(p(k,-.006),p(k+1,-.006),p(k+1,.006),p(k,.006),cane);
+        }
+      }
+      for(const dz of [-1,1])box(cx,deck+.486,cz+.018+dz*(d-.135)/2,w-.126,.008,.009,0x9b9b75);
+    }
   });
 }
 
@@ -415,7 +482,11 @@ function balconyFittings(sign){
   const timber=sign<0?0x46554f:0x835032;
   // Painted slatted garden seat on iron standards, clear of both sashes.
   surface(16);
-  box(x,deck+.41,z,w,.065,d,timber);
+  if(sign>0){
+    // Six oiled boards with genuine gaps and individual end grain.
+    for(let i=0;i<6;i++)
+      box(x,deck+.41,z-d/2+(i+.5)*d/6,w,.058,d/6-.007,tint(timber,.93+i*.019));
+  }else box(x,deck+.41,z,w,.065,d,timber);
   for(const side of [-1,1]){
     const post=x+side*(w/2-.09);
     box(post,deck,z,.085,.41,.46,bronze);
@@ -437,42 +508,108 @@ function balconyFittings(sign){
       box(post,deck+.655,z,.078,.044,.49,timber);
       box(post,deck+.965,z-.24,.082,.037,.08,brass);
     }
-    for(let j=1;j<5;j++)box(x,deck+.475,z-d/2+j*d/5,w,.003,.009,bronze);
+    if(sign<0)for(let j=1;j<5;j++)box(x,deck+.475,z-d/2+j*d/5,w,.003,.009,bronze);
     ring(table,deck+.59,v,.065,.10,.21,bronze,10,1,false);
     ring(vase,deck+.94,b,.34,.053,.34,ivory,12);
     ring(vase,deck+.993,b,.28,.006,.28,plinth,12);
-  });
+    if(sign>0){
+      // Cast-iron braces, bolt heads, turned pedestal and beaded rim.
+      for(const side of [-1,1]){
+        const a=x+side*(w/2-.09);
+        for(let k=0;k<8;k++){
+          const at=(i,dy)=>[a,deck+.47+.16*Math.sin(i*Math.PI/16)+dy,z-.18+.35*i/8];
+          quad(at(k,-.019),at(k+1,-.019),at(k+1,.019),at(k,.019),bronze);
+        }
+        for(let i=0;i<6;i++)ring(a,deck+.468,z-d/2+(i+.5)*d/6,.014,.009,.014,brass,6);
+      }
+      for(const [h,r,k,t] of [[.105,.135,.034,.09],[.139,.09,.035,.078],[.32,.105,.038,.079],[.55,.063,.04,.1]])
+        ring(table,deck+h,v,r,k,t,bronze,12,1,false);
+      ring(table,deck+.728,v,size/2+.003,.017,size/2-.008,stone,12,1,false);
+      // The stone vase has a moulded socle and an alternating flute.
+      for(const [h,r,k,t,c] of [[.37,.24,.037,.24,ivory],[.59,.149,.039,.129,stone],[.92,.315,.024,.33,ivory]])
+        ring(vase,deck+h,b,r,k,t,c,12,1,false);
+    }
+  },sign>0?()=>{
+    surface(16);
+    for(let j=0;j<12;j++){
+      const a=j*Math.PI/6;
+      const p=(t,h,r)=>[vase+r*Math.cos(a+t),deck+h,b+r*Math.sin(a+t)];
+      quad(p(-.045,.665,.153),p(.045,.665,.153),p(.035,.9,.318),p(-.035,.9,.318),tint(stone,.88));
+    }
+    // Brass clips under the rim and a small carved bead on the cast leg.
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4;
+      ring(table+.085*Math.cos(a),deck+.355,v+.085*Math.sin(a),.021,.036,.012,brass,6,1,false);
+    }
+  }:undefined);
 }
 
 // Carry the landing pattern round the elbow to the two French doors.
 // The inlay is flush with the deck and clear of the iron furniture.
 const balconyPosts=[[49.2,4.3],[52.7,4.3],[52.7,6.25],[65.3,6.25],[57.2,6.25],[60.8,6.25]];
+// Individually dressed flags use the esplanade's real chamfered edges
+// and recessed mortar, rather than painted lines on an undivided deck.
+// The two rectangles meet at x=52.5; trim only the exposed L-shaped edge.
+function privatePaving(){
+  surface(14);
+  const rows=[2,2.29,2.98,3.67,4.21,4.5,5.22,6.21,6.5];
+  for(const [l,r,n,endRow] of [[49,52.5,4,5],[52.5,65.5,14,8]]){
+    for(let i=0;i<endRow;i++){
+      const a=rows[i],b=rows[i+1];
+      const left=l===49||i>=5, right=r===65.5;
+      const low=l+(left?.29:0),high=r-(right?.29:0);
+      const inner=Array.from({length:n+1+(i%2)},(_,j)=>
+        low+(high-low)*Math.max(0,Math.min(1,(j-.5*(i%2))/n)));
+      const edges=[...(left?[l]:[]),...inner,...(right?[r]:[])];
+      for(let j=1;j<edges.length;j++){
+        const x=edges[j-1],u=edges[j];
+        if(u-x<.025)continue;
+        const border=i===0||i===endRow-1||left&&j===1||right&&j===edges.length-1;
+        const tone=.955+.012*((i*7+j*3)%7);
+        flag([[x,deck,a],[x,deck,b],[u,deck,b],[u,deck,a]],tint(border?ivory:stone,tone),
+          border?((i+j)%3===0?verde:porphyry):0);
+      }
+    }
+  }
+  // A shallow bronze drain at the front of the elbow, beneath the rail.
+  // The narrow slits and rim are raised only a few millimetres.
+  register([52.25,deck,4.19],.48,()=>{
+    surface(16);
+    box(52.25,deck+.003,4.19,.32,.008,.15,bronze);
+    for(let j=0;j<6;j++)box(52.125+j*.05,deck+.011,4.19,.014,.003,.121,C.iron);
+  });
+  surface(16);
+}
+
 function balconyStone(sign){
   const accent=sign<0?verde:porphyry;
   const p=(x,z,h)=>[sign*x,deck+h,z];
   const slab=(l,r,a,b,h,col)=>quad(p(l,a,h),p(r,a,h),p(r,b,h),p(l,b,h),col);
+  if(sign>0)privatePaving();
   for(const [l,r,b,rows,n] of [[52.5,65.5,6.5,5,13],[49,52.5,4.5,3,4]]){
-    for(let i=0;i<rows;i++){
-      const z=2+i*(b-2)/rows,v=z+(b-2)/rows;
-      slab(l,r,z,v,.002,tint(stone,.97+.02*Math.sin(i*4.17)));
-      register(p((l+r)/2,z,0),(r-l)/2+1,()=>{
-        surface(16);
-        slab(l,r,z,z+.012,.004,plinth);
-        for(let j=0;j<n;j++){
-          const u=l+(j+.5*(i%2))*(r-l)/n;
-          slab(u,u+.012,z,v,.004,plinth);
-          if(i&&j&&i%2===0){
-            const x=l+j*(r-l)/n;
-            quad(p(x-.085,z,.006),p(x,z+.085,.006),p(x+.085,z,.006),p(x,z-.085,.006),accent);
+    if(sign<0){
+      for(let i=0;i<rows;i++){
+        const z=2+i*(b-2)/rows,v=z+(b-2)/rows;
+        slab(l,r,z,v,.002,tint(stone,.97+.02*Math.sin(i*4.17)));
+        register(p((l+r)/2,z,0),(r-l)/2+1,()=>{
+          surface(16);
+          slab(l,r,z,z+.012,.004,plinth);
+          for(let j=0;j<n;j++){
+            const u=l+(j+.5*(i%2))*(r-l)/n;
+            slab(u,u+.012,z,v,.004,plinth);
+            if(i&&j&&i%2===0){
+              const x=l+j*(r-l)/n;
+              quad(p(x-.085,z,.006),p(x,z+.085,.006),p(x+.085,z,.006),p(x,z-.085,.006),accent);
+            }
           }
-        }
-      });
-    }
-    const edge=b-.86;
-    for(const z of [edge-.146,edge+.146])slab(l+.42,r-.42,z-.016,z+.016,.008,accent);
-    for(let j=0;j<n;j++){
-      const x=l+.42+(j+.5)*(r-l-.84)/n;
-      quad(p(x-.215,edge,.01),p(x,edge-.107,.01),p(x+.215,edge,.01),p(x,edge+.107,.01),accent);
+        });
+      }
+      const edge=b-.86;
+      for(const z of [edge-.146,edge+.146])slab(l+.42,r-.42,z-.016,z+.016,.008,accent);
+      for(let j=0;j<n;j++){
+        const x=l+.42+(j+.5)*(r-l-.84)/n;
+        quad(p(x-.215,edge,.01),p(x,edge-.107,.01),p(x+.215,edge,.01),p(x,edge+.107,.01),accent);
+      }
     }
     const fascia=(u,y,t)=>[sign*((l+r)/2+u),deck-.36+(y-11.245)*.65,b+t*.42];
     cornice(fascia,r-l,Math.round((r-l)/.475));
@@ -488,30 +625,58 @@ function balconyStone(sign){
         surface(16);
         const rose=(u,v,t)=>p((left+right)/2+u,(2+b-.62)/2+v,-.417-t);
         patera(rose,0,0,0,.23,ivory);
+        if(sign>0){
+          // Carved corner flowers in the recessed panel, seen from the
+          // lower terrace. The ceiling field itself stays uninterrupted.
+          for(const side of [-1,1])for(const d of [-1,1])
+            patera(rose,side*(right-left)*.31,d*(b-2-.62)*.28,0,.085,stone);
+        }
       });
     }
   }
   for(const [u,z] of balconyPosts){
     const x=sign*u;
     shaft(x,deck,z,.39,1.17,.39,stone,'top');
+    if(sign>0){
+      // A four-sided die with the same plinth and cap hierarchy as the
+      // terrace piers, scaled to this smaller balcony.
+      for(const [h,k,w,col] of [[.05,.085,.44,stone],[.135,.045,.417,plinth],
+        [.255,.032,.414,stone],[1.08,.046,.421,ivory],[1.126,.044,.437,stone]])
+        box(x,deck+h,z,w,k,w,col);
+    }
     register([x,deck+.6,z],.88,()=>{
       surface(16);
       box(x,deck+1.17,z,.44,.084,.44,ivory);
       box(x,deck+.18,z,.424,.074,.424,ivory);
+      if(sign>0)for(const axis of [0,1])for(const d of [-1,1]){
+        const face=(a,h,t)=>axis?[x+d*t,deck+h,z+a]:[x+a,deck+h,z+d*t];
+        // Real bevelled margins around the recessed tablet.
+        const rect=(w,h,t)=>[face(-w,.62-h,t),face(w,.62-h,t),face(w,.62+h,t),face(-w,.62+h,t)];
+        const outside=rect(.164,.299,.196),lip=rect(.146,.277,.217),inside=rect(.126,.253,.201);
+        for(let j=0;j<4;j++){
+          const k=(j+1)%4;
+          quad(outside[j],outside[k],lip[k],lip[j],ivory);
+          quad(lip[j],lip[k],inside[k],inside[j],j===2?plinth:stone);
+        }
+        quad(...inside,tint(stone,.955));
+      }
     },()=>{
       surface(16);
-      for(const d of [-1,1]){
-        const face=(a,h,t)=>[x+a,deck+h,z+d*t];
-        const {panel}=towerFace(face);
-        panel(0,.31,.2,.29,.59,plinth);
-        panel(0,.35,.207,.235,.51,ivory);
-        patera(face,0,.605,.211,.092,stone);
+      for(const axis of (sign>0?[0,1]:[0]))for(const d of [-1,1]){
+        const face=(a,h,t)=>axis?[x+d*t,deck+h,z+a]:[x+a,deck+h,z+d*t];
+        if(sign<0){
+          const {panel}=towerFace(face);
+          panel(0,.31,.2,.29,.59,plinth);
+          panel(0,.35,.207,.235,.51,ivory);
+        }
+        patera(face,0,.605,.211,.092,sign>0?ivory:stone);
+        if(sign>0)for(const h of [.375,.835])patera(face,0,h,.205,.043,stone);
       }
     });
   }
 }
 
-function balcony(sign) {
+export function buildBalcony(sign) {
   surface(16);
   const x=59*sign;
   for(const u of balconyColumns) {
@@ -539,19 +704,30 @@ function balcony(sign) {
         ring(a+side*.215,Y+4.685,z+dir*.207,.084,.104,.084,stone,6);
         patera(f,0,4.736,.285,.105,ivory);
       }
+      if(sign>0)for(const axis of [0,1])for(const dir of [-1,1]){
+        // A continuous egg-and-dart course on all four exposed abacus
+        // faces, shallow enough to remain inside the cornice projection.
+        const face=(u,h,t)=>axis?[a+dir*t,Y+h,z+u]:[a+u,Y+h,z+dir*t];
+        for(const off of [-.21,-.105,0,.105,.21]){
+          const corners=[face(off,4.889,.332),face(off+.025,4.925,.332),
+            face(off,4.961,.332),face(off-.025,4.925,.332)];
+          const head=face(off,4.925,.349);
+          for(let j=0;j<4;j++)tri(corners[j],corners[(j+1)%4],head,j<2?ivory:stone);
+        }
+      }
     });
   }
-  box(x,deck-.38,4.25,13,.38,4.5,stone);
+  box(x,deck-.38,4.25,13,sign>0?.374:.38,4.5,stone);
   box(x,deck-.29,4.25,13.12,.085,4.69,ivory);
-  rail(sign*52.7,6.25,sign*65.3,6.25,deck);
+  rail(sign*52.7,6.25,sign*65.3,6.25,deck,false,sign>0);
   // A short return from the original French doors joins the longer
   // columned balcony without cutting through the old jambs.
-  box(sign*50.75,deck-.38,3.25,3.5,.38,2.5,stone);
+  box(sign*50.75,deck-.38,3.25,3.5,sign>0?.374:.38,2.5,stone);
   box(sign*50.75,deck-.29,3.25,3.62,.085,2.69,ivory);
-  rail(sign*49.2,2.14,sign*49.2,4.3,deck,true);
-  rail(sign*49.2,4.3,sign*52.7,4.3,deck,true);
-  rail(sign*52.7,4.3,sign*52.7,6.25,deck,true);
-  rail(sign*65.3,2.14,sign*65.3,6.25,deck);
+  rail(sign*49.2,2.14,sign*49.2,4.3,deck,true,sign>0);
+  rail(sign*49.2,4.3,sign*52.7,4.3,deck,true,sign>0);
+  rail(sign*52.7,4.3,sign*52.7,6.25,deck,true,sign>0);
+  rail(sign*65.3,2.14,sign*65.3,6.25,deck,false,sign>0);
   balconyStone(sign);
   balconyFittings(sign);
 }
@@ -851,7 +1027,7 @@ function summerHouse(sign) {
 
 export function buildLoggias(){
   for(const sign of [-1,1]){
-    balcony(sign);
+    buildBalcony(sign);
     const x=sign*axis;
     surface(13);box(x,19.4,midway,span,Y-19.4,front-back,plinth);
     surface(14);box(x,Y,midway,span,.008,front-back,stone);
