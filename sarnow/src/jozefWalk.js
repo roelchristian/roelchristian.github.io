@@ -509,7 +509,7 @@ function eye(s,detail) {
     };
     for(let i=0;i<16;i++) {
       const a=i/16,b=(i+1)/16;
-      for(const [l,r,col] of [[0,.16,top?0x543427:0xb57b69],[.16,.54,top?0xe0a68a:0xeab698],[.54,1,top?0xc68b70:0xdfa485]]) {
+      for(const [l,r,col] of [[0,.16,top?0x593a2b:0xd39881],[.16,.54,top?0xe0a68a:0xeab698],[.54,1,top?0xd39b80:0xe4af90]]) {
         const q=[edge(a,l),edge(a,r),edge(b,r),edge(b,l)];
         if((s<0)===!!top) q.reverse();
         quad(...q,col);
@@ -517,20 +517,41 @@ function eye(s,detail) {
     }
   }
   surface(1);
-  sweep(0xaf7256,[s*.015,1.678,-.106],[s*.033,1.69,-.107],[s*.052,1.676,-.087],.0012,.0007,front,10);
-  sweep(0xe0a889,[s*.021,1.669,-.104],[s*.031,1.661,-.105],[s*.049,1.669,-.088],.0017,.0006,front,10);
-  sweep(0x73523c,[s*.013,1.687,-.109],[s*.039,1.698,-.107],[s*.061,1.689,-.078],.0032,.0018,front,9);
-  sweep(0x9e6946,[s*.017,1.692,-.109],[s*.038,1.701,-.105],[s*.059,1.692,-.082],.002,.0013,front,8);
+  sweep(0xb67c61,[s*.016,1.679,-.106],[s*.033,1.688,-.106],[s*.049,1.678,-.088],.0008,.0004,front,10);
+  sweep(0xe0a889,[s*.021,1.669,-.104],[s*.031,1.661,-.105],[s*.049,1.669,-.088],.0013,.0005,front,10);
+  // A fuller inner brow and a fine, descending outer tail. Feather
+  // individual hairs into the upper edge above the bridge.
+  const brow=t=>[s*(.014+.046*t),1.688+.0057*Math.sin(2.96*t)+s*.00055*t,
+    -.109-.004*t+.033*t*t];
+  let prev;
+  for(let i=0;i<=16;i++){
+    const t=i/16,[x,y,z]=brow(t);
+    const width=.00295*(1-.84*t*t)*(.64+.36*Math.sin(Math.PI*Math.min(1,t*3+.12)));
+    const row=[[x,y-width,z],[x,y,z-.0008],[x,y+width,z]];
+    if(prev) for(let j=0;j<2;j++){
+      const dark=tint(j?0x976947:0x785339,.94+.08*Math.sin(17*i+s));
+      quad(prev[j],prev[j+1],row[j+1],row[j],dark);
+    }
+    prev=row;
+  }
+  if(detail) for(let i=0;i<9;i++){
+    const t=i*.074,[x,y,z]=brow(t),[u,v,w]=brow(t+.05+.04*t);
+    sweep(i%2?0x95653f:0xb28153,[x,y-.0006,z-.0009],
+      [x+s*.001,y+.0025,z-.001],[u,v+.003-.001*t,w],.00038,.00022,front,3);
+  }
 }
 function mouth() {
   let prev;
   for(let i=-12;i<=12;i++) {
-    const t=i/12,k=1-t*t,x=.025*t,y=1.6185-.0007*t*t+.0008*bell(t,.27);
-    const z=-.1158+.010*t*t,arch=.0033+.0014*bell(Math.abs(t)-.33,.22);
-    const row=[[x,y-.005*k,z+.004],[x,y-.003*k,z-.001],
-      [x,y-.0007*k,z],[x,y+.0006*k,z-.0004],[x,y+arch*k,z+.003]];
-    if(prev) for(let j=0;j<4;j++)
-      quad(prev[j],prev[j+1],row[j+1],row[j],[0xce8b76,0xd7947a,0x793d38,0xad6254][j]);
+    const t=i/12,k=1-t*t,x=.024*t;
+    const y=1.6184-.0011*t*t-.0003*bell(t,.2)+.00028*Math.sin(t*4);
+    const z=-.1158+.009*t*t,arch=.0032+.00135*bell(Math.abs(t)-.33,.22);
+    const row=[[x,y-.0056*k,z+.003*k],[x,y-.003*k,z-.00135*k],
+      [x,y-.00053*k,z],[x,y+.00053*k,z-.0004*k],[x,y+arch*k,z+.0028*k]];
+    if(prev) for(let j=0;j<4;j++){
+      const col=[0xc38974,0xdf9c87,0x713f35,0xb56f5e][j];
+      quad(prev[j],prev[j+1],row[j+1],row[j],tint(col,.85+.15*k));
+    }
     prev=row;
   }
 }

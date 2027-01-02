@@ -14,6 +14,8 @@ uniform vec2 lens;
 uniform mat4 bone,adjacent,ankle;
 uniform highp int part;
 uniform float blink,breath,stride;
+uniform vec4 expression;
+uniform vec2 gaze;
 uniform vec3 followThrough;
 out vec2 lockUV;
 out vec3 local,N,base,view;
@@ -27,11 +29,35 @@ void main(){
     lockUV=vec2(mod(code,7.)/6.,floor(code/7.)/16.);
     p+=lockUV.y*lockUV.y*followThrough;
   }
-  if(part==1 && (kind==4||kind==3) && p.z<-.078 && abs(p.x)<.054){
-    float h=p.y-1.674;
-    float k=1.-smoothstep(.006,.013,abs(h));
-    p.y-=blink*k*(h+.0018);
-    if(kind==4) p.z-=.0008*blink*k;
+  if(part==1 && p.z<-.063 && kind!=2){
+    float x=abs(p.x),y=p.y;
+    float effort=expression.x,attention=expression.y,soften=expression.z;
+    if(kind==3||kind==4){
+      // Match the corneal section in eye(). The upper lid travels
+      // roughly three times as far as the lower, following the globe.
+      float t=clamp((x-.016)/.032,0.,1.);
+      float arch=sin(3.141593*t);
+      float low=1.673+.00175*t+arch*(-.00405+.00074*cos(3.141593*t));
+      float span=.0092*arch;
+      float opening=clamp((y-low)/max(.00001,span),0.,1.);
+      float rim=y-low-opening*span;
+      float squeeze=effort*.29+soften*.085;
+      float closed=mix(squeeze,1.,blink);
+      float fall=1.-smoothstep(.0003,.0075,abs(rim));
+      p.y+=fall*((.23-opening)*span*closed+.0028*gaze.y*arch*(1.-blink));
+      p.z-=fall*arch*closed*.0011;
+    } else if(kind==1){
+      vec2 d=(vec2(x,y)-vec2(.027,1.692))*vec2(35.,94.);
+      float brow=exp(-dot(d,d));
+      p.y+=brow*(.0026*attention*(1.+.32*sign(p.x))-.0031*effort-.0007*blink);
+      p.x-=sign(p.x)*.0016*brow*effort;
+      vec2 cheek=(vec2(x,y)-vec2(.041,1.653))*vec2(44.,62.);
+      p.y+=exp(-dot(cheek,cheek))*(.0017*soften+.0012*effort);
+      vec2 lip=(vec2(x,y)-vec2(.024,1.618))*vec2(71.,98.);
+      float corner=exp(-dot(lip,lip));
+      p.y+=corner*(.0024*soften*(1.-.19*sign(p.x))-.0013*effort);
+      p.x+=corner*sign(p.x)*(.0011*soften-.0008*effort);
+    }
   }
   if(part==0||part==7) p.z*=1.+breath*.016*smoothstep(1.09,1.34,p.y);
   if(part==9||part==10){
@@ -88,6 +114,7 @@ flat in highp int kind;
 uniform highp int part;
 uniform vec3 ambientTint,beam,sun;
 uniform float inside,blink,dusk,reflectedWarmth;
+uniform vec4 expression;
 uniform vec3 eye,flashOrigin,flashTint;
 uniform vec4 pane,flame,lantern,lightning,handLamp;
 ${walkerShade}
@@ -132,20 +159,29 @@ void main(){
   vec3 albedo=base;
   vec3 bounce=vec3(0.);
   if(kind==3){
-    vec2 uv=vec2(local.x-sign(local.x)*.0325,local.y-1.6748)/.00655-gaze;
-    float d=length(uv);
-    vec3 iris=mix(vec3(.14,.20,.24),vec3(.38,.51,.54),.5-.46*uv.y);
-    iris*=1.+.09*sin(29.*atan(uv.y,uv.x+.00001)+d*2.);
-    iris*=1.-.44*smoothstep(.73,.98,d);
-    iris=mix(vec3(.062,.064,.075),iris,smoothstep(.41,.53,d));
-    albedo=mix(iris,base,smoothstep(.93,1.04,d));
-    albedo*=1.-.37*smoothstep(.08,.76,uv.y);
-    // Both corneas reflect the same source.
-    vec2 glint=vec2(-.21,.29)+.12*vec2(dot(H,direction(cross(vec3(0.,1.,0.),v))),H.y);
-    albedo+=.74*(1.-smoothstep(.065,.22,length(uv-glint)));
-    albedo+=.19*(1.-smoothstep(.025,.13,length(uv+.96*glint)));
-    albedo*=1.-.14*smoothstep(.38,.92,abs(uv.x));
-    albedo=mix(albedo,vec3(.67,.39,.29),blink);
+    vec2 uv=vec2(local.x-sign(local.x)*.032,local.y-1.675)/.0061-gaze;
+    float d=length(uv),aa=clamp(.52*fwidth(d),.035,.46);
+    float angle=atan(uv.y,uv.x+.00001);
+    float pupil=expression.w;
+    vec3 iris=mix(vec3(.15,.23,.26),vec3(.44,.56,.58),.49-.43*uv.y);
+    float rays=sin(37.*angle+3.*d)+.6*sin(61.*angle-7.*d);
+    iris*=1.+.105*rays*(1.-smoothstep(.04,.17,aa));
+    iris+=vec3(.12,.072,.021)*(1.-smoothstep(.02,.15,abs(d-pupil-.105)));
+    iris*=1.-.51*smoothstep(.76,.98,d);
+    iris=mix(vec3(.038,.042,.05),iris,smoothstep(pupil-aa,pupil+aa,d));
+    float t=clamp((abs(local.x)-.016)/.032,0.,1.);
+    float arch=sin(3.141593*t);
+    float high=1.673+.00175*t+arch*(.00515+.00074*cos(3.141593*t));
+    float edge=high-local.y;
+    vec3 white=mix(vec3(.75,.48,.42),base,smoothstep(.03,.56,arch));
+    albedo=mix(iris,white,smoothstep(.97-aa,.97+aa,d));
+    albedo*=.64+.36*smoothstep(0.,.0042,edge);
+    // The wet corneal highlight moves less than the pupil when he looks aside.
+    vec2 glint=vec2(-.21,.29)+.22*vec2(dot(H,direction(cross(vec3(0.,1.,0.),v))),H.y)-.55*gaze;
+    float reflection=1.-smoothstep(.065,.21+aa,length(uv-glint));
+    albedo+=reflection*.85*(1.-smoothstep(.12,.4,aa));
+    albedo+=.13*(1.-smoothstep(.025,.13,length(uv+.96*glint)));
+    albedo=mix(albedo,vec3(.58,.34,.25),smoothstep(.82,1.,blink));
   } else if(kind==1||kind==4||part==11){
     float wrap=max(0.,(dot(n,L)+.56)/1.56);
     bounce=vec3(.1,.043,.026)*(1.-direct);
@@ -247,6 +283,22 @@ void main(){
   color=vec4(min(lit,vec3(.74))+peak/(1.+3.85*peak),1.);
 }`;
 
+// Small changes of focus precede the slower head turns. Keep the face
+// composed at rest and let exertion tighten the eyes and mouth together.
+export function facialPose({time=0,turn=0,amount=0,pace=0,still},light,inside){
+  const clamp=v=>Math.min(1,Math.max(0,v));
+  const day=(1-clamp(light.dusk??0))*(1-.76*inside);
+  const pupil=.55-.2*day;
+  if(still) return {look:0,lift:0,effort:0,attention:0,soften:0,pupil};
+  const run=clamp((pace-1.55)/3.2)*amount;
+  const shift=Math.tanh(8*Math.sin(1.37*time+.7*Math.sin(time*.91)));
+  const attention=clamp(Math.abs(turn)*1.3+.54*clamp((Math.sin(.74*time+.19)-.7)*3));
+  const soften=.58*(1-amount)*clamp((Math.sin(.68*time-1.4)-.45)*2);
+  const look=.14*shift+.54*turn+.045*Math.sin(2.16*time);
+  const lift=.045*Math.sin(.84*time)-.105*amount+.06*attention;
+  return {look,lift,effort:.76*run+.11*day,attention,soften,pupil};
+}
+
 const blinkTimes=[2.45,6.17,9.09,9.49,14.15];
 
 // Gather the pose before drawing so both sides of a joint can refer to
@@ -293,10 +345,10 @@ export function skinnedWalker(gl,program,upload,draw) {
           blink=t*t*(3-2*t);
         }
       }
-      const focus=Math.tanh(5*Math.sin(1.37*time+.7*Math.sin(time*.91)));
+      const {look,lift,effort,attention,soften,pupil}=facialPose(pose,light,inside);
+      gl.uniform2f(u.gaze,look,lift);
+      gl.uniform4f(u.expression,effort,attention,soften,pupil);
       const turn=pose.turn??0;
-      gl.uniform2f(u.gaze,animation*(.098*focus+.30*turn),
-        animation*(.038*Math.sin(.84*time)-.052*pose.amount));
       gl.uniform1f(u.blink,animation*blink);
       gl.uniform1f(u.breath,animation*Math.sin(time*1.67));
       const motion=animation*(pose.carry??pose.amount),phase=pose.phase;
