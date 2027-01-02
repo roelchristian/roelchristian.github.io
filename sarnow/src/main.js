@@ -69,6 +69,7 @@ import {bellsSilent,observances} from './feastCalendar.js';
 import {setSaloonTree} from './palacePlan.js';
 import {createAngelus} from './angelus.js';
 import {birthdayWindow,estateEvents} from './estateEvents.js';
+import {poorTravelVisibility} from './weather.js';
 import {estateClock,daylight} from './daylight.js';
 import {sunPath} from './seasons.js';
 import {timeControls,journeyReadings} from './timeControls.js';
@@ -1300,9 +1301,10 @@ async function openTour(recovery,webgl,progress,recover) {
       setMarketDay(clock.day,camera);
       setGardenDay(clock.day);
     }
-    const night=minutes<daylightHours.rise || minutes>daylightHours.set;
-    if(camera.mapNight!==night) {
-      camera.mapNight=night;
+    camera.mapNight=minutes<daylightHours.rise || minutes>daylightHours.set;
+    const limited=camera.mapNight || poorTravelVisibility(clock.weather);
+    if(camera.paceLimited!==limited) {
+      camera.paceLimited=limited;
       coach.refreshPace();
       pads.refreshPace();
       if(modes.open()) modes.refresh();

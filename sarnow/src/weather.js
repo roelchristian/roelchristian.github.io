@@ -196,3 +196,11 @@ export function localWind(w,time,seed,options,mode,wind) {
   if(w.fog) w.sky=[cloud,rain,snow,.47+.49*w.fog];
   return w;
 }
+
+// Use the wind-dispersed fog and current precipitation band. Ordinary
+// preset snowfall has many visible flakes but less haze than a blizzard.
+export function poorTravelVisibility(w) {
+  const [,rain,snow,haze]=w.sky;
+  return w.fog>=.6 || rain>.66 ||
+    (snow>.6 && (haze>=.62 || w.condition===weatherModes.blizzard));
+}

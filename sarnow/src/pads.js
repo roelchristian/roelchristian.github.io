@@ -122,8 +122,8 @@ export function walkingPads(camera) {
   const run=foot.length-1;
   let footPace=1, horsePace=0;
   let rowing=false, water='', shift=false, mounted=false, survey=false, lastTap=-Infinity;
-  const footLimit=()=>camera.mapNight?2:run;
-  const horseLimit=()=>camera.mapNight?1:saddleOrder.length-1;
+  const footLimit=()=>camera.paceLimited?2:run;
+  const horseLimit=()=>camera.paceLimited?1:saddleOrder.length-1;
   function nextPace() {
     if(!mounted) return (footPace+1)%(footLimit()+1);
     return saddleOrder[(saddleOrder.indexOf(horsePace)+1)%(horseLimit()+1)];
@@ -136,7 +136,7 @@ export function walkingPads(camera) {
   }
   function current() {
     if(survey) return 0;
-    if(camera.mapNight) return mounted?(shift?0:horsePace):(shift?footLimit():footPace);
+    if(camera.paceLimited) return mounted?(shift?0:horsePace):(shift?footLimit():footPace);
     if(mounted) return shift && horsePace!==2?1:horsePace;
     return shift?run:footPace;
   }
@@ -186,13 +186,13 @@ export function walkingPads(camera) {
     }
     const next=names[nextPace()];
     pace.disabled=false;
-    pace.title=camera.mapNight || mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(name+' · Change to '+next);
+    pace.title=camera.paceLimited || mounted && (selected===2 || selected===3)?t(name)+' · '+t('Change pace'):t(name+' · Change to '+next);
     pace.setAttribute('aria-label',pace.title);
     pace.dataset.speed=mounted && i===3?'walk':i;
     label.textContent=t(name);
     if(gait) gait.textContent=t(name);
     if(hint) {
-      if(camera.mapNight) hint.textContent=pads.hidden?t('[ or ] to change pace'):t('Change pace')+' · '+t(next);
+      if(camera.paceLimited) hint.textContent=pads.hidden?t('[ or ] to change pace'):t('Change pace')+' · '+t(next);
       else if(mounted && (selected===2 || selected===3) && !pads.hidden) hint.textContent=t('Change pace')+' · '+t(next);
       else if(mounted && selected===3) hint.textContent=t('[ or ] to change pace');
       else if(!pads.hidden && !shift) {
@@ -232,7 +232,7 @@ export function walkingPads(camera) {
   function setShift(held, time) {
     if(held===shift) return;
     shift=held;
-    if(held && mounted && !water && !camera.mapNight) {
+    if(held && mounted && !water && !camera.paceLimited) {
       if(horsePace===2) {
         horsePace=0;
         lastTap=-Infinity;
