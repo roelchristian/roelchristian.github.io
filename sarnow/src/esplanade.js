@@ -113,11 +113,40 @@ const turning=[
   [.26,.164],[.32,.164],[.37,.115],[.495,.155],
   [.795,.071],[.925,.151],[.98,.151]
 ];
-function baluster(x,z,tone,Y){
+export function baluster(x,z,tone,Y){
   for(let i=1;i<turning.length;i++){
     const [y,r]=turning[i-1],[top,radius]=turning[i];
     const col=i===2?C.plinth:i===5||i===1?C.stone:C.ivory;
     ring(x,Y+y,z,r,top-y,radius,tint(col,tone),6,1,false);
+  }
+}
+
+// A projecting collar below the bell, kept in the nearby detail cells.
+export function collar(x,y,z){
+  ring(x,y+.775,z,.074,.016,.101,C.stone,6,1,false);
+  ring(x,y+.791,z,.101,.019,.078,C.ivory,6,1,false);
+}
+
+// The same weathered coping section follows a straight, inclined or
+// radial bed. Each station supplies its own transverse direction.
+export function dressedCoping(p,length,blocks,half,seed){
+  const gap=.0045/length;
+  for(let i=0;i<blocks;i++){
+    const a=i/blocks+gap,b=(i+1)/blocks-gap;
+    const tone=.962+.009*((i*7+seed+6)%6),col=tint(C.ivory,tone);
+    const top=half-.016;
+    quad(p(a,1.174,-top),p(a,1.174,top),p(b,1.174,top),p(b,1.174,-top),col);
+    for(const side of [-1,1]){
+      const w=side*half,t=side*top;
+      quad(p(a,1.082,w),p(b,1.082,w),p(b,1.158,w),p(a,1.158,w),col);
+      quad(p(a,1.158,w),p(b,1.158,w),p(b,1.174,t),p(a,1.174,t),C.ivory);
+      for(const u of [a,b])tri(p(u,1.158,w),p(u,1.174,t),p(u,1.158,t),C.stone);
+    }
+    for(const u of [a,b]){
+      quad(p(u,1.082,-half),p(u,1.082,half),p(u,1.158,half),p(u,1.158,-half),C.stone);
+      quad(p(u,1.158,-top),p(u,1.158,top),p(u,1.174,top),p(u,1.174,-top),C.stone);
+    }
+    quad(p(a,1.082,-half),p(b,1.082,-half),p(b,1.082,half),p(a,1.082,half),C.stone);
   }
 }
 
@@ -146,15 +175,15 @@ export function rail(sign,[x,z],[u,v],bays,urns,omitStart=false,garden=null) {
   const [cx,cz]=at(.5);
   for(const [h,k,w,c] of [[-.27,.16,.7,C.stone],[-.11,.25,.59,C.stone],[.14,.036,.56,C.plinth],
     [.176,.052,.62,C.ivory],[.228,.032,.53,C.stone],[.98,.044,.47,C.stone],
-    [1.024,.028,.43,C.plinth],[1.052,.03,.51,C.ivory],[1.082,.083,.542,C.plinth]])
+    [1.024,.028,.43,C.plinth],[1.052,.03,.51,C.ivory],[1.082,.07,.542,C.plinth]])
     box(cx,Y+h,cz,span,k,w,c,angle);
   // Leave a recessed mortar bed visible between individual coping stones.
   const blocks=bays*Math.max(1,Math.round(span/bays/1.45));
-  for(let i=0;i<blocks;i++){
-    const [a,b]=at((i+.5)/blocks);
-    const tone=.962+.009*((i*7+bays+sign)%6);
-    box(a,Y+1.082,b,span/blocks-.009,.092,.56,tint(C.ivory,tone),angle);
-  }
+  const c=Math.cos(angle),s=Math.sin(angle);
+  dressedCoping((t,h,w)=>{
+    const [a,b]=at(t);
+    return [a-w*s,Y+h,b+w*c];
+  },span,blocks,.28,bays+sign);
   // Project the string course and the pilasters beneath the outward piers.
   if(urns){
     surface(13);
@@ -179,6 +208,10 @@ export function rail(sign,[x,z],[u,v],bays,urns,omitStart=false,garden=null) {
     if(j<bays){
       for(let i=0;i<count;i++){
         const [a,b]=at((j+(.37+(i+.5)*(bay-.74)/count)/bay)/bays);
+        if(!garden)register([a,Y+.79,b],.18,()=>{
+          surface(16,gardenCap);
+          collar(a,Y,b);
+        });
         baluster(a,b,.96+.009*((j*3+i*7+sign+5)%6),Y);
       }
     }

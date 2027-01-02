@@ -1,8 +1,9 @@
+import {baluster,collar,dressedCoping} from './esplanade.js';
 import {watchLamp} from './palaceOrnament.js';
 import {lantern} from './illumination.js';
 // Garden additions share the two existing floor datums. Use the same
 // column centres for the colonnade, its openings and the walk.
-import {box,quad,tri,ring,surface,tint} from './mesh.js';
+import {box,quad,tri,ring,surface,tint,filterTriangles} from './mesh.js';
 import {bayCraft,limewash} from './palaceBays.js';
 import {register,palaceWindow,cornice,patera} from './exteriorDetail.js';
 import {palette as C} from './palacePalette.js';
@@ -158,44 +159,54 @@ function urn(x,z){
   });
 }
 
-// The permanent silhouettes fit inside these faceted limestone turnings.
-// Both decks share the same neck, lower swell and square bedding.
-const turningProfile=[[.19,.142],[.30,.112],[.395,.139],[.61,.087],[.86,.124],[.98,.144]];
-function turning(x,y,z) {
-  const levels=turningProfile;
-  for(let i=1;i<levels.length;i++){
-    const [h,r]=levels[i-1],[t,q]=levels[i];
-    ring(x,y+h,z,r,t-h,q,i===1||i===4?stone:ivory,5,1,false);
+// Maintain the narrower gallery footprint. The rails follow the deck
+// chords, with one shared section at each mitre and no butt caps there.
+function galleryRail(p,len,stations,stairs=false){
+  surface(16);
+  for(const [bottom,top,w,c] of [[0,.176,.16,stone],[.176,.228,.19,ivory],
+    [.228,.26,.158,stone],[.98,1.024,.16,stone],[1.024,1.052,.15,plinth],
+    [1.052,1.082,.18,ivory],[1.082,1.152,.186,plinth]]){
+    for(const s of [-w,w])quad(p(0,bottom,s),p(1,bottom,s),p(1,top,s),p(0,top,s),c);
+    if(top===.26||top===1.152||top===.228||top===1.024)
+      quad(p(0,top,-w),p(1,top,-w),p(1,top,w),p(0,top,w),c);
+    if(stairs)for(const t of [0,1])
+      quad(p(t,bottom,-w),p(t,bottom,w),p(t,top,w),p(t,top,-w),c);
+    if(bottom===.98||bottom===1.052||bottom===.176)
+      quad(p(0,bottom,w),p(1,bottom,w),p(1,bottom,-w),p(0,bottom,-w),stone);
   }
+  dressedCoping(p,len,Math.max(1,Math.round(len/1.45)),.195,stations.length);
+  // Crossed silhouettes stay inside the six-sided turnings at close range.
+  const posts=stations.map(t=>p(t,0,0));
+  for(const [x,y,z] of posts){
+    if(stairs){
+      // Cut the end rings on the stair pitch, leaving the shaft plumb.
+      const slope=(loggiaStair.lower-Y)/len;
+      const cut=([a,h,b])=>{
+        const f=Math.min(1,Math.max(0,(Math.abs(h-y-.62)-.13)/.23));
+        return [a,h+(b-z)*slope*f,b];
+      };
+      filterTriangles(write=>(a,b,c,...args)=>write(cut(a),cut(b),cut(c),...args),
+        ()=>baluster(x,z,.99,y));
+      continue;
+    }
+    for(const side of [-1,1]){
+      const at=(w,h)=>[x+.57*w,y+h,z+side*.57*w];
+      for(const [h,r,k,q,c] of [[.26,.131,.495,.147,stone],[.495,.147,.795,.067,ivory],[.795,.067,.98,.14,stone]])
+        quad(at(-r,h),at(r,h),at(q,k),at(-q,k),c);
+    }
+  }
+  if(!stairs)register(p(.5,.6,0),len/2+.75,()=>{
+    surface(16);
+    posts.forEach(([x,y,z],i)=>baluster(x,z,.96+.009*((i*7+posts.length)%6),y));
+  },()=>{
+    surface(16);
+    for(const [x,y,z] of posts)collar(x,y,z);
+  });
 }
 function rail(x,z,u,v,y,shortReturn=false){
-  const dx=u-x,dz=v-z,len=Math.abs(dx+dz),n=Math.ceil(len/(shortReturn?.55:.495));
-  for(const [h,w,d,c] of [[0,.32,.19,stone],[.98,.39,.14,ivory]])
-    box((x+u)/2,y+h,(z+v)/2,dx?len:w,d,dz?len:w,c);
-  function turnings(){
-    surface(16);
-    for(let i=0;i<n;i++){
-      const t=(i+.5)/n,a=x+t*dx,b=z+t*dz;
-      // The slim turnings are read in silhouette from both directions.
-      for(const side of [-1,1]){
-        const at=(w,h)=>[a+.64*w,y+h,b+.64*w*side];
-        if(shortReturn)quad(at(-.083,.19),at(.083,.19),at(.083,.98),at(-.083,.98),ivory);
-        else {
-          quad(at(-.115,.19),at(.115,.19),at(.051,.46),at(-.051,.46),stone);
-          quad(at(-.051,.46),at(.051,.46),at(.115,.98),at(-.115,.98),ivory);
-        }
-      }
-    }
-  }
-  if(!shortReturn)register([(x+u)/2,y+.56,(z+v)/2],len/2+.7,()=>{
-    surface(16);
-    for(let i=0;i<n;i++){
-      const t=(i+.5)/n;
-      turning(x+t*dx,y,z+t*dz);
-    }
-  });
-  // Keep the return balusters visible on every tier.
-  turnings();
+  const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),n=Math.ceil(len/(shortReturn?.55:.495));
+  const p=(t,h,w)=>[x+t*dx-w*dz/len,y+h,z+t*dz+w*dx/len];
+  galleryRail(p,len,Array.from({length:n},(_,i)=>(i+.5)/n));
 }
 function stair(sign){
   const {axis,half,steps,top,foot,lower}=loggiaStair;
@@ -211,17 +222,18 @@ function stair(sign){
     if(!j)quad(p(-1,y,-.5),p(1,y,-.5),p(1,Y,-.5),p(-1,Y,-.5),stone);
     for(const side of [-1,1]){
       const a=x+side*half;
-      if(j%5===0)box(a,y,z,.49,1.07,.49,stone);
-      else box(a,y,z,.32,.88,.135,stone);
+      if(j%5===0||j===steps-1){
+        box(a,y,z,.49,1.22,.49,stone);
+        box(a,y+1.22,z,.56,.085,.56,ivory);
+        box(a,y+.14,z,.54,.09,.54,plinth);
+      }
     }
   }
   for(const side of [-1,1]){
-    const a=x+side*half;
-    for(const h of [.1,.91]){
-      const p=(t,w,d)=>[a+w,Y+h+d+(lower-Y)*t,top+(foot-top)*t];
-      for(const s of [-1,1])quad(p(0,s*.22,0),p(1,s*.22,0),p(1,s*.22,.12),p(0,s*.22,.12),stone);
-      quad(p(0,-.22,.12),p(1,-.22,.12),p(1,.22,.12),p(0,.22,.12),ivory);
-    }
+    const p=(t,h,w)=>[x+side*half+w,Y+h+(lower-Y)*t,top+(foot-top)*t];
+    const stations=[];
+    for(let j=0;j<steps;j++)if(j%5&&j!==steps-1)stations.push((j+.5)/steps);
+    galleryRail(p,foot-top,stations,true);
   }
 }
 
@@ -445,6 +457,7 @@ function arcadePier(x,z){
         panel(0,y,d+.006,w,h,plinth);
         panel(0,y+.044,d+.012,w-.088,h-.088,ivory);
         panel(0,y+.078,d+.018,w-.156,h-.156,stone);
+        if(y===storey+.24)patera(p,0,y+h/2,d+.022,.095,ivory);
       }
     }
   });
@@ -513,36 +526,15 @@ function arcade(sign){
       const d=(u,h,t)=>P(a+(b-a)*(.5+u),4.94+(h-11.245)*.76,side*(1+t*.22));
       const len=Math.hypot(...P(a,0,side).map((v,i)=>v-P(b,0,side)[i]));
       cornice((u,h,t)=>d(u/len,h,t),len,Math.round(len/.475));
-      // Continuous coping with a solid foot and open balusters.
-      for(const y of [0,storey]) {
-        for(const [h,t,c] of [[0,.19,stone],[.98,.14,ivory]]){
-          const l=side,r=.872*side;
-          for(const s of [l,r])quad(P(a,y+h,s),P(b,y+h,s),P(b,y+h+t,s),P(a,y+h+t,s),c);
-          quad(P(a,y+h+t,l),P(a,y+h+t,r),P(b,y+h+t,r),P(b,y+h+t,l),c);
-          if(h)quad(P(a,y+h,l),P(b,y+h,l),P(b,y+h,r),P(a,y+h,r),stone);
-        }
-        // Leave the end station to the pier. Anchor each group to the
-        // same chord as the rail beneath it, including the last bay.
-        const s=.936*side;
-        const start=P(a,y,s),end=P(b,y,s);
-        const point=t=>[start[0]+t*(end[0]-start[0]),start[1],start[2]+t*(end[2]-start[2])];
-        const turns=[];
-        for(let k=0;k<4;k++){
-          const f=(k+.5)/4;
-          if((j%2===0&&k===0)||(j%2===1&&k===3))continue;
-          const u=a+(b-a)*f;
-          turns.push(point(f));
-          const w=.085*(b-a)/len;
-          const turn=(l,h,r,t,c)=>quad(P(u-w*l,y+h,s),P(u+w*l,y+h,s),P(u+w*r,y+t,s),P(u-w*r,y+t,s),c);
-          turn(1,.19,.44,.47,stone);
-          turn(.44,.47,1,.98,ivory);
-        }
-        register(point(.5),len/2+1.2,()=>{
-          surface(16);
-          for(const pos of turns)turning(...pos);
-          for(const r of [side*1.012,side*.86])
-            quad(P(a,y+.991,r),P(b,y+.991,r),P(b,y+1.036,r),P(a,y+1.036,r),stone);
-        });
+      // Each end is cut on the actual radial station, including the
+      // tangent at the start of the bend. Leave room for the square piers.
+      for(const y of [0,storey]){
+        const p=(t,h,w)=>{
+          const r=side*(.936+w/2.5),start=P(a,y+h,r),end=P(b,y+h,r);
+          return start.map((v,i)=>v+t*(end[i]-v));
+        };
+        const stations=j%2?[.125,.375,.625]:[.375,.625,.875];
+        galleryRail(p,len,stations);
       }
     }
   }
